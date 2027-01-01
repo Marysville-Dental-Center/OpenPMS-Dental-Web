@@ -7,6 +7,8 @@ type Statement = Schemas["Statement"];
 export type Edit = Partial<
   Pick<
     Statement,
+    | "PatNum"
+    | "SuperFamily"
     | "DateSent"
     | "DateRangeFrom"
     | "DateRangeTo"
@@ -50,6 +52,72 @@ export const periodEdit = ({ days }: { days: number | null }, today: Day): Edit 
 export function withBox(edit: Edit, name: "SinglePatient" | "Intermingled", isOn: boolean): Edit {
   const other = name === "SinglePatient" ? "Intermingled" : "SinglePatient";
   return { ...edit, [name]: isOn, ...(isOn && { [other]: false }) };
+}
+
+/** What a payer's computer gets is always of the whole family, in one list. */
+export const modeEdit = (Mode_: Schemas["StatementMode"]): Edit =>
+  Mode_ === "Electronic" ? { Mode_, SinglePatient: false, Intermingled: true } : { Mode_ };
+
+/** An invoice that went out says from then on that it is a copy. */
+export const sentEdit = (IsSent: boolean, { IsInvoice }: Statement): Edit => ({
+  IsSent,
+  ...(IsInvoice && { IsInvoiceCopy: IsSent }),
+});
+
+/** To the head of the super family, with all of its families. Without it the statement is whose it was. */
+export const superEdit = (isOn: boolean, stored: Statement, head: number): Edit =>
+  isOn
+    ? { PatNum: head, SuperFamily: head, SinglePatient: false, Intermingled: false, IsServiceDateView: false }
+    : { PatNum: stored.PatNum ?? null, SuperFamily: stored.SuperFamily ?? null };
+
+type Head = Schemas["StatementEditHead"];
+export interface Rules {
+  /** It went out: nothing of it can be changed until somebody takes Sent away. */
+  isLocked: boolean;
+  hasPeriod: boolean;
+  hasReceipt: boolean;
+  hasIntermingled: boolean;
+  /** They are kept nowhere, so of one that went out they would say something wrong. */
+  hasLastName: boolean;
+  hasTransfers: boolean;
+  canBeSingle: boolean;
+  canBeIntermingled: boolean;
+  hasServiceDateView: boolean;
+  /** `fixed`: it shows, and can't be changed. */
+  superFamily: "none" | "fixed" | "open";
+}
+/** What the window of the Windows app shows and allows for this kind of statement (FormStatementOptions). */
+export function rulesOf(
+  stored: Statement,
+  now: Statement,
+  {
+    guarantor,
+    superHead,
+    isFresh,
+    hasSuperFamilies,
+  }: { guarantor: Head | null; superHead: Head | null; isFresh: boolean; hasSuperFamilies: boolean },
+): Rules {
+  const isLocked = stored.IsSent === true && now.IsSent === true;
+  const isInvoice = now.IsInvoice === true;
+  const isLimited = now.StatementType === "LimitedStatement";
+  const isSuper = Boolean(superHead && now.SuperFamily && now.SuperFamily === superHead.PatNum);
+  const isElectronic = now.Mode_ === "Electronic";
+  const isOffered = isFresh && !stored.IsSent && guarantor?.HasSuperBilling && guarantor.SuperFamily;
+  const isFree = !isLocked && !isElectronic && !isSuper;
+  return {
+    isLocked,
+    hasPeriod: !isInvoice && !isLimited,
+    hasReceipt: !isInvoice && !isLimited,
+    hasIntermingled: !isInvoice,
+    hasLastName: !isLocked,
+    hasTransfers: !isLocked && isLimited,
+    // An invoice is one patient's, and a limited statement says by its entries whose it is.
+    canBeSingle: isFree && !isLimited && !(isInvoice && now.SinglePatient),
+    canBeIntermingled: isFree && !(isLimited && now.SinglePatient),
+    hasServiceDateView: !isLimited && !now.SuperFamily,
+    superFamily:
+      isLimited || !hasSuperFamilies ? "none" : isOffered && superHead?.HasSuperBilling && !isLocked ? "open" : "fixed",
+  };
 }
 
 export function statementFault({ DateSent }: Edit): string | undefined {
@@ -112,6 +180,7 @@ export const emailBody = (
   { EmailAddressNum, FromAddress, HtmlType, PatNum, AttachmentName }: Preview,
   { ToAddress, Subject, BodyText }: Text,
   DocNum: number,
+  csv: number | null = null,
 ): Schemas["EmailMessageSend"] => ({
   EmailAddressNum: EmailAddressNum ?? 0,
   FromAddress,
@@ -120,5 +189,8 @@ export const emailBody = (
   BodyText,
   HtmlType,
   PatNum,
-  Attachments: [{ DisplayedFileName: AttachmentName, DocNum }],
+  Attachments: [
+    { DisplayedFileName: AttachmentName, DocNum },
+    ...(csv === null ? [] : [{ DisplayedFileName: "Statement.csv", DocNum: csv }]),
+  ],
 });

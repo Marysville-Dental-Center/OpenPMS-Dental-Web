@@ -29,6 +29,17 @@ const defaults = {
     field("Balance", 60),
   ],
   AccountPatientInformation: [],
+  LimitedCustomStatement: [
+    field("Date", 70),
+    field("Patient", 100),
+    field("Guarantor", 100),
+    field("Prov", 40),
+    field("Code", 46),
+    field("Tth", 27),
+    field("Description", 264),
+    field("Charges", 60),
+    field("Credits", 60),
+  ],
   AccountModuleServiceDateView: usualServiceFields,
 };
 

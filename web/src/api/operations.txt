@@ -742,6 +742,7 @@ getSpeechTranscriber
 getSshHostKey
 getStateAbbr
 getStatement
+getStatementCsv
 getStatementEdit
 getStatementMailingDocument
 getStatementPdf
@@ -915,6 +916,7 @@ listInsVerifyWorklist
 listInstallmentPlans
 listInsurancePayments
 listInterventions
+listInvoiceChoices
 listLabCases
 listLabCasesShown
 listLabPanels

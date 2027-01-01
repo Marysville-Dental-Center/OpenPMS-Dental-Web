@@ -96,6 +96,7 @@ export const CHANGED_BY: { readonly [name: string]: readonly { readonly Types: r
   listInsPlansShown: [{"Types": ["insplan.*", "carrier.*", "employer.*", "inssub.*", "insplanpreference.*", "system.screens_changed"], "By": "All"}],
   listInsVerifyWorklist: [{"Types": ["insverify.*", "appointment.*", "patplan.*", "inssub.*", "insplan.*", "carrier.*", "employer.*", "clinic.*", "insfilingcode.*", "patientlink.*"], "By": "All"}, {"Types": ["patient.updated", "patient.deleted", "system.screens_changed"], "By": "PatNum"}],
   listInsurancePayments: [{"Types": ["claimpayment.*", "eobattach.*"], "By": "All"}, {"Types": ["system.screens_changed"], "By": "All"}],
+  listInvoiceChoices: [{"Types": ["procedure.*", "adjustment.*", "payplancharge.*", "patient.updated", "patient.deleted", "patient.family_changed"], "By": "PatNum"}],
   listLabCasesShown: [{"Types": ["labcase.*", "laboratory.*", "appointment.*", "operatory.*"], "By": "All"}, {"Types": ["patient.updated", "patient.deleted", "system.screens_changed"], "By": "PatNum"}],
   listMedLabOrders: [{"Types": ["medlab.*", "clinic.*"], "By": "All"}, {"Types": ["patient.updated", "patient.deleted"], "By": "PatNum"}],
   listOnlinePayments: [{"Types": ["payment.*", "patient.updated", "patient.deleted"], "By": "PatNum"}, {"Types": ["clinic.*"], "By": "All"}],

@@ -972,6 +972,8 @@ export interface Schemas {
   InterventionUpdate: { ProvNum?: number | null; CodeValue?: string; CodeSystem?: string; Note?: string; DateEntry?: string | null; CodeSet?: Schemas["InterventionCodeSet"]; IsPatDeclined?: boolean };
   InvalidCharactersColumn: "patient.LName" | "patient.FName" | "patient.MiddleI" | "patient.Preferred" | "patient.Address" | "patient.Address2" | "patient.City" | "patient.State" | "patient.Zip" | "patient.AddrNote" | "patient.FamFinUrgNote" | "patient.MedUrgNote" | "patient.ApptModNote" | "appointment.Note" | "appointment.ProcDescript" | "procnote.Note" | "commlog.Note" | "definition.ItemName" | "sheetfield.FieldValue" | "wikipage.PageContent";
   InvalidCharactersResult: { Mode: "Scan" | "Fix"; Columns: Array<{ Column: Schemas["InvalidCharactersColumn"]; CountRows: number; CountChars: number; CountRowsSigned: number; CountRowsFixed: number; CountRowsChanged: number }>; Previews: Array<{ Column: Schemas["InvalidCharactersColumn"]; PriKey: number; IsSigned: boolean; CountChars: number; ValueShown: string }>; Log: string };
+  InvoiceChoice: { Type: "Procedure" | "Adjustment" | "PayPlanCharge"; ProcNum?: number; AdjNum?: number; PayPlanChargeNum?: number; Date: string | null; PatNum: number; ProvNum: number | null; CodeNum?: number; ToothNum?: string; AdjType?: number; Amount: number };
+  InvoiceChoiceList: { TotalCount: number; Items: Array<Schemas["InvoiceChoice"]>; Patients: Array<Schemas["PatientNames"]>; Covers: Schemas["Covers"] };
   JournalEntry: { JournalEntryNum?: number; TransactionNum?: number | null; AccountNum?: number | null; DateDisplayed?: string | null; DebitAmt?: number; CreditAmt?: number; Memo?: string; Splits?: string; CheckNumber?: string; ReconcileNum?: number | null; SecUserNumEntry?: number | null; SecDateTEntry?: string | null; SecUserNumEdit?: number | null; SecDateTEdit?: string | null; Payee?: string; Notes?: string; NeedsReview?: boolean };
   LabAbnormalFlag: "None" | "Below" | "Normal" | "Above";
   LabCase: { LabCaseNum?: number; PatNum?: number | null; LaboratoryNum?: number | null; AptNum?: number | null; PlannedAptNum?: number | null; DateTimeDue?: string | null; DateTimeCreated?: string | null; DateTimeSent?: string | null; DateTimeRecd?: string | null; DateTimeChecked?: string | null; ProvNum?: number | null; Instructions?: string; LabFee?: number; DateTStamp?: string | null; InvoiceNum?: string };
@@ -2828,6 +2830,7 @@ export interface Operations {
   getSshHostKey: { Path: { SshHostKeyNum: number }; Answer: Schemas["SshHostKey"] };
   getStateAbbr: { Path: { StateAbbrNum: number }; Answer: Schemas["StateAbbr"] };
   getStatement: { Path: { StatementNum: number }; Answer: Schemas["Statement"] };
+  getStatementCsv: { Path: { StatementNum: number }; Query?: { ExcludeTransfers?: boolean }; Answer: Blob };
   getStatementEdit: { Path: { StatementNum: number }; Answer: Schemas["StatementEditWindow"] };
   getStatementMailingDocument: { Path: { MailingNum: number }; Query?: { StatementNums?: Array<number> }; Answer: Blob };
   getStatementPdf: { Path: { StatementNum: number }; Query?: { Fresh?: boolean; IncludePatientLastName?: boolean; ExcludeTransfers?: boolean }; Answer: Blob };
@@ -3001,6 +3004,7 @@ export interface Operations {
   listInstallmentPlans: { Query?: { Offset?: number; Limit?: number; PatNum?: number; PatNums?: Array<number> }; Answer: Schemas["InstallmentPlanList"] };
   listInsurancePayments: { Query: { DateFrom: string; DateTo: string; ClinicNum?: number; PayGroup?: number; ItemsBefore?: string }; Answer: Schemas["InsurancePaymentList"] };
   listInterventions: { Query?: { Offset?: number; Limit?: number; PatNum?: number; CodeSet?: Schemas["InterventionCodeSet"]; ProvNum?: number; CodeValue?: string; DateFrom?: string; DateTo?: string }; Answer: Schemas["InterventionList"] };
+  listInvoiceChoices: { Query: { SuperFamily: number; Offset?: number; Limit?: number }; Answer: Schemas["InvoiceChoiceList"] };
   listLabCases: { Query?: { Offset?: number; Limit?: number; DateTStamp?: string; PatNum?: number; LaboratoryNum?: number; AptNum?: number; PlannedAptNum?: number; ProvNum?: number; DueFrom?: string; DueTo?: string; Open?: boolean }; Answer: Schemas["LabCaseList"] };
   listLabCasesShown: { Query?: { DateFrom?: string; DateTo?: string; WithCompleted?: boolean; WithUnattached?: boolean; ClinicNums?: Array<number>; Offset?: number; Limit?: number }; Answer: Schemas["LabCasesShown"] };
   listLabPanels: { Query?: { Offset?: number; Limit?: number; DateTStamp?: string; PatNum?: number; MedicalOrderNum?: number }; Answer: Schemas["LabPanelList"] };
@@ -4372,6 +4376,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getSshHostKey: ["GET", "/sshhostkeys/{SshHostKeyNum}"],
   getStateAbbr: ["GET", "/stateabbrs/{StateAbbrNum}"],
   getStatement: ["GET", "/statements/{StatementNum}"],
+  getStatementCsv: ["GET", "/workflow/statements/{StatementNum}/csv"],
   getStatementEdit: ["GET", "/statements/{StatementNum}/Edit"],
   getStatementMailingDocument: ["GET", "/workflow/statementmailings/{MailingNum}/document"],
   getStatementPdf: ["GET", "/workflow/statements/{StatementNum}/pdf"],
@@ -4545,6 +4550,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listInstallmentPlans: ["GET", "/installmentplans"],
   listInsurancePayments: ["GET", "/claimpayments/List"],
   listInterventions: ["GET", "/interventions"],
+  listInvoiceChoices: ["GET", "/statements/InvoiceChoices"],
   listLabCases: ["GET", "/labcases"],
   listLabCasesShown: ["GET", "/labcases/ByAppointment"],
   listLabPanels: ["GET", "/labpanels"],

@@ -13,7 +13,9 @@ import { NoticeProvider } from "../../../app/notice";
 import { SidePanelProvider } from "../../../app/panel";
 import { AskProvider } from "../../../ui/Dialog";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import { Lists } from "../lists";
 import { accountOf, day, payment, procedure, rowsOf } from "../testing";
+import { InvoiceItems } from "./InvoiceItems";
 import type { Making } from "./make";
 import { NewStatement } from "./NewStatement";
 import { SelectEntries } from "./SelectEntries";
@@ -26,7 +28,7 @@ const session = {
   SessionId: "s1",
   CsrfToken: "secret",
   User: { UserNum: 1, UserName: "Fran Dummy" },
-  EndsAt: "2027-01-12T22:00:00Z",
+  EndsAt: "2030-01-12T22:00:00Z",
   IdleMinutes: 20,
   Workstation: { Name: "FRONT-1", IsShared: false, HasHelper: false },
   Version: "0",
@@ -35,6 +37,10 @@ let granted: string[];
 let row: Schemas["Statement"];
 let version: number;
 let isGone: boolean;
+let heads: { Guarantor: object | null; SuperHead: object | null };
+/** Of other addresses, as of the other families. */
+let prefs: Record<string, string>;
+let accounts: Record<string, object>;
 let sent: { name: string; body: Record<string, unknown> | undefined; etag: string | null }[];
 let refusals: Record<string, { status: number; code: string }[]>;
 
@@ -51,7 +57,16 @@ async function serve(address: string, { method = "GET", body, headers }: Request
     return say(200, { User: { UserNum: 1 }, Permissions: granted.map((PermType) => ({ PermType })) });
   if (path === "/capabilities") return say(200, { TimeZone: "America/Los_Angeles" });
   if (path === "/referencedata") {
-    const lists = rowsOf() as Record<string, unknown[]>;
+    const lists = rowsOf({ prefs }) as Record<string, unknown[]>;
+    const folder = {
+      DefNum: 88,
+      Category: "ImageCats",
+      ItemName: "Statements",
+      ItemValue: "S",
+      ItemOrder: 0,
+      IsHidden: false,
+    };
+    lists.Defs = [...(lists.Defs ?? []), folder];
     return say(200, {
       Items: (url.searchParams.get("Lists") ?? "")
         .split(",")
@@ -59,15 +74,21 @@ async function serve(address: string, { method = "GET", body, headers }: Request
       ServerDateTime: new Date().toISOString(),
     });
   }
+  if (accounts[path]) return say(200, accounts[path]);
   if (path === "/accountmodules/1")
     return say(200, accountOf({ Entries: [procedure(1), payment(5, {}, { ProcNums: [1] }), procedure(2)] }));
+  if (path === "/workflow/statements/5/csv")
+    return new Response("Invoice/Statement Number", { status: 200, headers: { "Content-Type": "text/csv" } });
+  if (path === "/documents/Files") {
+    sent.push({ name: "file", body: undefined, etag: null });
+    return say(200, { PatNum: 1, FileName: "one.csv", FileKey: "k", Sha256: "s" });
+  }
   if (path === "/statements/5/Edit") {
     if (isGone) return say(404, { title: "Gone", status: 404, code: "not_found" });
     return say(200, {
       Statement: { ...row, ETag: `"s${version}"` },
-      Patient: null,
-      Guarantor: null,
-      SuperHead: null,
+      Patient: { PatNum: 1, LName: "Sample", FName: "Anna" },
+      ...heads,
       Document: null,
       Covers: {},
     });
@@ -94,6 +115,7 @@ async function serve(address: string, { method = "GET", body, headers }: Request
   const refusal = refusals[name]?.shift();
   if (refusal) return say(refusal.status, { type: "about:blank", title: "Refused", ...refusal });
   version += 1;
+  if (path === "/documents") return say(201, { DocNum: 61 });
   if (path === "/statements/Delete") return say(200, { Deleted: [5], NotDeleted: [] });
   if (path === "/emailmessages/Send") return say(200, { EmailMessageNum: 8 });
   if (path === "/audit/trail/Printing") return say(204);
@@ -108,9 +130,14 @@ class Stream extends EventTarget {
 }
 
 beforeEach(() => {
+  // The day of the made-up entries: a limited statement begins with those of a month.
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${day}T18:00:00Z`) });
   granted = ["AccountModule", "EmailSend"];
   version = 1;
   isGone = false;
+  heads = { Guarantor: null, SuperHead: null };
+  accounts = {};
+  prefs = {};
   sent = [];
   refusals = {};
   row = { StatementNum: 5, PatNum: 1, DateSent: day, DateRangeTo: day, Mode_: "InPerson", IsSent: false, DocNum: null };
@@ -124,6 +151,7 @@ afterEach(() => {
   cleanup();
   setSession(null);
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 function show(panel: ReactNode) {
@@ -196,6 +224,12 @@ test("a limited one that isn't kept is taken back; a saved one stays", async () 
 test("one with an archived copy: changing it asks, and the copy is made anew", async () => {
   row = { ...row, IsSent: true, DocNum: 50 };
   show(<StatementPanel StatementNum={5} onClose={() => {}} />);
+  // It went out, so nothing of it can be changed but Sent.
+  expect(((await note()) as HTMLTextAreaElement).readOnly).toBe(true);
+  expect((screen.getByLabelText("Receipt") as HTMLInputElement).disabled).toBe(true);
+  expect(screen.getByRole("radio", { name: "Mail" }).closest("fieldset[disabled]")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "E-mail" }).getAttribute("aria-disabled")).toBe("true");
+  fireEvent.click(screen.getByLabelText("Sent"));
   fireEvent.change(await note(), { target: { value: "Thank you" } });
   press("Save");
   const question = await screen.findByRole("dialog");
@@ -344,4 +378,137 @@ test("Limited (Custom): what was selected is ticked, a payment brings its proced
     kind: "limited",
     body: expect.objectContaining({ PatNum: 1, ProcNums: [1], PayNums: [5], LimitedCustomFamily: "Patient" }),
   });
+});
+
+test("what fits a kind of statement: a payer's computer gets the family, and an invoice has no period", async () => {
+  row = { ...row, SinglePatient: true };
+  show(<StatementPanel StatementNum={5} onClose={() => {}} />);
+  await note();
+  fireEvent.click(screen.getByRole("radio", { name: "Electronic" }));
+  const single = () => screen.getByLabelText("Single patient only") as HTMLInputElement;
+  expect([single().checked, single().disabled]).toEqual([false, true]);
+  expect((screen.getByLabelText("Intermingle family") as HTMLInputElement).checked).toBe(true);
+  press("Save");
+  await waitFor(() => expect(sent[0]?.body).toEqual({ Mode_: "Electronic", SinglePatient: false, Intermingled: true }));
+  cleanup();
+  sent = [];
+  row = { ...row, IsInvoice: true, SinglePatient: true, Mode_: "InPerson", DocNum: null };
+  show(<StatementPanel StatementNum={5} onClose={() => {}} />);
+  await note();
+  expect(screen.queryByLabelText("Start Date")).toBeNull();
+  expect(screen.queryByLabelText("Receipt")).toBeNull();
+  expect(single().disabled).toBe(true);
+  // One that went out says from then on that it is a copy.
+  fireEvent.click(screen.getByLabelText("Sent"));
+  press("Save");
+  await waitFor(() => expect(sent[0]?.body).toEqual({ IsSent: true, IsInvoiceCopy: true }));
+});
+
+test("a new statement of a family that is billed with its super family can go to the head", async () => {
+  prefs = { ShowFeatureSuperfamilies: "1" };
+  heads = {
+    Guarantor: { PatNum: 1, SuperFamily: 9, HasSuperBilling: true },
+    SuperHead: { PatNum: 9, SuperFamily: 9, HasSuperBilling: true },
+  };
+  show(<StatementPanel StatementNum={5} isFresh onClose={() => {}} />);
+  const box = (await screen.findByLabelText("Send to super family")) as HTMLInputElement;
+  fireEvent.click(box);
+  expect((screen.getByLabelText("Service Date View") as HTMLInputElement).disabled).toBe(true);
+  press("Save");
+  await waitFor(() => expect(sent[0]?.body).toEqual({ PatNum: 9, SuperFamily: 9 }));
+});
+
+test("Export as CSV wants a permission, and with an e-mail the file goes along", async () => {
+  show(<StatementPanel StatementNum={5} onClose={() => {}} />);
+  await waitFor(() => expect(fetch).toHaveBeenCalledWith("/api/v1/auth/me", expect.anything()));
+  await note();
+  expect(screen.queryByLabelText("Export as CSV")).toBeNull();
+  cleanup();
+  granted.push("StatementCSV");
+  show(<StatementPanel StatementNum={5} onClose={() => {}} />);
+  fireEvent.click(await screen.findByLabelText("Export as CSV"));
+  await expectNoAxeFaults();
+  press("E-mail");
+  await screen.findByLabelText("Subject");
+  press("Send");
+  await screen.findByText("The statement was sent by e-mail.");
+  expect(names()).toEqual([
+    "PUT /statements/5",
+    "POST /statements/5/Document",
+    "file",
+    "POST /documents",
+    "POST /emailmessages/Send",
+    "PUT /statements/5",
+  ]);
+  expect(sent[3]?.body).toMatchObject({ Origin: "StatementCsv", FileName: "one.csv", Description: "SampleAnna50.csv" });
+  expect(sent[4]?.body?.Attachments).toEqual([
+    { DisplayedFileName: "Statement.pdf", DocNum: 50 },
+    { DisplayedFileName: "Statement.csv", DocNum: 61 },
+  ]);
+});
+
+test("Limited (Custom) for the head of a super family: the other families that are billed with it are read too", async () => {
+  const member = (PatNum: number, Guarantor: number, HasSuperBilling = true) => ({
+    PatNum,
+    Guarantor,
+    LName: "Sample",
+    FName: `P${PatNum}`,
+    HasSuperBilling,
+    IsMerged: false,
+  });
+  const members = [member(1, 1), member(21, 21), member(22, 21, false), member(31, 31, false)];
+  accounts["/accountmodules/1"] = accountOf({ Entries: [procedure(1)], SuperFamilyMembers: members as never });
+  accounts["/accountmodules/21"] = {
+    ...accountOf({ Entries: [{ ...procedure(40), PatNum: 22 }] }),
+    Family: { Guarantor: 21, SuperFamily: 1, Members: [member(21, 21), member(22, 21)] },
+  };
+  const onChoose = vi.fn();
+  const given = { PatNum: 1, guarantor: 1, superHead: 1, selected: [procedure(1)] };
+  show(<SelectEntries {...given} onChoose={onChoose} onClose={() => {}} />);
+  const grid = await screen.findByRole("grid", { name: "Entries" });
+  await waitFor(() => expect(within(grid).getAllByText("Sample, P21")).toHaveLength(1));
+  expect(screen.getByRole("radio", { name: "Super Family" })).toHaveProperty("checked", true);
+  press("All");
+  press("OK");
+  expect(onChoose).toHaveBeenCalledWith({
+    kind: "limited",
+    body: expect.objectContaining({ PatNum: 1, SuperFamily: 1, LimitedCustomFamily: "SuperFamily", ProcNums: [1, 40] }),
+  });
+});
+
+test("an invoice of the super family: what costs nothing is left out at first, and the chosen ones stand on it", async () => {
+  const item = (Type: string, number: object, Amount: number) => ({
+    Type,
+    Date: day,
+    PatNum: 21,
+    ProvNum: 91,
+    Amount,
+    ...number,
+  });
+  accounts["/statements/InvoiceChoices"] = {
+    TotalCount: 3,
+    Items: [
+      item("Procedure", { ProcNum: 40, CodeNum: 1 }, 100),
+      item("Adjustment", { AdjNum: 41, AdjType: 31 }, -10),
+      item("Procedure", { ProcNum: 42, CodeNum: 1 }, 0),
+    ],
+    Patients: [{ PatNum: 21, LName: "Sample", FName: "Eva", MiddleI: "", Preferred: "" }],
+    Covers: {},
+  };
+  const onChoose = vi.fn();
+  const given = { PatNum: 1, SuperFamily: 9, isByServiceDate: false, lists: new Lists(rowsOf() as never) };
+  show(<InvoiceItems {...given} onChoose={onChoose} onClose={() => {}} />);
+  const grid = await screen.findByRole("grid", { name: "Invoice items" });
+  await waitFor(() => expect(within(grid).getAllByText("Sample, Eva")).toHaveLength(2));
+  await expectNoAxeFaults();
+  press("OK");
+  await screen.findByText("Please select an item first.");
+  press("All");
+  press("OK");
+  expect(onChoose).toHaveBeenCalledWith({
+    kind: "invoice",
+    body: { PatNum: 1, SuperFamily: 9, ProcNums: [40], AdjNums: [41], PayPlanChargeNums: [] },
+  });
+  fireEvent.click(screen.getByLabelText("Exclude $0 Fee"));
+  await waitFor(() => expect(within(grid).getAllByText("Sample, Eva")).toHaveLength(3));
 });

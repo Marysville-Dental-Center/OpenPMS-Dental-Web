@@ -23,17 +23,23 @@ import { PdfViewer } from "../../../ui/PdfViewer";
 import { Segments } from "../../../ui/Segments";
 import { Empty, Failed, Loading } from "../../../ui/States";
 import { wordsOf } from "../claims/FinalizePayment";
+import { useAccountLists } from "../lists";
+import { NoFolder, useCsv } from "./csv";
 import { EmailBox } from "./EmailBox";
 import {
   type Edit,
   isSinceBalZero,
+  modeEdit,
   modes,
   needsNewDocument,
   newDocumentQuestion,
   periodEdit,
   periods,
+  rulesOf,
+  sentEdit,
   statementFault,
   statementUpdate,
+  superEdit,
   updateBody,
   withBox,
 } from "./options";
@@ -92,8 +98,12 @@ function Form({
   const today = useToday();
   const ask = useAsk();
   const tell = useTell();
-  const { missing } = useRights();
+  const { missing, may, isKnown } = useRights();
   const saves = useStatementSaves();
+  const { lists } = useAccountLists();
+  const fileCsv = useCsv(lists);
+  /** Its entries go into a file too, with Save, Print and E-mail. */
+  const [withCsv, setWithCsv] = useState(false);
   const [edit, setEdit] = useState<Edit>({});
   /** The version on which somebody began to type. What comes later in the background shows, but it is not what they decided on. */
   const [begun, setBegun] = useState<string | null>(null);
@@ -105,6 +115,12 @@ function Form({
   const [isBusy, setBusy] = useState(false);
   const now = { ...stored, ...edit };
   const update = statementUpdate(stored, edit);
+  const rules = rulesOf(stored, now, {
+    guarantor: window.Guarantor,
+    superHead: window.SuperHead,
+    isFresh,
+    hasSuperFamilies: lists?.isOn("ShowFeatureSuperfamilies") === true,
+  });
   const isChanged = update !== undefined || wrong.size > 0;
   useUnsaved(isChanged || !isKept);
 
@@ -184,8 +200,25 @@ function Form({
     if (isDone) setKept(true);
     return isDone;
   };
+  /** The statement is saved all the same, and doesn't go out a second time for the sake of its file. */
+  const exportCsv = async (): Promise<boolean> => {
+    if (!withCsv) return true;
+    try {
+      await fileCsv(StatementNum, boxes.ExcludeTransfers === true);
+      tell({ kind: "done", text: "The CSV file is among the patient's images." });
+      setWithCsv(false);
+      return true;
+    } catch (error) {
+      setMessage({
+        text: `The statement is saved. The CSV file was not saved: ${error instanceof NoFolder ? error.message : wordsOf(error)}`,
+        isDoubt: false,
+      });
+      return false;
+    }
+  };
   /** Saving files a copy of one that has none. */
-  const save = () => during(async () => (await write()) && (Boolean(stored.DocNum) || (await draw(false))));
+  const save = () =>
+    during(async () => (await write()) && (Boolean(stored.DocNum) || (await draw(false))) && (await exportCsv()));
   /** The copy that goes out is the statement as it is now. One that was sent, and an invoice, keep theirs. */
   const file = async (more: Edit = {}): Promise<boolean> => {
     const hasCopy = Boolean(stored.DocNum);
@@ -204,7 +237,7 @@ function Form({
   const printed = () =>
     void during(async () => {
       const noted = await saves.logPrinted(StatementNum);
-      return (await file()) && (await markSent()) && (noted.ok || failed(noted.error));
+      return (await file()) && (await markSent()) && (noted.ok || failed(noted.error)) && (await exportCsv());
     });
 
   const close = async () => {
@@ -246,9 +279,23 @@ function Form({
   };
 
   const name = now.IsInvoice ? "Invoice" : now.IsReceipt ? "Receipt" : "Statement";
-  const box = (label: string, field: keyof Edit & keyof typeof now) => (
-    <CheckField label={label} checked={now[field] === true} onChange={(is) => change({ [field]: is })} />
+  const box = (label: string, field: keyof Edit & keyof typeof now, readOnly = rules.isLocked) => (
+    <CheckField
+      label={label}
+      checked={now[field] === true}
+      readOnly={readOnly}
+      onChange={(is) => change({ [field]: is })}
+    />
   );
+  const family = (label: string, field: "SinglePatient" | "Intermingled", canBe: boolean) => (
+    <CheckField
+      label={label}
+      checked={now[field] === true}
+      readOnly={!canBe}
+      onChange={(is) => change(withBox({}, field, is))}
+    />
+  );
+  const wasSent = stored.IsSent && stored.DocNum && !isMailing && now.IsSent;
   return (
     <Panel
       title={now.IsInvoice ? `Invoice #${StatementNum}` : name}
@@ -266,7 +313,13 @@ function Form({
       }
       buttons={
         <>
-          <Button icon="mail" {...missing("EmailSend")} pressed={isMailing} onPress={() => setMailing(!isMailing)}>
+          <Button
+            icon="mail"
+            {...missing("EmailSend")}
+            {...(wasSent && { why: "Statement has already been sent." })}
+            pressed={isMailing}
+            onPress={() => setMailing(!isMailing)}
+          >
             E-mail
           </Button>
           {isKept && (
@@ -284,6 +337,7 @@ function Form({
               statement={stored}
               why={isChanged ? "Save the changes first." : undefined}
               boxes={boxes}
+              fileCsv={withCsv ? () => fileCsv(StatementNum, boxes.ExcludeTransfers === true) : undefined}
               fileIt={() => file({ Mode_: "Email" })}
               markSent={() => markSent("The e-mail was sent. Press Save to mark the statement as sent.")}
               onKept={() => setKept(true)}
@@ -307,70 +361,88 @@ function Form({
           />
         </div>
         <div className={styles.options}>
-          <div className={styles.field}>
+          {rules.isLocked && (
+            <p className={styles.quiet}>It was sent, so it stays as it is. Take Sent away to change it.</p>
+          )}
+          <fieldset className={styles.field} disabled={rules.isLocked}>
             <span aria-hidden="true">Mode</span>
             <Segments
               label="Mode"
               value={now.Mode_ ?? "InPerson"}
               segments={modes}
-              onChange={(Mode_) => change({ Mode_ })}
+              onChange={(Mode_) => change(modeEdit(Mode_))}
             />
-          </div>
-          <Fields>
-            <DateField
-              label="Start Date"
-              readOnly={isSinceBalZero(now)}
-              value={now.DateRangeFrom ?? null}
-              onChange={(DateRangeFrom, fault) => {
-                note("from", fault);
-                change({ DateRangeFrom });
-              }}
-            />
-            <DateField
-              label="End Date"
-              readOnly={isSinceBalZero(now)}
-              value={now.DateRangeTo ?? null}
-              onChange={(DateRangeTo, fault) => {
-                note("to", fault);
-                change({ DateRangeTo });
-              }}
-            />
-          </Fields>
-          <div className={styles.periods}>
-            {periods.map((one) => (
-              <Button key={one.name} onPress={() => change(periodEdit(one, today))}>
-                {one.name}
-              </Button>
-            ))}
-          </div>
-          {box("All transactions since zero or negative balance", "ShowTransSinceBalZero")}
+          </fieldset>
+          {rules.hasPeriod && (
+            <>
+              <Fields>
+                <DateField
+                  label="Start Date"
+                  readOnly={rules.isLocked || isSinceBalZero(now)}
+                  value={now.DateRangeFrom ?? null}
+                  onChange={(DateRangeFrom, fault) => {
+                    note("from", fault);
+                    change({ DateRangeFrom });
+                  }}
+                />
+                <DateField
+                  label="End Date"
+                  readOnly={rules.isLocked || isSinceBalZero(now)}
+                  value={now.DateRangeTo ?? null}
+                  onChange={(DateRangeTo, fault) => {
+                    note("to", fault);
+                    change({ DateRangeTo });
+                  }}
+                />
+              </Fields>
+              <div className={styles.periods}>
+                {periods.map((one) => (
+                  <Button
+                    key={one.name}
+                    why={rules.isLocked ? "It was sent." : undefined}
+                    onPress={() => change(periodEdit(one, today))}
+                  >
+                    {one.name}
+                  </Button>
+                ))}
+              </div>
+              {box("All transactions since zero or negative balance", "ShowTransSinceBalZero")}
+            </>
+          )}
           <Section title="Contents">
             <div className={styles.boxes}>
-              {now.IsInvoice ? box("Invoice Copy", "IsInvoiceCopy") : box("Receipt", "IsReceipt")}
+              {rules.hasReceipt && box("Receipt", "IsReceipt")}
               {box("Hide payment options", "HidePayment")}
-              <CheckField
-                label="Single patient only"
-                checked={now.SinglePatient === true}
-                onChange={(is) => setEdit((before) => withBox(before, "SinglePatient", is))}
-              />
-              <CheckField
-                label="Intermingle family"
-                checked={now.Intermingled === true}
-                onChange={(is) => setEdit((before) => withBox(before, "Intermingled", is))}
-              />
-              <CheckField
-                label="Include last name"
-                checked={boxes.IncludePatientLastName === true}
-                readOnly={Boolean(stored.DocNum)}
-                onChange={(IncludePatientLastName) => setBoxes((before) => ({ ...before, IncludePatientLastName }))}
-              />
-              <CheckField
-                label="Exclude transfers"
-                checked={boxes.ExcludeTransfers === true}
-                readOnly={Boolean(stored.DocNum)}
-                onChange={(ExcludeTransfers) => setBoxes((before) => ({ ...before, ExcludeTransfers }))}
-              />
-              {box("Service Date View", "IsServiceDateView")}
+              {family("Single patient only", "SinglePatient", rules.canBeSingle)}
+              {rules.hasIntermingled && family("Intermingle family", "Intermingled", rules.canBeIntermingled)}
+              {rules.superFamily !== "none" && (
+                <CheckField
+                  label="Send to super family"
+                  checked={Boolean(window.SuperHead && now.SuperFamily === window.SuperHead.PatNum)}
+                  readOnly={rules.superFamily === "fixed"}
+                  onChange={(is) => change(superEdit(is, stored, window.SuperHead?.PatNum ?? 0))}
+                />
+              )}
+              {rules.hasLastName && (
+                <CheckField
+                  label="Include last name"
+                  checked={boxes.IncludePatientLastName === true}
+                  readOnly={Boolean(stored.DocNum)}
+                  onChange={(IncludePatientLastName) => setBoxes((before) => ({ ...before, IncludePatientLastName }))}
+                />
+              )}
+              {rules.hasTransfers && (
+                <CheckField
+                  label="Exclude transfers"
+                  checked={boxes.ExcludeTransfers === true}
+                  readOnly={Boolean(stored.DocNum)}
+                  onChange={(ExcludeTransfers) => setBoxes((before) => ({ ...before, ExcludeTransfers }))}
+                />
+              )}
+              {box("Service Date View", "IsServiceDateView", rules.isLocked || !rules.hasServiceDateView)}
+              {isKnown && may("StatementCSV") && (
+                <CheckField label="Export as CSV" checked={withCsv} onChange={setWithCsv} />
+              )}
             </div>
           </Section>
           <NoteField
@@ -378,6 +450,7 @@ function Form({
             label="Note"
             rows={3}
             value={now.Note ?? ""}
+            readOnly={rules.isLocked}
             onChange={(Note) => change({ Note })}
           />
           <NoteField
@@ -385,12 +458,14 @@ function Form({
             label="Bold Note"
             rows={2}
             value={now.NoteBold ?? ""}
+            readOnly={rules.isLocked}
             onChange={(NoteBold) => change({ NoteBold })}
           />
           <Fields>
             <DateField
               label="Date"
               required
+              readOnly={rules.isLocked}
               value={now.DateSent ?? null}
               onChange={(DateSent, fault) => {
                 note("day", fault);
@@ -398,7 +473,7 @@ function Form({
               }}
             />
           </Fields>
-          {box("Sent", "IsSent")}
+          <CheckField label="Sent" checked={now.IsSent === true} onChange={(is) => change(sentEdit(is, now))} />
           {stored.DocNum && (
             <p className={styles.quiet}>
               {[

@@ -9,6 +9,7 @@ import {
   cardText,
   chargeDays,
   expiryText,
+  fixedFields,
   frequencyText,
   isOnOtherCard,
   lastFour,
@@ -17,6 +18,7 @@ import {
   readExpiry,
   type SavedCard,
   shownCards,
+  showsAccountType,
   staysAt,
   whoIsAsked,
   withoutCharge,
@@ -177,4 +179,11 @@ test("the days that a payment can be for: of late, and none before the start", (
   const everyOther = { WeekDay: { Frequency: "EveryOther", Day: "Friday" } };
   expect(days(everyOther, "2026-12-10")).toEqual(["2027-01-01", "2026-12-18"]);
   expect(days({ DaysOfMonth: [5] }, "2027-01-06")).toEqual([]);
+});
+
+test("what a processor keeps with its token is not changed by hand", () => {
+  expect(fixedFields(programs())).toEqual({ expires: false, Zip: false });
+  expect(fixedFields(programs("PayConnect"))).toEqual({ expires: true, Zip: false });
+  expect(fixedFields(programs("PaySimple"))).toEqual({ expires: true, Zip: true });
+  expect([showsAccountType(programs("PayConnect")), showsAccountType(programs("PaySimple"))]).toEqual([false, true]);
 });

@@ -168,7 +168,12 @@ export const widthOf = ({ InternalName, ColumnWidth }: { InternalName: string; C
 export const hasOthers = (rows: readonly LedgerRow[], PatNum: number): boolean =>
   rows.some(({ entry }) => entry && (entry.PayPlan?.PatNum || entry.PatNum) !== PatNum);
 
-export function ledgerColumns(told: Told): readonly Column<LedgerRow>[] {
+/** `own`: what stands in a column that only that list has. */
+export function ledgerColumns(
+  told: Told,
+  category: "AccountModule" | "LimitedCustomStatement" = "AccountModule",
+  own: Readonly<Record<string, (entry: Entry) => string>> = {},
+): readonly Column<LedgerRow>[] {
   const { lists, people } = told;
   const of =
     (text: (entry: Entry) => string) =>
@@ -198,7 +203,7 @@ export function ledgerColumns(told: Told): readonly Column<LedgerRow>[] {
   };
   const onlyWithClinics = ["Clinic", "ClinicDesc"];
   return lists
-    .fields("AccountModule")
+    .fields(category)
     .filter((field) => lists.hasClinics || !onlyWithClinics.includes(field.InternalName))
     .map((field) => ({
       id: field.InternalName,
@@ -206,5 +211,6 @@ export function ledgerColumns(told: Told): readonly Column<LedgerRow>[] {
       width: widthOf(field),
       text: () => "",
       ...cells[field.InternalName],
+      ...(own[field.InternalName] && { text: of(own[field.InternalName] as (entry: Entry) => string) }),
     }));
 }

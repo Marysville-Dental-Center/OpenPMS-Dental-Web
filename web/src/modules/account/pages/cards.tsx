@@ -318,6 +318,7 @@ function One({
   const comesBack = isRecurring(card);
   const name = cardText(card);
   const type = lists.defName(card.PaymentType);
+  const clinic = lists.hasClinics ? (lists.clinic(card.ClinicNum)?.Abbr ?? "") : "";
   const facts: readonly (readonly [string, string])[] = [
     ["Amount", amount(card.ChargeAmt)],
     ["Charge Frequency", frequencyText(card.ChargeFrequency)],
@@ -376,6 +377,7 @@ function One({
               ))}
             {isExpired(card, today) && <Mark kind="danger">Expired</Mark>}
             {!card.HasToken && <Mark>No card company has it</Mark>}
+            {clinic && <span className={styles.quiet}>{`Clinic: ${clinic}`}</span>}
           </div>
           {comesBack ? (
             <dl className={page.facts}>

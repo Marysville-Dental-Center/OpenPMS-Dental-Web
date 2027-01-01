@@ -339,6 +339,16 @@ export const isOnOtherCard = (code: string, CreditCardNum: number, cards: readon
       Boolean(one.Procedures?.includes(code)),
   );
 
+/**
+ * Which fields of a stored card stay as the card company has them: with another expiration or zip its token would be worth nothing, and the
+ * card couldn't be charged any more.
+ */
+export const fixedFields = (lists: Lists): { expires: boolean; Zip: boolean } => {
+  const isPaySimple = hasProgram(lists, "PaySimple");
+  return { expires: isPaySimple || hasProgram(lists, "PayConnect"), Zip: isPaySimple };
+};
+export const showsAccountType = (lists: Lists): boolean => hasProgram(lists, "PaySimple");
+
 // ---- Who is asked before ---------------------------------------------------------------------------------------------------------------------
 
 const ofPaySimple: ReadonlySet<Source> = new Set<Source>(["PaySimple", "PaySimpleACH", "PaySimplePaymentPortalACH"]);

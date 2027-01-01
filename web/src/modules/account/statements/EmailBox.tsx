@@ -12,6 +12,7 @@ import { Card } from "../../../ui/Card";
 import { Fields, NoteField, TextField } from "../../../ui/Field";
 import { Loading } from "../../../ui/States";
 import { wordsOf } from "../claims/FinalizePayment";
+import { NoFolder } from "./csv";
 import { emailBody, emailFault } from "./options";
 import styles from "./Statements.module.css";
 import { type Boxes, useStatementSaves } from "./saves";
@@ -20,6 +21,7 @@ export function EmailBox({
   statement: { StatementNum = 0 },
   why,
   boxes,
+  fileCsv,
   fileIt,
   markSent,
   onKept,
@@ -29,6 +31,8 @@ export function EmailBox({
   statement: Schemas["Statement"];
   why: string | undefined;
   boxes: Boxes;
+  /** Its entries go along as a file too, whose document this makes. */
+  fileCsv?: (() => Promise<number>) | undefined;
   /** Files its PDF. The answer says whether that worked. */
   fileIt: () => Promise<boolean>;
   /** After it went. A refusal is said there. */
@@ -49,7 +53,7 @@ export function EmailBox({
       {trouble ? (
         <Bar kind="danger">{`The e-mail could not be made: ${[trouble.title, trouble.text].filter(Boolean).join(". ")}`}</Bar>
       ) : preview ? (
-        <Message preview={preview} {...{ why, fileIt, markSent, onKept, onSent }} />
+        <Message preview={preview} {...{ why, fileCsv, fileIt, markSent, onKept, onSent }} />
       ) : (
         <Loading />
       )}
@@ -60,6 +64,7 @@ export function EmailBox({
 function Message({
   preview: first,
   why,
+  fileCsv,
   fileIt,
   markSent,
   onKept,
@@ -67,6 +72,7 @@ function Message({
 }: {
   preview: Schemas["StatementEmailPreview"];
   why: string | undefined;
+  fileCsv?: (() => Promise<number>) | undefined;
   fileIt: () => Promise<boolean>;
   markSent: () => Promise<boolean>;
   /** Nobody knows whether it went: the statement stays, as it may have been sent. */
@@ -92,7 +98,19 @@ function Message({
     setMessage(null);
     setSending(true);
     const DocNum = (await fileIt()) ? await saves.documentOf(preview.StatementNum) : null;
-    const sent = DocNum ? await saves.send(emailBody(preview, text, DocNum)) : null;
+    let csv: number | null = null;
+    if (DocNum && fileCsv) {
+      try {
+        csv = await fileCsv();
+      } catch (error) {
+        setSending(false);
+        return setMessage({
+          text: `The e-mail was not sent, as the CSV file was not saved: ${error instanceof NoFolder ? error.message : wordsOf(error)}`,
+          isDoubt: false,
+        });
+      }
+    }
+    const sent = DocNum ? await saves.send(emailBody(preview, text, DocNum, csv)) : null;
     if (sent?.ok) await markSent();
     setSending(false);
     if (!sent) return setMessage({ text: "The e-mail was not sent, as the statement has no PDF.", isDoubt: false });

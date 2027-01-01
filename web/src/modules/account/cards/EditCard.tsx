@@ -27,6 +27,7 @@ import {
   cardText,
   companiesOf,
   features,
+  fixedFields,
   frequencyOf,
   frequencyText,
   hasProcessor,
@@ -34,6 +35,7 @@ import {
   newCardBody,
   nextCharge,
   type SavedCard,
+  showsAccountType,
   type WeekDay,
   type Which,
   weekDays,
@@ -110,6 +112,7 @@ function Form({
   const all = useApi("listCreditCards", { Query: { PatNum, WithPayPlans: true } }).data?.data;
   const isNew = !card || copyOf !== undefined;
   const canRecur = hasProcessor(lists);
+  const fixed = card && copyOf === undefined ? fixedFields(lists) : { expires: false, Zip: false };
   const ofBank = card !== undefined && isBank(card);
   const [stored] = useState(() => cardFields(card ?? {}));
   const clinic = all?.Items[0]?.ClinicNum ?? 0;
@@ -206,10 +209,16 @@ function Form({
           value={mine.expires}
           fault={faults.expires}
           onChange={(text) => take("expires")(text.slice(0, 5))}
-          readOnly={copyOf !== undefined}
+          readOnly={copyOf !== undefined || fixed.expires}
         />
         <TextField label="Address" value={mine.Address} onChange={take("Address")} />
-        <TextField label="Zip" value={mine.Zip} onChange={take("Zip")} />
+        <TextField label="Zip" value={mine.Zip} readOnly={fixed.Zip} onChange={take("Zip")} />
+        {card && showsAccountType(lists) && (
+          <TextField label="Account Type" value={ofBank ? "ACH" : "Credit Card"} readOnly onChange={() => {}} />
+        )}
+        {card && lists.hasClinics && (
+          <TextField label="Clinic" value={lists.clinic(card.ClinicNum)?.Abbr ?? "None"} readOnly onChange={() => {}} />
+        )}
       </Fields>
       {card?.CardHolderName && <p className={styles.quiet}>{`Cardholder: ${card.CardHolderName}`}</p>}
       {canRecur && (
@@ -333,7 +342,7 @@ function Form({
           </Button>
         </Section>
       )}
-      {canRecur && mine.PayPlanNum === null && (
+      {canRecur && (
         <Section title="Authorized Procedures">
           <div className={styles.days}>
             {mine.Procedures.map((code) => (
@@ -355,11 +364,6 @@ function Form({
               .filter((one) => !mine.Procedures.includes(one.ProcCode))
               .map((one) => ({ value: one.ProcCode, short: one.ProcCode, text: one.LaymanTerm || one.Descript }))}
             onChange={(code) => code && set({ Procedures: [...mine.Procedures, code] })}
-          />
-          <CheckField
-            label="Exclude from proc sync"
-            checked={mine.ExcludeProcSync}
-            onChange={take("ExcludeProcSync")}
           />
         </Section>
       )}

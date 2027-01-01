@@ -30,7 +30,7 @@ company was ever asked**, and it isn't tried with the API's trial server yet.
 
 ## Saved Cards
 
-Each card with its last four digits, its expiration, who holds it, and its recurring charge. Up and Down change the order; the first one is charged first.
+Each card with its last four digits, its expiration, who holds it, its clinic where there are clinics, and its recurring charge. Up and Down change the order; the first one is charged first.
 
 | What | Operation | To know |
 |---|---|---|
@@ -39,6 +39,7 @@ Each card with its last four digits, its expiration, who holds it, and its recur
 | Save | `updateCreditCard`, version | Only what was changed, so a change by the recurring charges stays |
 | Reuse Existing Card | The same, or `createCreditCard` with `CopyOfCreditCardNum` | A card that has a recurring charge is there once more, for a second one |
 | Delete | `deleteCreditCard`, version | With `AtProcessor` where the card company has to remove it. If it doesn't, or nobody can tell, a person decides whether it is deleted here all the same |
+| What stays as the card company has it | | With PayConnect the expiration, with PaySimple the zip too: with another one the card could not be charged any more |
 | Another expiration | `updateCreditCard` with `AtProcessor` | The same, for X-Web and Global Payments V1 |
 | Up, Down | `setCreditCardOrder` | With all cards, also those that aren't shown |
 | Move To Patient | `moveCreditCard`, version | Not with a recurring charge |

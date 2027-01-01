@@ -742,6 +742,7 @@ GET	/speech/transcriber	getSpeechTranscriber	read
 GET	/sshhostkeys/{SshHostKeyNum}	getSshHostKey	read
 GET	/stateabbrs/{StateAbbrNum}	getStateAbbr	read
 GET	/statements/{StatementNum}	getStatement	read
+GET	/workflow/statements/{StatementNum}/csv	getStatementCsv	read		120
 GET	/statements/{StatementNum}/Edit	getStatementEdit	read
 GET	/workflow/statementmailings/{MailingNum}/document	getStatementMailingDocument	read		300
 GET	/workflow/statements/{StatementNum}/pdf	getStatementPdf	read		120
@@ -915,6 +916,7 @@ GET	/insverifies/Worklist	listInsVerifyWorklist	read
 GET	/installmentplans	listInstallmentPlans	read
 GET	/claimpayments/List	listInsurancePayments	read
 GET	/interventions	listInterventions	read
+GET	/statements/InvoiceChoices	listInvoiceChoices	read
 GET	/labcases	listLabCases	read
 GET	/labcases/ByAppointment	listLabCasesShown	read
 GET	/labpanels	listLabPanels	read

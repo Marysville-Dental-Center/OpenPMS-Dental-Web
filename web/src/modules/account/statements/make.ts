@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Statement and its menu (docs/pages/account.md, 2.3): what each of them is made with. The amounts on it are the API's.
 import type { Operations, Schemas } from "../../../api/types";
-import { addDays, type Day } from "../../../ui/dates";
+import { addDays, addMonths, type Day } from "../../../ui/dates";
 import type { Entry } from "../entry-words";
 import type { Lists } from "../lists";
 import { cents } from "../words";
@@ -173,6 +173,20 @@ export const proceduresOfToday = (shown: readonly Entry[], PatNum: number, today
   shown.filter((one) => one.Procedure && isOf(one, PatNum, today));
 
 export type Scope = "Patient" | "Family" | "SuperFamily";
+/** Whose entries show first: the head of a super family sees all of it, a guarantor the family. What is selected already always shows. */
+export function scopeOf(
+  { PatNum, guarantor, superHead }: { PatNum: number; guarantor: number; superHead: number | null },
+  selected: readonly Entry[],
+): Scope {
+  if (superHead === PatNum) return "SuperFamily";
+  return guarantor === PatNum || selected.some((one) => one.PatNum !== PatNum) ? "Family" : "Patient";
+}
+/** A month back, or the day of the oldest that is selected already. */
+export const firstDayOf = (selected: readonly Entry[], today: Day): Day =>
+  selected
+    .flatMap(({ Date: day }) => day ?? [])
+    .concat(addMonths(today, -1))
+    .toSorted()[0] as Day;
 
 /** Limited (Custom): for the patient when all is theirs, for the head of the super family when it goes beyond the family, else the guarantor. */
 export function customBody(

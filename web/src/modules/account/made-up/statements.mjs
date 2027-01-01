@@ -172,6 +172,10 @@ export function statementAnswers({ entries, patients, codes, refuse, change }) {
     [/^GET \/api\/v1\/statements\/(\d+)\/Edit$/, (_, __, number) => windowOf(stored(number))],
     [/^GET \/api\/v1\/workflow\/statements\/(\d+)\/pdf$/, (_, __, number) => draw(stored(number))],
     [
+      /^GET \/api\/v1\/workflow\/statements\/(\d+)\/csv$/,
+      (_, __, number) => `AccountNumber,Date,Balance\r\n${stored(number).PatNum},${stored(number).DateSent},0.00\r\n`,
+    ],
+    [
       /^GET \/api\/v1\/statements\/(\d+)\/EmailPreview$/,
       (_, __, number) => {
         const row = stored(number);

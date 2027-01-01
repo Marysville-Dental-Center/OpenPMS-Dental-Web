@@ -205,7 +205,7 @@ function Shown({
     to: view.to,
     balance: answer.Aging?.BalTotal,
     isByServiceDate: options.isByServiceDate,
-    hasSuperBilling: hasSuperFamily(answer, lists) && guarantor?.HasSuperBilling === true,
+    superHead: (hasSuperFamily(answer, lists) && guarantor?.HasSuperBilling && family?.SuperFamily) || null,
     entries: account.entries,
     lists,
   });

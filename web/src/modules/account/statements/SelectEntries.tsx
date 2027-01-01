@@ -18,54 +18,50 @@ import { type LedgerRow, ledgerColumns, ledgerRows, toldBy } from "../ledger-row
 import { Linked } from "../linked";
 import { useOptions } from "../options";
 import type { View } from "../view";
-import { peopleOf } from "../words";
+import { nameLF, peopleOf } from "../words";
 import {
   customBody,
+  firstDayOf,
   type Making,
   proceduresOfToday,
   type Scope,
+  scopeOf,
   selectable,
   type TransactionType,
   transactionTypes,
 } from "./make";
 import styles from "./Statements.module.css";
+import { useSuperFamily } from "./useSuperFamily";
 
 const ofFamily: View = { isFamily: true, isSuper: false, from: null, to: null, ClaimNum: null };
+const ofSuper: View = { ...ofFamily, isSuper: true };
+const nobody: readonly never[] = [];
 const rowKey = (row: LedgerRow) => row.key;
-const shown: ReadonlySet<string> = new Set([
-  "Date",
-  "Patient",
-  "Prov",
-  "Code",
-  "Tth",
-  "Description",
-  "Charges",
-  "Credits",
-]);
 const plain = { forward: null, hasOlder: false };
 const keysOf = (entries: readonly Entry[]) => new Set<Key>(ledgerRows(entries, plain).map(rowKey));
 
 export function SelectEntries({
   PatNum,
   guarantor,
+  superHead = null,
   selected,
   onChoose,
   onClose,
 }: {
   PatNum: number;
   guarantor: number;
+  /** The head of the super family, where this family is billed with it. */
+  superHead?: number | null;
   /** In the account. With none the patient's procedures of today are ticked. */
   selected: readonly Entry[];
   onChoose: (making: Making) => void;
   onClose: () => void;
 }) {
   const today = useToday();
-  const { lists, account, trouble } = useAccount(PatNum, ofFamily, useOptions().optionsOf);
-  const [from, setFrom] = useState<Day | null>(null);
-  const [to, setTo] = useState<Day | null>(null);
-  const [scope, setScope] = useState<Scope>(() =>
-    selected.some((one) => one.PatNum !== PatNum) ? "Family" : "Patient",
-  );
+  const { lists, account, trouble } = useAccount(PatNum, superHead ? ofSuper : ofFamily, useOptions().optionsOf);
+  const [from, setFrom] = useState<Day | null>(() => firstDayOf(selected, today));
+  const [to, setTo] = useState<Day | null>(today);
+  const [scope, setScope] = useState<Scope>(() => scopeOf({ PatNum, guarantor, superHead }, selected));
   const [types, setTypes] = useState<ReadonlySet<TransactionType>>(() => new Set(transactionTypes));
   const [ticked, setTicked] = useState<ReadonlySet<Key> | null>(selected.length > 0 ? () => keysOf(selected) : null);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -75,27 +71,39 @@ export function SelectEntries({
     () => new Set((account?.answer.Family?.Members ?? []).map((one) => one.PatNum ?? 0)),
     [account?.answer],
   );
+  const others = useSuperFamily(
+    account?.answer.SuperFamilyMembers ?? nobody,
+    guarantor,
+    superHead !== null && scope === "SuperFamily",
+  );
   const rows = useMemo(() => {
-    const people = scope === "Patient" ? new Set([PatNum]) : members;
+    const all = new Set([...members, ...others.members.map((one) => one.PatNum)]);
+    const people = scope === "Patient" ? new Set([PatNum]) : scope === "Family" ? members : all;
     const range = { ...(from && { from }), ...(to && { to }) };
-    return ledgerRows(selectable(entries ?? [], { ...range, types, people }), plain);
-  }, [entries, scope, members, PatNum, from, to, types]);
+    return ledgerRows(selectable([...(entries ?? []), ...others.entries], { ...range, types, people }), plain);
+  }, [entries, others.entries, others.members, scope, members, PatNum, from, to, types]);
   const linked = useMemo(() => new Linked(rows), [rows]);
   const columns = useMemo(() => {
     if (!lists || !account) return [];
-    const people = peopleOf(account.answer);
-    return ledgerColumns(toldBy(rows, { lists, people, hasBreakdown: false })).filter(({ id }) => shown.has(id));
-  }, [lists, account, rows]);
+    const people = new Map([...others.people, ...peopleOf(account.answer)]);
+    const guarantorOf = new Map(others.members.map((one) => [one.PatNum, one.Guarantor]));
+    const nameOfGuarantor = (entry: Entry) => nameLF(people.get(guarantorOf.get(entry.PatNum) ?? guarantor));
+    return ledgerColumns(toldBy(rows, { lists, people, hasBreakdown: false }), "LimitedCustomStatement", {
+      Guarantor: nameOfGuarantor,
+    }).filter(({ id }) => id !== "Balance");
+  }, [lists, account, rows, others.people, others.members, guarantor]);
   const now = linked.still(ticked ?? keysOf(proceduresOfToday(entries ?? [], PatNum, today)));
   const chosen = rows.flatMap((row) => (now.has(row.key) && row.entry ? [row.entry] : []));
 
   const choose = () => {
-    const made = customBody(chosen, { PatNum, guarantor }, { family: members });
+    const made = customBody(chosen, { PatNum, guarantor }, { family: members, superHead: superHead ?? undefined });
     if ("refusal" in made) setRefusal(made.refusal);
     else onChoose({ kind: "limited", body: made.body });
   };
-  const isComing = !lists || !account || account.hasOlderEntries;
-  const fault = trouble && !account ? troubleOf(trouble.error) : null;
+  const isComing = !lists || !account || account.hasOlderEntries || others.isComing;
+  const error = trouble && !account ? trouble.error : others.error;
+  const fault = error ? troubleOf(error) : null;
+  const again = () => (others.error ? others.again() : trouble?.again());
   return (
     <Panel
       title="Limited Statement Select"
@@ -123,7 +131,9 @@ export function SelectEntries({
           value={scope}
           segments={[
             { value: "Patient", text: "Patient" },
-            { value: "Family", text: "Family" },
+            // Only what there is can be chosen.
+            ...(members.size > 1 ? [{ value: "Family" as const, text: "Family" }] : []),
+            ...(superHead !== null ? [{ value: "SuperFamily" as const, text: "Super Family" }] : []),
           ]}
           onChange={setScope}
         />
@@ -148,10 +158,10 @@ export function SelectEntries({
         <Button onPress={() => setTicked(new Set())}>None</Button>
       </div>
       {fault ? (
-        <Failed title="The account cannot be shown now." request={fault.request} onRetry={() => trouble?.again()}>
+        <Failed title="The account cannot be shown now." request={fault.request} onRetry={again}>
           <p>{[fault.title, fault.text].filter(Boolean).join(". ")}</p>
         </Failed>
-      ) : !lists || !account ? (
+      ) : !lists || !account || others.isComing ? (
         <Loading />
       ) : (
         <div className={styles.list}>
