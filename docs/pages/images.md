@@ -3,8 +3,8 @@
 `/patients/{PatNum}/images`. The patient's images under their categories, the chosen one beside them, and what one does to whole items: find, print, copy, export, move,
 delete. Its parts: [the viewer](viewer.md), [mounts](mount.md), [an item's details](image-info.md), [new images](image-import.md).
 
-**Status.** 2026-12-31. The Windows app's windows are read (at `08423b383`). Built: the strip of small pictures (`web/src/modules/imaging/PictureStrip.tsx`). Not built: the page,
-as the frame isn't there yet. Phase 1 shows and changes nothing of the patient's; the rest comes until phase 4.
+**Status.** 2026-12-31. The Windows app's windows are read (at `08423b383`). Built for phase 1, in `web/src/modules/imaging`: the page, with the list, the strip, the chosen image, mount or
+PDF, note and signature. It only reads, against made-up answers so far. What is still missing stands [below](#not-done-not-tried); everything that saves comes until phase 4.
 
 **Read for it:** `Main Modules/ControlImages*.cs` (nine files), `ImageSelector.xaml.cs`, `WindowingSlider`, `ZoomSlider`, `Forms/FormImagePickerPatient*.cs`, `Api/Images/ImagesCalls.cs`.
 Of `Imaging/ImageStore.cs` only the parts that file, move and delete.
@@ -43,9 +43,10 @@ What the security log says is written by the API with the save.
 
 | One does | Permission | It asks or says | Saved with | Phase |
 |---|---|---|---|---|
-| Open the page | `ImagingModule` | The patient was deleted, or is archived and `ArchivedPatientSelect` is missing: says so and shows nobody | `getImagesModule`, which enters the opening in the log. Then, behind the open page, `adoptPatientFiles` | 1 |
+| Open the page | `ImagingModule` | The patient was deleted, or is archived and `ArchivedPatientSelect` is missing: says so and shows nobody | `getImagesModule`, which enters the opening in the log | 1 |
+| | | | Then, behind the open page, `adoptPatientFiles`. It makes documents, so it is a save | 4 |
 | Choose an item | | "Document was previously deleted", "Mount was previously deleted": the list is read again | | 1 |
-| Open or close a category, width of the list | | | `setUserOdPrefs` | 1 |
+| Open or close a category, width of the list | | | `setUserOdPrefs`. In phase 1 the page begins as the person has it in the Windows app, and keeps what is changed only until the person logs off | 4 |
 | Move to another category | `ImageEdit` by date; signed: `SignedImageEdit` too | "Move to different category?" Not into a hidden one | `updateDocument` or `updateMount`, `Reason` `Category` | 4 |
 | Print; Print All in Category | | All in Category prints images and PDFs, no mounts, and says when there are none | `logPrinting` | 4 |
 | Export, Export TIFF | `ImageExport` by date | TIFF only of an image that is one | `logAuditLines` `ImageExported`, before the file is given out | 4 |
@@ -66,11 +67,11 @@ What the security log says is written by the API with the save.
 | Small pictures | `getDocumentThumbnail`, `getMountThumbnail`, for rows with `HasSmallPicture`; `If-None-Match` with `SmallPictureVersion` |
 | Small pictures that aren't there | `saveDocumentThumbnail`, `saveMountThumbnail`: whoever draws the item first gives one. Until that is built, the strip says the kind in words |
 | The chosen item | `getDocumentView`, `getMountView`, `getDocumentFile`; its signature: `getDocumentSignature` |
-| Categories, settings | `getReferenceData`, `listUserOdPrefs`, `setUserOdPrefs` |
+| Categories, settings | `getReferenceData` with `Defs`, `Prefs` and `UserOdPrefs` (the person's own); `setUserOdPrefs` |
+| The picture itself | The web server: [Pictures](../web-server.md#pictures) |
 | All else | In the table above |
 
-**Missing:** none. To be added to `web/src/api/operations.txt` for phase 1: `adoptPatientFiles`, `getDocumentFile`, `getDocumentSignature`, `getDocumentThumbnail`, `getDocumentView`,
-`getImagesModule`, `getMountThumbnail`, `getMountView`, `listUserOdPrefs`, `setUserOdPrefs`.
+**Missing:** none.
 
 ## How the page is divided
 
@@ -88,10 +89,19 @@ What the security log says is written by the API with the save.
 └────────────────┴────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-On a tablet the list is a panel, and the strip is how one goes from image to image.
+On a tablet held upright the list is away until **List** is pressed, and the strip is how one goes from image to image.
+
+**What is chosen stands in the address**, `?document=61` or `?mount=7`, so Back, a bookmark and a second tab come to the same item. The address takes it when the choice has rested for a
+moment, as a browser allows only so many changes in a short time. Of images that one passes quickly with a held arrow key only the last is read; meanwhile the place
+of the image is empty and doesn't show the one before.
+
+**Long lists.** List and strip make only the items near the view. Tried with 500 images in one category.
+
+**What doesn't show yet is said above the image,** so that nobody takes it for not being there: drawings, findings of the image analysis, and of a gray image in the viewer its filters and its
+crop, as it shows whole there. Mounts, photos and the small picture that comes first have the filters in them.
 
 **The strip** (`PictureStrip`) is a list of small pictures: arrows choose, `Home` and `End` go to the ends, `Enter` or a double click opens, a right click or the menu key asks for the
-menu. It gets rows and a function that asks for a picture; it knows neither addresses nor the API. Pictures are asked for when they come near the view.
+menu. It gets rows and a function that asks for a picture. Pictures are asked for when they come near the view.
 
 ## Whose image it is
 
@@ -101,9 +111,12 @@ The page must never show one patient's image as another's. So it was decided:
 2. **Another picture, another element.** A browser shows the old picture in an element until the new one has come. So each image, and each new version of it, has an element of its
    own, which is empty at first.
 3. **A new file belongs to the patient for whom it was begun**, whoever is shown when it is ready. See [new images](image-import.md).
-4. **A link to an item that isn't this patient's** shows "This image is not in the patient's list", not the image. `/images/{DocNum}` takes the patient, and the patient's bar, from the item.
+4. **A link to an item that isn't this patient's** shows "This image is not in the patient's list", not the image, and the page doesn't even ask for it. An answer that
+   names another patient than the page isn't shown either. `/images/{DocNum}` takes the patient, and the patient's bar, from the item.
 5. **A picture that can't be read** leaves words in its place, never the picture before it.
-6. **Nothing of a picture is kept** once its element is gone: the browser's memory for it is given back.
+6. **The bar and the page agree, or the page is empty.** Between the moment another patient is selected and the one when that patient's page stands, nothing of the one before shows.
+7. **After a "no" nothing stays:** when the server refuses (a right was taken away, a patient archived), what was read before goes too.
+8. **Nothing of a picture is kept** once its element is gone: the browser's memory for it is given back.
 
 ## Where each old function went
 
@@ -136,8 +149,14 @@ The page must never show one patient's image as another's. So it was decided:
 
 ## Not done, not tried
 
-- The page, the list with its categories, and every save. The strip was looked at in Chromium with made-up pictures and checked with axe; not on a tablet, not in another browser.
-- A patient with hundreds of images: the strip makes all its items at once, only their pictures wait.
+- Every save, and every button for one. So the page doesn't look for files that were put into the patient's folder outside of the program (`adoptPatientFiles`).
+- **Videos and other files** aren't opened: the page says to use the Windows app. A video needs `media-src blob:` in the security policy; **Download** comes with Export, as it has to be logged.
+  A file that is still in its note isn't shown either.
+- The web server doesn't make the smaller pictures yet, and reads no DICOM file ([web-server.md](../web-server.md#pictures)). Until then mounts and photos show only against the made-up answers.
+- The width of the list is the one of the Windows app and can't be changed here. Several items can't be chosen. No right-click menu yet.
+- A signature is said in words, not drawn. One from a signature pad can't be checked here.
+- Tried in Chromium at 1280, 1024 and 820 pixels with made-up answers, by keyboard and with axe. Not in another browser, not on a real tablet, not against the API's trial server, and not
+  compared with the Windows app on the same data.
 
 ## Related
 

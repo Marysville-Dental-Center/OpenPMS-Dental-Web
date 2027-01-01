@@ -37,6 +37,7 @@ function Page(props: Partial<MountLayoutProps>) {
       }}
       onOpen={opened}
       loadPicture={load}
+      teethWords={(stored) => `Teeth: ${stored}`}
       {...props}
     />
   );
@@ -57,7 +58,7 @@ const press = (key: string) => fireEvent.keyDown(document.activeElement ?? docum
 test("each slot has its name, its place on the mount, and its number while it is empty", async () => {
   render(<Page />);
   expect(slots().map((one) => one.querySelector(".only-read")?.textContent)).toEqual([
-    "Slot 1, teeth 1, 2, 3",
+    "Slot 1, Teeth: 1,2,3",
     "Slot 2",
     "Slot 3, 1 more here",
     "Slot 4, empty, Lower left",

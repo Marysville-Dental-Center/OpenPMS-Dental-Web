@@ -1,63 +1,48 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// What these parts need of the API's answers, by the API's own names. The whole shapes come from api/types.ts as soon as the operations
-// are on its list (docs/pages/images.md); they fit in here without a change.
+// What these parts need of the API's answers.
+import type { Schemas } from "../../api/types";
 
 /** A row of `Images` in getImagesModule: a document that is in no mount, or a mount. */
-export interface ImageRow {
-  DocNum?: number;
-  MountNum?: number;
-  Description: string;
-  DateCreated: string | null;
-  ImgType?: "Document" | "Radiograph" | "Photo" | "File" | "Attachment";
-  FileName?: string;
-  IsSigned?: boolean;
-  /** Left out when the file store didn't say so in time. */
-  HasSmallPicture?: boolean;
-  SmallPictureVersion?: string;
-}
+export type ImageRow = Schemas["ImagesModuleRow"];
+export type MountSlot = Schemas["MountItem"];
+export type MountedDocument = Schemas["Document"];
 
 /** getMountView, as far as the layout goes. */
-export interface MountAnswer {
-  Mount: {
-    MountNum?: number;
-    PatNum?: number | null;
-    Description?: string;
-    Width?: number;
-    Height?: number;
-    ColorBack?: number;
-    ColorFore?: number;
-    ColorTextBack?: number;
-  };
-  Items: readonly MountSlot[];
-  Guides: readonly { MountItemNum?: number | null; GuideLabel?: string; IsMirror?: boolean }[];
-  Documents: readonly { Document: MountedDocument; ETag: string; Adjustments?: object | null }[];
+export type MountAnswer = Pick<Schemas["MountView"], "Mount" | "Items" | "Guides"> & {
+  Documents: readonly (Pick<Schemas["DocumentShown"], "Document" | "ETag"> &
+    Partial<Pick<Schemas["DocumentShown"], "Adjustments">>)[];
+};
+
+/** One name for a document or a mount; their numbers are counted apart. */
+export function keyOf(row: Pick<ImageRow, "DocNum" | "MountNum">): string {
+  return row.MountNum === undefined ? `document ${row.DocNum}` : `mount ${row.MountNum}`;
 }
 
-export interface MountSlot {
-  MountItemNum?: number;
-  Xpos?: number;
-  Ypos?: number;
-  /** From 1: a place for a picture. 0: a text. -1: a picture that is beside the mount. */
-  ItemOrder?: number;
-  Width?: number;
-  Height?: number;
-  ToothNumbers?: string;
-  TextShowing?: string;
-  FontSize?: number;
+/** What a click on a file opens, by its ending. The pictures are those that the Windows app opens in its viewer. */
+export type FileKind = "picture" | "pdf" | "video" | "other" | "none";
+
+export function fileKindOf({
+  FileName = "",
+  ImgType,
+}: {
+  FileName?: string;
+  ImgType?: Schemas["ImageType"];
+}): FileKind {
+  if (!FileName) return "none";
+  const ending = endingOf(FileName);
+  if (ending === "pdf") return "pdf";
+  if (/^(bmp|dcm|dicom|gif|jpe?g|png|tiff?)$/.test(ending) || (!ending && ImgType === "Radiograph")) return "picture";
+  return /^(mp4|m4v|mov|avi|wmv|webm|mkv|mpe?g)$/.test(ending) ? "video" : "other";
 }
 
-export interface MountedDocument {
-  DocNum?: number;
-  PatNum?: number | null;
-  Description?: string;
-  MountItemNum?: number | null;
-  ToothNumbers?: string;
-  IsFlipped?: boolean;
-  DegreesRotated?: number;
-  CropX?: number;
-  CropY?: number;
-  CropW?: number;
-  CropH?: number;
-  /** The crop is measured the old way; prepareDocumentImage turns it into the new one. */
-  IsCropOld?: boolean;
+const endingOf = (fileName: string) => /\.([a-z0-9]{1,5})$/i.exec(fileName)?.[1]?.toLowerCase() ?? "";
+
+/** What a row is, in a word. */
+export function kindOf(row: ImageRow): string {
+  if (row.MountNum !== undefined) return "Mount";
+  const ending = endingOf(row.FileName ?? "").toUpperCase();
+  if (ending === "PDF") return "PDF";
+  if (row.ImgType === "Radiograph") return "X-ray";
+  if (row.ImgType === "Photo") return "Photo";
+  return ending && row.ImgType !== "Document" ? `${ending} file` : "Document";
 }

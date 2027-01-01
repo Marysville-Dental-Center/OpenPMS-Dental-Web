@@ -24,6 +24,8 @@ export interface MountLayoutProps {
   /** Double click or Enter on an image. */
   onOpen: (docNum: number) => void;
   loadPicture: (document: MountedDocument, signal: AbortSignal) => Promise<MountPicture | null>;
+  /** "Teeth: 3, 4", in the practice's numbering. */
+  teethWords: (stored: string) => string;
 }
 
 /** A mount with its slots, its texts, and beside it the images that are in none of its slots. */
@@ -39,11 +41,11 @@ export function MountLayout(props: MountLayoutProps) {
   return <Layout key={`${props.patNum} ${Mount.MountNum}`} {...props} />;
 }
 
-function Layout({ patNum, mount, chosen, onChoose, onOpen, loadPicture }: MountLayoutProps) {
+function Layout({ patNum, mount, chosen, onChoose, onOpen, loadPicture, teethWords }: MountLayoutProps) {
   const { places, texts, beside } = useMemo(() => partsOf(mount), [mount]);
   const { Width = 0, Height = 0, Description, ColorBack = 0, ColorFore = 0, ColorTextBack = 0 } = mount.Mount;
   const back = fromArgb(ColorBack) ?? "#000000";
-  const common = { patNum, chosen, onChoose, onOpen, loadPicture, mount };
+  const common = { patNum, chosen, onChoose, onOpen, loadPicture, teethWords, mount };
   const full = places.filter((place) => place.hidden > 0).map((place) => `Slot ${place.slot.ItemOrder}`);
   return (
     <div className={styles.around}>
@@ -104,7 +106,19 @@ interface PlacesProps extends Omit<MountLayoutProps, "mount"> {
 }
 
 /** Slots from which one chooses. Left and Right go by their numbers, Up and Down by where they are. */
-function Places({ patNum, mount, places, label, className, back, chosen, onChoose, onOpen, loadPicture }: PlacesProps) {
+function Places({
+  patNum,
+  mount,
+  places,
+  label,
+  className,
+  back,
+  chosen,
+  onChoose,
+  onOpen,
+  loadPicture,
+  teethWords,
+}: PlacesProps) {
   const list = useRef<HTMLDivElement>(null);
   const at = places.findIndex((place) => place.slot.MountItemNum === chosen);
   const isBeside = back !== undefined;
@@ -164,7 +178,7 @@ function Places({ patNum, mount, places, label, className, back, chosen, onChoos
             }}
             onDoubleClick={() => open(place)}
           >
-            <span className="only-read">{nameOf(place, isBeside, isOurs(place))}</span>
+            <span className="only-read">{nameOf(place, isBeside, isOurs(place), teethWords)}</span>
             {!document ? (
               <BigNumber size={size} order={slot.ItemOrder ?? 0} />
             ) : !isOurs(place) ? (
@@ -197,14 +211,19 @@ function versionOf(mount: MountAnswer, document: MountedDocument): string {
   return `${shown?.ETag} ${JSON.stringify(shown?.Adjustments)}`;
 }
 
-function nameOf({ slot, document, hidden, guide }: Place, isBeside: boolean, isOurs: boolean): string {
+function nameOf(
+  { slot, document, hidden, guide }: Place,
+  isBeside: boolean,
+  isOurs: boolean,
+  teethWords: MountLayoutProps["teethWords"],
+): string {
   const teeth = document?.ToothNumbers || slot.ToothNumbers;
   const parts = [
     isBeside ? document?.Description || "Unmounted image" : `Slot ${slot.ItemOrder}`,
     !document ? "empty" : isOurs ? "" : "not this patient's image",
     guide,
     document && !isBeside && isOurs ? document.Description : "",
-    teeth && (isOurs || !document) ? `${teeth.includes(",") ? "teeth" : "tooth"} ${teeth.replaceAll(",", ", ")}` : "",
+    teeth && (isOurs || !document) ? teethWords(teeth) : "",
     hidden > 0 ? `${hidden} more here` : "",
   ];
   return parts.filter(Boolean).join(", ");

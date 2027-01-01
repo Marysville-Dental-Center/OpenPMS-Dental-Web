@@ -1,0 +1,24 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.both {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2);
+  border-top: 1px solid var(--stroke);
+}
+
+.note {
+  flex: 1 1 20rem;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner);
+  background: var(--surface-subtle);
+  resize: vertical;
+}
+
+.signed {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}

@@ -3,8 +3,8 @@
 **What this is.** How the page shows X-rays at their full depth: what the component `web/src/ui/image-viewer` takes and does, which rules of the Windows
 app it follows, in which form the web server should send pixels, and how all this was tried and measured.
 
-**Status.** 2026-12-31. The component is built and tried in Chromium without a graphics card. No page uses it yet. `crates/pixels` makes the form
-below of a PNG or JPEG; the web server doesn't send it yet.
+**Status.** 2026-12-31. The component is built and tried in Chromium without a graphics card. [Imaging](pages/viewer.md) uses it. `crates/pixels` makes the form
+below of a PNG or JPEG, and the web server sends it; not yet of a DICOM file.
 
 ## The component
 

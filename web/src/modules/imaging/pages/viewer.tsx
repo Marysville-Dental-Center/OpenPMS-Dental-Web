@@ -1,0 +1,155 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The place "Image viewer" (docs/pages/viewer.md): one image by itself, and the others of its mount by the keys Left and Right.
+import { useCanGoBack, useRouter } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import type { Schemas } from "../../../api/types";
+import type { PageProps } from "../../../app/built";
+import { Link } from "../../../app/Link";
+import { PatientHeader } from "../../../app/PatientHeader";
+import { useSidePanel } from "../../../app/panel";
+import { usePatient } from "../../../app/patient";
+import { SelectPatient } from "../../../app/SelectPatient";
+import { Button } from "../../../ui/Button";
+import { shortDate } from "../../../ui/dates";
+import { useKeys } from "../../../ui/keys";
+import { Empty, Loading } from "../../../ui/States";
+import { dayOf } from "../categories";
+import { DocumentContent } from "../Item";
+import { partsOf } from "../layout";
+import { NoteAndSignature } from "../NoteAndSignature";
+import { Query } from "../Query";
+import { teethWords } from "../teeth";
+import { WithLists } from "../WithLists";
+import styles from "./viewer.module.css";
+
+export default function Viewer({ number: docNum }: PageProps) {
+  const { PatNum, setFollows } = usePatient();
+  const [isAlone] = useState(PatNum === null);
+  // A window that begins with an image shows its patient, and neither leads the other windows to them nor goes along with those.
+  useEffect(() => {
+    if (isAlone) setFollows(false);
+  }, [isAlone, setFollows]);
+  if (!docNum) return <Empty title="There is no such image" />;
+  return (
+    <Query key={docNum} name="getDocumentView" inputs={{ Path: { DocNum: docNum } }}>
+      {(view) =>
+        view.Document.DocNum === docNum && view.Document.PatNum ? (
+          <OfPatient view={view} patNum={view.Document.PatNum} />
+        ) : (
+          <Empty title="This image has no patient">
+            <p>It isn't shown here.</p>
+          </Empty>
+        )
+      }
+    </Query>
+  );
+}
+
+/** Nothing of an image shows before the patient's bar shows its patient, and nothing any more once it shows another one. */
+function OfPatient({ view, patNum }: { view: Schemas["DocumentView"]; patNum: number }) {
+  const { PatNum: selected, select } = usePatient();
+  const { open } = useSidePanel();
+  const [isTaken, setTaken] = useState(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once for each image, and not again when somebody selects another patient
+  useEffect(() => {
+    void select(patNum).then(() => setTaken(true));
+  }, [patNum]);
+
+  if (selected !== patNum) {
+    if (!isTaken) return <Loading />;
+    return (
+      <Empty title="Another patient is selected">
+        <p>The image that was here isn't theirs, so it doesn't show any more.</p>
+        <Button onPress={() => void select(patNum)}>Show the image and select its patient again</Button>
+      </Empty>
+    );
+  }
+  return (
+    <div className={styles.whole}>
+      {/* The frame shows it only at an address with the patient in it, and no image stands without a name above it. */}
+      <PatientHeader PatNum={patNum} isScrolled={false} onSelectPatient={() => void open(<SelectPatient />)} />
+      {/* This enters the opening in the patient's log, also for who comes by a link. Without it nothing shows. */}
+      <Query name="getImagesModule" inputs={{ Path: { PatNum: patNum }, Query: { Parts: ["List"] } }} patNum={patNum}>
+        {() => <One view={view} patNum={patNum} />}
+      </Query>
+    </div>
+  );
+}
+
+function One({ view, patNum }: { view: Schemas["DocumentView"]; patNum: number }) {
+  const router = useRouter();
+  const canGoBack = useCanGoBack();
+  const { Document: document, Place } = view;
+  const list = `/patients/${patNum}/images?${Place ? `mount=${Place.MountNum}` : `document=${document.DocNum}`}`;
+  useKeys([
+    {
+      keys: "Esc",
+      does: "Back to where you came from",
+      run: () => (canGoBack ? router.history.back() : router.history.push(list)),
+    },
+  ]);
+  return (
+    <div className={styles.page}>
+      <div className={styles.line}>
+        <h1>{document.Description || "Image"}</h1>
+        {Place && (
+          <Query name="getMountView" inputs={{ Path: { MountNum: Place.MountNum } }} patNum={patNum}>
+            {(mount) => <InMount mount={mount} patNum={patNum} docNum={document.DocNum ?? 0} />}
+          </Query>
+        )}
+        <span>{document.DateCreated && `Taken ${shortDate(dayOf(document))}`}</span>
+        {document.ToothNumbers && (
+          <WithLists>{(lists) => <span>{teethWords(document.ToothNumbers, lists.toothNumbers)}</span>}</WithLists>
+        )}
+        <Link to={list}>{Place ? "The whole mount" : "All images"}</Link>
+      </div>
+      <div className={styles.large}>
+        <DocumentContent view={view} />
+      </div>
+      <NoteAndSignature view={view} />
+    </div>
+  );
+}
+
+/** "Image 3 of 18", and the way to the one before and after: the slots with an image, by their number. It stops at both ends. */
+function InMount({ mount, patNum, docNum }: { mount: Schemas["MountView"]; patNum: number; docNum: number }) {
+  const router = useRouter();
+  const inSlots = partsOf(mount)
+    .places.map(({ document }) => document)
+    .filter((document) => document?.PatNum === patNum)
+    .map((document) => document?.DocNum);
+  const at = inSlots.indexOf(docNum);
+  const go = (by: number) => {
+    const next = at < 0 ? undefined : inSlots[at + by];
+    // In place of this address, so that Back leads out of the mount and not through all of it.
+    if (next) router.history.replace(`/images/${next}`);
+  };
+  useKeys([
+    { keys: "ArrowLeft", does: "The image before in the mount", run: () => go(-1) },
+    { keys: "ArrowRight", does: "The next image in the mount", run: () => go(1) },
+  ]);
+  if (at < 0) return <span>Beside the mount</span>;
+  return (
+    <span className={styles.steps}>
+      <Button
+        kind="subtle"
+        icon="left"
+        iconOnly
+        onPress={() => go(-1)}
+        why={at === 0 ? "This is the first." : undefined}
+      >
+        Image before
+      </Button>
+      {`Image ${at + 1} of ${inSlots.length}`}
+      <Button
+        kind="subtle"
+        icon="right"
+        iconOnly
+        onPress={() => go(1)}
+        why={at === inSlots.length - 1 ? "This is the last." : undefined}
+      >
+        Next image
+      </Button>
+    </span>
+  );
+}

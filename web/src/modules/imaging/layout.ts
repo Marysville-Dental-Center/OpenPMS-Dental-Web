@@ -25,14 +25,21 @@ function cosAndSin(degrees: number): [number, number] {
   return [Math.cos(angle), Math.sin(angle)];
 }
 
+/** The room that a picture needs after its turn. */
+export function turnedSize(image: Size, degrees: number): Size {
+  const [cos, sin] = cosAndSin(degrees);
+  return {
+    width: Math.abs(image.width * cos) + Math.abs(image.height * sin),
+    height: Math.abs(image.width * sin) + Math.abs(image.height * cos),
+  };
+}
+
 /**
  * How large the picture is in the slot, as a factor, when all of it just fits after its turn. OpenPmsDentalBusiness/Imaging/ImageHelper.cs,
  * CalcSizeFit, with its rounding to whole pixels, and WpfControlsOD/Misc/ImageTools.cs, CalcScaleFit.
  */
 export function fitScale(slot: Size, image: Size, degrees: number): number {
-  const [cos, sin] = cosAndSin(degrees);
-  const width = Math.abs(image.width * cos) + Math.abs(image.height * sin);
-  const height = Math.abs(image.width * sin) + Math.abs(image.height * cos);
+  const { width, height } = turnedSize(image, degrees);
   const isWider = slot.width / slot.height > width / height;
   return slot.width / roundHalfToEven(isWider ? (height * slot.width) / slot.height : width);
 }

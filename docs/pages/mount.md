@@ -51,7 +51,7 @@ slot can be chosen, as that is where a new image goes.
 
 The mount turns, flips and crops itself, so it can't use the small pictures of the list, which are made with all of that. It needs **the whole image, made smaller, with brightness, contrast and
 filters, but not turned, flipped or cropped, and with it the width and height of the image itself**, as crops are measured in those. The web server makes it from `getDocumentFile`
-([design.md](../design.md#9-files-and-images)). That it gives the two numbers too has to go into [web-server.md](../web-server.md).
+([design.md](../design.md#9-files-and-images)). Its address and the two numbers: [web-server.md](../web-server.md#pictures).
 
 ## What it checks, asks and saves
 
@@ -105,7 +105,8 @@ the page shows the names of the fields as they are stored.
 
 ## Not done, not tried
 
-- Nothing that changes a mount is built, no drawings, no "Adjusted", no zoom of the whole mount.
+- Nothing that changes a mount is built, no "Adjusted", no zoom of the whole mount.
+- Drawings and findings on a mount don't show; a line above it says so, with their number.
 - Shown in Chromium with made-up pictures, looked at, and checked with axe. Not beside the Windows app on the same mount, not on a tablet, not in another browser.
 - Text: the letters of another font break their lines elsewhere.
 

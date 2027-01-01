@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { type KeyboardEvent, type MouseEvent, useEffect, useRef } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import { type KeyboardEvent, type MouseEvent, useCallback, useEffect, useId, useRef } from "react";
 import { shortDate } from "../../ui/dates";
+import { remInPixels } from "../../ui/grid/useRowHeight";
 import { Icon } from "../../ui/Icon";
 import { Empty } from "../../ui/States";
-import type { ImageRow } from "./answers";
+import { type ImageRow, keyOf, kindOf } from "./answers";
+import { dayOf } from "./categories";
 import styles from "./PictureStrip.module.css";
 import { type LoadPicture, usePicture } from "./picture";
 
@@ -25,25 +28,37 @@ export interface PictureStripProps {
   loadPicture: (row: ImageRow, signal: AbortSignal) => Promise<Blob | null>;
 }
 
-/** One name for a document or a mount; their numbers are counted apart. */
-export function keyOf(row: ImageRow): string {
-  return row.MountNum === undefined ? `document ${row.DocNum}` : `mount ${row.MountNum}`;
-}
+/** An item and the gap behind it, in rem. */
+const STEP = 8.5;
 
-/** Images as small pictures in a row. Arrow keys choose, Enter opens. */
+/** Images as small pictures in a row. Arrow keys choose, Enter opens. Only those near the view are made, however many there are. */
 export function PictureStrip(props: PictureStripProps) {
   return <Strip key={props.patNum} {...props} />;
 }
 
 function Strip({ label, rows, chosen, onChoose, onOpen, onMenu, loadPicture }: PictureStripProps) {
+  const id = useId();
   const list = useRef<HTMLDivElement>(null);
   const at = rows.findIndex((row) => keyOf(row) === chosen);
-  const itemAt = (index: number) => list.current?.children[index] as HTMLElement | undefined;
+  const virtual = useVirtualizer({
+    horizontal: true,
+    count: rows.length,
+    getScrollElement: () => list.current,
+    estimateSize: () => STEP * remInPixels(),
+    getItemKey: useCallback(
+      (index: number) => {
+        const row = rows[index];
+        return row ? keyOf(row) : index;
+      },
+      [rows],
+    ),
+    overscan: 3,
+  });
 
-  // What is chosen elsewhere, in the tree or by a link, comes into view here.
+  // What is chosen elsewhere, in the list or by a link, comes into view here.
   useEffect(() => {
-    if (at >= 0) list.current?.children[at]?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
-  }, [at]);
+    if (at >= 0) virtual.scrollToIndex(at);
+  }, [at, virtual]);
 
   if (rows.length === 0) return <Empty title="No images" />;
 
@@ -64,7 +79,6 @@ function Strip({ label, rows, chosen, onChoose, onOpen, onMenu, loadPicture }: P
     event.preventDefault();
     const row = rows[to];
     if (row && to !== at) onChoose(row);
-    itemAt(to)?.focus();
   };
 
   const openMenu = (row: ImageRow, event: MouseEvent<HTMLElement>) => {
@@ -77,66 +91,77 @@ function Strip({ label, rows, chosen, onChoose, onOpen, onMenu, loadPicture }: P
     onMenu(row, byMouse ? { x: event.clientX, y: event.clientY } : { x: box.left, y: box.bottom });
   };
 
+  const items = virtual.getVirtualItems();
   return (
     <div
       ref={list}
       role="listbox"
+      tabIndex={0}
       aria-label={label}
       aria-orientation="horizontal"
+      aria-activedescendant={items.some((item) => item.index === at) ? `${id}-${at}` : undefined}
       className={styles.strip}
       onKeyDown={onKeyDown}
     >
-      {rows.map((row, index) => {
-        const key = keyOf(row);
-        const isChosen = index === at;
-        return (
-          // biome-ignore lint/a11y/useKeyWithClickEvents: the keys are heard by the list
-          <div
-            key={key}
-            role="option"
-            aria-selected={isChosen}
-            tabIndex={isChosen || (at < 0 && index === 0) ? 0 : -1}
-            className={styles.item}
-            onClick={() => {
-              if (!isChosen) onChoose(row);
-            }}
-            onDoubleClick={() => onOpen(row)}
-            onContextMenu={(event) => openMenu(row, event)}
-          >
-            <SmallPicture
-              // Another look of the same image is another picture.
-              key={row.HasSmallPicture === false ? "none" : (row.SmallPictureVersion ?? "")}
-              kind={kindOf(row)}
-              load={row.HasSmallPicture === false ? null : (signal) => loadPicture(row, signal)}
-            />
-            <span className={styles.words}>{row.Description || "No description"}</span>
-            <span className={styles.about}>
-              {shortDate(row.DateCreated?.slice(0, 10))}
-              <span className="only-read">, {kindOf(row)}</span>
-              {row.IsSigned && (
-                <>
-                  <Icon name="edit" />
-                  <span className="only-read">, signed</span>
-                </>
-              )}
-            </span>
-          </div>
-        );
-      })}
+      <div
+        role="presentation"
+        className={styles.items}
+        style={{ width: virtual.getTotalSize(), paddingLeft: items[0]?.start ?? 0 }}
+      >
+        {items.map(({ key, index }) => {
+          const row = rows[index];
+          if (!row) return null;
+          const isChosen = index === at;
+          return (
+            // biome-ignore lint/a11y/useKeyWithClickEvents: the keys are heard by the list
+            // biome-ignore lint/a11y/useFocusableInteractive: the list has the focus and says which one is chosen
+            <div
+              key={key}
+              id={`${id}-${index}`}
+              role="option"
+              aria-selected={isChosen}
+              aria-setsize={rows.length}
+              aria-posinset={index + 1}
+              className={styles.item}
+              onClick={() => {
+                if (!isChosen) onChoose(row);
+              }}
+              onDoubleClick={() => onOpen(row)}
+              onContextMenu={(event) => openMenu(row, event)}
+            >
+              <RowPicture row={row} loadPicture={loadPicture} />
+              <span className={styles.words}>{row.Description || "No description"}</span>
+              <span className={styles.about}>
+                {shortDate(dayOf(row))}
+                <span className="only-read">, {kindOf(row)}</span>
+                {row.IsSigned && (
+                  <>
+                    <Icon name="edit" />
+                    <span className="only-read">, signed</span>
+                  </>
+                )}
+              </span>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
 
-function kindOf(row: ImageRow): string {
-  if (row.MountNum !== undefined) return "Mount";
-  const ending = /\.([a-z0-9]{1,5})$/i.exec(row.FileName ?? "")?.[1]?.toUpperCase();
-  if (ending === "PDF") return "PDF";
-  if (row.ImgType === "Radiograph") return "X-ray";
-  if (row.ImgType === "Photo") return "Photo";
-  return ending && row.ImgType !== "Document" ? `${ending} file` : "Document";
+/** The small picture of a row, or words in its place. What stands beside it names the image for those who hear the page. */
+export function RowPicture({ row, loadPicture }: Pick<PictureStripProps, "loadPicture"> & { row: ImageRow }) {
+  const isMissing = row.HasSmallPicture === false;
+  return (
+    <SmallPicture
+      // Another look of the same image is another picture.
+      key={isMissing ? "none" : (row.SmallPictureVersion ?? "")}
+      kind={kindOf(row)}
+      load={isMissing ? null : (signal) => loadPicture(row, signal)}
+    />
+  );
 }
 
-/** The words below name the image, so those who hear the page need nothing of the picture itself. */
 function SmallPicture({ kind, load }: { kind: string; load: LoadPicture | null }) {
   const place = useRef<HTMLSpanElement>(null);
   const picture = usePicture(load, place);

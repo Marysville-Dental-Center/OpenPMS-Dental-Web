@@ -1,0 +1,75 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.tree {
+  height: 100%;
+  overflow-y: auto;
+}
+
+.lines {
+  position: relative;
+}
+
+.line {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-right: var(--space-2);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.line:hover {
+  background: var(--row-hover);
+}
+
+.line[aria-selected="true"] {
+  background: var(--accent-subtle);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.category {
+  font-weight: var(--bold);
+}
+
+.item {
+  padding-left: calc(var(--row) + var(--space-1));
+}
+
+.toggle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--row);
+  height: 100%;
+}
+
+.words {
+  /* Holds the words that are only read, which would make the list wider */
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.count {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  font-weight: normal;
+}
+
+.picture {
+  flex: none;
+  width: 5.5rem;
+}
+
+.line .picture > span {
+  height: 4.25rem;
+}
+
+.line .picture img {
+  height: 4.25rem;
+}

@@ -4,6 +4,17 @@ import { act } from "@testing-library/react";
 import { vi } from "vitest";
 import type { MountAnswer } from "./answers";
 
+/** Nothing has a size here, so a long list would make none of its items. This makes each list 800 wide and 600 high. */
+export function giveRoom(): void {
+  for (const [name, size] of [
+    ["offsetWidth", 800],
+    ["clientWidth", 800],
+    ["offsetHeight", 600],
+    ["clientHeight", 600],
+  ] as const)
+    Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get: () => size });
+}
+
 let watchers: { tell: () => void }[] = [];
 
 /** Everything that waits to come near the view is near now. */

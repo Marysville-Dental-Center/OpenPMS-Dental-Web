@@ -11,6 +11,7 @@ import * as taskLists from "../src/modules/tasks/made-up/tasks.mjs";
 import { overviewAnswers, lists as overviewLists } from "./overview.mjs";
 import { chartAnswers, chartLists } from "./chart.mjs";
 import { overviewAnswers, lists as overviewLists } from "./overview.mjs";
+import { imagesAnswer, withImageLists } from "../src/modules/imaging/dev/pretend.mjs";
 import { withPeople } from "./people.mjs";
 import { perioLists, perioRoutes } from "./perio.mjs";
 import { displayReports } from "./reports.mjs";
@@ -324,6 +325,7 @@ const routes = {
     const { Items } = others(session, new URLSearchParams({ Lists }));
     const ofTasks = taskLists.referenceData(Lists.split(","));
     return {
+    return withImageLists({
       Items: book.referenceData(Lists.split(",")).map((one, at) => ({
         ...one,
         // Of two rows for the same user the first counts.
@@ -341,7 +343,7 @@ const routes = {
         ],
       })),
       ServerDateTime: new Date().toISOString(),
-    };
+    });
   },
   "GET /api/v1/appointments/Period": (session, query) => {
     needs(session, "AppointmentsModule");
@@ -485,6 +487,14 @@ const server = createServer(async (request, answer) => {
       request.on("close", () => session.streams.delete(answer));
       return;
     }
+    const ofImages = imagesAnswer(request.method, url, patients);
+    if (ofImages === null) throw new Problem(404, "not_found", "There is no such image");
+    if (ofImages?.refused) throw new Problem(ofImages.refused, ofImages.code, ofImages.title);
+    if (ofImages?.bytes) {
+      answer.writeHead(200, { "Content-Type": ofImages.type, ...ofImages.headers }).end(ofImages.bytes);
+      return;
+    }
+    if (ofImages) return say(200, ofImages);
     // A number in the address is given to the route on its own.
     const number = /\/(\d+)(?=\/|$)/.exec(name)?.[1];
     const [pattern, answers] = patterns.find(([one]) => one.test(name)) ?? [];

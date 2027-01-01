@@ -1,0 +1,73 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.page {
+  height: 100%;
+}
+
+.parts {
+  display: flex;
+  height: 100%;
+}
+
+.list {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: var(--list, 16rem);
+  border-right: 1px solid var(--stroke);
+  background: var(--surface-raised);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--stroke);
+}
+
+.tree {
+  flex: 1;
+  min-height: 0;
+}
+
+.show {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.toggle {
+  display: none;
+}
+
+.item {
+  flex: 1;
+  min-height: 0;
+  border-top: 1px solid var(--stroke);
+}
+
+/* A tablet held upright: one goes from image to image by the strip, and the list comes when it is asked for */
+@media (max-width: 52rem) {
+  .parts {
+    flex-direction: column-reverse;
+  }
+
+  .toggle {
+    display: block;
+    padding: var(--space-1);
+  }
+
+  .list {
+    width: auto;
+    height: 40%;
+    border-top: 1px solid var(--stroke);
+    border-right: 0;
+  }
+
+  .parts[data-list="closed"] .list {
+    display: none;
+  }
+
+  .show {
+    min-height: 0;
+  }
+}

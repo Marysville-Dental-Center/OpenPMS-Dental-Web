@@ -2,8 +2,8 @@
 
 `/images/{DocNum}`, and the same inside [Imaging](images.md): one image large, or a [mount](mount.md); brightness, filters, drawing, measuring, comparing.
 
-**Status.** 2026-12-31. The Windows app's windows are read (at `08423b383`). Built: the part that shows one gray image ([image-viewer.md](../image-viewer.md)). Not built: the page around it. In
-phase 1 it shows and changes nothing that is stored.
+**Status.** 2026-12-31. The Windows app's windows are read (at `08423b383`). Built for phase 1: the page (`web/src/modules/imaging/pages/viewer.tsx`) around the part that shows one gray image
+([image-viewer.md](../image-viewer.md)). It shows and changes nothing that is stored: brightness, contrast, turning and flipping are for looking only, and a line says so.
 
 **Read for it:** `FormImageViewer.cs`, `ControlImageEnhance.cs`, `FormImageEnhance.cs`, `FormImageFloat.cs`, `WindowImageFloatWindows`, `ControlImageDisplay*.cs`, `ControlImageDock.cs`,
 `FrmDocumentSize`, `FrmImageDrawEdit`, `FormImageDrawColor`, `FrmImageFilter`, `FrmImageScale`, `FrmPearlLayers`, `FormImages.cs`, `ImageSignaturePermissions.cs`.
@@ -85,6 +85,10 @@ The rules of [Imaging](images.md#whose-image-it-is), and:
 - When the patient changes, a window that follows is emptied before it asks for anything.
 - The other image of a pair opens only if it is the same patient's. `IsPairOfAnotherPatient` is said in words, without the image.
 
+- **The patient comes from the image.** The page reads whose image it is, selects that patient, and has the opening entered in the log; only then does anything of it show.
+- **Another patient is selected meanwhile,** here or in another window: the image goes at once, and the page says so, with a button that selects its patient again.
+- **A window that begins with an image** (a second tab, a bookmark) stays on its patient, with the pin and the colored bar. It neither leads other windows to that patient nor goes along.
+
 ## Where each old function went
 
 | In the Windows app | In the web app |
@@ -107,7 +111,11 @@ The rules of [Imaging](images.md#whose-image-it-is), and:
 
 ## Not done, not tried
 
-- The page isn't built. What the viewer part can't do yet stands in [image-viewer.md](../image-viewer.md): color photos, filters, crop, other angles, stored drawings.
+- Everything that saves. What the viewer part can't do yet stands in [image-viewer.md](../image-viewer.md): filters, crop, other angles, stored drawings. Above the image it says which of them it has.
+- **Color photos** come from the web server with their brightness, contrast and filters, at most 4096 points long; of a larger one the page says so. Not the file itself: it lacks these,
+  and a browser would turn it as the camera says, which the record does already. They show turned and cropped as stored, but can't be made larger but by the browser's own zoom, and not changed for looking.
+- The small pictures below, the keys `A`, `T`, `M`, `S`, `O`, **Show on second monitor**, presets, layers, the other image of a pair, the state of an image analysis.
+- The next image of a mount isn't fetched ahead.
 - How findings of the image analysis were drawn in the Windows app was read only as far as a mount needs it.
 - The sending of images to the service, and the routines that print EOBs, were not read.
 

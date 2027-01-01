@@ -3,13 +3,16 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { useState } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { expectNoAxeFaults } from "../../ui/testing";
-import type { ImageRow } from "./answers";
-import { keyOf, PictureStrip, type PictureStripProps } from "./PictureStrip";
-import { type Asked, nearAll, watchPictures } from "./testing";
+import { type ImageRow, keyOf } from "./answers";
+import { PictureStrip, type PictureStripProps } from "./PictureStrip";
+import { type Asked, giveRoom, nearAll, watchPictures } from "./testing";
+
+giveRoom();
 
 const rows: ImageRow[] = [
   {
     DocNum: 51,
+    DocCategory: 1,
     Description: "Referral letter",
     DateCreated: "2026-11-03T09:10:00-08:00",
     ImgType: "Document",
@@ -19,6 +22,7 @@ const rows: ImageRow[] = [
   },
   {
     DocNum: 7,
+    DocCategory: 1,
     Description: "Bitewing right",
     DateCreated: "2027-01-12T23:30:00-08:00",
     ImgType: "Radiograph",
@@ -26,7 +30,13 @@ const rows: ImageRow[] = [
     HasSmallPicture: true,
     SmallPictureVersion: "a1",
   },
-  { MountNum: 7, Description: "Full mouth", DateCreated: "2027-01-12T10:00:00-08:00", HasSmallPicture: true },
+  {
+    MountNum: 7,
+    DocCategory: 1,
+    Description: "Full mouth",
+    DateCreated: "2027-01-12T10:00:00-08:00",
+    HasSmallPicture: true,
+  },
 ];
 let asked: Asked;
 const load = vi.fn<PictureStripProps["loadPicture"]>();
@@ -91,9 +101,8 @@ test("asks only for pictures that there are, and only when they come near", asyn
 
 test("the keys choose, open and ask for the menu", () => {
   render(<Page />);
-  const first = options()[0] as HTMLElement;
-  expect(options().map((option) => option.tabIndex)).toEqual([0, -1, -1]);
-  first.focus();
+  const list = screen.getByRole("listbox");
+  list.focus();
   press("ArrowRight");
   press("ArrowRight");
   press("ArrowRight");
@@ -103,11 +112,11 @@ test("the keys choose, open and ask for the menu", () => {
   press("Home");
   press("End");
   expect(chose.mock.calls.flat().slice(3)).toEqual(["document 7", "document 51", "mount 7"]);
-  expect(document.activeElement).toBe(options()[2]);
-  expect(options().map((option) => option.tabIndex)).toEqual([-1, -1, 0]);
+  expect(document.activeElement).toBe(list);
+  expect(list.getAttribute("aria-activedescendant")).toBe(options()[2]?.id);
   press("Enter");
   expect(opened).toHaveBeenCalledExactlyOnceWith("mount 7");
-  fireEvent.contextMenu(document.activeElement as Element);
+  fireEvent.contextMenu(options()[2] as Element);
   expect(menu).toHaveBeenCalledExactlyOnceWith("mount 7", { x: 0, y: 0 });
 });
 
@@ -156,4 +165,19 @@ test("says when a picture can't be loaded, and when there are no images", async 
   expect(within(screen.getByRole("option", { name: /Bitewing/ })).getByText("Picture can't be loaded")).toBeTruthy();
   rerender(<Page rows={[]} />);
   expect(screen.getByRole("heading", { name: "No images" })).toBeTruthy();
+});
+
+test("of 500 images only those near the view are made", () => {
+  const many = Array.from(
+    { length: 500 },
+    (_, index): ImageRow => ({
+      DocNum: index + 1,
+      DocCategory: 1,
+      Description: `Image ${index + 1}`,
+      DateCreated: null,
+    }),
+  );
+  render(<Page rows={many} />);
+  expect(options().length).toBeLessThan(20);
+  expect(options()[0]?.getAttribute("aria-setsize")).toBe("500");
 });

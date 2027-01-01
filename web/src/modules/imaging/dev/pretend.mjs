@@ -1,0 +1,470 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// For dev/pretend.mjs: invented images of invented patients, in the shapes of the API and of docs/web-server.md, "Pictures". Every picture
+// has the number of its document in it, so that one sees at once when it stands at the wrong place.
+import { crc32, deflateSync } from "node:zlib";
+import { staff } from "../../../../dev/people.mjs";
+
+const day = (number) =>
+  `2026-${String(1 + (number % 12)).padStart(2, "0")}-${String(1 + (number % 28)).padStart(2, "0")}`;
+/** Whoever has this many X-rays in one category: to try long lists. */
+const many = { patient: 920, count: 500 };
+
+const categories = [
+  [101, "Forms", "", false],
+  [102, "X-rays", "X", false],
+  [103, "Photos", "M", false],
+  [104, "Old scans", "", true],
+  [105, "Letters", "", false],
+  [106, "Insurance cards", "", false],
+].map(([DefNum, ItemName, ItemValue, IsHidden], ItemOrder) => ({
+  DefNum,
+  Category: "ImageCats",
+  ItemOrder,
+  ItemName,
+  ItemValue,
+  ItemColor: 0,
+  IsHidden,
+}));
+
+/** Dr. Example, who took them. Hidden, so that no other page offers this one beside those of the appointment book. */
+const dentist = { ProvNum: 21, IsHidden: true, ...staff.find((one) => one.Abbr === "EXAM") };
+
+const lists = {
+  Providers: [dentist],
+  Defs: categories,
+  Prefs: [
+    { PrefNum: 1, PrefName: "ImagingOrderDescending", ValueString: "1" },
+    { PrefNum: 2, PrefName: "UseInternationalToothNumbers", ValueString: "0" },
+  ],
+  UserOdPrefs: [{ UserOdPrefNum: 1, UserNum: 1, Fkey: 102, FkeyType: "ImageCategoryExpanded", ValueString: "" }],
+};
+
+// ---- Documents and mounts ----
+
+const drawing = (more) => ({
+  ImageDrawNum: 1,
+  ColorDraw: -65536,
+  DrawType: "Line",
+  DrawingSegment: "10,10;90,90",
+  ...more,
+});
+const xray = { DocCategory: 102, ImgType: "Radiograph", ending: "dcm", width: 900, height: 700 };
+const singles = [
+  {
+    ...xray,
+    Description: "Bitewing right",
+    ToothNumbers: "2,3,30,31",
+    Note: "Watch the contact between 3 and 4.\nCompare with the next recall.",
+    WindowingMin: 20,
+    WindowingMax: 220,
+    drawings: [
+      drawing({ DrawType: "ScaleValue", DrawingSegment: "20.5 1 mm" }),
+      drawing({ ImageDrawNum: 2 }),
+      drawing({ ImageDrawNum: 3, DrawType: "Polygon", Finding: { Service: "Pearl", Layer: 1 } }),
+    ],
+  },
+  {
+    ...xray,
+    Description: "Periapical, cropped and turned",
+    ToothNumbers: "14",
+    DegreesRotated: 90,
+    IsFlipped: true,
+    CropW: 300,
+    CropH: 400,
+    Adjustments: { Gamma: 1.1, Sharpen: 30, Smooth: "Off", IsAutoContrast: true, IsInverted: false },
+  },
+  { DocCategory: 103, ImgType: "Photo", ending: "jpg", width: 1200, height: 800, Description: "Smile, front" },
+  {
+    DocCategory: 103,
+    ImgType: "Photo",
+    ending: "jpg",
+    width: 1200,
+    height: 800,
+    Description: "Lower jaw, turned",
+    DegreesRotated: 90,
+    HasSmallPicture: false,
+  },
+  {
+    DocCategory: 101,
+    ImgType: "Document",
+    ending: "pdf",
+    Description: "Consent",
+    Signature: "made up",
+    Note: "Signed at the front desk.",
+  },
+  {
+    DocCategory: 105,
+    ImgType: "Document",
+    ending: "png",
+    width: 850,
+    height: 1100,
+    Description: "Referral letter",
+    Signature: "changed",
+  },
+  { DocCategory: 105, ImgType: "File", ending: "docx", Description: "Draft of a letter" },
+  { DocCategory: 103, ImgType: "File", ending: "mp4", Description: "Film of the bite" },
+  {
+    DocCategory: 104,
+    ImgType: "Document",
+    ending: "png",
+    width: 850,
+    height: 1100,
+    Description: "Paper chart, page 1",
+  },
+  {
+    DocCategory: 999,
+    ImgType: "Document",
+    ending: "png",
+    width: 850,
+    height: 1100,
+    Description: "From a category that is gone",
+  },
+  {
+    DocCategory: 104,
+    ImgType: "Document",
+    ending: "jpg",
+    HasSmallPicture: false,
+    Description: "Scan that was cut off",
+  },
+];
+const slots = Array.from({ length: 18 }, (_, index) => ({
+  MountItemNum: index + 1,
+  ItemOrder: index + 1,
+  Xpos: 20 + (index % 6) * 320,
+  Ypos: 20 + Math.floor(index / 6) * 250,
+  Width: 300,
+  Height: 230,
+  ToothNumbers: String(index + 1),
+}));
+const mountOffset = 700;
+/** At the visit of Ines Demo (../../../../dev/people.mjs) when pictures were taken. */
+const taken = "2026-05-14T09:10:00-07:00";
+
+/** A document by its number: 912 004 is the fourth of patient 912. From 700 on they are in the patient's mount. */
+function documentOf(DocNum, patients) {
+  const PatNum = Math.floor(DocNum / 1000);
+  const at = DocNum % 1000;
+  if (!patients.some((one) => one.PatNum === PatNum)) return undefined;
+  const isMany = PatNum === many.patient;
+  let made = isMany ? undefined : singles[at - 1];
+  if (isMany && at >= 1 && at <= many.count) made = { ...xray, Description: `X-ray ${at}` };
+  // Two slots stay empty, and one image is beside the mount.
+  const slot = at - mountOffset;
+  if (!isMany && slot >= 1 && slot <= 16)
+    made = {
+      ...xray,
+      Description: `Full mouth ${slot}`,
+      MountItemNum: slot,
+      IsFlipped: slot === 2,
+      DegreesRotated: slot === 3 ? 180 : 0,
+    };
+  if (!isMany && slot === 17) made = { ...xray, Description: "Retake", MountItemNum: 30 };
+  if (!made) return undefined;
+  const { ending, width, height, drawings = [], Adjustments = null, HasSmallPicture = true, ...Document } = made;
+  return {
+    width,
+    height,
+    drawings,
+    Adjustments,
+    HasSmallPicture: HasSmallPicture && ["dcm", "jpg", "png"].includes(ending),
+    isColor: Document.ImgType === "Photo",
+    Document: {
+      DocNum,
+      PatNum,
+      DateCreated: `${day(at)}T10:${String(at % 60).padStart(2, "0")}:00-08:00`,
+      FileName: `Invented${DocNum}.${ending}`,
+      Note: "",
+      Signature: "",
+      SigIsTopaz: false,
+      ...Document,
+    },
+  };
+}
+
+const all = (PatNum, patients) =>
+  Array.from({ length: 999 }, (_, index) => documentOf(PatNum * 1000 + index + 1, patients)).filter(Boolean);
+const shown = ({ Document, Adjustments }) => ({
+  Document,
+  ETag: `"${Document.DocNum}"`,
+  IsNoteFile: false,
+  Adjustments,
+  Pair: null,
+  Analysis: null,
+});
+const mountOf = (PatNum) => ({
+  MountNum: PatNum,
+  PatNum,
+  DocCategory: 102,
+  DateCreated: taken,
+  ProvNum: dentist.ProvNum,
+  Description: "Full mouth",
+  Note: "",
+  Width: 1940,
+  Height: 820,
+  ColorBack: -16777216,
+  ColorFore: -1,
+  ColorTextBack: 0,
+});
+
+function imagesModule(PatNum, patients) {
+  const person = patients.find((one) => one.PatNum === PatNum);
+  if (!person) return undefined;
+  const Guarantor = person.Guarantor ?? PatNum;
+  const family = patients.filter((one) => (one.Guarantor ?? one.PatNum) === Guarantor);
+  const rows = all(PatNum, patients)
+    .filter(({ Document }) => !Document.MountItemNum)
+    .map(({ Document, HasSmallPicture }) => ({
+      DocNum: Document.DocNum,
+      DocCategory: Document.DocCategory,
+      Description: Document.Description,
+      DateCreated: Document.DateCreated,
+      ImgType: Document.ImgType,
+      FileName: Document.FileName,
+      ...(Document.Signature && { IsSigned: true }),
+      HasSmallPicture,
+      ...(HasSmallPicture && { SmallPictureVersion: `"${Document.DocNum}"` }),
+    }));
+  if (PatNum !== many.patient)
+    rows.push({
+      MountNum: PatNum,
+      DocCategory: 102,
+      Description: "Full mouth",
+      DateCreated: taken,
+      HasSmallPicture: true,
+      SmallPictureVersion: `"m${PatNum}"`,
+    });
+  return {
+    PatNum,
+    Family: {
+      Guarantor,
+      Members: family.map(({ PatNum, LName, FName, PatStatus }) => ({ PatNum, LName, FName, PatStatus })),
+    },
+    MemberFacts: family.map(({ PatNum, Age }) => ({ PatNum, AgeYears: Age, AgeMonths: null, IsMerged: false })),
+    Images: rows,
+    ETags: [],
+    Covers: { PatNums: [PatNum] },
+  };
+}
+
+// ---- Pictures ----
+
+/** The strokes of each digit, as on a pocket calculator: top, upper left, upper right, middle, lower left, lower right, bottom. */
+const strokes = [
+  "1110111",
+  "0010010",
+  "1011101",
+  "1011011",
+  "0111010",
+  "1101011",
+  "1101111",
+  "1010010",
+  "1111111",
+  "1111011",
+];
+/** 0 to 1 for each point: dark at the edge, light shapes in rows, and the number. */
+function draw(width, height, number) {
+  const points = new Float32Array(width * height);
+  const text = String(number);
+  const size = width / (text.length * 2.2);
+  const isInk = (x, y) => {
+    const column = Math.floor((x - width * 0.05) / (size * 1.6));
+    const digit = strokes[Number(text[column])];
+    if (x < width * 0.05 || !digit) return false;
+    const u = (x - width * 0.05 - column * size * 1.6) / size;
+    const v = (y - height * 0.06) / size;
+    const near = (value, line) => Math.abs(value - line) < 0.1;
+    const isIn = u > -0.1 && u < 1.1;
+    return (
+      (digit[0] === "1" && near(v, 0) && isIn) ||
+      (digit[3] === "1" && near(v, 1) && isIn) ||
+      (digit[6] === "1" && near(v, 2) && isIn) ||
+      (digit[1] === "1" && near(u, 0) && v > 0 && v < 1) ||
+      (digit[2] === "1" && near(u, 1) && v > 0 && v < 1) ||
+      (digit[4] === "1" && near(u, 0) && v > 1 && v < 2) ||
+      (digit[5] === "1" && near(u, 1) && v > 1 && v < 2)
+    );
+  };
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const [u, v] = [x / width, y / height];
+      const crown = Math.max(0, 1 - ((((u * 4) % 1) - 0.5) / 0.42) ** 2 - ((v - 0.66) / 0.24) ** 2);
+      const value = 0.08 + 0.25 * v + 0.6 * Math.sqrt(crown) * (0.7 + 0.3 * Math.sin(number + u * 9));
+      points[y * width + x] = isInk(x, y) ? 1 : Math.min(0.97, value);
+    }
+  return points;
+}
+
+/** Every pixel of an X-ray, 12 bits deep, as docs/image-viewer.md describes the form. */
+function pixelForm({ width, height, Document }) {
+  const points = draw(width, height, Document.DocNum);
+  const body = Buffer.alloc(32 + 2 * points.length);
+  body.write("OPX1", "ascii");
+  body.writeUInt32LE(width, 4);
+  body.writeUInt32LE(height, 8);
+  body.set([16, 12, 2, 0, 0], 12);
+  for (let at = 0; at < points.length; at++) body.writeUInt16LE(Math.round(4095 * points[at]), 32 + 2 * at);
+  return body;
+}
+
+function png(width, height, points, isColor) {
+  const channels = isColor ? 3 : 1;
+  const raw = Buffer.alloc(height * (1 + width * channels));
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const value = points[y * width + x];
+      const at = y * (1 + width * channels) + 1 + x * channels;
+      raw[at] = Math.round(255 * value);
+      if (isColor) raw.set([Math.round(150 * value), Math.round(140 * value)], at + 1);
+    }
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(width, 0);
+  head.writeUInt32BE(height, 4);
+  head.set([8, isColor ? 2 : 0, 0, 0, 0], 8);
+  const part = (name, data) => {
+    const named = Buffer.concat([Buffer.from(name, "ascii"), data]);
+    const [length, sum] = [Buffer.alloc(4), Buffer.alloc(4)];
+    length.writeUInt32BE(data.length);
+    sum.writeUInt32BE(crc32(named));
+    return Buffer.concat([length, named, sum]);
+  };
+  const begin = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  return Buffer.concat([
+    begin,
+    part("IHDR", head),
+    part("IDAT", deflateSync(raw, { level: 1 })),
+    part("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+/** No larger than `size` at its longer side. */
+function picture({ width, height, isColor, Document }, size) {
+  const scale = Math.min(1, size / Math.max(width, height));
+  const [w, h] = [Math.round(width * scale), Math.round(height * scale)];
+  return png(w, h, draw(w, h, Document.DocNum), isColor);
+}
+
+function pdf(number) {
+  const text = `BT /F1 24 Tf 72 700 Td (Invented document ${number}) Tj ET`;
+  const parts = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    `<< /Length ${text.length} >>\nstream\n${text}\nendstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  ];
+  let file = "%PDF-1.4\n";
+  const places = parts.map((part, at) => {
+    const place = file.length;
+    file += `${at + 1} 0 obj\n${part}\nendobj\n`;
+    return place;
+  });
+  const end = file.length;
+  file += `xref\n0 ${parts.length + 1}\n0000000000 65535 f \n`;
+  for (const place of places) file += `${String(place).padStart(10, "0")} 00000 n \n`;
+  return Buffer.from(
+    `${file}trailer\n<< /Size ${parts.length + 1} /Root 1 0 R >>\nstartxref\n${end}\n%%EOF\n`,
+    "latin1",
+  );
+}
+
+// ---- Answers ----
+
+const addresses = [
+  ["module", /^\/api\/v1\/imagesmodules\/(\d+)$/],
+  ["document", /^\/api\/v1\/documents\/(\d+)\/View$/],
+  ["signature", /^\/api\/v1\/documents\/(\d+)\/Signature$/],
+  ["file", /^\/api\/v1\/documents\/(\d+)\/File$/],
+  ["thumbnail", /^\/api\/v1\/documents\/(\d+)\/Thumbnail$/],
+  ["mount", /^\/api\/v1\/mounts\/(\d+)\/View$/],
+  ["mountThumbnail", /^\/api\/v1\/mounts\/(\d+)\/Thumbnail$/],
+  ["full", /^\/app\/images\/(\d+)\/Full$/],
+  ["small", /^\/app\/images\/(\d+)\/Small$/],
+];
+
+/** An answer with the practice's lists, and in them the rows that Imaging needs. */
+export const withImageLists = (answer) => ({
+  ...answer,
+  Items: answer.Items.map((list) => ({ ...list, Rows: [...list.Rows, ...(lists[list.Name] ?? [])] })),
+});
+
+const noPicture = { refused: 415, code: "no_picture", title: "This file can't be shown as a picture." };
+
+/**
+ * The answer to a request for something of Imaging: an object, `{ bytes, type, headers }` for a file, or `{ refused, code, title }`.
+ * Undefined when it isn't one of these, null when there is no such image.
+ */
+export function imagesAnswer(method, url, patients) {
+  if (method !== "GET") return undefined;
+  const found = addresses.map(([what, pattern]) => [what, pattern.exec(url.pathname)]).find(([, match]) => match);
+  if (!found) return undefined;
+  const [what, match] = found;
+  const number = Number(match[1]);
+  if (what === "module") return imagesModule(number, patients) ?? null;
+  if (what === "mount" || what === "mountThumbnail") {
+    if (number === many.patient || !patients.some((one) => one.PatNum === number)) return null;
+    if (what === "mountThumbnail") return { bytes: png(150, 100, draw(150, 100, number), false), type: "image/png" };
+    return {
+      Mount: mountOf(number),
+      ETag: `"m${number}"`,
+      Items: [
+        ...slots,
+        {
+          MountItemNum: 40,
+          ItemOrder: 0,
+          Xpos: 20,
+          Ypos: 770,
+          Width: 900,
+          Height: 50,
+          TextShowing: "Made-up series",
+          FontSize: 24,
+        },
+        { MountItemNum: 30, ItemOrder: -1, Xpos: 0, Ypos: 0, Width: 300, Height: 230 },
+      ],
+      Guides: [],
+      Documents: all(number, patients)
+        .filter(({ Document }) => Document.MountItemNum)
+        .map(shown),
+      Drawings: [],
+      Covers: { PatNums: [number] },
+    };
+  }
+  const one = documentOf(number, patients);
+  if (!one) return null;
+  const { Document } = one;
+  const headers = { "Openpms-Image-Width": String(one.width), "Openpms-Image-Height": String(one.height) };
+  switch (what) {
+    case "document":
+      return {
+        ...shown(one),
+        Drawings: one.drawings,
+        Place: Document.MountItemNum
+          ? {
+              MountNum: Document.PatNum,
+              Description: "Full mouth",
+              MountItemNum: Document.MountItemNum,
+              ItemOrder: slots.find((slot) => slot.MountItemNum === Document.MountItemNum)?.ItemOrder ?? -1,
+            }
+          : null,
+        FileSize: 123_456,
+        Covers: { PatNums: [Document.PatNum] },
+      };
+    case "signature":
+      return {
+        IsSigned: Document.Signature !== "",
+        Valid: Document.Signature === "" ? null : Document.Signature !== "changed",
+        KeyText: null,
+        KeyTextWithoutFile: "",
+      };
+    case "file":
+      return Document.FileName.endsWith(".pdf") ? { bytes: pdf(number), type: "application/pdf" } : null;
+    case "thumbnail":
+      return one.HasSmallPicture ? { bytes: picture(one, 150), type: "image/png" } : null;
+    case "small":
+      if (!one.width) return noPicture;
+      return { bytes: picture(one, Number(url.searchParams.get("Longest")) || 600), type: "image/png", headers };
+    default:
+      if (!one.width) return noPicture;
+      if (one.isColor) return { refused: 415, code: "not_gray", title: "This picture has colors." };
+      return { bytes: pixelForm(one), type: "application/octet-stream" };
+  }
+}

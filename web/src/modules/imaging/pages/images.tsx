@@ -1,0 +1,242 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The place "Imaging" (docs/pages/images.md): a patient's images under their categories, the chosen one beside them. It reads only.
+import { useLocation, useRouter } from "@tanstack/react-router";
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
+import type { Schemas } from "../../../api/types";
+import type { PageProps } from "../../../app/built";
+import { usePatient } from "../../../app/patient";
+import { Button } from "../../../ui/Button";
+import { Empty, Loading } from "../../../ui/States";
+import { fileKindOf, type ImageRow, keyOf } from "../answers";
+import { categoriesOf, type Lists } from "../categories";
+import { ChosenDocument, ChosenMount, NotHere } from "../Item";
+import { PictureStrip } from "../PictureStrip";
+import { loadSmallOf } from "../pictures";
+import { Query } from "../Query";
+import { remember, remembered } from "../remembered";
+import { type Chosen, Selector } from "../Selector";
+import { WithLists } from "../WithLists";
+import styles from "./images.module.css";
+
+export default function Images({ number: patNum }: PageProps) {
+  const { PatNum: selected } = usePatient();
+  // The patient's bar and the address change one after the other. In between, nobody's images stand below another name.
+  if (!patNum || selected !== patNum) return <Loading />;
+  return <OnePatient key={patNum} patNum={patNum} />;
+}
+
+function OnePatient({ patNum }: { patNum: number }) {
+  return (
+    <div className={styles.page}>
+      <h1 className="only-read">Imaging</h1>
+      <Query name="getImagesModule" inputs={{ Path: { PatNum: patNum }, Query: { Parts: ["List"] } }} patNum={patNum}>
+        {(module) => <WithLists>{(lists) => <Checked patNum={patNum} module={module} lists={lists} />}</WithLists>}
+      </Query>
+    </div>
+  );
+}
+
+function Checked({ patNum, module, lists }: { patNum: number; module: Schemas["ImagesModule"]; lists: Lists }) {
+  if (module.PatNum !== patNum) return <NotHere />;
+  if (module.Family.Members.find((one) => one.PatNum === patNum)?.PatStatus === "Deleted")
+    return <Empty title="This patient was deleted" />;
+  return <ImagesOf patNum={patNum} rows={module.Images ?? []} lists={lists} />;
+}
+
+// ---- What is chosen stands in the address, so that Back, a bookmark and a second tab come to the same image ----
+
+function chosenIn(search: string): Chosen | null {
+  const wanted = new URLSearchParams(search);
+  for (const [name, kind] of [
+    ["document", "document"],
+    ["mount", "mount"],
+  ] as const) {
+    const number = wanted.get(name);
+    if (number && /^\d+$/.test(number)) return { item: `${kind} ${Number(number)}` };
+  }
+  return null;
+}
+const searchOf = (chosen: Chosen | null) => (chosen && "item" in chosen ? `?${chosen.item.replace(" ", "=")}` : "");
+
+/** So long the choice must rest before the address takes it: a browser allows only so many changes in a short time. */
+const REST = 300;
+
+function useChosen(): [Chosen | null, (chosen: Chosen) => void, () => void] {
+  const router = useRouter();
+  const search = useLocation({ select: (location) => location.searchStr });
+  const [chosen, setChosen] = useState<Chosen | null>(() => {
+    const { category } = remembered();
+    return chosenIn(search) ?? (category === null ? null : { category });
+  });
+  const written = useRef(search);
+
+  // A link on this page, or the button Back, leads to another image.
+  useEffect(() => {
+    if (search === written.current) return;
+    written.current = search;
+    const wanted = chosenIn(search);
+    if (wanted) setChosen(wanted);
+  }, [search]);
+
+  const write = () => {
+    const now = searchOf(chosen);
+    if (now === written.current) return;
+    written.current = now;
+    // At once, and without asking about what isn't saved: nobody leaves the page by it, and what follows may be a step to another one.
+    router.history.replace(`${router.history.location.pathname}${now}`, undefined, { ignoreBlocker: true });
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: written once the choice rests
+  useEffect(() => {
+    const timer = setTimeout(write, REST);
+    return () => clearTimeout(timer);
+  }, [chosen]);
+  return [chosen, setChosen, write];
+}
+
+/** So long an arrow key may be held from one image to the next without each of them being read. */
+const HELD = 200;
+
+/** The first choice at once; of those that follow quickly only the last. */
+function useRested(item: string | null): string | null {
+  const [rested, setRested] = useState(item);
+  const last = useRef(0);
+  useEffect(() => {
+    const now = performance.now();
+    const wait = now - last.current < HELD ? HELD : 0;
+    last.current = now;
+    const timer = setTimeout(() => setRested(item), wait);
+    return () => clearTimeout(timer);
+  }, [item]);
+  return rested;
+}
+
+// ---- The page -------------------------------------------------------------------------------------------------------------------------
+
+function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly ImageRow[]; lists: Lists }) {
+  const router = useRouter();
+  const categories = useMemo(() => categoriesOf(rows, lists), [rows, lists]);
+  const [chosen, setChosen, writeAddress] = useChosen();
+  const [changed, setChanged] = useState(() => remembered().opened);
+  const [hasList, setHasList] = useState(chosen === null || !("item" in chosen));
+
+  const item = chosen && "item" in chosen ? chosen.item : null;
+  const rested = useRested(item);
+  const row = item === null ? undefined : rows.find((one) => keyOf(one) === item);
+  const category = categories.find((one) =>
+    chosen && "category" in chosen ? one.number === chosen.category : row && one.rows.includes(row),
+  );
+
+  const opened = useMemo(() => {
+    const now = new Set(lists.opened);
+    for (const [number, isOpen] of changed) isOpen ? now.add(number) : now.delete(number);
+    return now;
+  }, [lists, changed]);
+  const setOpened = (numbers: readonly number[], isOpen: boolean) => {
+    const next = new Map(changed);
+    for (const number of numbers) next.set(number, isOpen);
+    setChanged(next);
+    setClosedOver(isOpen ? null : item);
+    remember({ opened: next });
+  };
+  // What a link or the strip chose is to be seen in the list, until somebody closes its category. This isn't remembered, as in the
+  // Windows app.
+  const [closedOver, setClosedOver] = useState<string | null>(null);
+  const holds = row && item !== closedOver ? category?.number : undefined;
+  const inList = useMemo(
+    () => (holds === undefined || opened.has(holds) ? opened : new Set([...opened, holds])),
+    [opened, holds],
+  );
+
+  const choose = (next: Chosen) => {
+    setChosen(next);
+    if ("item" in next) setHasList(false);
+    const at =
+      "category" in next
+        ? next.category
+        : categories.find((one) => one.rows.some((r) => keyOf(r) === next.item))?.number;
+    if (at !== undefined) remember({ category: at });
+  };
+  const openDocument = (docNum: number) => {
+    // So that Back comes to what was chosen last.
+    writeAddress();
+    router.history.push(`/images/${docNum}`);
+  };
+  /** A mount shows large already, and another file has no page of its own. */
+  const open = (one: ImageRow) => {
+    if (one.DocNum !== undefined && one.MountNum === undefined && fileKindOf(one) === "picture")
+      openDocument(one.DocNum);
+  };
+  const all = categories.map((one) => one.number);
+
+  return (
+    <div className={styles.parts} data-list={hasList ? "open" : "closed"}>
+      <nav
+        aria-label="Images of this patient"
+        className={styles.list}
+        style={
+          lists.width ? ({ "--list": `${Math.min(Math.max(lists.width, 160), 480)}px` } as CSSProperties) : undefined
+        }
+      >
+        <div className={styles.bar}>
+          <Button kind="subtle" onPress={() => setOpened(all, false)}>
+            Collapse All
+          </Button>
+          <Button kind="subtle" onPress={() => setOpened(all, true)}>
+            Expand All
+          </Button>
+        </div>
+        <div className={styles.tree}>
+          <Selector
+            categories={categories}
+            opened={inList}
+            onOpened={(number, isOpen) => setOpened([number], isOpen)}
+            chosen={chosen}
+            onChoose={choose}
+            onOpen={open}
+            loadPicture={loadSmallOf}
+          />
+        </div>
+      </nav>
+      <div className={styles.show}>
+        <div className={styles.toggle}>
+          <Button pressed={hasList} onPress={() => setHasList(!hasList)}>
+            List
+          </Button>
+        </div>
+        {category && (
+          <PictureStrip
+            key={category.number}
+            patNum={patNum}
+            label={category.name}
+            rows={category.rows}
+            chosen={item}
+            onChoose={(one) => choose({ item: keyOf(one) })}
+            onOpen={open}
+            loadPicture={loadSmallOf}
+          />
+        )}
+        <div className={styles.item}>
+          {item === null ? (
+            <Empty title={rows.length === 0 ? "This patient has no images" : "Choose an image"}>
+              <p>Images can be looked at here. To add, change, print or export one, use the Windows app.</p>
+            </Empty>
+          ) : !row ? (
+            <NotHere />
+          ) : rested !== item ? (
+            <Loading />
+          ) : row.MountNum !== undefined ? (
+            <ChosenMount
+              key={item}
+              patNum={patNum}
+              mountNum={row.MountNum}
+              toothNumbers={lists.toothNumbers}
+              onOpen={openDocument}
+            />
+          ) : (
+            <ChosenDocument key={item} patNum={patNum} docNum={row.DocNum ?? 0} />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
