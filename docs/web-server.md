@@ -224,7 +224,7 @@ It also ends when the person is signed out. Each event is called `helper`. Who o
 | `Helper` | `IsConnected` |
 | `Alive` | After each 5 seconds in which nothing else came. A page that hears nothing for longer has lost the connection, and shows no state as the one of now |
 | `NotBegun` | `Why`: `Busy`, `TooLate`, `DiskFull` |
-| `Over` | The series is over: nothing more is exposed. Images of it may still be on their way, and come as `Image` |
+| `Over` | The series is over: nothing more is exposed. Images of it may still be on their way, and come as `Image`. Only the helper's word makes it so. If the connection goes before the helper has said that the series began, nobody knows whether it did: the page hears `Helper` with `false`, and `Over` or a `State` once the helper is back |
 | `State` | `State`, `Take`, `Slot` and `Next` (`MountItemNum`, `Number`, `Bits`), `IsTestDue`. `State` is `Opening`, `Ready` (with `SaysSo`: only then the page may say "ready"), `Receiving`, `Storing`, `AllTaken`, `EndWaits` (with `WasAsked`), `Stopping` or `Failed` (with `Why`, `Code`, `MayBeExposed`, `MayHold`, `CanAskAgain`). What each means: [helper.md](helper.md#taking-x-rays) |
 | `Image` | `Image`, `Slot`, `State`: `Arrived`, `Filed` (with `DocNum`), or `Waits`: a person must look, and the slot must not look empty |
 

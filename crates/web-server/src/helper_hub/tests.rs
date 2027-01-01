@@ -292,11 +292,20 @@ fn the_page_hears_once_that_its_series_is_over_and_of_which_series_an_image_is()
     let about: Vec<_> = todo.iter().filter_map(|d| if let Do::Tell(_, series, _) = d { Some(*series) } else { None }).collect();
     assert_eq!(about, [first]);
 
-    // The helper goes before the second has begun: it may have heard of it or not. Then it says that it has.
-    assert_eq!(told(bench.hub.closed(id)), [ToPage::Connected(false), ToPage::Over]);
+    // The helper goes before the second has begun: it may have heard of it or not, so nobody says that it is over. Then it says that it has.
+    assert_eq!(told(bench.hub.closed(id)), [ToPage::Connected(false)]);
     let id = bench.connect(1, 6);
     assert!(matches!(told(bench.hear(id, &state(Some(second), Is::Opening), 6))[..], [ToPage::State(_)]));
     assert_eq!(told(bench.hear(id, &state(None, Is::Idle), 7)), [ToPage::Over]);
+
+    // The start of the third was lost with the connection: its first state says so, and only then is it over and another one can begin.
+    bench.start("s", 0, 8).expect("the second is over");
+    assert_eq!(told(bench.hear(id, &state(None, Is::Idle), 8)), [], "older than the start");
+    assert_eq!(told(bench.hub.closed(id)), [ToPage::Connected(false)]);
+    let id = bench.connect(1, 9);
+    assert_eq!(bench.start("s", 0, 9), Err(NoStart::Busy), "it may still run");
+    assert_eq!(told(bench.hear(id, &state(None, Is::Idle), 9)), [ToPage::Over]);
+    assert!(bench.start("s", 0, 10).is_ok());
 }
 
 #[test]
@@ -451,10 +460,11 @@ fn a_start_that_a_break_has_swallowed_doesnt_hold_the_sensor() {
     let id = bench.connect(1, 2);
     bench.hear(id, &idle(), 2);
     bench.start("s", 0, 3).expect("the sensor is free");
-    // And if it had arrived after all, the state says so, and it counts.
+    // And if it had arrived after all, the state says so, and it counts. The second is over then: the sensor can have only one.
     bench.hub.closed(id);
     let id = bench.connect(1, 4);
-    assert_eq!(told(bench.hear(id, &state(Some(first), Is::Ready { says_so: false }), 4)).len(), 1);
+    let heard = told(bench.hear(id, &state(Some(first), Is::Ready { says_so: false }), 4));
+    assert!(matches!(heard[..], [ToPage::Over, ToPage::State(_)]), "{heard:?}");
     assert_eq!(bench.start("s", 0, 5), Err(NoStart::Busy));
 }
 

@@ -180,6 +180,8 @@ struct Series {
     mount: Option<u64>,
     /// The helper has said that it runs.
     is_begun: bool,
+    /// The connection over which its start went is gone. Whether the helper has the start, its first state over the next one says.
+    is_unsure: bool,
     /// The last number that was sent with a message of it.
     no: u64,
     /// The helper has nothing to do with it any more. Images of it may still be under way.
@@ -326,12 +328,8 @@ impl Hub {
         for key in running {
             self.tell(Some(key), ToPage::Connected(false));
             if let Some(s) = self.series.get_mut(&key) {
-                // What was said last may not have arrived: neither a stop nor a start. If it has begun after all, its state says so.
-                s.is_stopped = false;
-                s.is_over = !s.is_begun;
-            }
-            if self.series.get(&key).is_some_and(|s| s.is_over) {
-                self.tell(Some(key), ToPage::Over);
+                // What was said last may not have arrived: neither a stop nor a start. Nobody may be told that it is over: the sensor may be ready.
+                (s.is_stopped, s.is_unsure) = (false, !s.is_begun);
             }
         }
     }
@@ -500,6 +498,7 @@ impl Hub {
             patient,
             mount: mount.as_ref().map(|m| m.mount),
             is_begun: false,
+            is_unsure: false,
             no: 1,
             is_over: false,
             left: None,
@@ -614,10 +613,11 @@ impl Hub {
         let mut over = vec![];
         for (key, s) in self.series.iter_mut().filter(|(_, s)| s.helper == helper) {
             if state.series == Some(*key) {
-                (s.is_begun, s.is_over) = (true, false);
+                (s.is_begun, s.is_unsure, s.is_over) = (true, false, false);
             } else {
-                // Of a series that ran and doesn't any more nothing comes but images. One that hasn't begun yet: this state is older than its start.
-                if s.is_begun && !s.is_over {
+                // Of a series that ran and doesn't any more nothing comes but images. One that hasn't begun yet: this state is older than its start,
+                // unless the start went over a connection before this one. Then the helper never had it, or has ended it since.
+                if (s.is_begun || s.is_unsure) && !s.is_over {
                     s.is_over = true;
                     over.push(*key);
                 }

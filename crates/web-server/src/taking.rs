@@ -145,7 +145,11 @@ impl Around for Arc<Taking> {
         let line = Line::from(line.to_string());
         // What still comes of the series before has no place in this one.
         if let Some(told) = self.told().get_mut(session).filter(|told| told.series == series) {
-            told.is_over |= matches!(what, ToPage::Over | ToPage::NotBegun(_));
+            match what {
+                ToPage::Over | ToPage::NotBegun(_) => told.is_over = true,
+                ToPage::State(_) => told.is_over = false,
+                _ => {}
+            }
             told.now.insert(kind, Arc::clone(&line));
             // Nobody listening is no fault.
             let _ = told.tell.send(line);
