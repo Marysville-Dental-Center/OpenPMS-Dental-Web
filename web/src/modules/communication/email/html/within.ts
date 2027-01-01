@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Where in a markup one is: MarkupCheck.IsInMark of the Windows app, read once from the start, as only the start says which marks are open.
 
-/** What follows a "<" that begins a mark. */
+/** What follows a "<" that begins a mark. Before anything else, as in "3 < 4" or "<3", it is text. */
 export const beginsMark = "[A-Za-z/!?]";
 const begins = new RegExp(beginsMark);
 const isOfName = /[\w:-]/;

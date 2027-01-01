@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A table of a formatted e-mail as rows and cells, and back (FormMarkupTableEdit of the Windows app).
-import { areTagsClosed } from "../../../../app/xml";
-import { rowsOf, tablesIn } from "./translate";
+import { markFault, rowsOf, tablesIn } from "./translate";
 
 export interface Table {
   /** `width` in pixels, as one typed it. */
@@ -48,15 +47,25 @@ export const writeTable = ({ columns, rows }: Table): string =>
 /** Signs that would be the table's own. */
 const isOwnSign = (cell: string): boolean => /\|\||^\||\|$|\n\|[-}]|\{\|\n/.test(cell);
 
+/** What is wrong in a cell or a heading, which take marks that a text by itself doesn't, as a <br/>. Null: nothing. */
+const cellFault = (cell: string): string | null =>
+  markFault(`{|\n!Width="100"|\n|-\n|${cell}\n|}`)?.replace(/^Line \d+: /, "") ?? null;
+
 export function tableFault({ columns, rows }: Table): string | null {
   for (const [index, { name, width }] of columns.entries()) {
-    if (!areTagsClosed(name) || /!!|^!|!$/.test(name) || isOwnSign(name))
-      return `The header for column ${index + 1} is invalid.`;
+    const which = `The header for column ${index + 1} is invalid`;
+    if (/!!|^!|!$/.test(name) || isOwnSign(name)) return `${which}.`;
+    const wrong = cellFault(name);
+    if (wrong) return `${which}: ${wrong}`;
     if (!/^0*[1-9]\d{0,3}$/.test(width.trim())) return `The width of column ${index + 1} has to be a number of pixels.`;
   }
   for (const [at, row] of rows.entries())
-    for (const [index, cell] of row.entries())
-      if (!areTagsClosed(cell) || isOwnSign(cell)) return `The cell at column ${index + 1}, row ${at + 1} is invalid.`;
+    for (const [index, cell] of row.entries()) {
+      const which = `The cell at column ${index + 1}, row ${at + 1} is invalid`;
+      if (isOwnSign(cell)) return `${which}.`;
+      const wrong = cellFault(cell);
+      if (wrong) return `${which}: ${wrong}`;
+    }
   return null;
 }
 

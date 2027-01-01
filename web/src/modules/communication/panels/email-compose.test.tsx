@@ -807,7 +807,7 @@ test("a formatted draft opens as it was written, and goes out as HTML", async ()
     EmailAddressNum: 1,
     FromAddress: "office@example.com",
     HtmlType: "Html",
-    HtmlText: "<body><p><b>Hello</b> Ines</p></body>",
+    HtmlText: "<body>\n\t<p><b>Hello</b> Ines</p>\n</body>",
     AreImagesDownloaded: true,
   });
 });
@@ -849,7 +849,7 @@ test("a formatted one that may have gone: again as it was, or a copy of it", asy
     EmailMessageNum: 801,
     EmailAddressNum: 1,
     HtmlType: "Html",
-    HtmlText: "<body><p><b>Hello</b></p></body>",
+    HtmlText: "<body>\n\t<p><b>Hello</b></p>\n</body>",
     AreImagesDownloaded: true,
     Confirm: ["send_in_doubt"],
   });
@@ -1129,7 +1129,8 @@ test("a formatted template is filled in as formatted text and goes out as HTML, 
   expect(sentOnes()[0]?.body).toMatchObject({
     HtmlType: "Html",
     BodyText: "<b>For Ines</b>\r\n[[img:logo.png]]",
-    HtmlText: '<html><style>p{}</style><body><p><b>For Ines</b></p><p><img src="logo.png"></img></p></body></html>',
+    HtmlText:
+      '<html><style>p{}</style><body>\n\t<p><b>For Ines</b></p>\n\t<p><img src="logo.png"></img></p>\n</body></html>',
     AreImagesDownloaded: true,
   });
   expect(sentOnes()[0]?.body).not.toHaveProperty("EmailAutographNum");
@@ -1175,10 +1176,10 @@ test("Edit HTML takes the text as it is; marks, a link and a picture go where th
   await waitFor(() => expect(preview()).toContain("<b>Three</b>"));
   // What is half written has no look, and isn't sent or kept.
   change(box, `${box.value}<i>`);
-  await screen.findByText(/Not yet as it stands above. Line 2: <i> has no end/);
+  await screen.findByText(/Not yet as it stands above. Line 2: this mark has no end: <i>/);
   expect(preview()).toContain("<b>Three</b>");
   press("Save");
-  await screen.findByText("Not saved. Line 2: <i> has no end. Write </i> behind it.");
+  await screen.findByText("Not saved. Line 2: this mark has no end: <i>");
   press("Send");
   expect((await markup()).getAttribute("aria-invalid")).toBe("true");
   change(box, "<b>x</b>[[img:gone.png]]");
@@ -1207,7 +1208,7 @@ test("a table is written in its own place", async () => {
   press("Add row");
   change(screen.getByLabelText("Column 1, row 2"), "<b>");
   press("Save table");
-  await screen.findByText("The cell at column 1, row 2 is invalid.");
+  await screen.findByText("The cell at column 1, row 2 is invalid: this mark has no end: <b>");
   await expectNoAxeFaults();
   press("Delete row");
   press("Save table");
@@ -1247,7 +1248,7 @@ test("a formatted one that was sent shows as it went out", async () => {
   row = { ...sent, HtmlType: "Html", BodyText: "<h1>News</h1>[[img:logo.png]]" };
   await open({ EmailMessageNum: 801 });
   await waitFor(() =>
-    expect(frameOf().contentDocument?.body.innerHTML).toContain('<h1>News</h1><p><img src="blob:x">'),
+    expect(frameOf().contentDocument?.body.innerHTML).toContain('<h1>News</h1>\n\t<p><img src="blob:x">'),
   );
   press("Show the text only");
   await screen.findByText(/News/);

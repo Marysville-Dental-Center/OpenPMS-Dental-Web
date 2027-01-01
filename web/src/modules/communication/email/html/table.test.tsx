@@ -28,7 +28,7 @@ test("what would break a table isn't kept", () => {
   const typed = (row: number, column: number, text: string) =>
     tables.tableFault(tables.typed(read(), { row, column }, text));
   expect(tables.tableFault(read())).toBeNull();
-  expect(typed(-1, 1, "<b>")).toBe("The header for column 2 is invalid.");
+  expect(typed(-1, 1, "<b>")).toBe("The header for column 2 is invalid: this mark has no end: <b>");
   expect(typed(1, 0, "a||b")).toBe("The cell at column 1, row 2 is invalid.");
   expect(typed(0, 1, "<b>x</b> &< 3")).toBeNull();
   expect(tables.tableFault({ ...read(), columns: [{ name: "A", width: "" }] })).toMatch(/^The width of column 1/);

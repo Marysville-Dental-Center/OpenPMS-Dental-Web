@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What Edit HTML refuses to keep (MarkupL.ValidateMarkup). Whole HTML (`RawHtml`) isn't checked: whoever writes it answers for it.
-import { isOnWeb, lineAt, MarkupFault, picturesIn, rowsOf, tablesIn, toHtml } from "./translate";
+import { isOnWeb, markFault, picturesIn, rowsOf, tablesIn } from "./translate";
+import { lineAt } from "./words";
 
 const listFaults = (line: string): string | null => {
   const plain = line.trim();
@@ -11,7 +12,7 @@ const listFaults = (line: string): string | null => {
   return plain.startsWith(`${sign} `) ? `${name} used for lists may not have a space after them.` : null;
 };
 
-const markFault = (mark: string): string | null => {
+const nameFault = (mark: string): string | null => {
   if (mark.includes('"') && !/^\[\[(?:color|font):/.test(mark)) return `Link cannot contain double quotes: ${mark}`;
   return mark.includes("|") && !/^\[\[(?:img|keywords|file|folder|list|color|font):/.test(mark)
     ? `Internal link cannot contain a pipe character: ${mark}`
@@ -37,22 +38,15 @@ function tableFault(text: string): string | null {
 /** Why the markup can't be kept or sent, or null. Whether its pictures are there is for `missingPicture` to say. */
 export function markupFault(markup: string): string | null {
   const at = (index: number, words: string) => `Line ${lineAt(markup, index)}: ${words}`;
-  for (const { 0: tag, index } of markup.matchAll(/(?<!&)<[^<>]*>/g))
-    if (tag.includes("\n"))
-      return at(index, `Tag definitions cannot contain a return line: ${tag.replaceAll("\n", "")}`);
-  for (const { 0: mark, index } of markup.matchAll(/\[\[.*?\]\]/g)) {
-    const fault = markFault(mark);
-    if (fault) return at(index, fault);
-  }
-  try {
-    toHtml(markup, null);
-  } catch (error) {
-    if (error instanceof MarkupFault) return error.message;
-    throw error;
-  }
+  const wrong = markFault(markup);
+  if (wrong) return wrong;
   for (const [index, line] of markup.split("\n").entries()) {
     const fault = listFaults(line);
     if (fault) return `Line ${index + 1}: ${fault}`;
+  }
+  for (const { 0: mark, index } of markup.matchAll(/\[\[.*?\]\]/g)) {
+    const fault = nameFault(mark);
+    if (fault) return at(index, fault);
   }
   for (const { text, from } of tablesIn(markup)) {
     const fault = tableFault(text);
@@ -84,7 +78,7 @@ export function picturesOf(html: string): { names: string[]; elsewhere: string |
     if (!text || /^(?!file:)[a-z][a-z0-9+.-]+:/i.test(text)) continue;
     if (/^(?:file:|[a-z]:|[\\/])|(?:^|[\\/])\.\.?(?:[\\/]|$)/i.test(text))
       elsewhere ??= text.split(/[\\/]/).at(-1) ?? text;
-    else names.add(text.replaceAll("\\", "/"));
+    else names.add(text);
   }
   return { names: [...names], elsewhere };
 }
