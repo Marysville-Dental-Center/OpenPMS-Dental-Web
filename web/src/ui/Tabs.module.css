@@ -46,3 +46,10 @@
     display: none;
   }
 }
+
+/* With large letters not until a little wider */
+@media (max-width: 56rem) {
+  :root[data-density="touch"] .tab svg {
+    display: none;
+  }
+}

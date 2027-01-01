@@ -16,10 +16,10 @@
   display: none;
 }
 
+/* It comes at its place: from the side it would reach over the window's edge for a moment, and the page would scroll sideways */
 @keyframes come {
   from {
     opacity: 0;
-    translate: 0.75rem 0;
   }
 }
 
