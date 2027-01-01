@@ -87,15 +87,16 @@ test("turns and flips as the Windows app stores it", () => {
   expect(screen.getAllByRole("status").at(-1)?.textContent).toBe("turned 180° clockwise, flipped");
 });
 
-test("a slider tells each step, and when it is let go", () => {
+test("dragging with the right button tells each step, and when it is let go", () => {
   render(<Page />);
-  const slider = screen.getByRole<HTMLInputElement>("slider", { name: /Contrast/ });
-  fireEvent.input(slider, { target: { value: "100" } });
+  const picture = screen.getByRole("application");
+  picture.setPointerCapture = () => {};
+  const mouse = { pointerId: 1, button: 2 };
+  fireEvent.pointerDown(picture, { ...mouse, clientX: 100, clientY: 100 });
+  fireEvent.pointerMove(picture, { ...mouse, clientX: 400, clientY: 100 });
   expect(saved).toHaveBeenLastCalledWith({ window: { min: 96, max: 159 }, turn: 0, flipped: false }, false);
-  slider.dispatchEvent(new Event("change", { bubbles: true }));
+  fireEvent.pointerUp(picture, { ...mouse, clientX: 400, clientY: 100 });
   expect(saved.mock.lastCall?.[1]).toBe(true);
-  press("Reset");
-  expect(settings().window).toEqual({ min: 0, max: 255 });
 });
 
 test("without the right, a button can be reached and says what is needed", () => {

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Imaging for the made-up web server (dev/world.mjs).
 import { needs, refuse, routes } from "../../../../dev/world.mjs";
-import { imagesAnswer, lists } from "./images.mjs";
+import { imagesAnswer, lists, savesOf } from "./images.mjs";
 
 export { lists };
-export const rights = ["ImageExport"];
-export const without = { "Dr. Example": ["ImageExport"] };
+export const rights = ["ImageExport", "ImageEdit", "ImageAdjustPresets"];
+export const without = { "Dr. Example": ["ImageExport", "ImageEdit", "ImageAdjustPresets"] };
 export const looks = [
   "/patients/912/images?mount=912",
   "/patients/912/images?document=912001",
@@ -13,8 +13,10 @@ export const looks = [
   "/images/912705",
 ];
 
-export function begin({ patients }) {
+export function begin(world) {
+  const { patients } = world;
   const others = routes({
+    ...savesOf(world),
     "POST /audit/trail/Lines": ({ session, body: { Lines } }) => {
       if (Lines.some((line) => line.Kind === "ImageExported")) needs(session, "ImageExport");
     },

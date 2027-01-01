@@ -8,7 +8,7 @@ import { ImageViewer, type ViewSettings } from "../ImageViewer";
 import type { ViewerImage } from "../image";
 import { readPixelForm } from "../pixelForm";
 import { createRenderer } from "../renderer";
-import { type GrayWindow, sampleToByte, windowSteps } from "../window";
+import { type GrayWindow, sampleToByte, windowOfLevels, windowSteps } from "../window";
 import { readFile } from "./readFiles";
 import "./trial.css";
 
@@ -29,6 +29,7 @@ function Trial() {
     flipped: false,
     ...(wantedFilters && { filters: JSON.parse(wantedFilters) }),
   });
+  const [levels, setLevels] = useState({ brightness: 0, contrast: 0 });
   useEffect(() => {
     setImage(null);
     if (sample) load(sample).then(setImage);
@@ -47,6 +48,22 @@ function Trial() {
           ))}
         </select>
       </label>
+      {(["brightness", "contrast"] as const).map((name) => (
+        <label key={name}>
+          {name === "brightness" ? "Brightness" : "Contrast"}
+          <input
+            type="range"
+            min={name === "brightness" ? -100 : 0}
+            max={100}
+            value={levels[name]}
+            onChange={(event) => {
+              const next = { ...levels, [name]: event.target.valueAsNumber };
+              setLevels(next);
+              setSettings({ ...settings, window: windowOfLevels(next) });
+            }}
+          />
+        </label>
+      ))}
       {image && (
         <ImageViewer
           key={sample?.name}

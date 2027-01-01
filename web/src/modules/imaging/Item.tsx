@@ -15,6 +15,7 @@ import { loadSmaller } from "./pictures";
 import { Query } from "./Query";
 import { useAddress } from "./Still";
 import { teethWords } from "./teeth";
+import { type Enhancing, useEnhance } from "./useEnhance";
 import { useLoaded } from "./useLoaded";
 
 export const NotHere = () => (
@@ -31,20 +32,35 @@ export function ChosenDocument({ patNum, docNum }: { patNum: number; docNum: num
         view.Document.PatNum !== patNum || view.Document.DocNum !== docNum ? (
           <NotHere />
         ) : (
-          <div className={styles.item}>
-            <div className={styles.large}>
-              <DocumentContent view={view} isSmall />
-            </div>
-            <NoteAndSignature view={view} />
-          </div>
+          <OneDocument view={view} patNum={patNum} />
         )
       }
     </Query>
   );
 }
 
+function OneDocument({ view, patNum }: { view: Schemas["DocumentView"]; patNum: number }) {
+  const enhancing = useEnhance(view, patNum);
+  return (
+    <div className={styles.item}>
+      <div className={styles.large}>
+        <DocumentContent view={view} enhancing={enhancing} isSmall />
+      </div>
+      <NoteAndSignature view={view} />
+    </div>
+  );
+}
+
 /** The file of a document, whatever it is. */
-export function DocumentContent({ view, isSmall = false }: { view: Schemas["DocumentView"]; isSmall?: boolean }) {
+export function DocumentContent({
+  view,
+  enhancing,
+  isSmall = false,
+}: {
+  view: Schemas["DocumentView"];
+  enhancing: Enhancing;
+  isSmall?: boolean;
+}) {
   const { Document: document } = view;
   const kind = fileKindOf(document);
   if (view.IsNoteFile)
@@ -61,7 +77,8 @@ export function DocumentContent({ view, isSmall = false }: { view: Schemas["Docu
         <p>The document names no file.</p>
       </Empty>
     );
-  if (kind === "picture") return <DocumentPicture key={document.DocNum} view={view} isSmall={isSmall} />;
+  if (kind === "picture")
+    return <DocumentPicture key={document.DocNum} view={view} enhancing={enhancing} isSmall={isSmall} />;
   if (kind === "pdf") return <Pdf key={`${document.DocNum} ${document.FileName}`} view={view} />;
   return (
     <Empty title="Not shown here yet">

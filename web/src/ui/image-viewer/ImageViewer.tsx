@@ -354,27 +354,6 @@ export function ImageViewer({ image, label, settings, onSettings, readOnlyReason
       {!isPlain && (
         <div className={styles.bar}>
           <div className={styles.tools}>
-            <Slider
-              name="Brightness"
-              min={-100}
-              max={100}
-              value={levels.brightness}
-              {...change}
-              onValue={(brightness, isSettled) => setLevels({ ...levels, brightness }, isSettled)}
-            />
-            <Slider
-              name="Contrast"
-              min={0}
-              max={100}
-              value={levels.contrast}
-              {...change}
-              onValue={(contrast, isSettled) => setLevels({ ...levels, contrast }, isSettled)}
-            />
-            <button type="button" {...change} onClick={() => setLevels({ brightness: 0, contrast: 0 }, true)}>
-              Reset
-            </button>
-          </div>
-          <div className={styles.tools}>
             <button
               type="button"
               {...change}
@@ -494,46 +473,6 @@ function orientationText({ turn, flipped }: Orientation): string {
 function wordsOf(error: unknown): string {
   if (error instanceof DrawingFailed) return error.message;
   throw error;
-}
-
-type SliderProps = {
-  name: string;
-  min: number;
-  max: number;
-  value: number;
-  "aria-disabled": boolean;
-  "aria-describedby": string | undefined;
-  onValue: (value: number, isSettled: boolean) => void;
-};
-
-function Slider({ name, min, max, value, onValue, ...aria }: SliderProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const settleRef = useRef(onValue);
-  useEffect(() => {
-    settleRef.current = onValue;
-  });
-  // React's onChange is the browser's "input" and comes for each step. The browser's "change" comes when the slider is let go.
-  useEffect(() => {
-    const input = inputRef.current;
-    const settle = () => input && settleRef.current(input.valueAsNumber, true);
-    input?.addEventListener("change", settle);
-    return () => input?.removeEventListener("change", settle);
-  }, []);
-  return (
-    <label className={styles.slider}>
-      {name}
-      <input
-        ref={inputRef}
-        type="range"
-        min={min}
-        max={max}
-        value={value}
-        {...aria}
-        onChange={(event) => onValue(event.target.valueAsNumber, false)}
-      />
-      <output>{value}</output>
-    </label>
-  );
 }
 
 function MeasuredLine({ from, to, text, isLeft }: { from: Point; to: Point; text: string; isLeft: boolean }) {

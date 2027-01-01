@@ -3,6 +3,7 @@
 // has the number of its document in it, so that one sees at once when it stands at the wrong place.
 import { crc32, deflateSync } from "node:zlib";
 import { staff } from "../../../../dev/people.mjs";
+import { needs, refuse } from "../../../../dev/world.mjs";
 
 const day = (number) =>
   `2026-${String(1 + (number % 12)).padStart(2, "0")}-${String(1 + (number % 28)).padStart(2, "0")}`;
@@ -137,6 +138,40 @@ const slots = Array.from({ length: 18 }, (_, index) => ({
   ToothNumbers: String(index + 1),
 }));
 const mountOffset = 700;
+
+/** What was saved of a document since this began: its fields, its filters, and how often. */
+const kept = new Map();
+const versionOf = (DocNum) => `"${DocNum}-${kept.get(DocNum)?.count ?? 0}"`;
+const keep = (DocNum, { Document, Adjustments }) => {
+  const before = kept.get(DocNum);
+  kept.set(DocNum, {
+    Document: { ...before?.Document, ...Document },
+    Adjustments: Adjustments ?? before?.Adjustments,
+    count: (before?.count ?? 0) + 1,
+  });
+};
+/** The practice's own presets of Enhance. */
+const presets = new Map();
+/** As it was at the beginning, for the next test. */
+export function forgetSaves() {
+  kept.clear();
+  presets.clear();
+  presets.set(1, {
+    ImageAdjustPresetNum: 1,
+    Description: "Our bitewings",
+    ItemOrder: 0,
+    WindowingMin: 10,
+    WindowingMax: 225,
+    Gamma: 0.95,
+    Sharpen: 25,
+    Smooth: "Off",
+    IsAutoContrast: false,
+    IsInverted: false,
+    IsHidden: false,
+  });
+}
+forgetSaves();
+
 /** At the visit of Ines Demo (../../../../dev/people.mjs) when pictures were taken. */
 const taken = "2026-05-14T09:10:00-07:00";
 
@@ -165,7 +200,7 @@ function documentOf(DocNum, patients) {
     width,
     height,
     drawings,
-    Adjustments,
+    Adjustments: kept.get(DocNum)?.Adjustments ?? Adjustments,
     HasSmallPicture: HasSmallPicture && ["dcm", "jpg", "png"].includes(ending),
     isColor: Document.ImgType === "Photo",
     Document: {
@@ -177,6 +212,7 @@ function documentOf(DocNum, patients) {
       Signature: "",
       SigIsTopaz: false,
       ...Document,
+      ...kept.get(DocNum)?.Document,
     },
   };
 }
@@ -185,7 +221,7 @@ const all = (PatNum, patients) =>
   Array.from({ length: 999 }, (_, index) => documentOf(PatNum * 1000 + index + 1, patients)).filter(Boolean);
 const shown = ({ Document, Adjustments }) => ({
   Document,
-  ETag: `"${Document.DocNum}"`,
+  ETag: versionOf(Document.DocNum),
   IsNoteFile: false,
   Adjustments,
   Pair: null,
@@ -222,7 +258,7 @@ function imagesModule(PatNum, patients) {
       FileName: Document.FileName,
       ...(Document.Signature && { IsSigned: true }),
       HasSmallPicture,
-      ...(HasSmallPicture && { SmallPictureVersion: `"${Document.DocNum}"` }),
+      ...(HasSmallPicture && { SmallPictureVersion: versionOf(Document.DocNum) }),
     }));
   if (PatNum !== many.patient)
     rows.push({
@@ -336,11 +372,21 @@ function png(width, height, points, isColor) {
   ]);
 }
 
+/** Brightness, contrast, gamma and invert as the record says. Sharpen, smooth and auto contrast are left out: this is only made up. */
+function look(points, { WindowingMin = 0, WindowingMax = 0 }, Adjustments) {
+  const { Gamma = 1, IsInverted = false } = Adjustments ?? {};
+  const [low, high] = WindowingMax === 0 ? [0, 1] : [WindowingMin / 255, WindowingMax / 255];
+  return points.map((point) => {
+    const value = Math.min(1, Math.max(0, (point - low) / (high - low))) ** (1 / Gamma);
+    return IsInverted ? 1 - value : value;
+  });
+}
+
 /** No larger than `size` at its longer side. */
-function picture({ width, height, isColor, Document }, size) {
+function picture({ width, height, isColor, Document, Adjustments }, size) {
   const scale = Math.min(1, size / Math.max(width, height));
   const [w, h] = [Math.round(width * scale), Math.round(height * scale)];
-  return png(w, h, draw(w, h, Document.DocNum), isColor);
+  return png(w, h, look(draw(w, h, Document.DocNum), Document, Adjustments), isColor);
 }
 
 function pdf(number) {
@@ -434,7 +480,7 @@ export function imagesAnswer(method, url, patients) {
   const headers = {
     "Openpms-Image-Width": String(one.width),
     "Openpms-Image-Height": String(one.height),
-    ETag: `"s${number}"`,
+    ETag: `"s${versionOf(number).slice(1)}`,
   };
   switch (what) {
     case "document":
@@ -473,4 +519,69 @@ export function imagesAnswer(method, url, patients) {
       if (one.isColor) return { refused: 415, code: "not_gray", title: "This picture has colors." };
       return { bytes: pixelForm(one), type: "application/octet-stream", headers: { ETag: `"f${number}"` } };
   }
+}
+
+// ---- Saves -----------------------------------------------------------------------------------------------------------------------------
+
+/** What saves something, and the lists that only saving needs, for `routes` of dev/world.mjs. */
+export function savesOf({ patients, change }) {
+  const presetOf = (number) => {
+    const preset = presets.get(number);
+    if (!preset) throw refuse(404, "not_found", "There is no such preset");
+    return preset;
+  };
+  const etagOf = (preset) => `"${Buffer.from(JSON.stringify(preset)).toString("base64url").slice(-40)}"`;
+  /** The one that somebody may change, as they have seen it. */
+  const seen = ({ nums: [number], session, request }) => {
+    needs(session, "ImageAdjustPresets");
+    const preset = presetOf(number);
+    if (request.headers["if-match"] !== etagOf(preset))
+      throw refuse(412, "precondition_failed", "Changed by somebody else");
+    return preset;
+  };
+  const tellPreset = (Key, what) =>
+    change({ Type: `imageadjustpreset.${what}`, Resource: "imageadjustpresets", Key, PatNum: null });
+  return {
+    "POST /documents/Adjustments": ({ session, given: { Items } }) => {
+      needs(session, "ImageEdit");
+      return {
+        Items: Items.map(({ DocNum, WindowingMin, WindowingMax, Filters }) => {
+          const one = documentOf(DocNum, patients);
+          if (!one) return { DocNum, Saved: false, Refused: "not_found" };
+          if (one.Document.Signature) return { DocNum, Saved: false, Refused: "signed" };
+          keep(DocNum, {
+            Document: WindowingMax === undefined ? {} : { WindowingMin, WindowingMax },
+            Adjustments: Filters,
+          });
+          change({ Type: "document.updated", Resource: "documents", Key: DocNum, PatNum: one.Document.PatNum });
+          return { DocNum, Saved: true, Refused: null };
+        }),
+      };
+    },
+    "GET /imageadjustpresets": () => ({ Items: [...presets.values()], Next: null }),
+    "GET /imageadjustpresets/{}": ({ nums: [number], answer }) => {
+      const preset = presetOf(number);
+      answer.setHeader("ETag", etagOf(preset));
+      return preset;
+    },
+    "POST /imageadjustpresets": ({ session, given }) => {
+      needs(session, "ImageAdjustPresets");
+      const number = Math.max(0, ...presets.keys()) + 1;
+      const preset = { ImageAdjustPresetNum: number, ItemOrder: number, IsHidden: false, ...given };
+      presets.set(number, preset);
+      tellPreset(number, "created");
+      return preset;
+    },
+    "PUT /imageadjustpresets/{}": (asked) => {
+      const preset = { ...seen(asked), ...asked.given };
+      presets.set(preset.ImageAdjustPresetNum, preset);
+      tellPreset(preset.ImageAdjustPresetNum, "updated");
+      return preset;
+    },
+    "DELETE /imageadjustpresets/{}": (asked) => {
+      const { ImageAdjustPresetNum } = seen(asked);
+      presets.delete(ImageAdjustPresetNum);
+      tellPreset(ImageAdjustPresetNum, "deleted");
+    },
+  };
 }

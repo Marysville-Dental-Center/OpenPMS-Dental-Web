@@ -22,3 +22,15 @@
   background: var(--surface-raised);
   box-shadow: var(--shadow);
 }
+
+/* Over the buttons, which the next click doesn't reach anyway, and not over the image. */
+.original {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  min-height: calc(var(--control) + 1.25rem);
+  background: var(--picture-ground);
+  color: var(--picture-text);
+}

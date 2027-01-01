@@ -15,3 +15,5 @@ export function imagesAnswer(
   patients: readonly { PatNum: number }[],
 ): object | PretendFile | PretendRefusal | null | undefined;
 export function withImageLists<Answer>(answer: Answer): Answer;
+/** As it was at the beginning. */
+export function forgetSaves(): void;

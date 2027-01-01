@@ -15,7 +15,7 @@ below of a PNG or JPEG, and the web server sends it; not yet of a DICOM file.
 | `image` | Width, height, samples (8 or 16 bits), bits stored (8 to 16), positive or negative, DICOM or another picture, size of a pixel if known |
 | `label` | What the image is, in words, for who doesn't see it |
 | `settings` | What is stored with the image: the window (`min`, `max`), the filters, the turn (0, 90, 180, 270), flipped or not |
-| `onSettings` | Is told each change. While a slider moves, `isSettled` is false; it is true when the slider is let go, and only then the page saves |
+| `onSettings` | Is told each change. While somebody drags with the right button, `isSettled` is false; it is true at the end, and only then the page saves |
 | `readOnlyReason` | If given, the image can't be changed, and its buttons say this, for example which permission is needed |
 | `isPlain` | Without the bar above the image, for a small place. Mouse and keys do the same |
 
@@ -24,6 +24,7 @@ below of a PNG or JPEG, and the web server sends it; not yet of a DICOM file.
 - **Keys**, when the image has the focus: `+`, `-`, `Home` (whole image), `Shift` with an arrow (move). While measuring: arrows, `Shift` with an arrow for ten
   pixels, `Enter` for each end, `Esc`. Left and Right alone are left to the page, as they go to the next image of a mount in the Windows app.
 - **Mouse:** wheel, dragging, and dragging with the right button for contrast (sideways) and brightness (up and down). **Fingers:** one moves, two zoom.
+- **Sliders** are the page's: [Enhance](pages/viewer.md) has them beside the image, and the trial two of its own.
 - **Colors** on a picture and beside it (ground, chosen, a drawn line) are in `ImageViewer.module.css`, and whoever shows pictures takes them from there by `onPicture`.
 - **100%** is one pixel of the image on one pixel of the screen, and then nothing is mixed.
 - **It says in words** when WebGL 2 is missing, when the graphics card was reset (the image comes back by itself), when an image is too large for the device or

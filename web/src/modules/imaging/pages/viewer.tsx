@@ -3,8 +3,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCanGoBack, useRouter } from "@tanstack/react-router";
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { Schemas } from "../../../api/types";
 import type { PageProps } from "../../../app/built";
+import { useApi } from "../../../app/data";
 import { prefOf, useLists } from "../../../app/lists";
 import { PatientHeader } from "../../../app/PatientHeader";
 import { useSidePanel } from "../../../app/panel";
@@ -14,9 +16,11 @@ import { Button } from "../../../ui/Button";
 import { PageHead } from "../../../ui/Card";
 import { shortDate } from "../../../ui/dates";
 import { useKeys } from "../../../ui/keys";
+import type { MenuEntry } from "../../../ui/Menu";
 import { Empty, Loading } from "../../../ui/States";
 import { fileKindOf } from "../answers";
 import { dayOf } from "../categories";
+import { Enhance } from "../Enhance";
 import { fullPicture, type Shown } from "../full";
 import { DocumentContent } from "../Item";
 import { MoreOf } from "../ItemHead";
@@ -24,6 +28,7 @@ import { partsOf } from "../layout";
 import { NoteAndSignature } from "../NoteAndSignature";
 import { Query } from "../Query";
 import { teethWords } from "../teeth";
+import { useEnhance } from "../useEnhance";
 import styles from "./viewer.module.css";
 
 /** The image to which somebody has just gone within a mount. Each has a page of its own, but the patient was opened with the first. */
@@ -134,6 +139,26 @@ function One({ view, patNum }: { view: Schemas["DocumentView"]; patNum: number }
       run: () => (canGoBack ? router.history.back() : router.history.push(list)),
     },
   ]);
+  const enhancing = useEnhance(view, patNum);
+  const { undo, redo, canUndo, canRedo } = enhancing;
+  const canEnhance = canShow(view);
+  const [isOpen, setOpen] = useState(() => !window.matchMedia(NARROW).matches);
+  const controls = useRef<HTMLDivElement>(null);
+  const toControls = () => {
+    flushSync(() => setOpen(true));
+    controls.current?.querySelector<HTMLElement>("button[aria-pressed=true], button, input")?.focus();
+  };
+  useKeys(canEnhance ? [{ keys: "A", does: "To the controls of Enhance", run: toControls }] : []);
+  // What the part above the image reads anyway. Nothing is asked for here.
+  const mount = useApi(
+    "getMountView",
+    { Path: { MountNum: Place?.MountNum ?? 0 } },
+    { shown: { PatNums: [patNum] }, isOn: false },
+  ).data?.data;
+  const back: MenuEntry[] = [
+    { text: "Undo", icon: "undo", keys: "Ctrl+Z", onSelect: undo, why: canUndo ? undefined : "Nothing to take back." },
+    { text: "Redo", keys: "Ctrl+Y", onSelect: redo, why: canRedo ? undefined : "Nothing was taken back." },
+  ];
   return (
     <div className={styles.page}>
       <PageHead
@@ -141,8 +166,13 @@ function One({ view, patNum }: { view: Schemas["DocumentView"]; patNum: number }
         about={[document.DateCreated && `Taken ${shortDate(dayOf(document))}`, teeth].filter(Boolean).join(" · ")}
         actions={
           <>
+            {canEnhance && (
+              <Button pressed={isOpen} onPress={() => setOpen(!isOpen)}>
+                Enhance
+              </Button>
+            )}
             <Button onPress={() => router.history.push(list)}>{Place ? "The whole mount" : "All images"}</Button>
-            <MoreOf view={view} />
+            <MoreOf view={view} first={canEnhance ? back : []} />
           </>
         }
       >
@@ -152,15 +182,25 @@ function One({ view, patNum }: { view: Schemas["DocumentView"]; patNum: number }
           </Query>
         )}
       </PageHead>
-      <div className={styles.card}>
-        <div className={styles.large}>
-          <DocumentContent view={view} />
+      <div className={styles.parts}>
+        <div className={styles.card}>
+          <div className={styles.large}>
+            <DocumentContent view={view} enhancing={enhancing} />
+          </div>
+          <NoteAndSignature view={view} />
         </div>
-        <NoteAndSignature view={view} />
+        {canEnhance && isOpen && (
+          <div className={styles.side}>
+            <Enhance view={view} mount={mount} enhancing={enhancing} box={controls} />
+          </div>
+        )}
       </div>
     </div>
   );
 }
+
+/** Where the controls stand below the image and not beside it (viewer.module.css). */
+const NARROW = "(max-width: 60rem)";
 
 /** "Image 3 of 18", and the way to the one before and after: the slots with an image, by their number. It stops at both ends. */
 function InMount({

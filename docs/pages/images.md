@@ -89,7 +89,7 @@ What the security log says is written by the API with the save.
 ╰────────────────╯ ╰───────────────────────────────────────────────────────────────────────────────╯
 ```
 
-The image beside the list has the buttons for its size and no others; brightness, turning and measuring are in the viewer (**Open large**, double click or `Enter`). A mount shows whole,
+The image beside the list has the buttons for its size and no others; brightness (but for dragging with the right button, which saves), turning and measuring are in the viewer (**Open large**, double click or `Enter`). A mount shows whole,
 as large as there is room. Download is in the image's menu.
 
 On a tablet held upright the list is away until **List** is pressed, and the strip is how one goes from image to image.

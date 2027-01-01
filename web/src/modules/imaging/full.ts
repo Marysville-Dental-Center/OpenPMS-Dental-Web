@@ -3,7 +3,7 @@
 import { type QueryClient, queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
 import type { Schemas } from "../../api/types";
-import { loadFull } from "./pictures";
+import { type FullPicture, loadFull } from "./pictures";
 import { useLoaded } from "./useLoaded";
 
 /** An image as `getDocumentView` and `getMountView` give it. */
@@ -32,12 +32,13 @@ export function fullPicture(shown: Shown) {
  * Somebody opens an image. The server is asked each time, as it enters who opens what and may say no. A picture that is still in memory shows
  * only once the server has said that it is the one.
  */
-async function open(memory: QueryClient, shown: Shown, signal: AbortSignal, background: boolean) {
+async function open(memory: QueryClient, shown: Shown, signal: AbortSignal, background: boolean, before?: FullPicture) {
   const { queryKey } = fullPicture(shown);
   const isAhead = memory.getQueryCache().find({ queryKey, exact: true, fetchStatus: "fetching" });
   await isAhead?.promise?.catch(() => {});
   signal.throwIfAborted();
-  const picture = await loadFull(shown.Document.DocNum ?? 0, { signal, background }, memory.getQueryData(queryKey));
+  const have = memory.getQueryData<FullPicture>(queryKey) ?? before;
+  const picture = await loadFull(shown.Document.DocNum ?? 0, { signal, background }, have);
   memory.setQueryData(queryKey, picture);
   return picture;
 }
@@ -47,12 +48,13 @@ export function useOpened(shown: Shown) {
   const memory = useQueryClient();
   // Keeps it in memory as long as it shows.
   useQuery({ ...fullPicture(shown), enabled: false });
-  const wasOpened = useRef(false);
+  /** The one that shows. Another look is another version of the image, but its samples are the same, so they aren't sent again. */
+  const last = useRef<FullPicture>(undefined);
   // A colleague who writes a note makes another version of it too. The image stays meanwhile, and so does the place one looks at.
   return useLoaded(
     async (signal) => {
-      const picture = await open(memory, shown, signal, wasOpened.current);
-      wasOpened.current = true;
+      const picture = await open(memory, shown, signal, last.current !== undefined, last.current);
+      last.current = picture;
       return picture;
     },
     versionOf(shown),

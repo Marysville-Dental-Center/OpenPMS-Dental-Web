@@ -19,10 +19,41 @@
   gap: var(--space-1);
 }
 
+.parts {
+  display: flex;
+  flex: 1;
+  gap: 0.875rem;
+  min-height: 0;
+}
+
+.side {
+  flex: none;
+  width: 17.375rem;
+  overflow: auto;
+  border-radius: var(--corner-card);
+}
+
+.side > * {
+  min-height: 100%;
+}
+
+/* Below the image, with the sliders side by side. The page doesn't scroll, so that the image stays in view while one moves them. */
+@media (max-width: 60rem) {
+  .parts {
+    flex-direction: column;
+  }
+
+  .side {
+    width: auto;
+    max-height: 45%;
+  }
+}
+
 .card {
   display: flex;
   flex: 1;
   flex-direction: column;
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
   border: 1px solid var(--stroke);

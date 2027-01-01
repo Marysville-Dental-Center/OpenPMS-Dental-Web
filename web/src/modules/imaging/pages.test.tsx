@@ -5,7 +5,8 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setSession } from "../../api/client";
 import { Frame } from "../../app/Frame";
 import { expectNoAxeFaults } from "../../ui/testing";
-import { imagesAnswer, type PretendFile, type PretendRefusal, withImageLists } from "./made-up/images.mjs";
+import { begin } from "./made-up/answers.mjs";
+import { forgetSaves, imagesAnswer, type PretendFile, type PretendRefusal, withImageLists } from "./made-up/images.mjs";
 import { giveRoom } from "./testing";
 
 giveRoom();
@@ -32,6 +33,29 @@ const json = (status: number, body?: unknown) =>
     status,
     headers: { "Content-Type": "application/json" },
   });
+
+/** What was saved, in the order it came. */
+const saves: { what: string; body: Record<string, unknown> }[] = [];
+const answers = begin({ patients, change: () => {} });
+
+/** Saves, and what only they need, as the made-up web server answers them. */
+async function saveAnswer(method: string, url: URL, text: string, sent: Headers): Promise<Response | undefined> {
+  const name = `${method} ${url.pathname.replace("/api/v1", "")}`;
+  if (method === "GET" && !name.includes("/imageadjustpresets")) return undefined;
+  const given = JSON.parse(text);
+  const headers = new Headers({ "Content-Type": "application/json" });
+  const session = { user: { has: permissions.map(({ PermType }) => PermType) } };
+  const request = { headers: { "if-match": sent.get("If-Match") } };
+  const answer = { setHeader: (name: string, value: string) => headers.set(name, value) };
+  try {
+    const made = await answers({ name, method, url, given, body: given, session, request, answer });
+    if (made && method !== "GET") saves.push({ what: name, body: given });
+    return made && new Response(JSON.stringify(made.body ?? {}), { headers });
+  } catch (error) {
+    const { problem } = error as { problem: { status: number } };
+    return json(problem.status, problem);
+  }
+}
 
 async function serve(address: string, { method = "GET", body, headers: sent }: RequestInit = {}) {
   const url = new URL(address, "http://localhost");
@@ -65,6 +89,8 @@ async function serve(address: string, { method = "GET", body, headers: sent }: R
   const other = instead.get(url.pathname);
   if (other instanceof Promise) await other;
   else if (other) return json(other.status, { type: "about:blank", title: "No", ...other });
+  const made = await saveAnswer(method, url, String(body ?? "{}"), given);
+  if (made) return made;
   const answer = imagesAnswer(method, url, patients);
   if (answer === undefined) return json(204);
   if (answer === null) return json(404, { type: "about:blank", title: "Not there", status: 404, code: "not_found" });
@@ -100,6 +126,8 @@ beforeEach(() => {
   permissions = [{ PermType: "ImageExport" }];
   asked.length = 0;
   pictures.length = 0;
+  saves.length = 0;
+  forgetSaves();
   vi.stubGlobal("fetch", serve);
   vi.stubGlobal("EventSource", Stream);
 });
@@ -402,4 +430,149 @@ test("the patient is opened once by the list, once by the viewer, and not by eac
   fireEvent.click(screen.getByRole("button", { name: "The whole mount" }));
   await tree();
   await waitFor(() => expect(openings()).toBe(2));
+});
+
+// ---- Enhance ---------------------------------------------------------------------------------------------------------------------------
+
+const mayEdit = [{ PermType: "ImageEdit" }, { PermType: "ImageAdjustPresets" }];
+const slider = (name: string) => screen.getByRole<HTMLInputElement>("slider", { name });
+/** One step of a slider, as the mouse makes it, without letting go. */
+const move = (name: string, value: number) => {
+  fireEvent.pointerDown(slider(name));
+  fireEvent.input(slider(name), { target: { value: String(value) } });
+};
+const letGo = (name: string) => slider(name).dispatchEvent(new Event("change", { bubbles: true }));
+const looks = () => saves.filter(({ what }) => what === "POST /documents/Adjustments").map(({ body }) => body.Items);
+const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+const isPressed = (name: string) => screen.getByRole("button", { name }).getAttribute("aria-pressed");
+const enhance = async (address: string) => {
+  start(address);
+  await screen.findByRole("region", { name: "Enhance" }, { timeout: 5000 });
+  await screen.findByRole("button", { name: "Our bitewings" });
+  await screen.findByRole("application", {}, { timeout: 5000 });
+};
+
+test("a slider is saved when it is let go, and Ctrl+Z takes it back", async () => {
+  permissions = mayEdit;
+  await enhance("/images/912705");
+  expect(isPressed("Original")).toBe("true");
+  pictures.length = 0;
+  for (const value of [10, 30]) move("Sharpen", value);
+  expect([slider("Sharpen").value, looks().length]).toEqual(["30", 0]);
+  await act(async () => void letGo("Sharpen"));
+  const filters = { Gamma: 1, Smooth: "Off", IsAutoContrast: false, IsInverted: false };
+  await waitFor(() => expect(looks()).toEqual([[{ DocNum: 912705, Filters: { ...filters, Sharpen: 30 } }]]));
+  // Its samples are the same: the server says so, and they aren't sent again.
+  await waitFor(() => expect(pictures).toEqual(['912705 by itself "f912705"']));
+
+  await waitFor(() => {
+    fireEvent.keyDown(document.body, { key: "z", ctrlKey: true });
+    expect(looks().length).toBe(2);
+  });
+  await waitFor(() => expect(slider("Sharpen").value).toBe("0"));
+  await expectNoAxeFaults(main());
+});
+
+test("with the arrow keys it is saved once, when they rest or when somebody goes on", async () => {
+  permissions = mayEdit;
+  await enhance("/images/912705");
+  const step = (value: number) => {
+    fireEvent.input(slider("Brightness"), { target: { value: String(value) } });
+    letGo("Brightness");
+  };
+  for (const value of [1, 2, 3]) act(() => step(value));
+  expect(looks()).toEqual([]);
+  await waitFor(() => expect(looks().length).toBe(1));
+  act(() => step(4));
+  fireEvent.keyDown(document.body, { key: "ArrowRight" });
+  await waitFor(() => expect(looks().length).toBe(2));
+  expect(looks()[1]).toMatchObject([{ DocNum: 912705 }]);
+});
+
+test("after a no the image shows what is stored, and says why", async () => {
+  permissions = mayEdit;
+  await enhance("/images/912705");
+  instead.set("/api/v1/documents/Adjustments", { status: 403, code: "forbidden" });
+  fireEvent.click(screen.getByRole("checkbox", { name: "Invert" }));
+  expect(screen.getByRole<HTMLInputElement>("checkbox", { name: "Invert" }).checked).toBe(true);
+  await screen.findByText(/^Not saved\./);
+  await waitFor(() => expect(screen.getByRole<HTMLInputElement>("checkbox", { name: "Invert" }).checked).toBe(false));
+});
+
+test("presets: one click; an own one is changed from where the sliders stand, renamed and deleted", async () => {
+  permissions = mayEdit;
+  await enhance("/images/912704");
+  await act(async () => press("Our bitewings"));
+  await waitFor(() => expect(isPressed("Our bitewings")).toBe("true"));
+  // An X-ray of this kind keeps its window.
+  expect(looks()).toEqual([
+    [
+      {
+        DocNum: 912704,
+        Filters: { Gamma: 0.95, Sharpen: 25, Smooth: "Off", IsAutoContrast: false, IsInverted: false },
+      },
+    ],
+  ]);
+  move("Sharpen", 60);
+  await act(async () => void letGo("Sharpen"));
+  await waitFor(() => expect(isPressed("Our bitewings")).toBe("false"));
+  press("Change the preset Our bitewings");
+  await act(async () => void fireEvent.click(screen.getByRole("menuitem", { name: /^Update/ })));
+  await waitFor(() => expect(isPressed("Our bitewings")).toBe("true"));
+
+  fireEvent.contextMenu(screen.getByRole("button", { name: "Our bitewings" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: /^Rename/ }));
+  fireEvent.input(screen.getByLabelText(/^New name/), { target: { value: " " } });
+  press("Rename");
+  expect(screen.getByText("Please enter a name.")).toBeTruthy();
+  fireEvent.input(screen.getByLabelText(/^New name/), { target: { value: "Night" } });
+  press("Rename");
+  await screen.findByRole("button", { name: "Night" });
+
+  press("Save as preset…");
+  fireEvent.input(screen.getByLabelText("Name of the new preset"), { target: { value: "Day" } });
+  press("Save preset");
+  await screen.findByRole("button", { name: "Day" });
+  // Two with the same look: the first is the one that is pressed.
+  press("Change the preset Night");
+  fireEvent.click(screen.getByRole("menuitem", { name: /^Delete/ }));
+  await screen.findByRole("heading", { name: "Delete the preset Night?" });
+  press("Delete");
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Night" })).toBeNull());
+});
+
+test("all in mount: asks with their number, and sends what each may take", async () => {
+  permissions = mayEdit;
+  await enhance("/images/912705");
+  await waitFor(() => expect(screen.getByText("Image 5 of 16")).toBeTruthy());
+  press("All in mount…");
+  await screen.findByRole("heading", { name: "Give all 16 images of this mount these settings?" });
+  press("Change all");
+  await waitFor(() => expect(looks()[0]).toHaveLength(16));
+  await screen.findByText("16 images look like this one");
+});
+
+test("the key O shows it as it was taken until the next click, and saves nothing", async () => {
+  permissions = mayEdit;
+  await enhance("/images/912002");
+  const facts = () => screen.getByText(/12 bit/).textContent;
+  await waitFor(() => expect(facts()).toContain("auto contrast"));
+  fireEvent.keyDown(document.body, { key: "o" });
+  expect(facts()).not.toContain("auto contrast");
+  fireEvent.pointerDown(main());
+  await waitFor(() => expect(facts()).toContain("auto contrast"));
+  expect(saves).toEqual([]);
+});
+
+test("without the right everything of Enhance stays, moves nothing, and says what is needed", async () => {
+  permissions = [];
+  await enhance("/images/912705");
+  const why = 'You need the permission "Image Edit".';
+  expect(screen.getByRole("slider", { name: "Gamma", description: why })).toBeTruthy();
+  move("Gamma", 2);
+  letGo("Gamma");
+  press("Caries");
+  expect(slider("Gamma").value).toBe("1");
+  expect(saves).toEqual([]);
+  await expectNoAxeFaults(main());
 });

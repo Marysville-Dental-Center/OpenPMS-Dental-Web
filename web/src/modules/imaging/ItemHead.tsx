@@ -5,7 +5,7 @@ import { useApi } from "../../app/data";
 import { useLists } from "../../app/lists";
 import { Button } from "../../ui/Button";
 import { shortDate } from "../../ui/dates";
-import { MenuButton } from "../../ui/Menu";
+import { MenuButton, type MenuEntries, type MenuEntry } from "../../ui/Menu";
 import { fileKindOf, type ImageRow, kindOf } from "./answers";
 import { dayOf } from "./categories";
 import { useDownload } from "./Download";
@@ -43,11 +43,16 @@ const countWords = ({ Documents }: Schemas["MountView"]) =>
   Documents.length === 1 ? "1 image" : `${Documents.length} images`;
 
 /** The menu of an image. */
-export function MoreOf({ view }: { view: Schemas["DocumentView"] }) {
+export function MoreOf({ view, first = [] }: { view: Schemas["DocumentView"]; first?: readonly MenuEntry[] }) {
   const download = useDownload(view);
+  const entries: MenuEntries = [
+    ...first,
+    ...(first.length > 0 && download ? (["line"] as const) : []),
+    ...(download ? [download] : []),
+  ];
   return (
-    download && (
-      <MenuButton icon="more" iconOnly entries={[download]}>
+    entries.length > 0 && (
+      <MenuButton icon="more" iconOnly entries={entries}>
         More for this image
       </MenuButton>
     )

@@ -3,7 +3,7 @@
 `/images/{DocNum}`, and the same inside [Imaging](images.md): one image large, or a [mount](mount.md); brightness, filters, drawing, measuring, comparing.
 
 **Status.** 2027-01-01. The Windows app's windows are read (at `08423b383`). Built for phase 1: the page (`web/src/modules/imaging/pages/viewer.tsx`) around the part that shows one gray image
-([image-viewer.md](../image-viewer.md)). It shows and changes nothing that is stored: brightness, contrast, turning and flipping are for looking only, and a line says so.
+([image-viewer.md](../image-viewer.md)). Built of phase 4: **Enhance** (`Enhance.tsx`, `useEnhance.ts`), with presets. Turning and flipping are for looking only so far, and a line says so.
 
 **Read for it:** `FormImageViewer.cs`, `ControlImageEnhance.cs`, `FormImageEnhance.cs`, `FormImageFloat.cs`, `WindowImageFloatWindows`, `ControlImageDisplay*.cs`, `ControlImageDock.cs`,
 `FrmDocumentSize`, `FrmImageDrawEdit`, `FormImageDrawColor`, `FrmImageFilter`, `FrmImageScale`, `FrmPearlLayers`, `FormImages.cs`, `ImageSignaturePermissions.cs`.
@@ -45,7 +45,20 @@ say which permission is missing.
 **Presets that are always there** (window; gamma; the rest): Original (0 to 255; 1), Caries (25 to 230; 0.9; sharpen 40), Endo (0 to 255; 1.1; sharpen 30, auto contrast), Perio (0 to 255; 1.3;
 sharpen 20, smooth low). Then the practice's own.
 
-**Brightness and contrast of DICOM** are changed like those of any other image; the filters don't touch its window.
+**Brightness and contrast of DICOM** are changed like those of any other image; presets, Reset and the key `O` don't touch its window, and the page says so there.
+
+**How Enhance works**
+
+- **Saved by itself:** with the mouse when the slider is let go, with the keys when they rest for 0.3 seconds or when somebody goes on, a tick box and a preset at once. Until the answer comes the
+  image shows what was chosen; after a no, what is stored. What is the same as before isn't saved.
+- **`Ctrl+Z`, `Ctrl+Y`,** and the same in the **...** menu for who has no keyboard, as long as the image is open. "All in mount" can't be taken back, and nothing before it.
+- **A preset is pressed** when the image looks like it, however it came to that. Of two with the same look it is the first.
+- **An own preset** is renamed, updated or deleted by right click on it (or the menu key), and by the **...** behind the presets, which belongs to the own one that was chosen last. So one chooses it,
+  moves the sliders, and updates it.
+- **Below 960 points of width** the controls stand under the image, closed at first. **Enhance** or the key `A` opens them.
+- **After a change** a gray image isn't sent again: the server says that its samples are the same. A picture in color comes anew with its look in it, so it changes when the slider is let go and not
+  before, and the key `O` says that its original shows only by the preset.
+- **Dragging with the right button** on a gray image, also beside the list, changes contrast (sideways) and brightness (up and down) and saves at the end.
 
 **When a save is refused** the image goes back to how it is stored, and the reason shows. When somebody else changed the image meanwhile, it is read again and says so. What was typed stays.
 
@@ -55,8 +68,8 @@ is replaced ("This will delete your old file. Proceed?"). Deleting a payment's E
 
 ## Operations
 
-Phase 1: `getDocumentView`, `getMountView`, `getDocumentFile`; `logAuditLines` before a [download](images.md#what-it-checks-asks-and-saves); `getImagesModule` opens the patient's record first, so that the opening is in the log also when somebody comes by a link. Phase 4: the
-table above, `listImageAdjustPresets`, `getImageAnalysis`, `saveImageAnalysis`, `prepareDocumentImage`, `saveDocumentThumbnail`, `saveMountThumbnail`.
+Enhance: `saveImageAdjustments`, `listImageAdjustPresets`, `getImageAdjustPreset`, `createImageAdjustPreset`, `updateImageAdjustPreset`, `deleteImageAdjustPreset`. Phase 1: `getDocumentView`, `getMountView`, `getDocumentFile`; `logAuditLines` before a [download](images.md#what-it-checks-asks-and-saves); `getImagesModule` opens the patient's record first, so that the opening is in the log also when somebody comes by a link. Phase 4: the
+table above, `getImageAnalysis`, `saveImageAnalysis`, `prepareDocumentImage`, `saveDocumentThumbnail`, `saveMountThumbnail`.
 
 **Missing:** none.
 
@@ -115,11 +128,11 @@ The rules of [Imaging](images.md#whose-image-it-is), and:
 
 ## Not done, not tried
 
-- Everything that saves: the rules, the saves and the way back are written and tested (`web/src/modules/imaging/changes`), and no button uses them yet. What the viewer part can't do yet stands in [image-viewer.md](../image-viewer.md): crop, other angles, stored drawings. Above the image it says which of them it has.
+- Everything that saves but Enhance: the rules, the saves and the way back are written and tested (`web/src/modules/imaging/changes`), and no button uses them yet. What the viewer part can't do yet stands in [image-viewer.md](../image-viewer.md): crop, other angles, stored drawings. Above the image it says which of them it has.
 - **Color photos** come from the web server with their brightness, contrast and filters, at most 4096 points long; of a larger one the page says so. Not the file itself: it lacks these,
   and a browser would turn it as the camera says, which the record does already. They show turned and cropped as stored and can be made larger, smaller and moved
-  like an X-ray (`ZoomView` in `web/src/ui/image-viewer`), but not turned, flipped or changed for looking.
-- The small pictures below, the keys `A`, `T`, `M`, `S`, `O`, **Show on second monitor**, presets, layers, the other image of a pair, the state of an image analysis.
+  like an X-ray (`ZoomView` in `web/src/ui/image-viewer`), but not turned or flipped for looking.
+- The small pictures below, the keys `T`, `M`, `S`, **Show on second monitor**, layers, the other image of a pair, the state of an image analysis.
 - How findings of the image analysis were drawn in the Windows app was read only as far as a mount needs it.
 - The sending of images to the service, and the routines that print EOBs, were not read.
 

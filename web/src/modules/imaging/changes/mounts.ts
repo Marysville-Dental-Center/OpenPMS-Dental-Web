@@ -21,6 +21,12 @@ const orderOf = ({ Items }: Mount, slot: number | null | undefined) =>
 /** A slot for an image has a number from 1 on. 0 is a text, and below are the unmounted images. */
 const isSlot = (mount: Mount, slot: number | null | undefined) => (orderOf(mount, slot) ?? 0) > 0;
 
+/** The images in its slots, without those beside the mount. */
+export const imagesInSlots = (mount: Mount): Shown[] =>
+  mount.Items.filter((item) => (item.ItemOrder ?? 0) > 0).flatMap(
+    (item) => imageAt(mount, item.MountItemNum ?? 0) ?? [],
+  );
+
 export const seen = ({ Document, ETag }: Shown): Schemas["ImageSeen"] => ({ DocNum: Document.DocNum ?? 0, ETag });
 
 /** What somebody does with an image. */

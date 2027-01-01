@@ -1,0 +1,50 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.slider {
+  --thumb: 1.125rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.slider output {
+  color: var(--text-secondary);
+}
+
+.slider input {
+  --filled: calc(var(--thumb) / 2 + var(--part) * (100% - var(--thumb)));
+  grid-column: 1 / -1;
+  width: 100%;
+  height: calc(var(--control) - 0.875rem);
+  margin: 0;
+  appearance: none;
+  background:
+    linear-gradient(to right, var(--accent) var(--filled), var(--stroke) var(--filled)) center / 100% 0.25rem no-repeat;
+  cursor: pointer;
+}
+
+.slider input::-webkit-slider-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  appearance: none;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--surface-raised);
+}
+
+.slider input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--surface-raised);
+}
+
+.slider input:hover::-webkit-slider-thumb {
+  border-color: var(--accent-hover);
+}
+
+.slider input[aria-disabled="true"] {
+  --accent: var(--stroke-strong);
+  cursor: default;
+}

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Saves brightness, contrast and filters.
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
+import type { Schemas } from "../../../api/types";
 import { useTell } from "../../../app/notice";
 import { useSave } from "../../../app/saving";
 import { adjustmentOf, adjustmentsOfAll, isSameLook, type Look, lookOf, refusedWords } from "./look";
@@ -9,6 +11,7 @@ import type { Outcome } from "./steps";
 import type { Turns } from "./useTurns";
 
 export function useLook({ memory, inTurn, refused, doStep, forget }: Turns) {
+  const client = useQueryClient();
   const tell = useTell();
   const { save: saveLook } = useSave("saveImageAdjustments");
   const putLook = useCallback(
@@ -53,13 +56,9 @@ export function useLook({ memory, inTurn, refused, doStep, forget }: Turns) {
   );
   /** "All in mount", after the question. There is no way back, as the images looked each another way. */
   const lookOfAll = useCallback(
-    (to: Look, fileName: string | undefined) =>
+    (to: Look, fileName: string | undefined, mount: Schemas["MountView"]) =>
       inTurn(async () => {
-        const mount = memory.mount();
-        if (!mount) return false;
-        const images = mount.Items.filter((slot) => (slot.ItemOrder ?? 0) > 0).flatMap(
-          (slot) => mounts.imageAt(mount, slot.MountItemNum ?? 0)?.Document ?? [],
-        );
+        const images = mounts.imagesInSlots(mount).map(({ Document }) => Document);
         const saved = await saveLook({ Body: { Items: adjustmentsOfAll(to, fileName, images) } });
         if (!saved.ok) {
           refused(saved.error);
@@ -68,10 +67,12 @@ export function useLook({ memory, inTurn, refused, doStep, forget }: Turns) {
         forget();
         const no = refusedWords(saved.data);
         tell(no ? { kind: "warning", text: no } : { kind: "done", text: `${images.length} images look like this one` });
+        // Beside one of its images the mount is another read, which shows the next image too.
+        void client.invalidateQueries({ queryKey: ["getMountView", { Path: { MountNum: mount.Mount.MountNum } }] });
         await memory.readAgain();
         return true;
       }),
-    [inTurn, forget, memory, refused, saveLook, tell],
+    [client, inTurn, forget, memory, refused, saveLook, tell],
   );
 
   return { look, lookOfAll };
