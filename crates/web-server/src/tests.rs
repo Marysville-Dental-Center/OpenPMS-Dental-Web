@@ -247,10 +247,35 @@ async fn fill(State(made): State<Made>, uri: Uri, Json(body): Json<Value>) -> Js
     Json(answer)
 }
 
-/// An answer to a question without a body.
-async fn said(State(made): State<Made>, uri: Uri) -> Json<Value> {
+/// An answer to a question without a body. The list of scanners and printers is only for the web server itself, and isn't given to a person.
+async fn said(State(made): State<Made>, uri: Uri, headers: HeaderMap) -> Response {
+    if uri.query().is_some_and(|query| query.contains("NetworkScannersAndPrinters")) && headers.contains_key(header::AUTHORIZATION) {
+        return (StatusCode::FORBIDDEN, Json(json!({ "title": "No", "status": 403, "code": "not_granted" }))).into_response();
+    }
     let asked = made.lock().expect("no test panics while it holds this");
-    Json(asked.says.get(uri.path().trim_start_matches("/api/v1")).cloned().unwrap_or_default())
+    match asked.says.get(uri.path().trim_start_matches("/api/v1")) {
+        Some(answer) => Json(answer.clone()).into_response(),
+        None => (StatusCode::NOT_FOUND, Json(json!({ "title": "No", "status": 404, "code": "not_found" }))).into_response(),
+    }
+}
+
+/// A picture in color, 4 by 2 points.
+pub fn colored() -> Vec<u8> {
+    let mut file = Vec::new();
+    let mut png = png::Encoder::new(&mut file, 4, 2);
+    png.set_color(png::ColorType::Rgb);
+    png.write_header().and_then(|mut png| png.write_image_data(&[200, 30, 10].repeat(8))).expect("into memory");
+    file
+}
+
+/// The practice's pictures: one that is good, one that is broken, and no others. A clinic has one of its own.
+async fn practice_file(uri: Uri) -> Response {
+    match uri.query().unwrap_or_default() {
+        "Folder=SheetImages&Name=logo%201.png" | "Folder=SheetImages&Name=logo%201.png&ClinicNum=3" => colored().into_response(),
+        "Folder=SheetImages&Name=broken.png" => b"\x89PNG\r\n\x1a\n and nothing".to_vec().into_response(),
+        "Folder=SheetImages&Name=logo.gif" => "GIF89a".into_response(),
+        _ => (StatusCode::NOT_FOUND, Json(json!({ "title": "No", "status": 404, "code": "file_missing" }))).into_response(),
+    }
 }
 
 /// Statement 5 is there.
@@ -373,7 +398,7 @@ pub struct Trial {
 
 /// A server with somebody signed in, and a made-up API behind it.
 pub async fn signed_in() -> Trial {
-    signed_in_with(Scans::new(Vec::new(), Sizes { one: 0, all: 0 }, scanning::Limits::default())).await
+    signed_in_with(Scans::new(Sizes { one: 0, all: 0 }, scanning::Limits::default())).await
 }
 
 /// With the fonts of this computer, as in the tests of `crates/paper`.
@@ -383,7 +408,7 @@ fn desk() -> Desk {
 }
 
 fn no_printers() -> Prints {
-    Prints::new(Vec::new(), PrintSystem::new(SocketAddr::from(([127, 0, 0, 1], 1))))
+    Prints::new(PrintSystem::new(SocketAddr::from(([127, 0, 0, 1], 1))))
 }
 
 /// The same with scanners.
@@ -393,7 +418,7 @@ pub async fn signed_in_with(scans: Scans) -> Trial {
 
 /// The same with printers.
 pub async fn signed_in_to_print(prints: Prints) -> Trial {
-    signed_in_to(Scans::new(Vec::new(), Sizes { one: 0, all: 0 }, scanning::Limits::default()), prints).await
+    signed_in_to(Scans::new(Sizes { one: 0, all: 0 }, scanning::Limits::default()), prints).await
 }
 
 async fn signed_in_to(scans: Scans, prints: Prints) -> Trial {
@@ -421,6 +446,7 @@ async fn signed_in_to(scans: Scans, prints: Prints) -> Trial {
         .route("/api/v1/audit/trail/Printing", post(record))
         .route("/api/v1/claims/FillForms", post(fill))
         .route("/api/v1/sheets/Fill", post(fill))
+        .route("/api/v1/practicefiles/File", get(practice_file))
         .route("/api/v1/deposits/{number}/Whole", get(said))
         .route("/api/v1/sheetdefs", get(said))
         .route("/api/v1/perioexams/{number}", get(said))
@@ -465,6 +491,13 @@ impl Trial {
     pub fn another(&self) -> Self {
         let issued: Issued = serde_json::from_value(tokens(0)).expect("as the API writes it");
         Self::of(Arc::clone(&self.app), Arc::clone(&self.made), &issued)
+    }
+
+    /// The practice has this list of scanners and printers.
+    pub fn has_devices(&self, list: &Value) {
+        let preference = json!({ "PrefName": "NetworkScannersAndPrinters", "ValueString": list.to_string() });
+        let answer = json!({ "Items": [preference], "Next": null, "ServerDateTime": "2027-01-31T08:00:00-08:00" });
+        self.asked().says.insert("/preferences".into(), answer);
     }
 
     pub fn may_set_up(&self) {

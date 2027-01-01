@@ -5,7 +5,7 @@
 mod system;
 
 use crate::{
-    App,
+    App, devices,
     guard::{self, Done},
     log, pass_on,
     refusal::Refusal,
@@ -27,8 +27,8 @@ use std::{
     sync::{Arc, Mutex, MutexGuard, PoisonError},
     time::{Duration, Instant},
 };
-pub use system::PrintSystem;
 use system::{Fault, JobIs, Queue};
+pub use system::{PrintSystem, is_plain};
 use tokio::{sync::Semaphore, time::sleep};
 
 /// So long the same request gives the same job.
@@ -40,16 +40,7 @@ const AT_ONCE: usize = 2;
 /// Between two tries to tell the audit trail.
 const AGAIN: [Duration; 3] = [Duration::from_secs(1), Duration::from_secs(5), Duration::from_secs(20)];
 
-/// A printer of the practice's list. The page knows its `id` and its name.
-pub struct Listed {
-    pub id: String,
-    pub name: String,
-    /// Its name in the print system. A tray that is used for one kind of paper is a printer of its own there.
-    pub queue: String,
-}
-
 pub struct Prints {
-    listed: Vec<Listed>,
     system: PrintSystem,
     places: Semaphore,
     jobs: Mutex<Vec<Job>>,
@@ -104,8 +95,8 @@ fn no_such_job() -> Refusal {
 }
 
 impl Prints {
-    pub fn new(listed: Vec<Listed>, system: PrintSystem) -> Self {
-        Self { listed, system, places: Semaphore::new(AT_ONCE), jobs: Mutex::default() }
+    pub fn new(system: PrintSystem) -> Self {
+        Self { system, places: Semaphore::new(AT_ONCE), jobs: Mutex::default() }
     }
 
     fn jobs(&self) -> MutexGuard<'_, Vec<Job>> {
@@ -115,15 +106,11 @@ impl Prints {
         jobs
     }
 
-    fn listed(&self, id: &str) -> Result<&Listed, Refusal> {
-        let found = self.listed.iter().find(|one| one.id == id);
-        found.ok_or_else(|| Refusal::new(StatusCode::NOT_FOUND, "no_such_printer", "This printer isn't on the list."))
-    }
-
     /// Sends a document to a printer, once for each key. Gives the job.
     async fn print(app: &Arc<App>, session: &Arc<Session>, printer: &str, key: &str, wanted: Wanted) -> Result<String, Refusal> {
-        let listed = app.prints.listed(printer)?;
-        let (id, queue) = (random::<16>(), listed.queue.clone());
+        let found = devices::read(app).await?.printers.into_iter().find(|one| one.id == printer);
+        let queue = found.ok_or_else(|| Refusal::new(StatusCode::NOT_FOUND, "no_such_printer", "This printer isn't on the list."))?.queue;
+        let id = random::<16>();
         {
             let mut jobs = app.prints.jobs();
             if let Some(job) = jobs.iter().find(|job| job.session == session.id && job.key == key) {
@@ -251,9 +238,9 @@ fn noted(answer: impl IntoResponse, what: &'static str, session: &Session) -> Re
 /// The printers of the list, and how they are. When the print system doesn't answer, none can be used.
 async fn list(State(app): Shared, headers: HeaderMap) -> Result<Response, Refusal> {
     let session = guard::from_page(&app, &Method::GET, &headers)?;
-    let prints = &app.prints;
-    let known = if prints.listed.is_empty() { Vec::new() } else { prints.system.queues().await.unwrap_or_default() };
-    let shown = prints.listed.iter().map(|one| {
+    let listed = devices::read(&app).await?.printers;
+    let known = if listed.is_empty() { Vec::new() } else { app.prints.system.queues().await.unwrap_or_default() };
+    let shown = listed.iter().map(|one| {
         let (is, reason) = known.iter().find(|queue| queue.name == one.queue).map_or(("Missing", None), |queue| (queue.state, queue.reason));
         json!({ "Id": one.id, "Name": one.name, "Is": is, "Reason": reason })
     });

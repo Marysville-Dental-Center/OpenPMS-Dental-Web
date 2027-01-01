@@ -1289,16 +1289,21 @@ One preference, `NetworkScannersAndPrinters`. Its value is this JSON, or empty: 
 | `Scanners`, `Printers` | needed | 0 to 50 entries each, in the order in which a person sees them |
 | `Id` | needed | 1 to 40 of `a` to `z`, `0` to `9` and `-`; each once in its list. Setup makes it for a new entry, and it stays when the name changes: addresses and open pages have it |
 | `Name` | needed | 1 to 100 letters, not only spaces; each once in its list, as `setPrinter` keeps a printer by its name |
-| `Address` | needed for a scanner | `http://` or `https://`, a host, and a port and a path where the scanner has its own; 255 letters at most. No `@`, no `?`, no `#`, so no name and password either |
+| `Address` | needed for a scanner | `http://` or `https://`, in large or small letters; a host: a name of letters, digits, `-`, `_` and `.`, an IPv4 address, or an IPv6 address in brackets; a port from 1 to 65535 and a path where the scanner has its own, of `A` to `Z`, `a` to `z`, `0` to `9` and `/-._~%:!$&'()*+,;=`, without a part that is `.` or `..`; 255 letters at most. No `@`, no `?`, no `#`, so no name and password either |
 | `CertificateMark` | needed for a scanner | With `https`: SHA-256 of the scanner's certificate, 32 pairs of `0` to `9` and `A` to `F` with `:` between them, as `POST /app/scanners/test` gives it. With `http`: `null` |
 | `FirstFor` | may be left out | The names of the computers that offer this scanner first, as in `CompName` of `setPrinter`; 200 at most. Used once browsers have names |
 | `Queue` | needed for a printer | Its name in the print system of the web server's computer: 1 to 127 of `a` to `z`, `A` to `Z`, `0` to `9`, `-`, `_` and `.`, not with `.` first. A tray that is used for one kind of paper is a printer of its own there |
 
-- **Who:** saving needs `Setup`; any signed-in member of the staff reads it. It holds no secret: a scanner that wants a name and password isn't supported.
-- **What the API checks** when it is saved: the table above, and nothing beyond it. Anything else is 422 and names the entry. It asks no scanner and no printer.
+- **Who:** Setup's page reads the list with `listPreferences` and `PrefName`, and saves it, both in the person's name; the whole list is given only with `Setup`. The web server reads it as itself, with
+  its certificate alone and no person's token. Everybody else who is signed in gets names: `Id`, `Name`, `FirstFor`, and `IsEncrypted` for a scanner with an `https` address. Addresses, marks and
+  queues are nobody else's business. The lists of `getReferenceData` don't have it. It holds no secret: a scanner that wants a name and password isn't supported.
+- **What the API checks** when it is saved: the table above, and nothing beyond it. Anything else is 400, and `errors` names the entry and the member, such as `Scanners[1].Address`. It asks no scanner and no printer.
+- **Saved as every preference:** `savePreferences` with the value that was shown, in `ValueOld`. When another computer has changed the list meanwhile it is 409 `changed_elsewhere`. The value is JSON on one
+  line, 65,535 bytes at most, so that the audit trail shows the old and the new one. It comes with the version after 1.0.0, which has the feature `NetworkScannersAndPrinters` on `/preferences` in `getCapabilities`; an older server answers 422 `unknown_setting`, and has no such
+  preference to read.
 - **Which printer for what, at which computer,** isn't here: that is `setPrinter`, with `Name` as its `PrinterName`.
 - **Members that somebody doesn't know** are left as they are when the list is saved, so that a later version can add one.
-- **The web server** reads it in the name of who is signed in and checks it once more. An entry that it can't use is left out, and the others count.
+- **The web server** reads it in its own name, by its certificate, each time it is needed, and checks it once more. An entry that it can't use is left out, and the others count.
 
 **Taken off the list on 2026-12-31** (their numbers aren't given again): that a list was exported is told with `logAuditLines`, which gets a kind for it (G5). Daycare (G8) and accounts
 at a dental laboratory (G9) are not built in the API: a database that Open PMS makes has no tables for daycare, and such accounts come only with the sending of cases, in phase 7.

@@ -59,7 +59,7 @@ pub struct PrintSystem {
 }
 
 /// A name that can stand in an address as it is. Others are left out.
-fn is_plain(queue: &str) -> bool {
+pub fn is_plain(queue: &str) -> bool {
     (1..=127).contains(&queue.len()) && !queue.starts_with('.') && queue.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"-_.".contains(&byte))
 }
 

@@ -155,6 +155,14 @@ impl Api {
         }
     }
 
+    /// Reads something in this program's own name, by its certificate alone. No person stands behind it, so what comes isn't for a page as it is.
+    ///
+    /// # Errors
+    /// When the API can't be reached or says no, and when the answer isn't what was asked for.
+    pub async fn read_as_itself<T: DeserializeOwned>(&self, path: &str) -> Result<T, Failure> {
+        self.json(Request::new(Full::default()), path, None).await
+    }
+
     /// Sends and reads JSON, for the requests that this program makes itself.
     async fn json<T: DeserializeOwned>(&self, request: Request<Full<Bytes>>, path: &str, token: Option<&str>) -> Result<T, Failure> {
         read_json(self.send(request, path, token).await?).await

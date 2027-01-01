@@ -7,6 +7,7 @@ mod pdf;
 
 use crate::{
     App,
+    devices::{self, ListedScanner},
     guard::{self, Done},
     log, pass_on,
     refusal::Refusal,
@@ -44,12 +45,6 @@ const RESOLUTIONS: [u32; 6] = [100, 150, 200, 300, 400, 600];
 const AROUND: usize = 256 << 10;
 const COLORS: [(&str, ColorMode); 3] = [("BlackAndWhite", ColorMode::BlackAndWhite), ("Gray", ColorMode::Gray), ("Color", ColorMode::Color)];
 
-/// A scanner of the practice's list. The page knows its `id` and its name, never its address.
-pub struct Listed {
-    pub id: String,
-    pub entry: Entry,
-}
-
 /// How much may be in memory, in bytes.
 #[derive(Clone, Copy)]
 pub struct Sizes {
@@ -58,7 +53,6 @@ pub struct Sizes {
 }
 
 pub struct Scans {
-    listed: Vec<Listed>,
     sizes: Sizes,
     limits: Limits,
     kept: Duration,
@@ -242,8 +236,8 @@ async fn ask(scanner: &Scanner) -> Result<Capabilities, Error> {
 }
 
 impl Scans {
-    pub fn new(listed: Vec<Listed>, sizes: Sizes, limits: Limits) -> Self {
-        Self { listed, sizes, limits, kept: KEPT, open: Mutex::default() }
+    pub fn new(sizes: Sizes, limits: Limits) -> Self {
+        Self { sizes, limits, kept: KEPT, open: Mutex::default() }
     }
 
     /// With a shorter time for what nobody touches.
@@ -257,18 +251,13 @@ impl Scans {
         self.open.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn entry(&self, id: &str) -> Result<&Entry, Refusal> {
-        let found = self.listed.iter().find(|one| one.id == id).map(|one| &one.entry);
-        found.ok_or_else(|| Refusal::new(StatusCode::NOT_FOUND, "no_such_scanner", "This scanner isn't on the list."))
-    }
-
     /// Begins to scan, into a new scan or one that is there. What the scanner says to it comes later, as the end of the scan. `largest` is the largest
     /// file that the practice takes.
-    fn begin(self: &Arc<Self>, session: &Arc<Session>, scanner_id: &str, wanted: &Wanted, largest: usize) -> Result<String, Refusal> {
-        let entry = self.entry(scanner_id)?;
+    fn begin(self: &Arc<Self>, session: &Arc<Session>, listed: &ListedScanner, wanted: &Wanted, largest: usize) -> Result<String, Refusal> {
+        let ListedScanner { id: scanner_id, entry, .. } = listed;
         let settings = wanted.settings().map_err(refused)?;
         let mut open = self.open();
-        if open.values().any(|scan| scan.is == Is::Running && scan.scanner == scanner_id) {
+        if open.values().any(|scan| scan.is == Is::Running && scan.scanner == *scanner_id) {
             return Err(Refusal::new(StatusCode::CONFLICT, "scanner_busy", &format!("{} is scanning for somebody now.", entry.name)));
         }
         let own = open.iter().find(|(_, scan)| scan.session == session.id && scan.filed.is_none()).map(|(id, scan)| (id.clone(), scan.is_at_work()));
@@ -313,7 +302,7 @@ impl Scans {
         });
         scan.is = Is::Running;
         scan.run = run;
-        scan.scanner = scanner_id.to_owned();
+        scan.scanner.clone_from(scanner_id);
         scan.touched = Instant::now();
         // The task can't say anything before this is done, as it has to open the same door.
         let (scans, its, for_whom) = (Arc::clone(self), id.clone(), Arc::clone(session));
@@ -454,17 +443,27 @@ fn noted(answer: impl IntoResponse, what: &'static str, session: &Session) -> Re
     answer
 }
 
+async fn scanner(app: &App, id: &str) -> Result<ListedScanner, Refusal> {
+    let found = devices::read(app).await?.scanners.into_iter().find(|one| one.id == id);
+    found.ok_or_else(|| Refusal::new(StatusCode::NOT_FOUND, "no_such_scanner", "This scanner isn't on the list."))
+}
+
 async fn list(State(app): Shared, headers: HeaderMap) -> Result<Response, Refusal> {
     let session = guard::from_page(&app, &Method::GET, &headers)?;
-    let scanners: Vec<_> =
-        app.scans.listed.iter().map(|one| json!({ "Id": one.id, "Name": one.entry.name, "IsEncrypted": one.entry.certificate.is_some() })).collect();
+    let scanners: Vec<_> = devices::read(&app)
+        .await?
+        .scanners
+        .iter()
+        .map(|one| json!({ "Id": one.id, "Name": one.entry.name, "IsEncrypted": one.entry.certificate.is_some(), "FirstFor": one.first_for }))
+        .collect();
     Ok(noted(Json(json!({ "Scanners": scanners })), "scanners", &session))
 }
 
 async fn offered(State(app): Shared, Path(id): Path<String>, headers: HeaderMap) -> Result<Response, Refusal> {
     let session = guard::from_page(&app, &Method::GET, &headers)?;
     guard::may(&app, &session, "ImageCreate").await?;
-    let scanner = Scanner::new(app.scans.entry(&id)?, app.scans.limits.clone()).map_err(refused)?;
+    let listed = scanner(&app, &id).await?;
+    let scanner = Scanner::new(&listed.entry, app.scans.limits.clone()).map_err(refused)?;
     let can = ask(&scanner).await.map_err(refused)?;
     Ok(noted(Json(json!({ "Sources": offers(&can) })), "a scanner", &session))
 }
@@ -490,8 +489,9 @@ async fn begin(State(app): Shared, Path(id): Path<String>, headers: HeaderMap, J
     let session = guard::from_page(&app, &Method::POST, &headers)?;
     // Before any paper is drawn in. The API asks again when the pages are filed.
     guard::may(&app, &session, "ImageCreate").await?;
+    let listed = scanner(&app, &id).await?;
     let largest = largest(&app, &session).await?;
-    let scan = app.scans.begin(&session, &id, &wanted, largest)?;
+    let scan = app.scans.begin(&session, &listed, &wanted, largest)?;
     Ok(noted((StatusCode::ACCEPTED, Json(json!({ "ScanId": scan }))), "scan", &session))
 }
 

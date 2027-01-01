@@ -5,7 +5,7 @@
 #[expect(dead_code, reason = "the tests of the scanning crate use more of it")]
 mod stand_in;
 
-use super::{Listed, Scans, Sizes, pdf::tests::jpeg};
+use super::{Scans, Sizes, pdf::tests::jpeg};
 use crate::tests::{Trial, code, content, is, signed_in_with};
 use axum::{
     body::to_bytes,
@@ -19,8 +19,13 @@ use tokio::{sync::Notify, time::sleep};
 
 const SIZES: Sizes = Sizes { one: 1 << 20, all: 2 << 20 };
 
-fn listed(scanners: &[&StandIn]) -> Vec<Listed> {
-    ["front", "back"].into_iter().zip(scanners).map(|(id, one)| Listed { id: id.into(), entry: one.entry(None) }).collect()
+/// Somebody is signed in, and the practice has these scanners: `front`, and `back` if there is a second.
+async fn with_scanners(scanners: &[&StandIn], scans: Scans) -> Trial {
+    let trial = signed_in_with(scans).await;
+    let entry = |(id, one): (&str, &&StandIn)| json!({ "Id": id, "Name": format!("The {id}"), "Address": one.address(), "CertificateMark": null });
+    let scanners: Vec<_> = ["front", "back"].into_iter().zip(scanners).map(entry).collect();
+    trial.has_devices(&json!({ "Scanners": scanners }));
+    trial
 }
 
 fn feeder() -> Value {
@@ -89,10 +94,10 @@ async fn has(trial: &Trial, scan: &str, pages: usize) {
 #[tokio::test]
 async fn pages_come_from_the_scanner_to_who_asked_for_them() {
     let scanner = StandIn::new(3).await;
-    let trial = signed_in_with(Scans::new(listed(&[&scanner]), SIZES, limits())).await;
+    let trial = with_scanners(&[&scanner], Scans::new(SIZES, limits())).await;
     assert_eq!(
         content(trial.get("/app/scanners").await).await,
-        json!({ "Scanners": [{ "Id": "front", "Name": "Front desk", "IsEncrypted": false }] })
+        json!({ "Scanners": [{ "Id": "front", "Name": "The front", "IsEncrypted": false, "FirstFor": [] }] })
     );
     let offered = content(trial.get("/app/scanners/front").await).await;
     assert_eq!(offered["Sources"].as_array().map(Vec::len), Some(3));
@@ -129,7 +134,7 @@ async fn pages_come_from_the_scanner_to_who_asked_for_them() {
 async fn what_the_scanner_says_is_the_end_of_the_scan_and_more_can_be_added() {
     let word = Arc::new(Notify::new());
     let scanner = slow(&word).await;
-    let trial = signed_in_with(Scans::new(listed(&[&scanner]), SIZES, limits())).await;
+    let trial = with_scanners(&[&scanner], Scans::new(SIZES, limits())).await;
     let scan = trial.begin(&feeder()).await;
     has(&trial, &scan, 2).await;
     // The scanner keeps its third request waiting for ever. If that came only with the next scan, that one would never end.
@@ -162,7 +167,7 @@ async fn what_the_scanner_says_is_the_end_of_the_scan_and_more_can_be_added() {
 #[tokio::test]
 async fn an_empty_feeder_is_said() {
     let scanner = StandIn::new(0).await;
-    let trial = signed_in_with(Scans::new(listed(&[&scanner]), SIZES, limits())).await;
+    let trial = with_scanners(&[&scanner], Scans::new(SIZES, limits())).await;
     let scan = trial.begin(&feeder()).await;
     let shown = trial.end(&scan).await;
     assert_eq!((&shown["Pages"], &shown["Is"], &shown["Reason"]), (&json!(0), &json!("Stopped"), &json!("FeederEmpty")));
@@ -173,7 +178,7 @@ async fn one_person_at_a_scanner_and_only_as_many_as_there_is_room_for() {
     let word = Arc::new(Notify::new());
     let (front, back) = (slow(&word).await, slow(&word).await);
     let sizes = Sizes { one: 1 << 20, all: (1 << 20) + 10 };
-    let trial = signed_in_with(Scans::new(listed(&[&front, &back]), sizes, limits())).await;
+    let trial = with_scanners(&[&front, &back], Scans::new(sizes, limits())).await;
     let scan = trial.begin(&feeder()).await;
     has(&trial, &scan, 2).await;
     let other = trial.another();
@@ -191,7 +196,7 @@ async fn one_person_at_a_scanner_and_only_as_many_as_there_is_room_for() {
 async fn pages_go_with_the_session_and_after_a_time() {
     let word = Arc::new(Notify::new());
     let scanner = slow(&word).await;
-    let trial = signed_in_with(Scans::new(listed(&[&scanner]), SIZES, limits())).await;
+    let trial = with_scanners(&[&scanner], Scans::new(SIZES, limits())).await;
     let scan = trial.begin(&feeder()).await;
     has(&trial, &scan, 2).await;
     trial.json(Method::POST, "/app/signout", &json!({})).await;
@@ -199,7 +204,7 @@ async fn pages_go_with_the_session_and_after_a_time() {
     scanner.sees_the_end().await;
 
     let scanner = StandIn::new(1).await;
-    let trial = signed_in_with(Scans::new(listed(&[&scanner]), SIZES, limits()).kept(Duration::from_millis(300))).await;
+    let trial = with_scanners(&[&scanner], Scans::new(SIZES, limits()).kept(Duration::from_millis(300))).await;
     let scan = trial.begin(&feeder()).await;
     trial.end(&scan).await;
     trial.is_gone(&scan).await;
@@ -209,7 +214,7 @@ async fn pages_go_with_the_session_and_after_a_time() {
 async fn an_address_is_tried_only_for_who_may_set_up_and_only_near() {
     let scanner = StandIn::new(1).await;
     let address = json!({ "Address": scanner.address() });
-    let trial = signed_in_with(Scans::new(Vec::new(), SIZES, limits())).await;
+    let trial = signed_in_with(Scans::new(SIZES, limits())).await;
     assert_eq!(code(trial.json(Method::POST, "/app/scanners/test", &address).await).await, is(403, "permission_denied"));
     assert_eq!(scanner.connections(), 0);
     trial.may_set_up();
@@ -221,7 +226,7 @@ async fn an_address_is_tried_only_for_who_may_set_up_and_only_near() {
     assert_eq!((&answer["code"], &answer["Reason"]), (&json!("scanner_says"), &json!("NotUnderstood")));
     assert!(!answer.to_string().contains("inside"), "{answer}");
 
-    let trial = signed_in_with(Scans::new(Vec::new(), SIZES, Limits::default())).await;
+    let trial = signed_in_with(Scans::new(SIZES, Limits::default())).await;
     trial.may_set_up();
     let before = scanner.connections();
     for address in [scanner.address(), "http://192.0.2.20".into(), "ftp://192.168.1.20".into(), "http://a:b@192.168.1.20".into()] {
@@ -249,7 +254,7 @@ fn filing(pages: &Value) -> Value {
 #[tokio::test]
 async fn pages_become_one_document_once() {
     let scanner = with_pictures(3).await;
-    let trial = signed_in_with(Scans::new(listed(&[&scanner]), SIZES, limits())).await;
+    let trial = with_scanners(&[&scanner], Scans::new(SIZES, limits())).await;
     let scan = trial.begin(&feeder()).await;
     trial.end(&scan).await;
     let address = format!("{scan}/file");
@@ -297,7 +302,7 @@ async fn pages_become_one_document_once() {
 #[tokio::test]
 async fn one_page_stays_a_picture_and_a_no_takes_the_file_back() {
     let scanner = with_pictures(1).await;
-    let trial = signed_in_with(Scans::new(listed(&[&scanner]), SIZES, limits())).await;
+    let trial = with_scanners(&[&scanner], Scans::new(SIZES, limits())).await;
     let scan = trial.begin(&feeder()).await;
     trial.end(&scan).await;
     let (address, pages) = (format!("{scan}/file"), json!([{ "Number": 1 }]));
@@ -317,7 +322,7 @@ async fn one_page_stays_a_picture_and_a_no_takes_the_file_back() {
 #[tokio::test]
 async fn what_cannot_be_filed_is_said_early() {
     let scanner = StandIn::new(1).await;
-    let trial = signed_in_with(Scans::new(listed(&[&scanner]), SIZES, limits())).await;
+    let trial = with_scanners(&[&scanner], Scans::new(SIZES, limits())).await;
     trial.asked().takes_no_files = true;
     assert_eq!(code(trial.json(Method::POST, "/app/scanners/front/scan", &feeder()).await).await, is(409, "files_not_accepted"));
     assert_eq!(scanner.connections(), 0, "no paper is drawn in");

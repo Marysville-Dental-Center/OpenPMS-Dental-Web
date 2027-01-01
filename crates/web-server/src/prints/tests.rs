@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Printing through the whole web server, to a made-up print system. Nothing but 127.0.0.1 is asked, and no paper comes out anywhere.
 
-use super::{Listed, Prints, system::PrintSystem};
+use super::{Prints, system::PrintSystem};
 use crate::tests::{Trial, code, content, is, signed_in_to_print};
 use axum::{
     Router,
@@ -84,12 +84,15 @@ async fn with_printers() -> (Trial, Shared) {
     let address = listener.local_addr().expect("an address");
     let app = Router::new().fallback(any(cups)).with_state(Arc::clone(&shared));
     tokio::spawn(async move { axum::serve(listener, app).await });
-    (signed_in_to_print(listed(address)).await, shared)
+    (with_list(address).await, shared)
 }
 
-fn listed(address: SocketAddr) -> Prints {
-    let all = [("labels", "Labels"), ("gone", "Gone")].map(|(id, queue)| Listed { id: id.into(), name: format!("The {id}"), queue: queue.into() });
-    Prints::new(all.into(), PrintSystem::within(address, (Duration::from_secs(2), Duration::from_secs(2))))
+async fn with_list(print_system: SocketAddr) -> Trial {
+    let trial = signed_in_to_print(Prints::new(PrintSystem::within(print_system, (Duration::from_secs(2), Duration::from_secs(2))))).await;
+    let entry = |(id, queue)| json!({ "Id": id, "Name": format!("The {id}"), "Queue": queue });
+    let printers = [("labels", "Labels"), ("gone", "Gone")].map(entry);
+    trial.has_devices(&json!({ "Printers": printers }));
+    trial
 }
 
 impl Trial {
@@ -173,7 +176,7 @@ async fn what_was_not_printed_can_be_tried_again() {
     assert_eq!(given(&cups), 1);
 
     let nobody = TcpListener::bind("127.0.0.1:0").await.expect("a free port").local_addr().expect("an address");
-    let trial = signed_in_to_print(listed(nobody)).await;
+    let trial = with_list(nobody).await;
     assert_eq!(code(trial.print("a", &json!({ "DocNum": 30 })).await).await, is(502, "printer_unreachable"));
     assert!(trial.asked().documents.is_empty(), "nothing was printed, so nothing is noted");
 }
@@ -191,6 +194,20 @@ async fn only_pdfs_that_the_person_may_read_are_printed() {
     }
     assert_eq!(code(trial.print("", &json!({ "DocNum": 30 })).await).await, is(400, "bad_request"), "without a key");
     assert_eq!(given(&cups), 0);
+}
+
+#[tokio::test]
+async fn an_api_without_the_list_has_no_printers() {
+    let trial = signed_in_to_print(Prints::new(PrintSystem::new(SocketAddr::from(([127, 0, 0, 1], 1))))).await;
+    // It says no, it has no such preference, and then it answers with another one.
+    for answer in [None, Some(json!([])), Some(json!([{ "PrefName": "PracticeTitle", "ValueString": "Example Dental" }]))] {
+        if let Some(items) = answer {
+            trial.asked().says.insert("/preferences".into(), json!({ "Items": items, "Next": null }));
+        }
+        assert_eq!(content(trial.look("/app/printers").await).await, json!({ "Printers": [] }));
+        assert_eq!(content(trial.look("/app/scanners").await).await, json!({ "Scanners": [] }));
+        assert_eq!(code(trial.print("a", &json!({ "DocNum": 30 })).await).await, is(404, "no_such_printer"));
+    }
 }
 
 #[tokio::test]

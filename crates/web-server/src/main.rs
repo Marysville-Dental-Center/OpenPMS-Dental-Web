@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! The web server of Open PMS - Dental for the web: serves the page, keeps the sessions, passes requests and live changes on between the page and the OpenPMS API.
 
+mod devices;
 mod guard;
 mod hand;
 mod listen;
@@ -118,10 +119,9 @@ fn routes(app: &Arc<App>, more: Router) -> Router {
 async fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
     let settings = Settings::read()?;
     let api = Api::new(&settings.api, &settings.authority, &settings.certificate, &settings.key)?;
-    // The list of scanners and printers comes with a preference of the API (docs/parity.md, G10). Until then there are none.
     let parts = Parts {
-        scans: scans::Scans::new(Vec::new(), settings.scans, scanning::Limits::default()),
-        prints: prints::Prints::new(Vec::new(), prints::PrintSystem::new(settings.print_system)),
+        scans: scans::Scans::new(settings.scans, scanning::Limits::default()),
+        prints: prints::Prints::new(prints::PrintSystem::new(settings.print_system)),
         papers: papers::Desk::new(&settings.fonts),
         hands: hand::Hands::new(settings.longest_hand),
     };

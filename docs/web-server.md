@@ -293,7 +293,7 @@ the places of the Windows app's print. Nothing is kept on the server.
 | `POST /app/papers/Sheets` | The body of `fillSheet`, as it is: the layout, and what it is about. It is a POST because such a body can have a text of somebody's, which doesn't belong in an address. It changes nothing | `fillSheet`: labels, letters, consents, routing slips, prescriptions, and the paper of a treatment plan where the API's version has it (an older one says 422 `not_filled_here`) |
 
 - **`ETag`** stands for what is on the paper. With `If-None-Match` a `GET` is answered 304 while nothing has changed; the API is asked each time. `Cache-Control: no-store`: the browser keeps nothing on a disk.
-- **A paper is whole or there is none.** What can't be drawn yet is refused, with words for the person: 422 `paper_picture` (a picture, a tooth chart, a table of chosen procedures, a signature that only the pad's own software reads), `paper_font` (a font or a
+- **A paper is whole or there is none.** What can't be drawn yet is refused, with words for the person: 422 `paper_picture` (a picture that is no PNG or JPEG or has too many points, an image that was turned, cropped or changed, a mount, a claim form with a picture of its own, a signature that only the pad's own software reads, a tooth chart that the page didn't send), `paper_font` (a font or a
   letter that the server lacks), `paper_layout`; 422 `claim_not_filled` with `ClaimNum` and `Reason` (`not_found`, `patient_gone`, `no_claim_form`). 503 `no_fonts`: the server has none.
 - **The audit trail.** The web server can't know whether somebody prints what the viewer shows, and the browser's viewer can print by itself, which no page hears of. So the page tells the API `Previewed`
   once when a paper is shown, and `Printed` each time that its own **Print** is pressed:
@@ -310,7 +310,11 @@ the places of the Windows app's print. Nothing is kept on the server.
   The call `openPaper({ … })` of the page does both ([README](../web/src/app/README.md)). The viewer shows the file without the browser's own buttons. Who prints with a key while the cursor is in the file itself has
   the line `Previewed`.
 
-- **The tooth chart of a treatment plan** isn't drawn yet. The page sends `ShowToothChart` false and says that the paper has none.
+- **Pictures on a layout,** such as the practice's logo, come from the API (`getPracticeFile`), the clinic's own where it has one; an image of the patient's from `getDocumentFile`. Each is read
+  by `crates/pixels` first: PNG or JPEG, 16 million points at most for all of a paper. A file that the practice doesn't have leaves its place empty, as in the Windows app.
+- **Without its pictures** a claim, a deposit slip or a sheet is made with `Pictures=false` in the address. The page says so before, and a person chooses it; it never happens by itself.
+- **The tooth chart of a treatment plan** is drawn by the page, which sends it with the request as one more member of the body, `ToothChartPicture`: a PNG of at most 1 MB in Base64. The PDF's title then
+  says that the page has drawn it. Its legend is drawn here. Without the picture the page sends `ShowToothChart` false in `TreatPlanShow`, and says that the paper has none.
 
 **Not built yet:** the graphical perio chart, a blank claim form.
 
@@ -319,15 +323,17 @@ stored, 102, in the line below the chart, though it doesn't show it in red. Here
 
 ## Scanners and printers in the network
 
-**Decided on 2026-12-31. Scanning and printing are built, without the list of scanners and printers:** until that comes ([G10](parity.md)) both lists are empty. Only the test of an address asks
-a scanner, and only Setup's look at the queues asks the print system. Both were tried against made-up ones only. Why it is so: [design.md, 9.4](design.md#94-scanning-documents) and [10](design.md#10-printing-and-pdf). Scanning is done by
+**Decided on 2026-12-31, and built.** Both were tried against made-up scanners and a made-up print system only. The practice's list comes from the API, in
+[this form](parity.md#the-list-of-scanners-and-printers-g10). An API that doesn't have that preference yet gives two empty lists: the page then offers no scanner and lets the browser print.
+The web server reads the list in its own name and not in a person's, as only `Setup` may see addresses, marks and queues; a page gets names. It is read each time, so a change in Setup
+counts at once. Why it is so: [design.md, 9.4](design.md#94-scanning-documents) and [10](design.md#10-printing-and-pdf). Scanning is done by
 [`crates/scanning`](../crates/scanning), paper by [`crates/paper`](../crates/paper).
 
 **Scanning.** A *scan* is what one person has on the way from a scanner to a record: pages that are not filed yet.
 
 | Request | With | Answer |
 |---|---|---|
-| `GET /app/scanners` | | `{ "Scanners": [{ "Id": "front", "Name": "Front desk", "IsEncrypted": true }] }`. Never an address. `IsFirst` comes with the list |
+| `GET /app/scanners` | | `{ "Scanners": [{ "Id": "front", "Name": "Front desk", "IsEncrypted": true, "FirstFor": ["FRONT-1"] }] }`. Never an address |
 | `GET /app/scanners/{Id}` | | What the scanner offers now: `{ "Sources": [{ "Source": "Feeder", "IsBothSides": true, "Colors": [{ "Color": "Gray", "Resolutions": [200, 300] }] }] }`. It is asked each time |
 | `POST /app/scanners/{Id}/scan` | `{ "Source": "Feeder", "IsBothSides": true, "Resolution": 300, "Color": "Gray" }`. `Source` is `Feeder` or `Glass`; `Color` is `BlackAndWhite`, `Gray` or `Color`; `Size` may be `Letter` (if nothing is said), `Legal` or `A4`. `ScanId` adds pages to a scan | 202 `{ "ScanId": "..." }`, at once. What the scanner says to it comes as the end of the scan |
 | `GET /app/scans/{ScanId}` | | `{ "ScanId": "...", "Pages": 7, "Is": "Running" }`; then `Done`, or `Stopped` with `Reason` and `Title`. The pages that came stay in both cases. `Filed` with `DocNum` when they are a document |
@@ -356,7 +362,7 @@ web server draws come with the pages that need them.
 
 | Request | With | Answer |
 |---|---|---|
-| `GET /app/printers` | | `{ "Printers": [{ "Id": "labels", "Name": "Labels, front desk", "Is": "Ready", "Reason": null }] }`. `Is`: `Ready`, `Printing`, `Stopped`, or `Missing` when the print system doesn't have it. An empty list: the browser prints. `For` (a `PrintSituation` of the API) and `IsFirst` come with the list |
+| `GET /app/printers` | | `{ "Printers": [{ "Id": "labels", "Name": "Labels, front desk", "Is": "Ready", "Reason": null }] }`. `Is`: `Ready`, `Printing`, `Stopped`, or `Missing` when the print system doesn't have it. An empty list: the browser prints. `For` (a `PrintSituation` of the API) and `IsFirst` come once browsers have names |
 | `POST /app/printers/{Id}/jobs` | `Idempotency-Key`; `{ "DocNum": 5021 }`, a PDF of at most 32 MB, and `Copies`, 1 to 20 | 202 `{ "JobId": "..." }`, once the print system has it |
 | `GET /app/printers/{Id}/jobs/{JobId}` | | `{ "Is": "Waiting", "Reason": "PaperEmpty" }`; then `Printing`, `Done`, `Stopped`, or `Gone` when the print system has forgotten it |
 | `GET /app/printers/queues` | | For Setup: `{ "Queues": [{ "Queue": "Labels", "About": "...", "Place": "...", "Is": "Ready", "Reason": null }] }`, the printers that the server's print system (CUPS) knows. New ones are added there, by the server's administrator |
@@ -376,7 +382,7 @@ web server draws come with the pages that need them.
 |---|---|
 | Scan | `ImageCreate`, asked before the paper is drawn in, and again by the API at filing |
 | Print | Every member of staff. Whoever can't read a record gets nothing of it to print |
-| The list of scanners and printers, test, queues | `Setup`. The list is one preference, in [this form](parity.md#the-list-of-scanners-and-printers-g10). It has no secret |
+| The list of scanners and printers, test, queues | `Setup`. The list is one preference, in [this form](parity.md#the-list-of-scanners-and-printers-g10). Others get only names from it |
 | Which printer for what, at which computer | `PrinterSetup`: `setPrinter` of the API, with the name from the list. On that computer the Windows app finds no printer of this name and goes on to its default one |
 
 **What stays in memory.** Nothing of a scan or a paper is written to a disk, and none of it is in the log.
@@ -405,7 +411,7 @@ also for a scan or a job of another session, as if there were none.
 
 | | |
 |---|---|
-| The list | It waits for G10 of the API. No file on the server takes its place: that would be a second one to look after |
+| The list | One preference of the API (G10). No file on the server takes its place: that would be a second one to look after |
 | A scanner that asks for a name and password | Not in the first version; the page says that it asks. Whether any scanner does is not known |
 | Small pictures of pages | None at first. The browser shows the page itself smaller |
 | Which printer for what, at which computer | Until browsers have names ([design.md](design.md#33-several-people-at-one-computer)) the person chooses, as `setPrinter` takes only a computer that the API knows by name. Later a computer with both apps shares one choice |
@@ -435,7 +441,7 @@ Everything is given in the environment. There is no settings file yet.
 |---|---|
 | `OPENPMS_API_ADDRESS` | The API: `https://name:port` |
 | `OPENPMS_API_AUTHORITY` | File (PEM) of the authority that the API's certificate comes from |
-| `OPENPMS_API_CERTIFICATE`, `OPENPMS_API_KEY` | Files (PEM) of this program's own certificate and its key. The API knows it as a client that signs its users in itself and as the practice's own program (`AuthenticatesUsers`, `IsOpenPmsProgram`) |
+| `OPENPMS_API_CERTIFICATE`, `OPENPMS_API_KEY` | Files (PEM) of this program's own certificate and its key. The API knows it as a client that signs its users in itself and serves the page to browsers (`AuthenticatesUsers`, `ServesBrowsers`) |
 | `OPENPMS_WEB_LISTEN` | Where it listens, `127.0.0.1:8080` if nothing is said. Another address than this computer's own needs HTTPS |
 | `OPENPMS_WEB_CERTIFICATE`, `OPENPMS_WEB_KEY` | Files (PEM) of the certificate for the browsers, with those between it and its authority, and its key. Changed files are taken within a minute, without a restart |
 | `OPENPMS_WEB_NAMES` | The names that browsers may use, with the port if it isn't the usual one, with commas between them. Needed with HTTPS; otherwise `127.0.0.1` and `localhost` with the port |
