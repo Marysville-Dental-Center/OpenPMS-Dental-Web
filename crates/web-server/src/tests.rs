@@ -89,7 +89,12 @@ async fn anything(State(made): State<Made>, method: Method, uri: Uri, headers: H
     if !good {
         return refused("Idle");
     }
-    ([("etag", "\"2\""), ("openpms-as-of", "a-5"), ("x-of-the-api", "1"), ("set-cookie", "a=b")], Json(json!({ "AptNum": 7 }))).into_response()
+    let permissions = json!([{ "PermType": "ImageCreate" }, { "PermType": if asked.may_set_up { "Setup" } else { "ChartModule" } }]);
+    (
+        [("etag", "\"2\""), ("openpms-as-of", "a-5"), ("x-of-the-api", "1"), ("set-cookie", "a=b")],
+        Json(json!({ "AptNum": 7, "Permissions": permissions })),
+    )
+        .into_response()
 }
 
 /// The users of an account, as the API tells them, with or without a domain before it: anna is one, twin two, old one that is locked out.
@@ -152,11 +157,6 @@ fn ways() -> Ways {
     }
 }
 
-async fn me(State(made): State<Made>) -> Json<Value> {
-    let may = made.lock().expect("no test panics while it holds this").may_set_up;
-    Json(json!({ "Permissions": [{ "PermType": "ImageCreate" }, { "PermType": if may { "Setup" } else { "ChartModule" } }] }))
-}
-
 /// Takes a file and says how long it was.
 async fn file(State(made): State<Made>, headers: HeaderMap, content: Body) -> Response {
     if made.lock().expect("no test panics while it holds this").stale {
@@ -199,7 +199,6 @@ async fn signed_in() -> Trial {
         .route("/api/v1/auth/directory/Users", post(directory_users))
         .route("/api/v1/auth/directory/Attempts", post(directory_attempt))
         .route("/api/v1/auth/sessions", post(open_session))
-        .route("/api/v1/auth/me", get(me))
         .route("/api/v1/documents/Files", post(file))
         .route("/api/v1/documents/{number}/File", get(stored))
         .route("/api/v1/events", get(|| async { ([(header::CONTENT_TYPE, "text/event-stream")], EVENTS) }))

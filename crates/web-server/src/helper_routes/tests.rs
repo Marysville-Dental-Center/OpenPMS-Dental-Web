@@ -538,6 +538,7 @@ async fn a_helper_comes_back_after_the_certificate_was_renewed_without_a_restart
     world.second.write(&world.dir);
     world.certificate.look();
     world.line.send_replace(Line::Cut);
+    helper.next(|a| (*a == Action::Down).then_some(())).await;
     world.line.send_replace(Line::Whole);
     helper.up().await;
     // And it is the new one that is shown now.
