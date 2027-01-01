@@ -24,6 +24,7 @@ import { classText, courseText } from "./grades";
 import { classChoices, courseChoices } from "./Lists";
 import { Part, Table } from "./Part";
 import { Loaded, Record } from "./Record";
+import { personText } from "./Requirements";
 import styles from "./School.module.css";
 
 type Needed = Schemas["ReqNeeded"];
@@ -185,7 +186,7 @@ function NeededPanel({
   onClose: () => void;
 }) {
   const blocked = useRights().missing("Setup");
-  const { lists } = useLists("SchoolClasses", "SchoolCourses");
+  const { lists } = useLists("SchoolClasses", "SchoolCourses", "Providers");
   const creating = useSave("createReqNeeded", { record: "the requirement" });
   const updating = useSave("updateReqNeeded");
   const deleting = useSave("deleteReqNeeded");
@@ -219,7 +220,13 @@ function NeededPanel({
           readAgain={() => read(num ?? 0)}
           erase={{
             title: "Delete this Requirement?",
-            text: "Students who have it already keep it, with their grades.",
+            text: async () => {
+              const { data } = await readNow("listReqStudents", { Query: { ReqNeededNum: num ?? 0, Limit: 1_000 } });
+              const done = new Set(data.Items.flatMap((one) => (one.DateCompleted ? (one.ProvNum ?? []) : [])));
+              const names = (lists?.Providers ?? []).filter((one) => done.has(one.ProvNum)).map(personText);
+              const keep = "Students who have it already keep it, with their grades.";
+              return names.length === 0 ? keep : `${keep} Completed by: ${names.join("; ")}.`;
+            },
             send: (etag) => deleting.save({ Path: { ReqNeededNum: num ?? 0 } }, { etag }),
           }}
           lists={["getAllReqNeededs"]}

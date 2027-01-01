@@ -112,8 +112,10 @@ export function Evaluations() {
     { isOn: me.isKnown && from <= to, keepsLast: true, old: { types: ["evaluation.*"] } },
   );
   const personOf = (num: number | null | undefined) => lists?.Providers.find((one) => one.ProvNum === num);
-  const rows = (answer.data?.data.Items ?? []).filter((one) =>
-    personText(personOf(one.StudentNum)).toLowerCase().includes(name.trim().toLowerCase()),
+  const typed = name.trim().toLowerCase();
+  const rows = (answer.data?.data.Items ?? []).filter(
+    (one) =>
+      personText(personOf(one.StudentNum)).toLowerCase().includes(typed) || String(one.StudentNum ?? "") === typed,
   );
   const columns: readonly Column<Evaluation>[] = [
     {
@@ -197,7 +199,7 @@ export function Evaluations() {
             .map((one) => ({ value: one.ProvNum, text: personText(one), isHidden: one.IsHidden }))}
           onChange={setInstructor}
         />
-        <TextField label="Student" value={name} onChange={setName} />
+        <TextField label="Student" hint="Name or ProvNum" value={name} onChange={setName} />
       </div>
       <Table
         label="Evaluations"

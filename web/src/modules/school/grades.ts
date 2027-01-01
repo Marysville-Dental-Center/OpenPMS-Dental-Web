@@ -88,3 +88,7 @@ export function rowsToSend<Row extends object, Key extends keyof Row>(
     return Object.fromEntries([[key, number], ...changed.map((name) => [name, row[name]])]) as Partial<Row>;
   });
 }
+
+/** What the Windows app proposes for a new student: four letters of the last name and one of the first. */
+export const abbrOf = ({ LName, FName }: { LName: string; FName: string }): string =>
+  LName.slice(0, 4) + FName.slice(0, 1);

@@ -15,12 +15,14 @@ import { ClassRequirements, StudentRequirements, useMe } from "./Requirements";
 import { GradingScales } from "./Scales";
 import styles from "./School.module.css";
 import { Dispensary, Groups } from "./Setup";
+import { Students } from "./Students";
 
 const parts: readonly (readonly [id: string, name: string, part: ComponentType])[] = [
   ["requirements", "Student Requirements", ClassRequirements],
   ["evaluations", "Evaluations", Evaluations],
   ["report", "Report of Evaluations", EvaluationReport],
   ["dispensary", "Dispensary", Dispensary],
+  ["students", "Students and Instructors", Students],
   ["classes", "Classes", Classes],
   ["courses", "Courses", Courses],
   ["needed", "Requirements Needed", Requirements],
@@ -53,11 +55,6 @@ export function SchoolPage() {
                 </Link>
               </li>
             ))}
-            <li>
-              <Link to="/setup/providers" className={styles.entry}>
-                Students and instructors
-              </Link>
-            </li>
           </ul>
         </nav>
         <div className={styles.column} key={id}>

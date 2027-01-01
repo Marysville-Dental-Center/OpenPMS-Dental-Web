@@ -78,6 +78,20 @@
   max-height: calc(100vh - 20rem);
 }
 
+.color {
+  display: inline-block;
+  width: 1.5rem;
+  height: 0.875rem;
+  border: 1px solid var(--stroke);
+  border-radius: 2px;
+}
+
+.names {
+  margin: 0;
+  padding-left: var(--space-4);
+  color: var(--text-secondary);
+}
+
 .quiet {
   margin: 0;
   color: var(--text-secondary);

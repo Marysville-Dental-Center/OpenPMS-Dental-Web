@@ -6,6 +6,7 @@ import { ApiError } from "../../api/client";
 import { type AnySaved, type Faults, type Form, type Stored, useForm } from "../../app/form";
 import { NotRead } from "../../app/NotRead";
 import { useTell } from "../../app/notice";
+import { troubleOf } from "../../app/problems";
 import { Bar } from "../../ui/Bar";
 import { type Blocked, Button } from "../../ui/Button";
 import { useAsk } from "../../ui/Dialog";
@@ -43,7 +44,12 @@ export function Record<Draft extends object>({
   send: (mine: Draft, changes: Partial<Draft>, etag: string | undefined, before: Draft) => Promise<AnySaved | null>;
   /** Throws when it can't be read. */
   readAgain: () => Promise<Stored<Draft>>;
-  erase?: { title: string; text: string; send: (etag: string | undefined) => Promise<AnySaved> };
+  /** A text that has to be asked for is read first. When that fails nothing is deleted. */
+  erase?: {
+    title: string;
+    text: string | (() => Promise<string>);
+    send: (etag: string | undefined) => Promise<AnySaved>;
+  };
   lists: readonly string[];
   done: string;
   /** A question before it is saved: false when somebody goes back. */
@@ -84,7 +90,15 @@ export function Record<Draft extends object>({
     return isSaved;
   };
   const remove = async () => {
-    if (!erase || !(await ask({ title: erase.title, text: erase.text, yes: "Delete", isDanger: true }))) return;
+    if (!erase) return;
+    let text = typeof erase.text === "string" ? erase.text : "";
+    if (typeof erase.text === "function")
+      try {
+        text = await erase.text();
+      } catch (error) {
+        return form.say(troubleOf(error).title);
+      }
+    if (!(await ask({ title: erase.title, text, yes: "Delete", isDanger: true }))) return;
     const isGone = await form.sendWith((_, etag) => erase.send(etag), { isAnyway: true });
     refresh();
     if (isGone) onClose();

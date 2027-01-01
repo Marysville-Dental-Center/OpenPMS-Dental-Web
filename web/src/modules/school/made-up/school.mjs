@@ -39,6 +39,7 @@ export function makeSchool({ today, refuse }) {
   let version = 1;
   const etag = () => `"${version}"`;
   const rows = {
+    Providers: structuredClone(lists.Providers),
     SchoolClasses: structuredClone(usual.SchoolClasses),
     SchoolCourses: structuredClone(usual.SchoolCourses),
     needed: [
@@ -213,7 +214,13 @@ export function makeSchool({ today, refuse }) {
       return { body: { Items: rows.needed }, etag: etag() };
     },
     "GET /reqstudents": ({ query }) => ({
-      body: all(rows.required.filter((one) => one.AptNum === Number(query.get("AptNum")))),
+      body: all(
+        rows.required.filter((one) =>
+          query.get("ReqNeededNum")
+            ? one.ReqNeededNum === Number(query.get("ReqNeededNum"))
+            : one.AptNum === Number(query.get("AptNum")),
+        ),
+      ),
     }),
     "POST /reqstudents/SaveForAppointment": ({ body: { AptNum, Items, Removed } }) => {
       rows.required = rows.required.filter((one) => !Removed.includes(one.ReqStudentNum));
@@ -262,6 +269,24 @@ export function makeSchool({ today, refuse }) {
         { ProvNum: Number(query.get("ProvNum")) },
       ),
     }),
+    "GET /providers/{}/Whole": ({ num }) => {
+      const Provider = rows.Providers.find((one) => one.ProvNum === num);
+      if (!Provider) return undefined;
+      const User = num === 9013 ? null : { UserNum: num, UserName: `user${num}` };
+      return { body: { Provider, User }, etag: etag() };
+    },
+    "POST /providers/Save": ({ body: { ProvNum, Provider }, ifMatch }) => {
+      if (ProvNum) guard(ifMatch);
+      const num = ProvNum || nextNumber();
+      const next = { ...(rows.Providers.find((one) => one.ProvNum === num) ?? person(num, "", "", {})), ...Provider };
+      rows.Providers = [...rows.Providers.filter((one) => one.ProvNum !== num), next];
+      version += 1;
+      return { body: { ProvNum: num, KeptClinicNums: [] } };
+    },
+    "POST /providers/SetColors": ({ body: { ProvNums, ...colors } }) => {
+      rows.Providers = rows.Providers.map((one) => (ProvNums.includes(one.ProvNum) ? { ...one, ...colors } : one));
+      return {};
+    },
     "GET /gradingscales": () => ({ body: all(rows.scales) }),
     "GET /gradingscales/{}/Whole": ({ num }) => ({ body: find("scales", "GradingScaleNum", num), etag: etag() }),
     "POST /gradingscales/Save": (asked) => store("scales", "GradingScaleNum", "Items", "GradingScaleItemNum", asked),
@@ -314,7 +339,11 @@ export function makeSchool({ today, refuse }) {
     "POST /usergroups/SetDentalSchool": ({ body }) => ({ body: { Count: 3, ...(body.IsDryRun && { Refusals: [] }) } }),
   };
   return {
-    lists: () => ({ SchoolClasses: rows.SchoolClasses, SchoolCourses: rows.SchoolCourses }),
+    lists: () => ({
+      Providers: rows.Providers,
+      SchoolClasses: rows.SchoolClasses,
+      SchoolCourses: rows.SchoolCourses,
+    }),
     /** Nothing where the name is none of these. */
     answer: (name, asked) => {
       const num = Number(/\/(\d+)(\/|$)/.exec(name)?.[1]) || undefined;

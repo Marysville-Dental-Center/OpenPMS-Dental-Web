@@ -12,13 +12,14 @@ What the students of a dental school have to do, what they have done, and how th
 |---|---|---|
 | Student Requirements | The students of a class with how much of a course they have done. Open one for all their requirements. A student sees their own at once | `FormReqStudentsMany`, `FormReqStudentOne` |
 | One requirement | The day it was completed, the patient, the appointment, the instructor. A student changes the patient and the appointment of their own only; an instructor none that is another's. Another patient, or none, detaches the appointment | `FormReqStudentEdit` |
-| Evaluations | Of some days, a course, an instructor, a student. An instructor sees their own first, and without `Admin Dental Evaluations` only those. Only an instructor adds one | `FormEvaluations` |
+| Evaluations | Of some days, a course, an instructor, a student by name or ProvNum. An instructor sees their own first, and without `Admin Dental Evaluations` only those. Only an instructor adds one | `FormEvaluations` |
 | One evaluation | A copy of its form. Each criterion gets a grade of its scale, and a note. The overall grade is worked out and can be gone over | `FormEvaluationEdit` |
 | Report of Evaluations | Of a period, at first the last four months, with all or chosen courses, instructors and students, by student and day. Print and Export. It stays as it was made until it is made again | `FormEvaluationReport` |
 | Requirements of an appointment | A panel beside the appointment, `openPanel("appointment-requirements", { AptNum, PatNum })`: what students do there, and who instructs them. Another instructor gets those that aren't completed. What is taken off is deleted from the student | `FormReqAppt` |
 | Dispensary | What was given out to a student | `FormDispensary` |
+| Students and Instructors | Of a class, or all; found by name or by ProvNum. A new one gets a user of their own in the group that User Groups names. The abbreviation follows the names until somebody writes another. The two colors of the schedule for several students at once. What else an instructor has stands in [Providers](providers.md) | `FormProviderSetup`, `FormProvStudentEdit`, `FormProvStudentBulkEdit` |
 | Classes, Courses | A class needs its graduation year | `FormSchoolClassEdit`, `FormSchoolCourseEdit` |
-| Requirements Needed | What a class has to do in a course, each once. Copy to another class or course leaves what is there; Delete All takes those of this class in this course. Students keep theirs | `FormReqNeededs` |
+| Requirements Needed | What a class has to do in a course, each once. Copy to another class or course leaves what is there; Delete All takes those of this class in this course. Students keep theirs; before one goes, those who have completed it are named | `FormReqNeededs` |
 | Evaluation Definitions | Title, course, scale, and the criteria in their order, each with a scale of its own or as a category name without a grade. Duplicate makes a copy. Another title is asked about, as reports go by it | `FormEvaluationDefEdit` |
 | Grading Scales | A pick list of grades, a percentage, or points. One that an evaluation uses is only to read | `FormGradingScaleEdit` |
 | User Groups | The group of new students and new instructors, and whether those there are get it too. The server says first how many, and what forbids it | `FormDentalSchoolSetup` |
@@ -34,7 +35,7 @@ A record is read when it is opened, and its save goes with that version and with
 
 ## Operations
 
-`listClassRequirements`, `listStudentRequirements`, `getReqStudent`, `updateReqStudent`, `deleteReqStudent`, `getAllReqNeededs`, `replaceReqNeededs`, `createReqNeeded`, `getReqNeeded`, `updateReqNeeded`, `deleteReqNeeded`, the four of classes and of courses, `listGradingScales`, `getGradingScaleWhole`, `saveGradingScale`, `deleteGradingScale`, `listEvaluationDefs`, `getEvaluationDefWhole`, `saveEvaluationDef`, `copyEvaluationDef`, `deleteEvaluationDef`, `listEvaluations`, `getEvaluationWhole`, `saveEvaluation`, `deleteEvaluation`, `listReqStudents`, `saveAppointmentRequirements`, `listDispSuppliesShown`, `setDentalSchoolUserGroup`, `getReferenceData`.
+`getProviderWhole`, `saveProvider`, `setProviderColors`, `listReqStudents`, `listClassRequirements`, `listStudentRequirements`, `getReqStudent`, `updateReqStudent`, `deleteReqStudent`, `getAllReqNeededs`, `replaceReqNeededs`, `createReqNeeded`, `getReqNeeded`, `updateReqNeeded`, `deleteReqNeeded`, the four of classes and of courses, `listGradingScales`, `getGradingScaleWhole`, `saveGradingScale`, `deleteGradingScale`, `listEvaluationDefs`, `getEvaluationDefWhole`, `saveEvaluationDef`, `copyEvaluationDef`, `deleteEvaluationDef`, `listEvaluations`, `getEvaluationWhole`, `saveEvaluation`, `deleteEvaluation`, `listReqStudents`, `saveAppointmentRequirements`, `listDispSuppliesShown`, `setDentalSchoolUserGroup`, `getReferenceData`.
 
 ## Differs from the windows, on purpose
 
@@ -48,7 +49,8 @@ A record is read when it is opened, and its save goes with that version and with
 
 | What | Why |
 |---|---|
-| Students in bulk, and a new student with a user of their own | `FormProvStudentBulkEdit`, `FormProvStudentEdit`. Students and instructors are providers, in Setup, Providers |
+| A password for a new student or instructor | Staff sign in with their Windows account. A server that still takes passwords says that one is missing, and the person is added in the Windows app |
+| A user name proposed for a new student | The Windows app proposes the next ProvNum, which a Windows account doesn't have |
 | Giving supplies out | The Windows app shows them only, too |
 
 **Tablet:** the parts stand above the list. **Phone:** the same, and the panel at the foot.

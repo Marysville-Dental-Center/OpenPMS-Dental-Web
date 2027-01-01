@@ -8,7 +8,7 @@ export const lists = { ...own, ...first.lists() };
 export const looks = [
   "/school",
   "/school?student=9011",
-  ...["evaluations", "dispensary", "classes", "needed", "forms", "scales", "groups"].map(
+  ...["evaluations", "dispensary", "students", "classes", "needed", "forms", "scales", "groups"].map(
     (part) => `/school?part=${part}`,
   ),
 ];
