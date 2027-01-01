@@ -20,9 +20,9 @@ POST	/patients/{PatNum}/CancelNew	cancelNewPatient	save
 POST	/procedurelogs/{ProcNum}/CancelNew	cancelNewProcedure	save
 POST	/reportruns/{RunId}/Cancel	cancelReportRun	save
 POST	/workflow/runs/{RunNum}/Cancel	cancelWorkflowRun	save
+POST	/appointments/{AptNum}/ChangeProvider	changeAppointmentProvider	save
 POST	/insplans/ChangeFeeSched	changeInsPlansFeeSched	save
 POST	/insplans/ChangePlanType	changeInsPlansPlanType	save
-POST	/appointments/{AptNum}/ChangeProvider	changeAppointmentProvider	save
 POST	/procedurelogs/ChangeStatus	changeProcedureStatuses	save
 POST	/comm/texts/Check	checkCommTextRecipient	read
 GET	/comm/texts/Check	checkCommTextable	read
@@ -69,9 +69,9 @@ POST	/ehrmeasureevents	createEhrMeasureEvent	save
 POST	/emailmessages	createEmailMessage	save
 POST	/employers	createEmployer	save
 POST	/familyhealths	createFamilyHealth	save
+POST	/appointments/RecallFamily	createFamilyRecallAppointments	save
 POST	/feescheds	createFeeSched	save
 POST	/feeschednotes	createFeeSchedNote	save
-POST	/appointments/RecallFamily	createFamilyRecallAppointments	save
 POST	/imageadjustpresets	createImageAdjustPreset	save
 POST	/imagedraws	createImageDraw	save
 POST	/interventions	createIntervention	save
@@ -419,8 +419,8 @@ POST	/comm/contacts/{ContactNum}/Merge	mergeCommContacts	save
 POST	/definitions/Merge	mergeDefinitions	save
 POST	/operatories/Merge	mergeOperatories	save
 POST	/appointments/{AptNum}/Move	moveAppointment	save
-POST	/documents/MoveToPatient	moveImagesToPatient	save
 POST	/schedules/{ScheduleNum}/Move	moveBlockout	save
+POST	/documents/MoveToPatient	moveImagesToPatient	save
 POST	/patients/MoveToProvider	movePatientsToProvider	save
 POST	/tasklists/{TaskListNum}/Move	moveTaskList	save
 POST	/payplans/OffsetOvercharged	offsetOverchargedPayPlans	save

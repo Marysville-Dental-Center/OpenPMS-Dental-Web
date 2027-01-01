@@ -347,12 +347,6 @@ export interface Schemas {
   EmailMessageUpdate: { PatNum?: number | null; ToAddress?: string; FromAddress?: string; Subject?: string; BodyText?: string; MsgDateTime?: string | null; SentOrReceived?: Schemas["EmailSentOrReceived"]; RecipientAddress?: string; PatNumSubj?: number | null; CcAddress?: string; BccAddress?: string; HideIn?: Array<Schemas["HideInFlags"]>; AptNum?: number | null; UserNum?: number | null; HtmlType?: Schemas["EmailType"]; MsgType?: Schemas["EmailMessageSource"]; FailReason?: string };
   EmailMessageWithAttachments: (Schemas["EmailMessageCreate"]) & ({ Attachments?: Array<Schemas["EmailAttachSource"]> });
   EmailPurpose: "Individual" | "Recall" | "Confirmation" | "Reminder" | "General" | "Statement" | "PaymentFailure";
-  EmailAttachSource: { DisplayedFileName: string; ActualFileName?: string | null; DocNum?: number | null };
-  EmailMessage: { EmailMessageNum?: number; PatNum?: number | null; ToAddress?: string; FromAddress?: string; Subject?: string; BodyText?: string; MsgDateTime?: string | null; SentOrReceived?: Schemas["EmailSentOrReceived"]; RecipientAddress?: string; RawEmailIn?: string; PatNumSubj?: number | null; CcAddress?: string; BccAddress?: string; HideIn?: Array<Schemas["HideInFlags"]>; AptNum?: number | null; UserNum?: number | null; HtmlType?: Schemas["EmailType"]; SecDateTEntry?: string | null; SecDateTEdit?: string | null; MsgType?: Schemas["EmailMessageSource"]; FailReason?: string; IsSendInDoubt?: boolean };
-  EmailMessageList: { Items: Array<Schemas["EmailMessage"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
-  EmailMessageSend: { EmailMessageNum?: number | null; EmailAddressNum: number; FromAddress?: string | null; ToAddress?: string | null; CcAddress?: string | null; BccAddress?: string | null; Subject?: string | null; BodyText?: string | null; HtmlType?: Schemas["EmailType"]; HtmlText?: string | null; AreImagesDownloaded?: boolean; EmailAutographNum?: number | null; PatNum?: number | null; PatNumSubj?: number | null; AptNum?: number | null; MsgType?: Schemas["EmailMessageSource"]; HideIn?: Array<Schemas["HideInFlags"]>; Attachments?: Array<Schemas["EmailAttachSource"]>; Sign?: boolean; Direct?: boolean; Purpose?: Schemas["EmailPurpose"]; Confirm?: Array<"send_in_doubt"> };
-  EmailMessageSource: "Undefined" | "Legacy" | "Confirmation" | "Cryo" | "EConfirmation" | "EHR" | "EReminder" | "Forward" | "Hosting" | "JobManager" | "Manual" | "PatPortalInvite" | "PatPortalReset" | "PaymentReceipt" | "Promotion" | "Recall" | "Reply" | "Sheet" | "Statement" | "ThankYou" | "TreatmentPlan" | "Verification" | "WebMail" | "WebSchedASAP" | "WebSchedRecall" | "GeneralMessage" | "NewPatThankYou" | "MsgToPay" | "EClipboardWeb";
-  EmailPurpose: "Individual" | "Recall" | "Confirmation" | "Reminder" | "General" | "Statement" | "PaymentFailure";
   EmailRecipientCheck: { Items: Array<{ PatNum: number; Address?: string | null; Allowed: boolean; Reason: "None" | "OptedOut" | "DoNotContact" | "NoAddress" | "InvalidAddress" }> };
   EmailSentOrReceived: "Neither" | "Sent" | "Received" | "Read" | "WebMailReceived" | "WebMailRecdRead" | "WebMailSent" | "WebMailSentRead" | "SentDirect" | "ReceivedEncrypted" | "ReceivedDirect" | "ReadDirect" | "AckDirectProcessed" | "AckDirectNotSent" | "SecureEmailSent" | "SecureEmailReceivedUnread" | "SecureEmailReceivedRead" | "SendFailed";
   EmailType: "Regular" | "Html" | "RawHtml";
@@ -1060,9 +1054,9 @@ export interface Operations {
   cancelNewProcedure: { Path: { ProcNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   cancelReportRun: { Path: { RunId: string }; Answer: undefined };
   cancelWorkflowRun: { Path: { RunNum: number }; Answer: Schemas["WorkflowRun"] };
+  changeAppointmentProvider: { Path: { AptNum: number }; Body: { ProvNum: number; Pattern?: string; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["Appointment"] };
   changeInsPlansFeeSched: { Body: { PlanNums: Array<number>; FeeSchedType: Schemas["FeeScheduleType"]; FeeSchedNum?: number | null; IsBlueBookEnabled?: boolean | null }; Answer: Schemas["InsPlanCount"] };
   changeInsPlansPlanType: { Body: { PlanNums: Array<number>; PlanType: "" | "p" | "f" | "c" }; Answer: Schemas["InsPlanCount"] };
-  changeAppointmentProvider: { Path: { AptNum: number }; Body: { ProvNum: number; Pattern?: string; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["Appointment"] };
   changeProcedureStatuses: { Body: { ProcNums: Array<number>; ProcStatus: "C" | "EC" | "EO"; ProcDate?: string; ProvNum?: number; Source?: "Chart" | "Dictation" | "Screening"; ETags?: Schemas["ProcedureETags"]; Answers?: Schemas["ProcedureAnswers"] }; Answer: Schemas["ProceduresWritten"] };
   checkCommTextRecipient: { Body: Schemas["CommTextRecipient"]; Answer: Schemas["CommSendCheck"] };
   checkCommTextable: { Query?: { ContactNum?: number; PatNum?: number; Phone?: string }; Answer: Schemas["CommSendCheck"] };
@@ -1109,9 +1103,9 @@ export interface Operations {
   createEmailMessage: { Body: Schemas["EmailMessageWithAttachments"]; Answer: Schemas["EmailMessage"] };
   createEmployer: { Body: Schemas["EmployerNew"]; Answer: Schemas["Employer"] };
   createFamilyHealth: { Body: Schemas["FamilyHealthCreate"]; Answer: Schemas["FamilyHealth"] };
+  createFamilyRecallAppointments: { Body: { PatNum: number }; Answer: Schemas["FamilyRecallAppointments"] };
   createFeeSched: { Body: Schemas["FeeSchedCreate"]; Answer: Schemas["FeeSched"] };
   createFeeSchedNote: { Body: Schemas["FeeSchedNoteCreate"]; Answer: Schemas["FeeSchedNote"] };
-  createFamilyRecallAppointments: { Body: { PatNum: number }; Answer: Schemas["FamilyRecallAppointments"] };
   createImageAdjustPreset: { Body: Schemas["ImageAdjustPresetCreate"]; Answer: Schemas["ImageAdjustPreset"] };
   createImageDraw: { Body: Schemas["ImageDrawCreate"]; Answer: Schemas["ImageDraw"] };
   createIntervention: { Body: Schemas["InterventionCreate"]; Answer: Schemas["Intervention"] };
@@ -1459,8 +1453,8 @@ export interface Operations {
   mergeDefinitions: { Query?: { Confirm?: Array<"task_attachment_category"> }; Body: { DefNumFrom: number; DefNumInto: number }; Answer: undefined };
   mergeOperatories: { Body: { OperatoryNumInto: number; OperatoryNums: Array<number>; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["OperatoriesMerged"] };
   moveAppointment: { Path: { AptNum: number }; Body: { AptDateTime: string; Op: number; ProvNum?: number | null; ProvHyg?: number | null; Pattern?: string; DateTimeAskedToArrive?: string | null; Source?: "Schedule" | "Pinboard"; FitPlace?: boolean; Broken?: Schemas["AppointmentBroken"]; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["AppointmentPlaced"] };
-  moveImagesToPatient: { Body: Schemas["ImagesMove"]; Answer: Schemas["ImagesMoved"] };
   moveBlockout: { Path: { ScheduleNum: number }; Body: { Kind: "Move" | "Resize"; SchedDate?: string; StartTime?: string; StopTime?: string; OperatoryNumFrom?: number | null; OperatoryNumTo?: number | null; Answers?: Schemas["ScheduleAnswers"] }; Answer: Schemas["ScheduleBlock"] };
+  moveImagesToPatient: { Body: Schemas["ImagesMove"]; Answer: Schemas["ImagesMoved"] };
   movePatientsToProvider: { Body: { From: Array<number>; To: number | null; Kind: "Primary" | "Secondary" }; Answer: Schemas["PatientsChanged"] };
   moveTaskList: { Path: { TaskListNum: number }; Body: Schemas["TaskListMove"]; Answer: Schemas["TaskListSaved"] };
   offsetOverchargedPayPlans: { Body: { Items: Array<Schemas["PayPlanItem"]> }; Answer: Schemas["PayPlansOffset"] };
@@ -1673,9 +1667,9 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   cancelNewProcedure: ["POST", "/procedurelogs/{ProcNum}/CancelNew"],
   cancelReportRun: ["POST", "/reportruns/{RunId}/Cancel"],
   cancelWorkflowRun: ["POST", "/workflow/runs/{RunNum}/Cancel"],
+  changeAppointmentProvider: ["POST", "/appointments/{AptNum}/ChangeProvider"],
   changeInsPlansFeeSched: ["POST", "/insplans/ChangeFeeSched"],
   changeInsPlansPlanType: ["POST", "/insplans/ChangePlanType"],
-  changeAppointmentProvider: ["POST", "/appointments/{AptNum}/ChangeProvider"],
   changeProcedureStatuses: ["POST", "/procedurelogs/ChangeStatus"],
   checkCommTextRecipient: ["POST", "/comm/texts/Check"],
   checkCommTextable: ["GET", "/comm/texts/Check"],
@@ -1722,9 +1716,9 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createEmailMessage: ["POST", "/emailmessages"],
   createEmployer: ["POST", "/employers"],
   createFamilyHealth: ["POST", "/familyhealths"],
+  createFamilyRecallAppointments: ["POST", "/appointments/RecallFamily"],
   createFeeSched: ["POST", "/feescheds"],
   createFeeSchedNote: ["POST", "/feeschednotes"],
-  createFamilyRecallAppointments: ["POST", "/appointments/RecallFamily"],
   createImageAdjustPreset: ["POST", "/imageadjustpresets"],
   createImageDraw: ["POST", "/imagedraws"],
   createIntervention: ["POST", "/interventions"],
@@ -2072,8 +2066,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   mergeDefinitions: ["POST", "/definitions/Merge"],
   mergeOperatories: ["POST", "/operatories/Merge"],
   moveAppointment: ["POST", "/appointments/{AptNum}/Move"],
-  moveImagesToPatient: ["POST", "/documents/MoveToPatient"],
   moveBlockout: ["POST", "/schedules/{ScheduleNum}/Move"],
+  moveImagesToPatient: ["POST", "/documents/MoveToPatient"],
   movePatientsToProvider: ["POST", "/patients/MoveToProvider"],
   moveTaskList: ["POST", "/tasklists/{TaskListNum}/Move"],
   offsetOverchargedPayPlans: ["POST", "/payplans/OffsetOvercharged"],

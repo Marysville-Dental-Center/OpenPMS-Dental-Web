@@ -20,9 +20,9 @@ cancelNewPatient
 cancelNewProcedure
 cancelReportRun
 cancelWorkflowRun
+changeAppointmentProvider
 changeInsPlansFeeSched
 changeInsPlansPlanType
-changeAppointmentProvider
 changeProcedureStatuses
 checkCommTextRecipient
 checkCommTextable
@@ -69,9 +69,9 @@ createEhrMeasureEvent
 createEmailMessage
 createEmployer
 createFamilyHealth
+createFamilyRecallAppointments
 createFeeSched
 createFeeSchedNote
-createFamilyRecallAppointments
 createImageAdjustPreset
 createImageDraw
 createIntervention
@@ -419,8 +419,8 @@ mergeCommContacts
 mergeDefinitions
 mergeOperatories
 moveAppointment
-moveImagesToPatient
 moveBlockout
+moveImagesToPatient
 movePatientsToProvider
 moveTaskList
 offsetOverchargedPayPlans
