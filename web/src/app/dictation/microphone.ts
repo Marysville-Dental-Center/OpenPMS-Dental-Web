@@ -8,13 +8,37 @@ export interface Listening {
   stop: () => void;
 }
 
-/** `onSound` gets what it hears, in short parts. `onLost`: it was pulled out, or taken away. Throws when the person or the browser says no. */
+/** `onSound` gets what it hears, in short parts. `onLost`: it was pulled out, or taken away, as by a call that comes in on a tablet. Throws when the person or the browser says no. */
 export type Listen = (onSound: (samples: Float32Array) => void, onLost: () => void) => Promise<Listening>;
+
+/**
+ * The screen of a tablet stays on while somebody speaks: when it goes dark the page can't be seen, and the recording is paused. Where a browser doesn't
+ * know it, or the battery is low, it goes dark as always.
+ */
+function keepScreenOn(): () => void {
+  let isOver = false;
+  const lock = navigator.wakeLock?.request("screen").catch(() => null);
+  void lock?.then((one) => isOver && void one?.release());
+  return () => {
+    isOver = true;
+    void lock?.then((one) => void one?.release().catch(() => {}));
+  };
+}
 
 export const listen: Listen = async (onSound, onLost) => {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
+  const darken = keepScreenOn();
+  let isOver = false;
   const end = () => {
+    isOver = true;
+    darken();
     for (const track of stream.getTracks()) track.stop();
+  };
+  /** Once. Whoever goes on asks for the microphone anew, as one that was taken away doesn't always come back by itself. */
+  const lose = () => {
+    if (isOver) return;
+    isOver = true;
+    onLost();
   };
   try {
     const context = new AudioContext({ sampleRate: rate });
@@ -27,7 +51,9 @@ export const listen: Listen = async (onSound, onLost) => {
     taking.port.onmessage = ({ data }: MessageEvent<Float32Array>) => onSound(data);
     context.createMediaStreamSource(stream).connect(taking);
     await context.resume();
-    for (const track of stream.getTracks()) track.onended = onLost;
+    // Muted by the system, not by the page: without this one would speak on into nothing.
+    for (const track of stream.getTracks()) Object.assign(track, { onended: lose, onmute: lose });
+    context.onstatechange = () => context.state !== "running" && lose();
     return { stop };
   } catch (error) {
     end();

@@ -35,8 +35,11 @@ that there is one, an administrator neither. After that it is deleted.
 
 - **One line over the page** says it, after a reload, a broken line, a lock or a new sign-in: "A dictation for Demo, Ines was interrupted 4 minutes ago, 2:10 long", with the minutes that are left, and
   **Go On**, **Finish with What Is There** or **Throw Away**. Never on the cover of the sign-in, never while a patient holds the page, and on a shared workstation only for the person who is signed in.
-- **Locking** stops the microphone at once and throws nothing away. What the page still holds goes to the server first when one goes on. Whoever else signs in at that window takes it out of the page.
-- **Going on** begins where the server has the last piece. After a reload up to ten seconds are missing: the line above the text says at which minute, and where the transcription gives its times, the text has brackets there.
+- **No sound stays in the browser.** At a lock, at the sign-out, and when a patient gets the page, the microphone is off at once and the cover is there. The last piece goes to the server before the session ends,
+  short as it is, and the page lets go of it with the answer, or after three seconds. At a pause it goes too, and while the browser asks whether to leave. When the page is gone already, a browser takes about two
+  seconds of sound along.
+- **Going on** begins where the server has the last piece. What the network didn't take is missing, and after a reload nobody can say whether something is: the line above the text says at which minute, and where
+  the transcription gives its times, the text has brackets there.
 - **A visit** goes on only after everybody in the room was asked once more, also when the server would let it through. Ended with what is there, nothing more of it is sent.
 - **Throw Away** deletes at once, after a question.
 - After a reload the page doesn't know any more into which note the words were to go. They wait in Dictations.
@@ -62,6 +65,24 @@ It is there as soon as the server answers which unfinished recordings one has (`
 `listSpeechJobs`, `getSpeechJob`, `createSpeechDraft`, `acceptSpeechJob`, `discardSpeechJob`, `retrySpeechJob`, `listSpeechConsents`, `recordSpeechConsent`, `getSpeechTranscriber`,
 `listSpeechReviewAssistants`, `getSettingValues` and `getSettingsCatalog` for the part Speech. The events `speech.job.*`, `speech.consent.recorded`, `speech.transcriber.changed`.
 
+## On a tablet or a phone
+
+What browsers do there, as far as it can be read. It has to be tried on each device before a practice relies on it.
+
+| What | How it is | What the page does |
+|---|---|---|
+| Permission | Only over HTTPS. The browser asks at the first time, some of them again after each reload | Asks when somebody presses **Dictate**, never before |
+| The screen goes dark | The page can't be seen any more then. Some browsers go on listening, others stop | Keeps the screen on while it records, where the browser can (`navigator.wakeLock`; not with a low battery). Dark all the same, it pauses |
+| Another app or another tab in front | As with a dark screen; an app on the home screen loses the microphone | Pauses. One presses **Resume** |
+| A call comes in, another app takes the microphone, a headset goes | The system mutes the microphone, often without saying that it ended, and doesn't always give it back | Pauses and says so. **Resume** asks for the microphone anew. Without this one would speak on into nothing |
+| The browser throws the page out of its memory | As after a reload | The line for what was [interrupted](#interrupted) |
+| A visit of an hour | The battery, and a network that changes between two antennas | Pieces wait up to five minutes for the line |
+
+Read in MDN ([mute](https://developer.mozilla.org/en-US/docs/Web/API/MediaStreamTrack/mute_event), [Screen Wake Lock](https://developer.mozilla.org/en-US/docs/Web/API/Screen_Wake_Lock_API),
+[AudioContext.state](https://developer.mozilla.org/en-US/docs/Web/API/AudioContext/state)) and in WebKit's list of faults ([208209](https://bugs.webkit.org/show_bug.cgi?id=208209),
+[226620](https://bugs.webkit.org/show_bug.cgi?id=226620), [241400](https://bugs.webkit.org/show_bug.cgi?id=241400)). Those are reports of users, some of them years old. An app of its own, outside the browser, would have to
+say in its package that it uses the microphone, and to ask for it in the background; the page doesn't record there by choice.
+
 ## Where the button is
 
 | Note | Its place, by the name in the Windows app |
@@ -85,6 +106,6 @@ At a lab case, on its page and in its panel, it is an order (`LabSlip`): its wor
 | That a text has a gap, also for who reads it later or elsewhere | The service would have to keep it with the job; the page knows it only until it is loaded anew |
 | Play | The sound isn't given out by anybody. What was said shows as text |
 | Treatment or next steps by voice; letters, Visit Summary and aftercare | Panels of their own. They take the same recording |
-| The terms of the practice for the transcription | `getSpeechTranscriber` with `PracticeTerms` |
+| The practice's own terms for the transcription (V2) | `getSpeechTranscriber` with `PracticeTerms`; the page then sends them as the `Prompt` of `createSpeechJob` |
 | A visit that is stopped when its appointment is set complete or moved | The appointment's events |
 | The worn microphone's own buttons | The helper, phase 6 |

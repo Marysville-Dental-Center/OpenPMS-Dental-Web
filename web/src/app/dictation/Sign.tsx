@@ -14,7 +14,7 @@ const isGoing = ({ phase }: State) => ["starting", "on", "paused", "ending"].inc
 export const pauseWords: Readonly<Record<NonNullable<State["pause"]>, string>> = {
   person: "Paused: not recording.",
   unseen: "Paused: this page could not be seen, so nobody would have known that it records.",
-  lost: "The microphone was disconnected. Send what was recorded, or go on once it is there again.",
+  lost: "The microphone is gone: it was disconnected, or something else took it, as a call does. Send what was recorded, or go on once it is there again.",
   otherPatient: "Paused: another patient is open. Stop, or go on with this patient's visit.",
 };
 
