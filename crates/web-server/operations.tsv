@@ -164,6 +164,7 @@ POST	/procmultivisits/Group	groupProcMultiVisits	save
 GET	/allergydefs	listAllergyDefs	read
 GET	/automations/ToRun	listAutomationsToRun	read
 GET	/cdspermissions	listCDSPermissions	read
+GET	/cdcrecs	listCdcrecs	read
 GET	/claims/SeatHolds	listClaimSeatHolds	read
 GET	/clearinghouse/deliveries	listClearinghouseDeliveries	read
 GET	/clearinghouse/interventions	listClearinghouseInterventions	read

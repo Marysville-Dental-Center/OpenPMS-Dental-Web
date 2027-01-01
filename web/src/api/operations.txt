@@ -164,6 +164,7 @@ groupProcMultiVisits
 listAllergyDefs
 listAutomationsToRun
 listCDSPermissions
+listCdcrecs
 listClaimSeatHolds
 listClearinghouseDeliveries
 listClearinghouseInterventions

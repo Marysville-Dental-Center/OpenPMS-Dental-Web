@@ -1,0 +1,153 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.form {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  container-type: inline-size;
+}
+
+/* ---- As a page ---- */
+
+.page {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-3);
+  padding: 0 var(--page-side) var(--space-6);
+}
+
+.sheet {
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-card);
+  background: var(--surface-raised);
+}
+
+/* ---- The names of the sections: they stay at the top ---- */
+
+.jump {
+  position: sticky;
+  z-index: 1;
+  top: -1.125rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--stroke);
+  background: var(--surface-raised);
+}
+
+/* The page has no room above it */
+.sheet .jump {
+  top: 0;
+}
+
+.to {
+  min-height: var(--control);
+  padding: 0 0.625rem;
+  border: 0;
+  border-radius: var(--corner-round);
+  background: none;
+  color: var(--text-secondary);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.to:hover {
+  background: var(--surface-subtle);
+}
+
+.to[aria-current] {
+  background: var(--accent-subtle);
+  color: var(--accent-strong);
+}
+
+.part {
+  scroll-margin-top: 4rem;
+}
+
+/* ---- Fields: one, two or four in a row ---- */
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 0.875rem 0.75rem;
+}
+
+@container (min-width: 22rem) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .row,
+  .half {
+    grid-column: 1 / -1;
+  }
+}
+
+@container (min-width: 42rem) {
+  .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .half {
+    grid-column: span 2;
+  }
+}
+
+.field {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.boxes,
+.same,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+}
+
+.same {
+  gap: var(--space-1) var(--space-2);
+}
+
+.quiet {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---- Family relationships ---- */
+
+.relationships {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.relationships li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-2) var(--space-3);
+}
+
+@container (min-width: 42rem) {
+  .relationships li {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) auto auto;
+  }
+}

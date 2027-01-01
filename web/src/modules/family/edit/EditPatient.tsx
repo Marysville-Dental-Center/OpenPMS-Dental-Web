@@ -1,0 +1,304 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The form of Edit patient: its sections one below the other, and the line of their names that leads to each.
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import type { Schemas } from "../../../api/types";
+import { Bar } from "../../../ui/Bar";
+import { type Blocked, Button, blockedText } from "../../../ui/Button";
+import { CheckField, TextField } from "../../../ui/Field";
+import { Section } from "../../../ui/Panel";
+import { later } from "../later";
+import { mapOf, noAddress, referredFrom } from "./choices";
+import styles from "./Edit.module.css";
+import { EditField, isBox } from "./EditField";
+import { type Form, tiesOf } from "./form";
+import { type EditLists, isOn } from "./lists";
+import { RelationshipRows } from "./RelationshipRows";
+import {
+  billingSameLock,
+  type FieldShown,
+  referredFromLock,
+  type SectionName,
+  sectionNames,
+  sectionsOf,
+} from "./sections";
+import { type Opened, usePatientForm } from "./usePatientForm";
+import { NewZip, useZip, ZipField } from "./ZipField";
+
+/** What is around the form: a panel, or a page. */
+export interface ShellProps {
+  title: string;
+  message: ReactNode;
+  isSaving: boolean;
+  isUnsaved: boolean;
+  /** Without it the patient can only be read. */
+  onSave?: () => Promise<boolean>;
+  children: ReactNode;
+}
+export type Shell = (props: ShellProps) => ReactNode;
+
+export function EditPatient({
+  first,
+  lists,
+  isNew = false,
+  onSaved,
+  shell,
+}: {
+  first: Opened;
+  lists: EditLists;
+  isNew?: boolean;
+  onSaved: (answer: Schemas["PatientEdit"], notes: readonly string[]) => void;
+  shell: Shell;
+}) {
+  const { form, save, saysFaults, lock, fault, ...state } = usePatientForm({ first, lists, isNew, onSaved });
+  const body = useRef<HTMLDivElement>(null);
+  const isStopped = useRef(false);
+  const saveIt = async () => {
+    const isSaved = await save();
+    isStopped.current = !isSaved;
+    return isSaved;
+  };
+  // To the field that is wrong, or else to the first one that is missing.
+  useEffect(() => {
+    if (state.isSaving || !isStopped.current) return;
+    isStopped.current = false;
+    if (fault && !fault.field) return;
+    const place = fault ? `[data-field="${fault.field}"]` : ':has(> [aria-invalid="true"])';
+    const control = body.current?.querySelector(place)?.querySelector<HTMLElement>("input, select, textarea, button");
+    control?.focus();
+    control?.scrollIntoView({ block: "center" });
+  });
+  const locked = blockedText(lock);
+  return shell({
+    ...state,
+    title: isNew ? "New patient" : "Edit patient",
+    message: fault ? (
+      <Bar kind="danger">{[fault.title, fault.text].filter(Boolean).join(". ")}</Bar>
+    ) : (
+      locked && <Bar kind="info">{locked}</Bar>
+    ),
+    ...(!locked && { onSave: saveIt }),
+    children: (
+      <div ref={body} className={styles.form}>
+        <Sections form={form} saysFaults={saysFaults} />
+      </div>
+    ),
+  });
+}
+
+function Sections({ form, saysFaults }: { form: Form; saysFaults: boolean }) {
+  const { answer, lists, now, change, say } = form;
+  const all = sectionsOf(answer, lists);
+  const names = sectionNames.filter((name) => all[name]);
+  const zip = useZip(now, lists.ZipCodes, change);
+  const id = useId();
+  const idOf = (name: SectionName) => `${id}${name.replaceAll(" ", "-")}`;
+  const show = ({ field, label }: FieldShown) => (
+    <EditField
+      key={field}
+      form={form}
+      field={field}
+      label={label}
+      zip={field === "Zip" && <Zip form={form} label={label} zip={zip} />}
+    />
+  );
+  const actions: Partial<Record<SectionName, ReactNode>> = {
+    "Address and phone": (
+      <>
+        <MapButton form={form} />
+        <Same form={form} box="Address" />
+      </>
+    ),
+    "Billing and providers": (
+      <Same form={form} box="BillingAndProviders" lock={billingSameLock(answer, now, form.missing)} />
+    ),
+  };
+  /** What stands below the fields of a section. */
+  const below: Partial<Record<SectionName, ReactNode>> = {
+    "Address and phone": (
+      <>
+        <NewZip now={now} zip={zip} />
+        <div className={styles.boxes}>
+          {answer.SameForFamily.AddressSuperFamily !== undefined && (
+            <Same form={form} box="AddressSuperFamily" label="Same for entire super family" />
+          )}
+          <Same form={form} box="Phones" label="Phones same for entire family" />
+          <Same form={form} box="Notes" of="Address and Phone Notes" />
+        </div>
+      </>
+    ),
+    Other: <Same form={form} box="ArriveEarly" of="Ask To Arrive Early" />,
+  };
+  const contents = (name: SectionName) => {
+    const fields = all[name] ?? [];
+    const boxes = fields.filter(({ field }) => isBox(field));
+    return (
+      <>
+        <div className={styles.grid}>
+          {fields.filter(({ field }) => !isBox(field)).map(show)}
+          {name === "Billing and providers" && <ReferredFrom form={form} />}
+        </div>
+        {boxes.length > 0 && <div className={styles.boxes}>{boxes.map(show)}</div>}
+        {below[name]}
+      </>
+    );
+  };
+  return (
+    <>
+      <Jump names={names} idOf={idOf} />
+      {names.map((name) => (
+        <div key={name} id={idOf(name)} className={styles.part}>
+          {name === "Relationships" ? (
+            <div data-field="Guardians">
+              <RelationshipRows form={form} onFault={say} saysFault={saysFaults} />
+            </div>
+          ) : (
+            <Section title={name} actions={actions[name] && <span className={styles.actions}>{actions[name]}</span>}>
+              {contents(name)}
+            </Section>
+          )}
+        </div>
+      ))}
+    </>
+  );
+}
+
+function Zip({ form, label, zip }: { form: Form; label: string; zip: ReturnType<typeof useZip> }) {
+  const { now, lists, change, say } = form;
+  const { required, fault } = tiesOf(form, "Zip");
+  return (
+    <ZipField
+      label={label}
+      now={now}
+      all={lists.ZipCodes}
+      onChange={change}
+      zip={zip}
+      onFault={(text) => say(text, "Zip")}
+      required={required}
+      fault={fault}
+    />
+  );
+}
+
+/** A box that copies its group to the whole family. */
+function Same({
+  form: { now, change },
+  box,
+  label = "Same for entire family",
+  of,
+  lock = {},
+}: {
+  form: Form;
+  box: keyof Form["now"]["Same"];
+  label?: string;
+  /** The field that it is for, where that isn't the whole section. */
+  of?: string;
+  lock?: Blocked;
+}) {
+  const reason = blockedText(lock);
+  const content = (
+    <>
+      {of && <span className={styles.quiet}>{of}:</span>}
+      <CheckField
+        label={label}
+        checked={now.Same[box] === true}
+        onChange={(is) => change({ Same: { ...now.Same, [box]: is } })}
+        readOnly={reason !== undefined}
+      />
+      {reason && <span className={styles.quiet}>{reason}</span>}
+    </>
+  );
+  return of ? (
+    // biome-ignore lint/a11y/useSemanticElements: a fieldset can't stand in a line with others
+    <div className={styles.same} role="group" aria-label={of}>
+      {content}
+    </div>
+  ) : (
+    <div className={styles.same}>{content}</div>
+  );
+}
+
+/** What is there; it is changed in a panel of its own. */
+function ReferredFrom({ form }: { form: Form }) {
+  const { answer, lists, missing } = form;
+  const { required, fault } = tiesOf(form, "ReferredFrom");
+  const lock = referredFromLock(answer, missing);
+  return (
+    <div className={styles.half} data-field="ReferredFrom">
+      <TextField
+        label="Referred From"
+        value={referredFrom(answer, lists)}
+        onChange={() => {}}
+        readOnly
+        required={required}
+        fault={fault}
+        after={
+          <Button kind="subtle" icon="more" iconOnly {...(lock.needs ? lock : later)}>
+            Change Referred From
+          </Button>
+        }
+      />
+    </div>
+  );
+}
+
+function MapButton({ form: { now, lists, say } }: { form: Form }) {
+  if (!isOn(lists, "ShowFeatureGoogleMaps")) return null;
+  const open = () => {
+    const address = mapOf(now);
+    if (address) window.open(address, "_blank", "noopener,noreferrer");
+    else say(noAddress);
+  };
+  return (
+    <Button kind="subtle" icon="open" onPress={open}>
+      Map
+    </Button>
+  );
+}
+
+/** The names of the sections. The one that one is at is marked. */
+function Jump({ names, idOf }: { names: readonly SectionName[]; idOf: (name: SectionName) => string }) {
+  const [at, setAt] = useState<SectionName>("Name");
+  const place = useRef({ names, idOf });
+  place.current = { names, idOf };
+  const count = names.length;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: anew when a section comes or goes
+  useEffect(() => {
+    const { names, idOf } = place.current;
+    const parts = names.map((name) => ({ name, element: document.getElementById(idOf(name)) }));
+    const seen = new Set<Element>();
+    const watch = new IntersectionObserver(
+      (entries) => {
+        for (const { target, isIntersecting } of entries) {
+          if (isIntersecting) seen.add(target);
+          else seen.delete(target);
+        }
+        const first = parts.find(({ element }) => element && seen.has(element));
+        if (first) setAt(first.name);
+      },
+      { rootMargin: "-20% 0px -50% 0px" },
+    );
+    for (const { element } of parts) if (element) watch.observe(element);
+    return () => watch.disconnect();
+  }, [count]);
+  const go = (name: SectionName) => {
+    const part = document.getElementById(idOf(name));
+    part?.scrollIntoView({ block: "start" });
+    part?.querySelector<HTMLElement>("input:enabled, select:enabled, textarea, button")?.focus({ preventScroll: true });
+    setAt(name);
+  };
+  return (
+    <nav className={styles.jump} aria-label="Sections">
+      {names.map((name) => (
+        <button
+          key={name}
+          type="button"
+          className={styles.to}
+          aria-current={name === at ? "true" : undefined}
+          onClick={() => go(name)}
+        >
+          {name}
+        </button>
+      ))}
+    </nav>
+  );
+}

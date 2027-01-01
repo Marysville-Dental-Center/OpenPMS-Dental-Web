@@ -6,6 +6,9 @@ export const editListNames = [
   "Prefs",
   "Defs",
   "Providers",
+  "ProviderClinicLinks",
+  "Userods",
+  "UserClinics",
   "Clinics",
   "ClinicPrefs",
   "FeeScheds",
@@ -18,6 +21,8 @@ export const editListNames = [
   "Counties",
   "Sites",
   "ZipCodes",
+  "Employers",
+  "Referrals",
 ] as const satisfies readonly ListName[];
 export type EditLists = Lists<(typeof editListNames)[number]>;
 
