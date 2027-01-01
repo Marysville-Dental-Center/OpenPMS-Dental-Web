@@ -107,6 +107,7 @@ export function BenefitsSection({ form, readOnly }: Given) {
     void open(
       <EditBenefit
         benefit={one ?? fresh}
+        benefits={Benefits}
         lists={lists}
         patient={patient}
         onDone={(next) => {

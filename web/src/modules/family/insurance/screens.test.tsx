@@ -593,3 +593,51 @@ test("a colleague has changed the same adjustment: theirs is named, and the next
   expect(again?.headers.get("If-Match")).toBe('"b"');
   expect(again?.body).toEqual({ ProcDate: "2027-01-05", InsPayAmt: 60, DedApplied: 25 });
 });
+
+test("a colleague has dropped the discount plan meanwhile: it is said, and no save gives it back", async () => {
+  const sub = { DiscountSubNum: 4, DiscountPlanNum: 1, SubNote: "Paid in cash", DateTerm: null };
+  own = { DiscountPlanSub: sub, DiscountPlan: savings };
+  others["GET /discountplans"] = (say) => say(200, { Items: [savings], Next: null });
+  open();
+  fireEvent.click(within(await card("Sample Savings")).getByRole("button", { name: "Edit" }));
+  fireEvent.change(await screen.findByLabelText("Subscriber Note"), { target: { value: "Paid by card" } });
+  for (const _ of [1, 2]) {
+    await press("Save");
+    expect((await screen.findByRole("alert")).textContent).toContain("took this patient off the discount plan");
+  }
+  expect(sent("POST /discountplansubs/Save")).toEqual([]);
+});
+
+test("a colleague has given the patient a discount plan meanwhile: it is said, and none is written over it", async () => {
+  others["GET /discountplans"] = (say) => say(200, { Items: [savings], Next: null });
+  open();
+  await press("More for insurance");
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Discount Plan" }));
+  fireEvent.click(await screen.findByLabelText(/^Discount Plan/));
+  fireEvent.click(await screen.findByRole("option", { name: "Sample Savings" }));
+  const theirs = { DiscountSubNum: 5, DiscountPlanNum: 2, SubNote: "", DateTerm: null };
+  others["GET /discountplansubs"] = (say) => say(200, { Items: [theirs], Next: null });
+  for (const _ of [1, 2]) {
+    await press("Save");
+    expect((await screen.findByRole("alert")).textContent).toContain("gave this patient a discount plan");
+  }
+  expect(sent("POST /discountplansubs/Save")).toEqual([]);
+});
+
+test("a colleague has changed the discount plan's own note meanwhile: theirs is named before one's own takes its place", async () => {
+  const sub = { DiscountSubNum: 4, DiscountPlanNum: 1, SubNote: "", DateEffective: null, DateTerm: null };
+  own = { DiscountPlanSub: sub, DiscountPlan: savings };
+  others["GET /discountplans"] = (say) => say(200, { Items: [savings], Next: null });
+  others["GET /discountplansubs"] = (say) => say(200, { Items: [sub], Next: null });
+  others["POST /discountplansubs/Save"] = (say) => say(200, {});
+  open();
+  fireEvent.click(within(await card("Sample Savings")).getByRole("button", { name: "Edit" }));
+  fireEvent.change(await screen.findByLabelText("Plan Note"), { target: { value: "Monthly" } });
+  others["GET /discountplans"] = (say) => say(200, { Items: [{ ...savings, PlanNote: "Ask first" }], Next: null });
+  await press("Save");
+  expect((await screen.findByRole("alert")).textContent).toContain("Plan Note (theirs: Ask first)");
+  expect(sent("POST /discountplansubs/Save")).toEqual([]);
+  await press("Save");
+  await isClosed("Plan Note");
+  expect(sent("POST /discountplansubs/Save")[0]?.body).toMatchObject({ PlanNote: "Monthly" });
+});

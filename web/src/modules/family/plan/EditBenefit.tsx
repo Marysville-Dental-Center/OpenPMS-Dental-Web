@@ -14,7 +14,7 @@ import { toCents, toDollars } from "../../../ui/money";
 import { Panel } from "../../../ui/Panel";
 import { PickField } from "../../../ui/PickField";
 import type { Numbering } from "../../../ui/tooth-chart/teeth";
-import { benefitFault, canHaveTeeth, finished, isLimitOfItsOwn, readTeeth } from "./benefits";
+import { benefitFault, canHaveTeeth, finished, isLimitOfItsOwn, readTeeth, yearlyOfNew } from "./benefits";
 import type { Benefit } from "./draft";
 import { NumberField } from "./NumberField";
 import type { PlanLists } from "./usePlan";
@@ -68,6 +68,7 @@ export const centsOf = (dollars: number | null | undefined) =>
 
 export function EditBenefit({
   benefit,
+  benefits,
   lists,
   patient,
   onDone,
@@ -75,6 +76,8 @@ export function EditBenefit({
   onDelete,
 }: {
   benefit: Benefit;
+  /** All of the plan and the patient. */
+  benefits: readonly Benefit[];
   lists: PlanLists;
   /** Whom an override is for; nothing where the plan was not opened from a patient. */
   patient: string | undefined;
@@ -88,7 +91,12 @@ export function EditBenefit({
   const [teeth, setTeeth] = useState(() => rangeShown(benefit.ToothRange ?? "", numbering));
   const [wrong, setWrong] = useState<ReadonlySet<string>>(new Set());
   const [fault, setFault] = useState<string | null>(null);
+  const [decided, setDecided] = useState<Benefit["YearlyMaximum"]>();
+  // Until somebody chooses: what it had, and for one that was no such limit before, what a new one begins with.
+  const wasLimit = onDelete !== undefined && isLimitOfItsOwn(benefit, lists);
+  const yearly = decided ?? (wasLimit ? (benefit.YearlyMaximum ?? "Undecided") : yearlyOfNew(now, benefits, lists));
   const isUnsaved =
+    decided !== undefined ||
     wrong.size > 0 ||
     JSON.stringify(now) !== JSON.stringify(benefit) ||
     teeth !== rangeShown(benefit.ToothRange ?? "", numbering);
@@ -103,7 +111,7 @@ export function EditBenefit({
   const hasTeeth = canHaveTeeth(now);
   const take = () => {
     const range = hasTeeth ? readTeeth(teeth, numbering) : { stored: "", fault: null };
-    const next = finished({ ...now, ToothRange: range.stored }, lists);
+    const next = finished({ ...now, ToothRange: range.stored, YearlyMaximum: yearly }, lists);
     const stop =
       (wrong.size > 0 ? "Please fix data entry errors first." : range.fault) ??
       benefitFault(next, patient !== undefined);
@@ -252,9 +260,12 @@ export function EditBenefit({
       {isLimitOfItsOwn(now, lists) && (
         <ChoiceField
           label="Yearly maximum"
-          value={now.YearlyMaximum ?? "Undecided"}
+          value={yearly}
           choices={decisions}
-          onChange={(YearlyMaximum) => set({ YearlyMaximum })}
+          onChange={(value) => {
+            setFault(null);
+            setDecided(value);
+          }}
         />
       )}
       {patient !== undefined && (

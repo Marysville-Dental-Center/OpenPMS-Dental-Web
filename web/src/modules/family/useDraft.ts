@@ -52,13 +52,23 @@ export const isChanged = (error: unknown): boolean => error instanceof ApiError 
 export const changedText =
   "Somebody else has changed this meanwhile. What you typed is still here: look at it, and save again.";
 
+/** As they stand on the fields, where that isn't the API's word. */
+const names: Readonly<Record<string, string>> = {
+  DiscountPlanNum: "Discount Plan",
+  SubNote: "Subscriber Note",
+  SubscNote: "Subscriber note",
+  PatID: "Optional Patient ID",
+  Ordinal: "Order",
+  FeeSched: "Fee Schedule",
+};
+
 /** What both have changed, each in another way: the name of the field, and theirs where it is words or a day. */
 export function clashes<Draft extends object>(mine: Draft, before: Draft, newer: Draft): readonly string[] {
   return Object.entries(newer).flatMap(([name, theirs]) => {
     const key = name as keyof Draft;
     if (!differs(mine[key], before[key]) || !differs(theirs, before[key]) || !differs(mine[key], theirs)) return [];
     const shown = typeof theirs === "string" ? (/^\d{4}-\d\d-\d\d$/.test(theirs) ? date(theirs) : theirs) : null;
-    return [`${spaced(name)}${shown === null ? "" : ` (theirs: ${shown || "empty"})`}`];
+    return [`${names[name] ?? spaced(name)}${shown === null ? "" : ` (theirs: ${shown || "empty"})`}`];
   });
 }
 /** Said before the next save. Where both have changed the same, nobody else's is written over unseen. */

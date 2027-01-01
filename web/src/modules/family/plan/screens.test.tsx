@@ -811,3 +811,24 @@ test("both have changed the same: it says what, and what the other one has", asy
   expect((await field("Group Name")).value).toBe("Mine");
   expect((await field("Plan Note")).value).toBe("Theirs");
 });
+
+test("a new limit on a part of the work is stored as counting toward the yearly maximum, and one that was there keeps what it has", async () => {
+  const undecided = { ...max, BenefitNum: 4, CovCatNum: 12, MonetaryAmt: 700, YearlyMaximum: "Undecided" };
+  await openBenefits([max, undecided]);
+  await press("Add");
+  await choose("Type", "Limitations");
+  await type("Percent", "");
+  await type("Amount", "900");
+  fireEvent.click(await field("Category"));
+  fireEvent.click(await screen.findByRole("option", { name: /^Crowns/ }));
+  const choice = (await field("Yearly maximum")) as unknown as HTMLSelectElement;
+  expect(choice.selectedOptions[0]?.textContent).toBe("Counts toward the yearly maximum");
+  await press("OK");
+  fireEvent.doubleClick(await screen.findByText("$700.00"));
+  await type("Amount", "750");
+  await press("OK");
+  await press("Save");
+  const { Benefits } = (await saved()).body as { Benefits: { MonetaryAmt: number; YearlyMaximum?: string }[] };
+  expect(Benefits.find((one) => one.MonetaryAmt === 900)?.YearlyMaximum).toBe("Counts");
+  expect(Benefits.find((one) => one.MonetaryAmt === 750)?.YearlyMaximum).toBe("Undecided");
+});

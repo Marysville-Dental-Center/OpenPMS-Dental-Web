@@ -71,7 +71,8 @@ The benefit notes that an import leaves stand below. Without one, a note of anot
 **All rows** shows each benefit as a row. It is the only view when the boxes can't show the plan, and the page says why: two different benefits for one box, a limit for orthodontics that counts toward the yearly
 maximum, or categories that the practice doesn't have. Benefits of code groups that were retired don't show and are kept.
 
-Whether a limit counts toward the yearly maximum is chosen with the limit. A new one begins as Not decided.
+Whether a limit counts toward the yearly maximum is chosen with the limit. A new one counts toward it, as in the Windows app, and a patient's own begins as the plan's. Not decided is one on codes that the category General
+doesn't have, such as orthodontics, which most plans keep apart.
 
 ## A new plan
 

@@ -65,6 +65,78 @@ export function isLimitOfItsOwn(one: Benefit, lists: BenefitLists): boolean {
   );
 }
 
+// ---- The yearly maximum ----
+
+interface CodeLists extends BenefitLists {
+  CovSpans: readonly Pick<ListRows["CovSpans"], "CovCatNum" | "FromCode" | "ToCode">[];
+  ProcedureCodes: readonly Pick<ListRows["ProcedureCodes"], "CodeNum" | "ProcCode">[];
+}
+
+const isInCategory = (code: string, CovCatNum: number, { CovSpans }: CodeLists): boolean =>
+  CovSpans.some((one) => one.CovCatNum === CovCatNum && one.FromCode <= code && code <= one.ToCode);
+
+/** A group lists codes and ranges: "D0120,D0150-D0180". Both ends have the same letters and as many digits. */
+function isInGroup(code: string, ProcCodes: string): boolean {
+  const upper = code.toUpperCase();
+  return ProcCodes.split(",").some((part) => {
+    const entry = part.trim().toUpperCase();
+    const [, letters, from = "", lettersTo, to = ""] = /^([A-Z]*)(\d+)-([A-Z]*)(\d+)$/.exec(entry) ?? [];
+    if (from === "" || letters !== lettersTo || from.length !== to.length) return entry === upper;
+    const digits = upper.slice(letters?.length);
+    return (
+      upper === `${letters}${digits}` &&
+      /^\d+$/.test(digits) &&
+      digits.length === from.length &&
+      from <= digits &&
+      digits <= to
+    );
+  });
+}
+
+const isSameLimit = (one: Benefit, other: Benefit, lists: BenefitLists): boolean => {
+  const category = ({ CovCatNum }: Benefit) =>
+    lists.CovCats.find((row) => row.CovCatNum === CovCatNum)?.EbenefitCat === "General" ? 0 : CovCatNum || 0;
+  const kind = (row: Benefit) =>
+    [
+      row.CoverageLevel === "Family",
+      row.TimePeriod === "Lifetime",
+      category(row),
+      row.CodeNum || 0,
+      row.CodeGroupNum || 0,
+    ].join();
+  return kind(one) === kind(other);
+};
+
+/**
+ * Whether a limit that somebody adds uses up the yearly maximum too, as the Windows app begins it: it does. Not decided is one on codes
+ * that the category General doesn't have, such as orthodontics, which most plans keep apart. A patient's own begins as the plan's.
+ */
+export function yearlyOfNew(
+  one: Benefit,
+  benefits: readonly Benefit[],
+  lists: CodeLists,
+): NonNullable<Benefit["YearlyMaximum"]> {
+  if (!isLimitOfItsOwn(one, lists)) return "Undecided";
+  const ofPlan = one.IsPatientOwn
+    ? benefits.find((row) => !row.IsPatientOwn && isLimitOfItsOwn(row, lists) && isSameLimit(row, one, lists))
+    : undefined;
+  if (ofPlan) return ofPlan.YearlyMaximum ?? "Undecided";
+  const general = lists.CovCats.filter((row) => !row.IsHidden && row.EbenefitCat === "General").toSorted(
+    (row, other) => row.CovOrder - other.CovOrder,
+  )[0];
+  const group = lists.CodeGroups.find((row) => row.CodeGroupNum === one.CodeGroupNum);
+  const codes = lists.ProcedureCodes.filter(({ CodeNum, ProcCode }) =>
+    one.CodeNum
+      ? CodeNum === one.CodeNum
+      : one.CodeGroupNum
+        ? group && isInGroup(ProcCode, group.ProcCodes ?? "")
+        : isInCategory(ProcCode, one.CovCatNum ?? 0, lists),
+  );
+  const isApart =
+    general && codes.length > 0 && !codes.some(({ ProcCode }) => isInCategory(ProcCode, general.CovCatNum, lists));
+  return isApart ? "Undecided" : "Counts";
+}
+
 // ---- The boxes ----
 
 export type Box =

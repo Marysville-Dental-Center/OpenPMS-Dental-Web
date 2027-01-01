@@ -82,7 +82,10 @@ Convert saves what was changed first. The subscriber ID loses its dashes and spa
 The plan, Date Effective, Date Term, Subscriber Note, and the **plan's own** note, which everybody with this plan shares: it is sent only when it was changed and needs `InsPlanEdit`. Drop is one
 question; when there is a subscriber note, its two answers say whether the note is kept as a commlog.
 
-The save names no version of the patient's own part ([parity.md](../parity.md#operations-that-are-missing), F1), so the page reads it once more before it sends: if a colleague has changed it, nothing is sent, and what was typed stands on top of what is stored now.
+The save names no version of the patient's own part ([parity.md](../parity.md#operations-that-are-missing), F1), so the page reads what is stored just before it sends, as the Windows app does:
+
+- A colleague has given the patient a plan meanwhile, or dropped the one on the screen: nothing is saved, and the page says so.
+- They have changed it, or the plan's own note: nothing is sent yet, theirs is named, and what was typed stands on top of it for the next save.
 
 A patient has either insurance or a discount plan, never both. The button that can't be used says why.
 

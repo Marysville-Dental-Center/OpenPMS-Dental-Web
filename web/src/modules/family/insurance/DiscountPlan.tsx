@@ -19,7 +19,7 @@ import { Panel } from "../../../ui/Panel";
 import { PickField } from "../../../ui/PickField";
 import { Empty, Loading } from "../../../ui/States";
 import type { OnScreen } from "../data";
-import { useDraft } from "../useDraft";
+import { changedBy, useDraft } from "../useDraft";
 import { feeSchedule } from "../words";
 import { FamilyPanel, faultText, type Given, NotNow, type OfPatient } from "./FamilyPanel";
 
@@ -77,8 +77,7 @@ export const DiscountPlanPanel = ({ PatNum, onClose }: OfPatient) => (
 
 function Loaded(given: Given) {
   const read = useApi("listDiscountPlans", { Query: { Limit: 1000 } });
-  if (read.data)
-    return <Form {...given} key={given.answer.DiscountPlanSub?.DiscountSubNum ?? "new"} plans={read.data.data.Items} />;
+  if (read.data) return <Form {...given} plans={read.data.data.Items} />;
   return (
     <Panel title={title} onClose={given.onClose}>
       {read.isError ? <NotNow error={read.error} onRetry={() => void read.refetch()} /> : <Loading />}
@@ -115,6 +114,8 @@ function Form({ answer, lists, onScreen, onClose, plans }: Given & { plans: read
   const { DiscountPlanNum, DateEffective, DateTerm, SubNote } = form.draft;
   /** Of the chosen plan, once it was changed. */
   const [typedNote, setTypedNote] = useState<string | null>(null);
+  /** The one that was typed over. */
+  const [noteBefore, setNoteBefore] = useState("");
   const [wrong, setWrong] = useState({ from: false, to: false });
   const [fault, setFault] = useState<string | null>(null);
   const isUnsaved = form.isUnsaved || typedNote !== null || wrong.from || wrong.to;
@@ -139,20 +140,36 @@ function Form({ answer, lists, onScreen, onClose, plans }: Given & { plans: read
   const store = async () => {
     if (wrong.from || wrong.to) return stop("Please fix data entry errors first.");
     if (!plan || DiscountPlanNum === null) return stop("Invalid plan. Please select another plan.");
-    // The save takes no version, so it is looked here whether a colleague has changed it since.
+    // The save takes no version, so it is looked here whether a colleague has changed something since the panel was opened.
     try {
-      const { Items } = (await ask("listDiscountPlanSubs", { Query: { PatNum } })).data;
-      const newest = versioned(Items[0]);
-      if (newest.etag !== form.etag && newest.etag === JSON.stringify(form.draft) && typedNote === null) {
+      const [stored] = (await ask("listDiscountPlanSubs", { Query: { PatNum } })).data.Items;
+      const newest = versioned(stored);
+      const note =
+        typedNote === null
+          ? null
+          : ((await ask("listDiscountPlans", { Query: { Limit: 1000 } })).data.Items.find(
+              (one) => one.DiscountPlanNum === DiscountPlanNum,
+            )?.PlanNote ?? "");
+      const isStored = newest.etag === JSON.stringify(form.draft);
+      if (newest.etag !== form.etag && isStored && note === typedNote) {
         // It was saved with the try before, whose answer was lost.
         onScreen.reread();
         onClose();
         return true;
       }
-      if (newest.etag !== form.etag) {
-        onScreen.reread();
-        return stop(form.goOnWith(newest));
+      if (form.now && !stored)
+        return stop(
+          "Somebody else took this patient off the discount plan meanwhile, so nothing was saved. Close this to see what is stored now.",
+        );
+      if (!form.now && stored && !isStored)
+        return stop(
+          "Somebody else gave this patient a discount plan meanwhile, so nothing was saved. Close this to see it.",
+        );
+      if (note !== null && note !== noteBefore && note !== typedNote) {
+        setNoteBefore(note);
+        return stop(changedBy([`Plan Note (theirs: ${note || "empty"})`]));
       }
+      if (newest.etag !== form.etag && !isStored) return stop(form.goOnWith(newest));
     } catch (error) {
       return stop(faultText(error));
     }
@@ -176,6 +193,11 @@ function Form({ answer, lists, onScreen, onClose, plans }: Given & { plans: read
     onClose();
     return true;
   };
+  /** Who leaves it after a colleague's change sees what is stored now. */
+  const close = () => {
+    onScreen.reread();
+    onClose();
+  };
   const dropIt = async () => {
     if (!sub) return;
     const trouble = await drop(sub, SubNote);
@@ -186,7 +208,7 @@ function Form({ answer, lists, onScreen, onClose, plans }: Given & { plans: read
   return (
     <Panel
       title={title}
-      onClose={onClose}
+      onClose={fault === null ? onClose : close}
       onSave={store}
       isSaving={isSaving}
       isUnsaved={isUnsaved}
@@ -244,6 +266,7 @@ function Form({ answer, lists, onScreen, onClose, plans }: Given & { plans: read
         readOnly={mayEditPlan.needs !== undefined || !plan}
         onChange={(value) => {
           setFault(null);
+          if (typedNote === null) setNoteBefore(PlanNote);
           setTypedNote(value);
         }}
       />

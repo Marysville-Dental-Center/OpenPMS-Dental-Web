@@ -43,6 +43,7 @@ const names = [
   "InsFilingCodeSubtypes",
   "ProcedureCodes",
   "CovCats",
+  "CovSpans",
   "CodeGroups",
 ] as const;
 export type PlanLists = Lists<(typeof names)[number]>;

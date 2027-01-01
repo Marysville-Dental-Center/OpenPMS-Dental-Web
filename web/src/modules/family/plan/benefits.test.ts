@@ -20,6 +20,7 @@ import {
   subjectOf,
   toStore,
   withFrequency,
+  yearlyOfNew,
 } from "./benefits";
 import type { Benefit } from "./draft";
 
@@ -181,6 +182,34 @@ test("only a limit in dollars on a part of the work can count toward the yearly 
   expect(isLimitOfItsOwn(max, lists)).toBe(false);
   expect(finished(limit, lists)).toBe(limit);
   expect(finished({ ...crowns, YearlyMaximum: "Separate" }, lists).YearlyMaximum).toBe("Undecided");
+});
+
+test("a new limit counts toward the yearly maximum, one on orthodontics is not decided, and a patient's own begins as the plan's", () => {
+  const codes = ["X0100", "X2700", "X6010", "X8000"].map((ProcCode, at) => ({ CodeNum: at + 1, ProcCode }));
+  const all = {
+    ...lists,
+    CodeGroups: [
+      { CodeGroupNum: 1, GroupName: "Implants", ProcCodes: "X2700, X6000-X6199" },
+      { CodeGroupNum: 2, GroupName: "Braces", ProcCodes: "X8000-X8999" },
+    ],
+    CovSpans: [
+      { CovCatNum: 1, FromCode: "X0000", ToCode: "X7999" },
+      { CovCatNum: 9, FromCode: "X2700", ToCode: "X2799" },
+      { CovCatNum: 13, FromCode: "X8000", ToCode: "X8999" },
+    ],
+    ProcedureCodes: codes,
+  } as unknown as Parameters<typeof yearlyOfNew>[2];
+  const of = (part: Partial<Benefit>, others: readonly Benefit[] = []) =>
+    yearlyOfNew({ ...max, BenefitNum: null, ...part }, others, all);
+  expect(of({ CovCatNum: 9 })).toBe("Counts");
+  expect(of({ CovCatNum: 13 })).toBe("Undecided");
+  expect([of({ CodeGroupNum: 1 }), of({ CodeGroupNum: 2 })]).toEqual(["Counts", "Undecided"]);
+  expect([of({ CodeNum: 3 }), of({ CodeNum: 4 })]).toEqual(["Counts", "Undecided"]);
+  // The yearly maximum itself has no such choice.
+  expect(of({})).toBe("Undecided");
+  const ofPlan = { ...max, CovCatNum: 9, YearlyMaximum: "Separate" } as const;
+  expect(of({ CovCatNum: 9, IsPatientOwn: true }, [ofPlan])).toBe("Separate");
+  expect(of({ CovCatNum: 9, IsPatientOwn: true, TimePeriod: "Lifetime" }, [ofPlan])).toBe("Counts");
 });
 
 test("teeth are typed in the practice's numbers and stored one by one", () => {
