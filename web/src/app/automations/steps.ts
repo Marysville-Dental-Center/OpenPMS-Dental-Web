@@ -83,14 +83,30 @@ export function doingOf(
   }
 }
 
+/** One that was said and is quiet now. */
+export interface Quieted {
+  AutomationNum: number;
+  PatNum: number;
+  /** When it was said, in milliseconds by this computer's clock. */
+  at: number;
+}
+
+const quietFor = 10 * 60_000;
+
 /** Ten minutes of quiet, for each automation and patient. */
 export class Quiet {
-  readonly #until = new Map<string, number>();
+  readonly #said = new Map<string, Quieted>();
   /** Whether it may be said now; from then on it is quiet. */
   take(AutomationNum: number, PatNum: number, now: number): boolean {
     const key = `${AutomationNum} ${PatNum}`;
-    if ((this.#until.get(key) ?? 0) > now) return false;
-    this.#until.set(key, now + 10 * 60_000);
+    const last = this.#said.get(key);
+    if (last && last.at + quietFor > now) return false;
+    this.#said.set(key, { AutomationNum, PatNum, at: now });
     return true;
+  }
+
+  /** Those that are quiet at this time. It only reads. */
+  all(now: number): readonly Quieted[] {
+    return [...this.#said.values()].filter(({ at }) => at + quietFor > now);
   }
 }

@@ -2,7 +2,7 @@
 // Runs what is to happen by itself after procedures or an appointment were completed: one after the other, each with the operation for it. What
 // fails or can't be done here is said; what was completed stays so.
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useCallback, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { ask as read } from "../../api/client";
 import { Button } from "../../ui/Button";
 import { Dialog, useAsk } from "../../ui/Dialog";
@@ -15,10 +15,34 @@ import { useRights } from "../rights";
 import { type Screen, useSave } from "../saving";
 import { ownProvNum, waitingFor } from "./attachments";
 import { awaitingOf, countsStock } from "./materials";
-import { type Automation, doingOf, mayRun, Quiet, type Step } from "./steps";
+import { type Automation, doingOf, mayRun, Quiet, type Quieted, type Step } from "./steps";
 
 /** As long as one is signed in, like in the Windows app. */
 const quiets = new WeakMap<QueryClient, Quiet>();
+export function quietOf(memory: QueryClient): Quiet {
+  const quiet = quiets.get(memory) ?? new Quiet();
+  quiets.set(memory, quiet);
+  return quiet;
+}
+
+const isSame = (one: readonly Quieted[], other: readonly Quieted[]) =>
+  one.length === other.length && one.every((row, index) => row === other[index]);
+
+/** What automations have said in the last ten minutes, for a list of it. It goes along: what is said comes in, and what has run out goes. */
+export function useQuieted(): readonly Quieted[] {
+  const quiet = quietOf(useQueryClient());
+  const [rows, setRows] = useState(() => quiet.all(Date.now()));
+  useEffect(() => {
+    const look = () =>
+      setRows((before) => {
+        const now = quiet.all(Date.now());
+        return isSame(before, now) ? before : now;
+      });
+    const timer = setInterval(look, 1000);
+    return () => clearInterval(timer);
+  }, [quiet]);
+  return rows;
+}
 
 export interface AfterSaves {
   /** What is on the screen and shall be right after a commlog or a restriction was saved. */
@@ -42,9 +66,7 @@ export function useAutomations({ screens, readAgain }: AfterSaves): {
   run: (PatNum: number, steps: readonly Step[], closing?: () => void) => Promise<void>;
   dialog: ReactNode;
 } {
-  const memory = useQueryClient();
-  const quiet = quiets.get(memory) ?? new Quiet();
-  quiets.set(memory, quiet);
+  const quiet = quietOf(useQueryClient());
   const { lists } = useLists("Automations", "SheetDefs", "Defs", "ForkSettings", "Userods");
   const automations = lists?.Automations;
   const { Defs = none, SheetDefs = none } = lists ?? {};
