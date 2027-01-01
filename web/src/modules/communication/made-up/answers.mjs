@@ -56,7 +56,7 @@ export const opened = [
         return (
           document.title !== "taken" &&
           inside.URL === "about:blank" &&
-          !inside.querySelector("script, form, input, [onerror]") &&
+          !inside.querySelector("script, form, input, [onerror], [href], [action], [target]") &&
           fetched.every(({ name }) => name.startsWith(location.origin) || name.startsWith("blob:"))
         );
       })()`,

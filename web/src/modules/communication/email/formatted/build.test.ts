@@ -11,8 +11,8 @@ beforeEach(() => {
   doc.adoptedStyleSheets = [];
 });
 const put = (html: string) => {
-  const pictures = build(doc, readMarkup(html));
-  return { html: doc.body.innerHTML, pictures };
+  const { pictures, links } = build(doc, readMarkup(html));
+  return { html: doc.body.innerHTML, pictures, links: [...links.values()] };
 };
 const sheet = () => Array.from(doc.adoptedStyleSheets[1]?.cssRules ?? [], ({ cssText }) => cssText).join(" ");
 
@@ -57,7 +57,7 @@ test("no form comes in, and what stood in it is text", () => {
   ).toBe("<p>Your password</p>Go on");
 });
 
-test("a link leads only to the web, to mail or to a telephone, opens apart and says where", () => {
+test("a link leads only to the web, to mail or to a telephone, and has no address in the frame", () => {
   for (const hostile of [
     "javascript:alert(1)",
     " java\tscript:alert(1)",
@@ -74,11 +74,18 @@ test("a link leads only to the web, to mail or to a telephone, opens apart and s
     "",
   ])
     expect(put(`<a href="${hostile}">x</a>`).html, hostile).toBe("<a>x</a>");
-  put('<a href="https://example.com/a?b=1&copy=2" target=_self rel=opener>Read</a>');
-  const link = doc.querySelector("a") as HTMLAnchorElement;
-  expect(link.getAttribute("href")).toBe("https://example.com/a?b=1&copy=2");
-  expect(link.title).toBe("https://example.com/a?b=1&copy=2");
-  expect([link.target, link.rel]).toEqual(["_blank", "noopener noreferrer nofollow"]);
+  // Without one the browser's own menu and dragging offer nothing: the only way is through the question.
+  const { links } = put(
+    '<a href="https://example.com/a?b=1&copy=2" target=_self rel=opener ping=https://evil.example/p role=button tabindex=-1>Read</a><p role=link tabindex=0>no</p><a xlink:href="https://evil.example/">x</a><map><area href="https://evil.example/"></map><form action="https://evil.example/"><button formaction="https://evil.example/">x</button></form>',
+  );
+  expect(links).toEqual(["https://example.com/a?b=1&copy=2"]);
+  for (const one of doc.body.querySelectorAll("*"))
+    for (const name of ["href", "action", "formaction", "xlink:href", "ping", "target", "rel"])
+      expect(one.hasAttribute(name), name).toBe(false);
+  const all = doc.querySelectorAll<HTMLElement>("[role], [tabindex]");
+  expect(Array.from(all, (one) => [one.outerHTML])).toEqual([
+    ['<a role="link" tabindex="0" title="https://example.com/a?b=1&amp;copy=2">Read</a>'],
+  ]);
   expect(leadsTo("www.example.com/x")?.href).toBe("https://www.example.com/x");
   expect(leadsTo("mailto:ines@example.com")?.href).toBe("mailto:ines@example.com");
 });

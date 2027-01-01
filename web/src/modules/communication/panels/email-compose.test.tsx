@@ -934,9 +934,9 @@ test("a formatted message shows its look at once, in a closed frame, or its text
   await waitFor(() => expect(frameOf().contentDocument?.body.innerHTML).toContain("<p>Hello <b>there</b></p>"));
   const inside = frameOf().contentDocument as Document;
   // Each word more here would open something: scripts, forms, downloads, this page's address.
-  expect(frameOf().getAttribute("sandbox")).toBe("allow-same-origin allow-popups allow-popups-to-escape-sandbox");
+  expect(frameOf().getAttribute("sandbox")).toBe("allow-same-origin");
   expect(frameOf().getAttribute("srcdoc") ?? frameOf().getAttribute("src")).toBeNull();
-  expect(inside.querySelectorAll("script, [src]").length).toBe(0);
+  expect(inside.querySelectorAll("script, [src], [href], [target]").length).toBe(0);
   screen.getByText(/^1 picture on the web isn't fetched/);
   press("Show Images");
   await screen.findByText("1 picture can't be shown.");
@@ -950,7 +950,9 @@ test("a formatted message shows its look at once, in a closed frame, or its text
   fireEvent.click(within(first).getByRole("button", { name: "Cancel" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(opened).not.toHaveBeenCalled();
-  go();
+  // By keyboard too.
+  const enter = new KeyboardEvent("keydown", { key: "Enter", bubbles: true });
+  act(() => void inside.querySelector("[role=link]")?.dispatchEvent(enter));
   fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Open" }));
   await waitFor(() => expect(opened).toHaveBeenCalledWith("https://out.example/in", "_blank", "noopener,noreferrer"));
   press("More for this e-mail");

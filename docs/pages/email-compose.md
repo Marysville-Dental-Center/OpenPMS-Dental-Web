@@ -95,8 +95,8 @@ It comes from outsiders, so it is treated as hostile: as if each one were writte
 
 **First the browser's own** (`email/formatted/Formatted.tsx`):
 
-- It stands in a frame with a `sandbox` that gives it no scripts, no forms, no downloads, and no way to lead this page elsewhere. What the frame allows is for this page's sake: `allow-same-origin`, so that the page
-  can put the elements in and measure them, and `allow-popups`, so that a link opens in a tab of its own. Without scripts the message itself can use neither.
+- It stands in a frame with a `sandbox` that gives it no scripts, no forms, no downloads, and no way to lead this page elsewhere. It allows one thing, for this page's sake: `allow-same-origin`, so that the page
+  can put the elements in and measure them. Without scripts the message itself can't use it.
 - The frame has no address, so the web server's `Content-Security-Policy` for the page holds in it as well: no picture, style or font from anywhere else, no script, and no text taken as markup
   (`require-trusted-types-for`).
 
@@ -105,14 +105,16 @@ It comes from outsiders, so it is treated as hostile: as if each one were writte
 - The markup is read letter by letter into plain objects. The browser's own reader of HTML never gets a word of it, so nothing can hide in how a browser puts broken markup right.
 - Each element is made anew, only of the kinds, attributes and styles that are named. What isn't named doesn't exist: no handler, no form, no `position` that would lay something over the message, no `url()`.
 - Styles are read by the browser in a sheet that belongs to no page, and taken over by name in the browser's own spelling.
+- **No element has an address**: no `href`, no `action`, no `target`. Where a link leads the page keeps to itself. So the browser has nothing to offer either, in its own menu at the right button or when one drags a link, and the
+  only way out is the question.
 
 | | What happens |
 |---|---|
 | **Pictures that came inside** | Nothing until **Show Images**, as in the Windows app. Then only what begins as a PNG, JPEG, GIF or BMP, whatever it is called |
 | **Pictures on the web** | Never fetched: whoever sent the message would learn when and where it was opened. The panel says how many there are |
 | **A link** | Only to the web, to mail or to a telephone. The panel first says the whole address and asks, then it opens in a tab of its own, which learns nothing of this page. Where the words of a link name another place than it leads to, "[leads to …]" stands behind them |
-| **The same in the browser's own ways** | The middle button and Ctrl or Shift with a click ask as well, and so does Enter. Only the browser's own menu at a link (the right button, "Open link in new tab") and dragging a link out aren't the page's: there nobody is asked, as anywhere on the web. The sandbox lets that tab open, outside of the frame; it can't reach this page, and learns nothing of it |
-| **By keyboard** | Tab goes into the frame and from link to link, Shift+Tab comes out again. After the question one is at the link again, and Esc closes the panel |
+| **The middle button, Ctrl or Shift with a click** | They ask as well |
+| **By keyboard** | Enter at a link asks. Tab goes into the frame and from link to link, Shift+Tab comes out again. After the question one is at the link again, and Esc closes the panel |
 | **A very long one** | Ends after 20,000 elements, and the panel says so. Its text is whole. 2 MB of pure markup took half a second to show, 2 MB with pictures nothing that one would notice |
 | **One that came encrypted** (`ReceivedDirect`) | Its look can't be read: what the API keeps as it came is encrypted still. The text shows |
 

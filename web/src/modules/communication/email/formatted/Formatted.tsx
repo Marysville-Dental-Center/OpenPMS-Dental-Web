@@ -13,13 +13,13 @@ import type { Schemas } from "../../../../api/types";
 import { Button } from "../../../../ui/Button";
 import { useAsk } from "../../../../ui/Dialog";
 import styles from "../email.module.css";
-import { build, type Picture } from "./build";
+import { type Built, build, type Picture } from "./build";
 import { readMarkup } from "./markup";
 import type { Inside } from "./mime";
 import { pictureOf } from "./pictures";
 
-/** No script, no form, no download, no way to this page's address: each would need its own word here. */
-const sandbox = "allow-same-origin allow-popups allow-popups-to-escape-sandbox";
+/** No script, no form, no download, no other tab, no way to this page's address: each would need its own word here. */
+const sandbox = "allow-same-origin";
 const lowest = 120;
 const highest = 1600;
 
@@ -39,6 +39,7 @@ export function Formatted({
   const frame = useRef<HTMLIFrameElement>(null);
   const filled = useRef<Document | null>(null);
   const pictures = useRef<Picture[]>([]);
+  const links = useRef<Built["links"]>(new Map());
   const addresses = useRef<string[]>([]);
   const [count, setCount] = useState({ inside: 0, web: 0, isCut: false });
   const [shown, setShown] = useState<"no" | "fetching" | "yes">("no");
@@ -53,8 +54,7 @@ export function Formatted({
     const height = page.scrollHeight + (page.scrollWidth > page.clientWidth ? 20 : 0);
     one.style.height = `${Math.min(Math.max(height, lowest), highest)}px`;
   };
-  const open = async (link: HTMLElement) => {
-    const to = link.getAttribute("href") ?? "";
+  const open = async (link: HTMLElement, to: string) => {
     const isWeb = /^https?:/i.test(to);
     const isSure = await question({
       title: isWeb ? `Open ${new URL(to).host}?` : "Open this link?",
@@ -79,19 +79,27 @@ export function Formatted({
     if (!doc?.body || filled.current === doc) return;
     filled.current = doc;
     const markup = readMarkup(html);
-    pictures.current = build(doc, markup);
+    const built = build(doc, markup);
+    pictures.current = built.pictures;
+    links.current = built.links;
     const of = (kind: Picture["kind"]) => pictures.current.filter((one) => one.kind === kind).length;
     setCount({ inside: of("inside"), web: of("web"), isCut: markup.isCut });
     const press = (event: Event) => {
-      const link = (event.target as Element | null)?.closest?.<HTMLElement>("a[href]");
-      if (!link) return;
+      const link = (event.target as Element | null)?.closest?.<HTMLElement>("[role=link]");
+      const to = link && links.current.get(link);
+      if (!to) return;
       event.preventDefault();
-      void open(link);
+      void open(link, to);
     };
     doc.addEventListener("click", press);
-    doc.addEventListener("auxclick", press);
-    // Esc closes the panel from here too.
-    doc.addEventListener("keydown", ({ key }) => {
+    // The middle one. The right one is for the browser's menu.
+    doc.addEventListener("auxclick", (event) => {
+      if (event.button === 1) press(event);
+    });
+    doc.addEventListener("keydown", (event) => {
+      const { key } = event;
+      if (key === "Enter") press(event);
+      // Esc closes the panel from here too.
       if (key === "Escape") frame.current?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
     });
     measure();

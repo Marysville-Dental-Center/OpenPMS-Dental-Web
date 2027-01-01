@@ -11,6 +11,15 @@ export interface Picture {
   source: string;
 }
 
+export interface Built {
+  pictures: Picture[];
+  /**
+   * Where each link leads. It stands here alone: the element has no address, so the browser has none to offer in its own menu or to drag, and
+   * nobody gets there but through the question.
+   */
+  links: ReadonlyMap<Element, string>;
+}
+
 const kept = new Set(
   "a abbr address article aside b bdi bdo big blockquote br caption center cite code col colgroup dd del dfn div dl dt em figcaption figure font footer h1 h2 h3 h4 h5 h6 header hr i img ins kbd li main mark nav ol p pre q s samp section small span strike strong sub sup table tbody td tfoot th thead time tr tt u ul var wbr".split(
     " ",
@@ -75,7 +84,9 @@ function rulesOf(rules: CSSRuleList, level = 0): string[] {
   return Array.from(rules as Iterable<RuleLike>).flatMap(({ selectorText, style, media, cssRules }) => {
     if (selectorText !== undefined && style) {
       const said = Array.from(cleanStyles(style), ([name, value, how]) => `${name}:${value}${how && ` !${how}`}`);
-      return said.length > 0 && !/[{}@<\\]/.test(selectorText) ? [`${selectorText}{${said.join(";")}}`] : [];
+      if (said.length === 0 || /[{}@<\\]/.test(selectorText)) return [];
+      // For the browser a link without an address is none.
+      return [`${selectorText.replace(/:(?:any-)?link\b/g, "[role=link]")}{${said.join(";")}}`];
     }
     // Of the rules with an "@" only those for narrow and wide windows. None brings a font or another sheet.
     if (!media || !cssRules || level > 0 || !/^[\w\s:().,-]*$/.test(media.mediaText)) return [];
@@ -105,8 +116,9 @@ export function otherPlace(words: string, to: URL): string | null {
 
 const wordsIn = (tag: Tag): string => tag.inside.map((one) => (typeof one === "string" ? one : wordsIn(one))).join("");
 
-export function build(doc: Document, { styles: sheets, body }: Markup): Picture[] {
+export function build(doc: Document, { styles: sheets, body }: Markup): Built {
   const pictures: Picture[] = [];
+  const links = new Map<Element, string>();
   const Sheet = (doc.defaultView as (Window & typeof globalThis) | null)?.CSSStyleSheet;
   // Reads styles and belongs to no page, so nothing in it is ever fetched or drawn.
   const reader = doc.implementation.createHTMLDocument("").createElement("span");
@@ -144,9 +156,9 @@ export function build(doc: Document, { styles: sheets, body }: Markup): Picture[
     if (tag.name === "a") {
       const to = leadsTo(tag.attributes.get("href") ?? "");
       if (!to) return element;
-      element.setAttribute("href", to.href);
-      element.setAttribute("target", "_blank");
-      element.setAttribute("rel", "noopener noreferrer nofollow");
+      links.set(element, to.href);
+      element.setAttribute("role", "link");
+      element.tabIndex = 0;
       element.title = to.href;
       const other = otherPlace(wordsIn(tag), to);
       if (other) {
@@ -166,10 +178,10 @@ export function build(doc: Document, { styles: sheets, body }: Markup): Picture[
   doc.body.replaceChildren();
   dress(doc.body, body.attributes);
   fill(doc.body, body);
-  if (!Sheet) return pictures;
+  if (!Sheet) return { pictures, links };
   const usual = new Sheet();
   usual.replaceSync(
-    ":root{color-scheme:light}body{margin:12px;color:#000;font:14px/1.45 system-ui,sans-serif;overflow-wrap:break-word}table{font-size:inherit;color:inherit}img{max-width:100%}",
+    ":root{color-scheme:light}body{margin:12px;color:#000;font:14px/1.45 system-ui,sans-serif;overflow-wrap:break-word}:where([role=link]){color:#0b57d0;text-decoration:underline;cursor:pointer}table{font-size:inherit;color:inherit}img{max-width:100%}",
   );
   doc.adoptedStyleSheets = [usual];
   if (sheets.length > 0) {
@@ -179,5 +191,5 @@ export function build(doc: Document, { styles: sheets, body }: Markup): Picture[
     clean.replaceSync(rulesOf(read.cssRules).join("\n"));
     doc.adoptedStyleSheets = [usual, clean];
   }
-  return pictures;
+  return { pictures, links };
 }
