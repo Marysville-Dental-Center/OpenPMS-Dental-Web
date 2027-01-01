@@ -394,12 +394,6 @@
   min-height: 0;
 }
 
-/* Where the upper row has no height of its own, a list that went by its rows would change with its own scroll bar, back and forth. */
-:global(:root[data-density="touch"]) .work > .list {
-  flex: none;
-  height: 20rem;
-}
-
 .space {
   flex: 1;
 }
@@ -554,6 +548,12 @@
 }
 
 @container (max-width: 42rem) {
+  /* Here the upper row has no height of its own, and a list that went by its rows would change with its own scroll bar, back and forth. */
+  :global(:root[data-density="touch"]) .work > .list {
+    flex: none;
+    height: 20rem;
+  }
+
   .top,
   :global(:root[data-density="touch"]) .top {
     grid-template-columns: minmax(0, 1fr);
