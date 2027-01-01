@@ -209,28 +209,23 @@ export function makeInsurance({ lists, table, refuse, check, touch, etagAt }) {
     ...table("claimforms", "ClaimForms", "ClaimFormNum"),
     "GET /api/v1/claimforms/{}/Whole": (_user, _given, key) => ({
       ...lists.ClaimForms.find(({ ClaimFormNum }) => ClaimFormNum === key),
-      Items: [
-        {
-          ClaimFormItemNum: 1,
-          ClaimFormNum: key,
-          ImageFileName: "",
-          FieldName: "PatientLast",
-          FormatString: "",
-          XPos: 41,
-          YPos: 220.5,
-          Width: 0,
-          Height: 0,
-        },
-      ],
+      Items: claimFormItems(key),
     }),
-    "POST /api/v1/claimforms/Save": (_user, { Items: _, ...given }, _number, ifMatch) => {
+    "POST /api/v1/claimforms/Save": (_user, { Items = [], ...given }, _number, ifMatch) => {
       if (given.ClaimFormNum) check(`claimforms ${given.ClaimFormNum}`, ifMatch);
       next += 1;
       const row = { ...lists.ClaimForms[0], ...given, ClaimFormNum: given.ClaimFormNum ?? next };
       lists.ClaimForms = [...lists.ClaimForms.filter((one) => one.ClaimFormNum !== row.ClaimFormNum), row];
+      itemsOf.set(
+        row.ClaimFormNum,
+        Items.map((one) => {
+          next += 1;
+          return { ...one, ClaimFormItemNum: one.ClaimFormItemNum ?? next, ClaimFormNum: row.ClaimFormNum };
+        }),
+      );
       touch(`claimforms ${row.ClaimFormNum}`);
       etagAt(`claimforms ${row.ClaimFormNum}`);
-      return row;
+      return { ...row, Items: itemsOf.get(row.ClaimFormNum) };
     },
     "POST /api/v1/claimforms/{}/Reassign": () => ({ PlanCount: 31 }),
     ...table("clearinghouses", "Clearinghouses", "ClearinghouseNum"),
@@ -279,4 +274,66 @@ export function makeInsurance({ lists, table, refuse, check, touch, etagAt }) {
     "PUT /api/v1/workflow/jobs/{}": (_user, given) => Object.assign(job, given),
     ...table("electids", "ElectIDs", "ElectIDNum", { ...lists.ElectIDs[1] }),
   };
+}
+
+// A form that nobody uses: name, place, and for some a width and a text.
+const claimFormFields = [
+  ["FixedText", 300, 40, 0, "Made-up claim form"],
+  ["FixedText", 60, 90, 0, "Carrier"],
+  ["PriInsCarrierName", 60, 108, 300],
+  ["PriInsAddressComplete", 60, 126, 300],
+  ["IsStandardClaim", 470, 108, 14],
+  ["FixedText", 490, 108, 0, "Statement of services"],
+  ["IsPreAuth", 470, 126, 14],
+  ["FixedText", 490, 126, 0, "Predetermination"],
+  ["FixedText", 60, 180, 0, "Patient"],
+  ["PatientLastFirst", 60, 198, 300],
+  ["PatientAddressComplete", 60, 216, 300],
+  ["PatientDOB", 60, 234, 100, "MM/dd/yyyy"],
+  ["PatientIsMale", 200, 234, 14],
+  ["FixedText", 218, 234, 0, "M"],
+  ["PatientIsFemale", 250, 234, 14],
+  ["FixedText", 268, 234, 0, "F"],
+  ["FixedText", 470, 180, 0, "Subscriber"],
+  ["SubscrLastFirst", 470, 198, 300],
+  ["SubscrID", 470, 216, 140],
+  ["GroupNum", 630, 216, 140],
+  ["EmployerName", 470, 234, 300],
+  ["FixedText", 60, 310, 0, "Date"],
+  ["FixedText", 170, 310, 0, "Tooth"],
+  ["FixedText", 240, 310, 0, "Surf"],
+  ["FixedText", 310, 310, 0, "Code"],
+  ["FixedText", 400, 310, 0, "Description"],
+  ["FixedText", 745, 310, 0, "Fee"],
+  ...[1, 2, 3, 4, 5, 6].flatMap((line) => [
+    [`P${line}Date`, 60, 312 + 22 * line, 100, "MM/dd/yyyy"],
+    [`P${line}ToothNumber`, 170, 312 + 22 * line, 50],
+    [`P${line}Surface`, 240, 312 + 22 * line, 60],
+    [`P${line}Code`, 310, 312 + 22 * line, 80],
+    [`P${line}Description`, 400, 312 + 22 * line, 270],
+    [`P${line}Fee`, 770, 312 + 22 * line, 90],
+  ]),
+  ["FixedText", 620, 480, 0, "Total"],
+  ["TotalFee", 770, 480, 90],
+  ["Remarks", 60, 520, 600],
+  ["TreatingDentistSignature", 60, 640, 250],
+  ["TreatingDentistSigDate", 330, 640, 100, "MM/dd/yyyy"],
+  ["TreatingDentistNPI", 470, 640, 140],
+  ["BillingDentist", 60, 700, 300],
+];
+const itemsOf = new Map();
+function claimFormItems(ClaimFormNum) {
+  const made = claimFormFields.map(([FieldName, XPos, YPos, Width, FormatString = ""], at) => ({
+    ClaimFormItemNum: 1 + at,
+    ClaimFormNum,
+    ImageFileName: "",
+    FieldName,
+    FormatString,
+    XPos,
+    YPos,
+    Width,
+    Height: Width ? 16 : 0,
+  }));
+  if (!itemsOf.has(ClaimFormNum)) itemsOf.set(ClaimFormNum, made);
+  return itemsOf.get(ClaimFormNum);
 }

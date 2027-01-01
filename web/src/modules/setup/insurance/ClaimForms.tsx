@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Claim forms (FormClaimForms.cs): the practice's own ones, which one is the default, and the plans given to another one.
+
+import { useRouter } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { ask as askApi } from "../../../api/client";
 import { keep } from "../../../app/exports";
+import { Link } from "../../../app/Link";
 import { type ListRows, prefOf, useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
@@ -32,6 +35,7 @@ export function ClaimForms() {
   const said = useSaid();
   const tell = useTell();
   const [withHidden, setWithHidden] = useState(true);
+  const { history } = useRouter();
   const file = useRef<HTMLInputElement>(null);
   const allowed = missing("Setup");
   const stored = prefOf(lists?.Prefs ?? [], "DefaultClaimForm");
@@ -88,6 +92,8 @@ export function ClaimForms() {
       isReady={lists !== undefined}
       error={error}
       onRetry={refetch}
+      allowed={allowed}
+      onAdd={() => history.push("/setup/insurance/claim-forms/0")}
       actions={
         <>
           <Button {...allowed} onPress={() => file.current?.click()}>
@@ -116,7 +122,12 @@ export function ClaimForms() {
         nameOf={(row) => row.Description}
         isQuiet={(row) => row.IsHidden}
         columns={[
-          { id: "name", head: "ClaimForm", kind: "show", show: (row) => <strong>{row.Description}</strong> },
+          {
+            id: "name",
+            head: "ClaimForm",
+            kind: "show",
+            show: (row) => <Link to={`/setup/insurance/claim-forms/${row.ClaimFormNum}`}>{row.Description}</Link>,
+          },
           {
             id: "default",
             head: "Default",

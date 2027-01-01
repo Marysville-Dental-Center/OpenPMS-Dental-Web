@@ -7,7 +7,7 @@ How a list and a page of settings work: [Setup](setup.md).
 
 ## Claim Forms
 
-`FormClaimForms`. Duplicate, export to a file and import from one, in the form that the Windows app writes and reads; Set Default; Reassign gives the plans of one form to another and says how many changed.
+`FormClaimForms`. Add and the name of one open the [editor](claim-form-editor.md). Duplicate, export to a file and import from one, in the form that the Windows app writes and reads; Set Default; Reassign gives the plans of one form to another and says how many changed.
 Delete: not while a plan uses it, or a provider has it as the default.
 
 ## Clearinghouses
@@ -79,7 +79,6 @@ Delete: not while a plan uses it, or a provider has it as the default.
 | What | Why |
 |---|---|
 | The forms that come with the program, and copying them | They are files of the Windows app |
-| Adding a claim form, and changing one | With the [claim form editor](../parity.md#setup) |
 | Anonymous fee sharing | Left out of the web app by decision. What is stored stays |
 | This Computer, and making a folder that isn't there | The page doesn't know the computer's name and sees no folders |
 | The partner identity that is stored | The server doesn't tell it. A new one can be typed |

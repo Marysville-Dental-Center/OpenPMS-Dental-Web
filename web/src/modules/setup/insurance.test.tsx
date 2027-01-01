@@ -170,7 +170,7 @@ test("claim forms: a copy, the default one, and the plans given to another", asy
   fireEvent.click(more);
   fireEvent.click(await screen.findByRole("menuitem", { name: "Duplicate" }));
   await waitFor(() =>
-    expect(last("POST /api/v1/claimforms/Save")?.body).toMatchObject({ Description: "Sample form 2019", Items: [{}] }),
+    expect(last("POST /api/v1/claimforms/Save")?.body).toMatchObject({ Description: "Sample form 2019" }),
   );
   expect(last("POST /api/v1/claimforms/Save")?.body).not.toHaveProperty("ClaimFormNum");
   fireEvent.click(screen.getAllByRole("button", { name: /^What can be done with Sample form 2019/ })[0] as HTMLElement);
