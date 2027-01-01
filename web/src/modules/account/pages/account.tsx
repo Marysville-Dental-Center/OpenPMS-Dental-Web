@@ -200,6 +200,7 @@ function Shown({
               ortho: () => setAsksOrtho(true),
               payment: () => payment.take(marked.current),
               "allocate-unearned": () => payment.take(marked.current, { isAllocating: true }),
+              "income-transfer": () => router.history.push(`/patients/${PatNum}/income-transfer`),
               adjustment: () => adjust(marked.current),
               ...ofPlans,
               statement: statements.make("statement"),

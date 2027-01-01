@@ -79,7 +79,7 @@ export function paymentAnswers({ entries, patients, codes, plansOf, refuse, chan
   /** What the family owes, without the splits given. */
   function chargesOf(PatNum, Splits, query) {
     const numbers = familyOf(PatNum).map((one) => one.PatNum);
-    const IsTransfer = query.get("IsTransfer") === "true";
+    const IsTransfer = query.get("Transfer") === "true";
     const ours = entries.filter((one) => numbers.includes(one.PatNum));
     const paidHere = (name, number) => sum(Splits.filter((one) => one[name] === number).map((one) => one.SplitAmt));
     const adjusted = (ProcNum) =>
@@ -140,6 +140,7 @@ export function paymentAnswers({ entries, patients, codes, plansOf, refuse, chan
       SplitNum: 1 + index,
       UnearnedType: prepayment,
     });
+    const moved = IsTransfer && movesOf(ahead, Charges).length > 0;
     return {
       PatNum,
       Scope: query.get("Scope") ?? "Family",
@@ -150,12 +151,45 @@ export function paymentAnswers({ entries, patients, codes, plansOf, refuse, chan
       ClaimPaysAsTotal: [],
       Unearned: Amount ? [{ UnearnedType: prepayment, IsHidden: false, Amount }] : [],
       Problems: [],
-      CanTransfer: null,
-      CanTransferFifo: null,
+      CanTransfer: IsTransfer ? moved : null,
+      CanTransferFifo: IsTransfer ? moved : null,
       Patients: familyOf(PatNum).map(person),
       Covers: { PatNums: numbers },
     };
   }
+
+  /** What is paid ahead goes onto what is open, the oldest first. */
+  function movesOf(ahead, Charges) {
+    const open = Charges.filter((one) => one.LeftAttached > 0)
+      .map((one) => ({ one, left: one.LeftAttached }))
+      .sort((one, other) => one.one.Date.localeCompare(other.one.Date));
+    const Splits = [];
+    const split = (PatNum, SplitAmt, more) =>
+      Splits.push({
+        SplitNum: 0,
+        PatNum,
+        SplitAmt: cents(SplitAmt),
+        ProvNum: null,
+        ClinicNum: null,
+        PayPlanDebitType: "Unknown",
+        ...more,
+      });
+    for (const [PatNum, amount] of ahead) {
+      let rest = amount;
+      for (const to of open) {
+        const some = cents(Math.min(rest, to.left));
+        if (some <= 0) continue;
+        const { ProcNum = null, AdjNum = null, ProvNum } = to.one;
+        split(PatNum, -some, { UnearnedType: prepayment });
+        split(to.one.PatNum, some, { ProvNum, ProcNum, AdjNum });
+        rest = cents(rest - some);
+        to.left = cents(to.left - some);
+      }
+    }
+    return Splits;
+  }
+  /** Payments of nothing, each of them a transfer. */
+  const transfers = [];
 
   function windowOf(PatNum, payment, query) {
     const PayPlans = plansOf(PatNum).filter((one) => !one.IsClosed);
@@ -251,6 +285,44 @@ export function paymentAnswers({ entries, patients, codes, plansOf, refuse, chan
     change({ Type: `payment.${what}`, Resource: "payments", Key: PayNum, PatNum });
 
   return [
+    [/^GET \/api\/v1\/accountmodules\/(\d+)\/Charges$/, (_, query, number) => chargesOf(Number(number), [], query)],
+    [
+      /^GET \/api\/v1\/payments$/,
+      (_, query) => {
+        const numbers = (query.get("PatNums") ?? query.get("PatNum") ?? "").split(",").map(Number);
+        const isTransfers = query.get("PayType") === "0";
+        const all = isTransfers ? transfers : [...written.values()].map((one) => one.Payment);
+        return {
+          Items: all.filter((one) => numbers.includes(one.PatNum)),
+          Next: null,
+          ServerDateTime: new Date().toISOString(),
+        };
+      },
+    ],
+    [
+      /^POST \/api\/v1\/payments\/IncomeTransfer$/,
+      (session, { PatNum, DateAsOf = day(), Logic, PreviewOnly, Basis }) => {
+        needs(session, "PaymentCreate");
+        const none = { Payment: null, Splits: [], Warnings: [], Errors: [], Basis: "" };
+        if (Logic === "ClaimReceived") return none;
+        const { Charges } = chargesOf(PatNum, [], new URLSearchParams("Transfer=true"));
+        const ahead = Charges.filter((one) => one.Type === "PaySplit").map((one) => [one.PatNum, -one.LeftAttached]);
+        const Splits = movesOf(ahead, Charges);
+        const now = `made-up ${Splits.map((one) => one.SplitAmt).join(" ")}`;
+        if (PreviewOnly || Splits.length === 0) return { ...none, Splits, Basis: now };
+        if (Basis && Basis !== now) throw refuse(409, "account_changed", "The account has changed since.");
+        const PayNum = ++last;
+        const row = { PayNum, PatNum, PayDate: DateAsOf, PayAmt: 0, PayType: 0, DateEntry: day(), ClinicNum: null };
+        const made = write(
+          PayNum,
+          { ...row, PayNote: "", PaymentSource: "None", ProcessStatus: "OfficeProcessed" },
+          Splits,
+        );
+        transfers.push(made.Payment);
+        tell("created", made.Payment);
+        return { ...none, Payment: made.Payment, Splits: made.Splits, Basis: now };
+      },
+    ],
     [/^GET \/api\/v1\/payments\/NewEdit$/, (_, query) => windowOf(Number(query.get("PatNum")), null, query)],
     [
       /^GET \/api\/v1\/payments\/(\d+)\/Edit$/,

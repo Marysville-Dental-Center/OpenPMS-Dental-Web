@@ -45,6 +45,7 @@ import { useClaimPaper } from "../claims/useClaimPaper";
 import { useFreshClaim } from "../claims/useFreshClaim";
 import { useHold } from "../claims/useHold";
 import type { Lists } from "../lists";
+import { useTransferSaves } from "../transfer/saves";
 
 export default function Claim({ number = 0 }: PageProps) {
   const { missing, isKnown } = useRights();
@@ -180,6 +181,16 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
     return true;
   };
 
+  const transfers = useTransferSaves();
+  /** What the patient paid too much on a received claim goes to what is still owed on it, where the practice wants that. Who may not hears nothing. */
+  const moveRest = async () => {
+    const moved = await transfers.afterClaim(PatNum, ClaimNum);
+    if (moved.ok || (moved.error instanceof ApiError && moved.error.status === 403)) return;
+    const text = isInDoubt(moved.error)
+      ? "The payment is saved. It isn't known whether the money that it left over was moved. Look at the account in a minute."
+      : `The payment is saved. The money that it left over was not moved: ${wordsOf(moved.error)}`;
+    tell({ kind: "warning", text });
+  };
   const pay = (mode: Mode) => {
     const begun = beginPayment(mode, data, lists, { chosen });
     if ("refusal" in begun) return tell({ kind: "info", text: begun.refusal });
@@ -387,6 +398,8 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
             if (!saved.ok) return isCancelled(saved.error) ? { saved } : { saved, text: payFault(saved.error) };
             endPayment();
             tell({ kind: "done", text: isPreAuth ? "The estimates were saved." : "The payment was saved." });
+            // One after the other: each writes to the family's account.
+            if (saved.data.ClaimStatus === "R") await moveRest();
             // Right after the amounts comes the check. Where the practice does that for all claims at once, it waits for Batch Insurance.
             const canFinalize = rights.may("InsPayCreate") && !lists.isOn("ClaimPaymentBatchOnly");
             if (!isPreAuth && canFinalize && body.Procedures?.some((one) => one.InsPayAmt)) setWantsCheck(true);

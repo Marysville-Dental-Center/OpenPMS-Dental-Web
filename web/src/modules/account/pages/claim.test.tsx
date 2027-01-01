@@ -134,6 +134,7 @@ async function serve(address: string, { method = "GET", body, headers }: Request
       claim: { ClaimStatus: "R", DateReceived: "2027-01-12", ETag: '"c2"' },
       ClaimProcs: [row(1, 11, { ...paid, InsPayAmt: 51.4 }), row(2, 12, { ...paid, InsPayAmt: 76 })],
     });
+    return say(200, { ClaimNum: 14, ClaimStatus: "R" });
   }
   if (path === "/claims/FromProcedures") return say(200, { Claims: [{ ClaimNum: 15 }], Messages: ["Made-up word."] });
   if (path === "/claimpayments/Batch")
@@ -263,6 +264,8 @@ test("Enter Payment: by procedure with what is expected, then the check behind i
   fireEvent.click(within(panel).getByRole("button", { name: "Save" }));
   await waitFor(() => expect(screen.queryByRole("complementary", { name: "Finalize Payment" })).toBe(null));
   expect(saves().slice(1)).toEqual([
+    // First what the patient paid too much on the claim, as both write to the account.
+    ["POST /payments/IncomeTransfer", { PatNum: 1, ClaimNum: 14, Logic: "ClaimReceived" }],
     ["POST /claimpayments/Batch", { FinalizeClaimNum: 14, ThisClaimOnly: true, Source: "EditClaim" }],
     [
       "PUT /claimpayments/70",
@@ -270,7 +273,7 @@ test("Enter Payment: by procedure with what is expected, then the check behind i
     ],
     ["POST /claimpayments/70/FinalizeDates", { OnlyClaimNum: 14 }],
   ]);
-  expect(sent[2]?.etag).toBe('"check 1"');
+  expect(sent[3]?.etag).toBe('"check 1"');
 });
 
 test("a check that can't be written: Save goes on from there, and Later takes the payment back", async () => {
@@ -466,6 +469,20 @@ test("a new claim: Cancel takes it back, and nothing more is made", async () => 
   press("Cancel");
   expect(await screen.findByText("Account of 1")).toBeTruthy();
   expect(sent).toMatchObject([{ name: "POST /claims/14/CancelNew", etag: '"c1"' }]);
+});
+
+test.each([
+  [{ status: 403, code: "permission_denied" }, undefined],
+  [{ status: 409, code: "x", detail: "Made-up reason." }, /was not moved: .*Made-up reason/],
+  [{ status: 0, code: "" }, /It isn't known whether the money that it left over was moved/],
+])("the payment stays when its income transfer fails (%o), and the check is next", async (refusal, text) => {
+  refusals = { "POST /payments/IncomeTransfer": refusal };
+  open("/claims/14?enter=payment");
+  await screen.findByRole("table", { name: "Payment by procedure" });
+  press("Save Payment");
+  await screen.findByRole("complementary", { name: "Finalize Payment" });
+  if (text) expect(await screen.findByText(text)).toBeTruthy();
+  else expect(screen.queryByText(/left over/)).toBe(null);
 });
 
 test("a new claim that can't be saved stays, and says why", async () => {

@@ -39,6 +39,8 @@ What is missing stands under [Not built](#not-built).
 (`ClaimPaymentBatchOnly`). **Later** leaves the amounts without one. Save there makes the insurance payment, writes the check, then the day on which insurance paid. When a step after the first fails, Save goes
 on from it, and Later takes the payment back.
 
+On a claim that is received then, `createIncomeTransfer` with `ClaimReceived` moves what the patient paid too much on it, where the practice wants that ([Income Transfer](income-transfer.md)).
+
 **Print** and **Preview** show the claim on its form, filled in from today's records, in the [viewer](../web-server.md#papers); of a claim that was sent the page says so, with the day, and where the payer may have it already, that too.
 After Print it asks whether the claim printed: with Yes it counts as sent today (`markClaimsPrinted`). Both need `ClaimSend`.
 

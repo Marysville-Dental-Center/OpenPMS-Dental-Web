@@ -120,6 +120,7 @@ createImageDraw
 createImagingDevice
 createInsFilingCode
 createInsFilingCodeSubtype
+createIncomeTransfer
 createIntervention
 createLanguageForeign
 createLimitedStatement
@@ -974,6 +975,7 @@ testPdmpSetup
 testPostalAddressCheck
 testPostcardAccount
 testSystemProgramLink
+transferClaimsPayAsTotal
 unarchiveTaskList
 undoClaimSends
 undoFinanceCharges

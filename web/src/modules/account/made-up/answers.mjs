@@ -33,6 +33,7 @@ export const looks = [
   "/payments/2201",
   "/payment-plans/new?patient=912",
   "/payment-plans/3501",
+  "/patients/950/income-transfer",
 ];
 
 /** One step: presses what has these words, in the page, a panel or an open menu, and is true once it was there. */
@@ -47,6 +48,11 @@ export const opened = [
   { name: "Account: Edit Claim", address: "/claims/3102", steps: [press("Edit"), panel("select")] },
   { name: "Account: a claim on paper", address: "/claims/3102", steps: [press("Print"), panel("iframe")] },
   { name: "Account: Add Status", address: "/claims/3102", steps: [press("Add"), panel("textarea")] },
+  {
+    name: "Account: what a transfer moves",
+    address: "/patients/950/income-transfer",
+    steps: [press("Transfer"), `document.querySelector("dialog[open], [role=dialog], [role=alertdialog]") !== null`],
+  },
 ];
 
 export const begin = ({ patients, change }) => patterns(accountAnswers(patients, refuse, change));

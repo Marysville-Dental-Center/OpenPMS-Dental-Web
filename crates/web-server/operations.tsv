@@ -120,6 +120,7 @@ POST	/imagedraws	createImageDraw	save
 POST	/imagingdevices	createImagingDevice	save
 POST	/insfilingcodes	createInsFilingCode	save
 POST	/insfilingcodesubtypes	createInsFilingCodeSubtype	save
+POST	/payments/IncomeTransfer	createIncomeTransfer	save
 POST	/interventions	createIntervention	save
 POST	/languageforeigns	createLanguageForeign	save
 POST	/statements/Limited	createLimitedStatement	save
@@ -974,6 +975,7 @@ POST	/programs/PdmpSetupTest	testPdmpSetup	save
 POST	/programs/AddressCheckTest	testPostalAddressCheck	save
 POST	/postcards/Test	testPostcardAccount	save
 POST	/programlinks/{ProgramNum}/Test	testSystemProgramLink	save
+POST	/claimprocs/TransferPayAsTotal	transferClaimsPayAsTotal	save
 POST	/tasklists/{TaskListNum}/Unarchive	unarchiveTaskList	save
 POST	/etranss/UndoClaimSend	undoClaimSends	save
 POST	/workflow/billingcharges/FinanceCharges/Undo	undoFinanceCharges	save

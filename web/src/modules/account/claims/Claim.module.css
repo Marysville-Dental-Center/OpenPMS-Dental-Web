@@ -267,3 +267,21 @@
   display: grid;
   gap: var(--space-4);
 }
+
+/* A large part with a small one beside it. */
+.wide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 19rem;
+  align-items: start;
+  gap: var(--space-3) 0.875rem;
+}
+
+@container (max-width: 56rem) {
+  .wide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.lines {
+  white-space: pre-line;
+}

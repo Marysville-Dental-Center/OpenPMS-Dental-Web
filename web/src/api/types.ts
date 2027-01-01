@@ -693,6 +693,7 @@ export interface Schemas {
   ImagingDevice: { ImagingDeviceNum?: number; Description?: string; ComputerName?: string; DeviceType?: Schemas["EnumImgDeviceType"]; TwainName?: string; ItemOrder?: number; ShowTwainUI?: boolean };
   ImagingDeviceCreate: { Description: string; ComputerName?: string; DeviceType: Schemas["EnumImgDeviceType"]; TwainName?: string; ItemOrder?: number; ShowTwainUI?: boolean };
   ImagingDeviceUpdate: { Description?: string; ComputerName?: string; DeviceType?: Schemas["EnumImgDeviceType"]; TwainName?: string; ItemOrder?: number; ShowTwainUI?: boolean };
+  IncomeTransferMade: { Payment: Schemas["Payment"] | null; Splits: Array<Schemas["PaymentDraftSplit"]>; Warnings: Array<string>; Errors: Array<string>; References?: Array<Schemas["RecordReference"]>; Basis: string };
   InsBenefitType: "ActiveCoverage" | "CoInsurance" | "Deductible" | "CoPayment" | "Exclusions" | "Limitations" | "WaitingPeriod";
   InsBlueBookRule: { InsBlueBookRuleNum?: number; ItemOrder?: number; RuleType?: Schemas["InsBlueBookRuleType"]; LimitValue?: number; LimitType?: Schemas["InsBlueBookRuleLimitType"] };
   InsBlueBookRuleLimitType: "None" | "Years" | "Months" | "Weeks" | "Days";
@@ -1741,6 +1742,7 @@ export interface Operations {
   createImagingDevice: { Body: Schemas["ImagingDeviceCreate"]; Answer: Schemas["ImagingDevice"] };
   createInsFilingCode: { Body: Schemas["InsFilingCodeCreate"]; Answer: Schemas["InsFilingCode"] };
   createInsFilingCodeSubtype: { Body: Schemas["InsFilingCodeSubtypeCreate"]; Answer: Schemas["InsFilingCodeSubtype"] };
+  createIncomeTransfer: { Body: { PatNum: number; DateAsOf?: string; ClinicNum?: number; Logic: "Rigorous" | "Fifo" | "ClaimReceived"; ClaimNum?: number; PreviewOnly?: boolean; ExceptPayNum?: number | null; Basis?: string }; Answer: Schemas["IncomeTransferMade"] };
   createIntervention: { Body: Schemas["InterventionCreate"]; Answer: Schemas["Intervention"] };
   createLanguageForeign: { Body: Schemas["LanguageForeignCreate"]; Answer: Schemas["LanguageForeign"] };
   createLimitedStatement: { Body: { PatNum: number; PatNums: Array<number>; ProcNums?: Array<number>; AdjNums?: Array<number>; PayNums?: Array<number>; ClaimNums?: Array<number>; SuperFamily?: number | null; LimitedCustomFamily?: Schemas["EnumLimitedCustomFamily"] }; Answer: Schemas["Statement"] };
@@ -2595,6 +2597,7 @@ export interface Operations {
   testPostalAddressCheck: { Body: { ConsumerKey?: string; ConsumerSecret?: string; Environment?: "Production" | "Testing" }; Answer: Schemas["PostalAddressCheckTested"] };
   testPostcardAccount: { Body: { ClinicNum: number; ApiKey?: string; ApiSecret?: string; Environment?: "Sandbox" | "Production"; ChildReference?: string }; Answer: Schemas["PostcardAccountTested"] };
   testSystemProgramLink: { Path: { ProgramNum: number }; Body: Schemas["SystemProgramLinkTestRequest"]; Answer: Schemas["SystemProgramLinkTest"] };
+  transferClaimsPayAsTotal: { Body: { PatNum: number; LogText?: string; ClinicNum?: number | null }; Answer: { Inserted: Array<Schemas["ClaimProc"]>; ProcNumsMade?: Array<number>; PaymentNums?: Array<number>; PaySplitNums?: Array<number> } };
   unarchiveTaskList: { Path: { TaskListNum: number }; Body: {  }; Answer: Schemas["TaskListSaved"] };
   undoClaimSends: { Body: { EtransNums: Array<number> }; Answer: { ClaimNums: Array<number> } };
   undoFinanceCharges: { Body: { Kind: "Finance" | "Billing"; ChargeDate: string }; Answer: Schemas["WorkflowBillingChargeRun"] };
@@ -2839,6 +2842,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createImagingDevice: ["POST", "/imagingdevices"],
   createInsFilingCode: ["POST", "/insfilingcodes"],
   createInsFilingCodeSubtype: ["POST", "/insfilingcodesubtypes"],
+  createIncomeTransfer: ["POST", "/payments/IncomeTransfer"],
   createIntervention: ["POST", "/interventions"],
   createLanguageForeign: ["POST", "/languageforeigns"],
   createLimitedStatement: ["POST", "/statements/Limited"],
@@ -3693,6 +3697,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   testPostalAddressCheck: ["POST", "/programs/AddressCheckTest"],
   testPostcardAccount: ["POST", "/postcards/Test"],
   testSystemProgramLink: ["POST", "/programlinks/{ProgramNum}/Test"],
+  transferClaimsPayAsTotal: ["POST", "/claimprocs/TransferPayAsTotal"],
   unarchiveTaskList: ["POST", "/tasklists/{TaskListNum}/Unarchive"],
   undoClaimSends: ["POST", "/etranss/UndoClaimSend"],
   undoFinanceCharges: ["POST", "/workflow/billingcharges/FinanceCharges/Undo"],
