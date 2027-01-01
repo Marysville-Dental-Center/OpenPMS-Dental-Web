@@ -6,6 +6,7 @@ import {
   use,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -65,6 +66,11 @@ function useReachable(box: RefObject<HTMLElement | null>): boolean {
  * away from below another: a form may have closed itself already, or opened something else.
  */
 export const PanelEnd = createContext<() => boolean>(() => true);
+/**
+ * Who shows the panels hears whether something in this one isn't saved (`isUnsaved`), and asks before anybody leaves it by another way than its own
+ * buttons: another page or patient, another panel in its place, the browser's Back, closing the tab, logging off.
+ */
+export const PanelTells = createContext<(panel: object, isUnsaved: boolean) => void>(() => {});
 
 /**
  * A short task beside the page, which stays in view and alive. There is one at most; what is large opens as a page. In its foot
@@ -151,6 +157,13 @@ export function Panel({
     if (leave) onClose();
   };
   const mayEnd = use(PanelEnd);
+  const tells = use(PanelTells);
+  const self = useRef({});
+  useLayoutEffect(() => {
+    const panel = self.current;
+    tells(panel, isUnsaved === true);
+    return () => tells(panel, false);
+  }, [tells, isUnsaved]);
   const fields = useWrongFields();
   /** A field of this panel can't be read. */
   const [refused, setRefused] = useState<string | null>(null);

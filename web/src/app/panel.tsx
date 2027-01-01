@@ -15,7 +15,7 @@ import {
 } from "react";
 import { CoveredBy } from "../ui/covered";
 import { useAsk } from "../ui/Dialog";
-import { PanelEnd } from "../ui/Panel";
+import { PanelEnd, PanelTells } from "../ui/Panel";
 import { WrongFields, WrongFieldsOf } from "../ui/wrong";
 
 export interface Opening {
@@ -68,6 +68,8 @@ interface Place {
   isInDoubt?: boolean;
   /** What is lost, where that is more than what was typed: "3 photos aren't in the chart yet." */
   text?: string | undefined;
+  /** The panel itself says it, by its `isUnsaved`. A form in it that says it too knows more about it, so then only that one counts. */
+  isOfPanel?: boolean;
 }
 
 const Context = createContext<SidePanel | null>(null);
@@ -177,7 +179,10 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
   const isUnsaved = useCallback(() => forms.current.size > 0, []);
   const mayLose = useCallback(
     async (isLost: (place: Place) => boolean) => {
-      const lost = [...forms.current.values()].filter(isLost);
+      const all = [...forms.current.values()];
+      const counts = ({ isOfPanel, panel }: Place) =>
+        !isOfPanel || !all.some((one) => !one.isOfPanel && one.panel === panel);
+      const lost = all.filter((one) => counts(one) && isLost(one));
       if (lost.length === 0) return true;
       if (lost.some(({ isInDoubt }) => isInDoubt)) return ask(inDoubt);
       return ask({ ...unsaved, text: [...new Set(lost.map(({ text }) => text ?? unsaved.text))].join(" ") });
@@ -234,13 +239,16 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
         closePanel(number);
         return false;
       };
+      const tells = (form: object, is: boolean) => note(form, is, { panel: number, isOfPanel: true });
       const inPanel = new WrongFields();
       fields.current.set(number, inPanel);
       const inside = (
         <PanelEnd value={mayEnd}>
           <InPanel value={number}>
             <WrongFieldsOf value={inPanel}>
-              {typeof given === "function" ? given(() => closePanel(number)) : given}
+              <PanelTells value={tells}>
+                {typeof given === "function" ? given(() => closePanel(number)) : given}
+              </PanelTells>
             </WrongFieldsOf>
           </InPanel>
         </PanelEnd>
@@ -248,7 +256,7 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
       show({ number, panel: inside, name, before, path: staysOpen ? null : router.history.location.pathname });
       return true;
     },
-    [mayLose, router, show, forget, closePanel],
+    [mayLose, router, show, forget, closePanel, note],
   );
   const giveUp = useCallback(
     (panel: number | null) => {
@@ -279,9 +287,16 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
     () => ({ panel, open, close, closePanel, isUnsaved, mayLeave, mayLeavePanel, note, giveUp }),
     [panel, open, close, closePanel, isUnsaved, mayLeave, mayLeavePanel, note, giveUp],
   );
+  // One that stands in the page itself.
+  const tellsPage = useCallback(
+    (form: object, is: boolean) => note(form, is, { panel: null, isOfPanel: true }),
+    [note],
+  );
   return (
     <Context value={value}>
-      <WrongFieldsOf value={onPageFields}>{children}</WrongFieldsOf>
+      <PanelTells value={tellsPage}>
+        <WrongFieldsOf value={onPageFields}>{children}</WrongFieldsOf>
+      </PanelTells>
     </Context>
   );
 }
