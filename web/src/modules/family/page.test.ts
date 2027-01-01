@@ -3,6 +3,7 @@
 import { expect, test } from "vitest";
 import type { Schemas } from "../../api/types";
 import { missingIn } from "../../app/rights";
+import { cardActions, elsewhere } from "./card-actions";
 import { coverageCards } from "./coverage";
 import { changeOf, noWayBack } from "./field-changes";
 import { divide, emptyNote } from "./information";
@@ -229,12 +230,12 @@ test("leaving a pick item that is hidden asks first, also by Clear (32)", () => 
 });
 
 const types: Schemas["PayorType"][] = [
-  { PayorTypeNum: 2, DateStart: "2024-01-01", SopCode: "5" },
-  { PayorTypeNum: 1, DateStart: "2019-04-02", SopCode: "81" },
+  { PayorTypeNum: 2, DateStart: "2024-01-01", SopCode: "EX001" },
+  { PayorTypeNum: 1, DateStart: "2019-04-02", SopCode: "EX002" },
 ];
 
 test("payor types: the newest first, each ends where the next begins", () => {
-  const lists = listsOf({ Sops: [{ SopCode: "5", Description: "Private insurance" }] });
+  const lists = listsOf({ Sops: [{ SopCode: "EX001", Description: "Private insurance" }] });
   expect(payorTypeRows(types, lists).map((row) => [row.description, row.start, row.end])).toEqual([
     ["Private insurance", "1/1/2024", "Current"],
     ["", "4/2/2019", "1/1/2024"],
@@ -242,11 +243,48 @@ test("payor types: the newest first, each ends where the next begins", () => {
 });
 
 test("a payor type is checked in the order of the Windows app (33)", () => {
-  const check = (start: string, SopCode = "5", PayorTypeNum?: number) =>
+  const check = (start: string, SopCode = "EX001", PayorTypeNum?: number) =>
     checkPayorType({ start, SopCode, Note: "", ...(PayorTypeNum && { PayorTypeNum }) }, types, today);
   expect(check("x", "")).toEqual({ fault: "Please fix data entry errors first." });
   expect(check("", "")).toEqual({ fault: "Please enter a date." });
   expect(check("1/1/2024", "")).toEqual({ fault: "Please select an Sop Code." });
   expect(check("1/1/2024")).toEqual({ fault: sameStart });
-  expect(check("1/1/2024", "5", 2)).toEqual({ body: { DateStart: "2024-01-01", SopCode: "5", Note: "" } });
+  expect(check("1/1/2024", "EX001", 2)).toEqual({ body: { DateStart: "2024-01-01", SopCode: "EX001", Note: "" } });
+});
+
+const names = (actions: readonly { name: string; needs?: string | undefined; why?: string | undefined }[]) =>
+  actions.map(({ name, needs, why }) => [name, needs ?? why].filter(Boolean).join(": "));
+const cards = (more: Partial<Answer> = {}, missing = may, isElsewhere = false) =>
+  cardActions(familyOf(more), { missing, isElsewhere });
+
+test("without the permission a button goes under ... and names it there (34)", () => {
+  const needs = missingIn([], "PatientEdit").needs;
+  expect(names(cards().page.buttons)).toEqual(["Communication", "Edit patient"]);
+  expect(names(cards().page.menu)).toEqual([]);
+  expect(names(cards({}, mayNot).page.buttons)).toEqual(["Communication"]);
+  expect(names(cards({}, mayNot).page.menu)).toEqual([`Edit patient: ${needs}`]);
+  expect(names(cards({}, mayNot).members.menu)).toEqual([`Add: ${needs}`]);
+});
+
+test("only Disband names a permission when that one is missing (35)", () => {
+  const answer = { Family: { Guarantor: 912, SuperFamily: 916, Members: [person(912, "Anna")] } };
+  const { needs } = missingIn([], "SuperFamilyDisband");
+  expect(names(cards(answer)["super family"].menu)).toEqual(["Remove", `Disband: ${needs}`]);
+});
+
+test("another reason leaves an action where it is: a discount plan, no super family, another program (22, 36)", () => {
+  expect(names(cards({ DiscountPlanSub: {} }).insurance.buttons)).toEqual([
+    "Add insurance: Cannot add insurance if patient has a discount plan.",
+  ]);
+  expect(names(cards().insurance.menu)).toEqual([
+    "Plans for Family",
+    "Discount Plan",
+    "Drop Discount Plan: This patient has no discount plan.",
+  ]);
+  expect(names(cards()["super family"].menu)[0]).toBe("Remove: This patient is in no super family.");
+  expect(names(cards({}, may, true).members.buttons)).toEqual([`Add: ${elsewhere}`]);
+  expect(names(cards({}, may, true).clones.buttons)).toEqual([`Add: ${elsewhere}`]);
+  const answer = familyOf();
+  const ben = memberCards(answer, listsOf(), today).find((card) => card.PatNum === 913);
+  expect(ben && names(memberActions(ben, answer, may, true)).at(-1)).toBe(`Delete: ${elsewhere}`);
 });

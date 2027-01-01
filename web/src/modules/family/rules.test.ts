@@ -205,7 +205,7 @@ const coverage = listsOf({
     { CodeGroupNum: 1, GroupName: "Exam", ItemOrder: 0 },
     { CodeGroupNum: 2, GroupName: "Scaling", ItemOrder: 1, ShowInHistory: true, IsPerioFourQuads: true },
   ],
-  ProcedureCodes: [{ CodeNum: 1, ProcCode: "T1001", AbbrDesc: "TstCrn" }],
+  ProcedureCodes: [{ CodeNum: 1, ProcCode: "EX001", AbbrDesc: "TstCrn" }],
 });
 const benefits = (...all: Schemas["Benefit"][]) =>
   benefitRows(
@@ -240,7 +240,7 @@ test("the limit of one category never reads as that of the whole year (41)", () 
     ["Annual Max", "$500 Diagnostic", ""],
   ]);
   expect(benefits({ CodeNum: 1, MonetaryAmt: 300 }, { CodeGroupNum: 1, MonetaryAmt: 200 })).toEqual([
-    ["Annual Max", "$300 T1001-TstCrn", ""],
+    ["Annual Max", "$300 EX001-TstCrn", ""],
     ["Annual Max", "$200 Exam", ""],
   ]);
 });
@@ -274,7 +274,7 @@ test("the words of each kind of benefit", () => {
   expect(
     one({ BenefitType: "WaitingPeriod", CovCatNum: 1, QuantityQualifier: "Months", Quantity: 6, TimePeriod: "None" }),
   ).toEqual(["WaitingPeriod", "Diagnostic Wait 6 Months"]);
-  expect(one({ BenefitType: "Exclusions", CodeNum: 1 })).toEqual(["Exclusions", "T1001-TstCrn"]);
+  expect(one({ BenefitType: "Exclusions", CodeNum: 1 })).toEqual(["Exclusions", "EX001-TstCrn"]);
 });
 
 test("the same kind shares a row, a service year with a calendar year; a second one of a plan gets its own", () => {

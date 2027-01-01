@@ -242,10 +242,10 @@ Carrier (with two spaces and its phone), Group Name, Group Number. They also app
 
 ## 2. What it checks and asks
 
-A missing permission is said by the Windows app as "Not authorized.", "A user with the SecurityAdmin permission must grant you access for:" and the permission's description. In the web app the button has the lock ([ui.md](../ui.md)).
+A missing permission is said by the Windows app as "Not authorized.", "A user with the SecurityAdmin permission must grant you access for:" and the permission's description. In the web app the action then stands under `...` with the name of the permission that is needed, also when it is a button otherwise (`card-actions.ts`).
 "Then" below is the order in which they come. OK/Cancel and Yes/No are the buttons of the question.
 
-The specification names the permissions of each operation (`x-permission`), and those count. The page asks these by name, for the lock on a button:
+The specification names the permissions of each operation (`x-permission`), and those count. The page asks these by name:
 
 | Permission | For |
 | --- | --- |
@@ -430,7 +430,7 @@ All names were found in the specification. A save marked S sends `Openpms-Screen
 | `listPayorTypes`, `getPayorType` | 20, 46 | The list; the single one for its `ETag` |
 | `getPatientInsuranceSummary` | Insurance in short | `Items`: the plan, the subscriber, `AnnualMax` and `Remaining` |
 | `streamEvents` | News | The types in `x-changed-by` |
-| `getAuthMe` | Permissions | Locks on buttons |
+| `getAuthMe` | Permissions | Which actions stand under `...` with the name of a permission |
 | `getPatientForProgramLink`, `getProgramLinkToken` | 16 | Of the program links' common part |
 
 `Parts` of `getFamilyModule` (`Api/Patients/FamilyModuleReads.cs`, `GetPartsShown`):
@@ -507,6 +507,8 @@ Panel from the right, one at a time: patient-edit, family-changes, patient-recal
 - **Patient fields** (`field-changes.ts`) are changed in place: click or Enter, type, Enter saves, Esc leaves it as it was. Of the practice's fields all are
   shown, also empty ones.
 - **Payor types** (`payor-types.ts`) are a card with the newest first, instead of a panel.
+- **Buttons and menus** (`card-actions.ts`): each card has its buttons and a `...`. An action whose permission is missing stands in the `...` and names it;
+  one that can't be done for another reason stays where it is and says why.
 - Questions are dialogs. Choosing a patient (4, 8) is the Select Patient panel in its choosing form.
 - Colors from the practice's definitions go through the readable-text helper; bold and the words ("X", "Disabled") carry the meaning too, never the color alone.
 
@@ -541,7 +543,7 @@ Panel from the right, one at a time: patient-edit, family-changes, patient-recal
 | 19 | Referral row | `referrals-patient`: double click, and **Open** in the Referrals section |
 | 20, 46 | Payor Types | `family`: a card of its own, with add, edit and delete in place |
 | 21, 22 | Patient fields | `family`: in place |
-| 23, 24 | View SS#, View DOB | `family`: a button with an eye at the value, and the `...` menu. Also there when only the permission is missing, with the lock |
+| 23, 24 | View SS#, View DOB | `family`: a button with an eye at the value, and the `...` menu. Without the permission only in the menu, with its name |
 | 25 | Workflow history | `workflow`: `...` menu of Patient information |
 | 26, 27 | Call a number | `softphone`: button at the number, and the `...` menu |
 | 28 | DentalTek dialing | Left out: question 8 |
@@ -601,8 +603,8 @@ All invented. "Today" is 2027-03-10.
 | 31 | Patient field emptied and saved; emptied when it was new | `deletePatField`; nothing |
 | 32 | Pick list with the patient's own hidden value: another one chosen; Clear and Save | The question both times; Cancel keeps the old one |
 | 33 | Payor type with the start date of another | 409 `duplicate` and the sentence |
-| 34 | User without `PatientEdit` | Buttons there, with the lock and the name of the permission; double click says the same |
-| 35 | `SuperFamilyDisband` missing, `PatientEdit` there | Only Disband has the lock |
+| 34 | User without `PatientEdit` | No such button; the actions are under `...`, each with the name of the permission; double click says the same |
+| 35 | `SuperFamilyDisband` missing, `PatientEdit` there | Only Disband names a permission |
 | 36 | HL7 definition on, `ShowDemographics` `Show` | Add, Delete and the clone buttons off, with a reason (question 3) |
 | 37 | Patient deleted elsewhere while shown | The message, nobody selected, gone from the recent patients |
 | 38 | Archived patient, no `ArchivedPatientSelect` | Nobody selected; the message names the missing permission (question 11) |

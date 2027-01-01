@@ -199,7 +199,7 @@ const lists = {
     { CodeGroupNum: 2, GroupName: "Scaling", ItemOrder: 1, ShowInHistory: true, IsPerioFourQuads: true },
     { CodeGroupNum: 3, GroupName: "Sealant", ItemOrder: 2, ShowInHistory: false, IsPerioFourQuads: false },
   ],
-  Sops: [{ SopCode: "99", Description: "Invented payor" }],
+  Sops: [{ SopCode: "EX001", Description: "Invented payor" }],
   Programs: [{ ProgramNum: 1, ProgDesc: "Made-Up Viewer", Enabled: true }],
   ToolButItems: [{ ToolButItemNum: 1, ProgramNum: 1, ToolBar: "FamilyModule", ButtonText: "Made-Up Viewer" }],
 };
@@ -325,7 +325,7 @@ const clone = { FName: "Anna", MiddleI: "B", Preferred: "Annie", PatStatus: "Pat
 const own = {
   912: {
     PatientNote: { Pronoun: "SheHer", ICEName: "Dan Sample", ICEPhone: "(503)555-0103" },
-    PayorType: { SopCode: "99" },
+    PayorType: { SopCode: "EX001" },
     Insurance: [{ PatNum: 912, Items: plans }],
     Benefits: benefits,
     InsHistory: [

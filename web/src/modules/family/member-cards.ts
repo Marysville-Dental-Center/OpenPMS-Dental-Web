@@ -4,6 +4,7 @@ import type { Schemas } from "../../api/types";
 import type { Rights } from "../../app/rights";
 import type { Blocked } from "../../ui/Button";
 import type { Day } from "../../ui/dates";
+import { elsewhere } from "./card-actions";
 import type { Lists } from "./lists";
 import { type MemberRow, memberRows } from "./members";
 import { date, gender, nameFL } from "./words";
@@ -52,7 +53,8 @@ export interface MemberAction extends Blocked {
 const first = "Make another member the guarantor first.";
 
 /** Why it can't be done for this member, whatever one may do. Each of these is also refused by the API. */
-function reason(name: MemberActionName, member: MemberCard, answer: Answer): string | undefined {
+function reason(name: MemberActionName, member: MemberCard, answer: Answer, isElsewhere: boolean): string | undefined {
+  if (isElsewhere && name === "Delete") return elsewhere;
   if (!member.isGuarantor) return undefined;
   const others = answer.Family.Members.filter((one) => one.PatNum !== member.PatNum && one.PatStatus !== "Deleted");
   if (name === "Set Guarantor") return `${member.firstName} is the guarantor already.`;
@@ -68,12 +70,17 @@ function reason(name: MemberActionName, member: MemberCard, answer: Answer): str
 }
 
 /** The menu of one member, always whole. A missing permission comes before the reason, as the Windows app asks. */
-export function memberActions(member: MemberCard, answer: Answer, missing: Rights["missing"]): readonly MemberAction[] {
+export function memberActions(
+  member: MemberCard,
+  answer: Answer,
+  missing: Rights["missing"],
+  isElsewhere = false,
+): readonly MemberAction[] {
   const locked = missing("PatientEdit");
   const isLocked = Boolean(locked.needs || locked.why);
   return memberActionNames.map((name) => {
     if (isLocked) return { name, ...locked };
-    const why = reason(name, member, answer);
+    const why = reason(name, member, answer, isElsewhere);
     return why ? { name, why } : { name };
   });
 }
