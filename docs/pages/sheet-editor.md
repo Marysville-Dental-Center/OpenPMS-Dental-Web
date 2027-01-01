@@ -117,7 +117,7 @@ The rules, as `crates/paper` has them:
 - **Heights:** each line is the font's line height; below the last one an eighth of the letters' size. Tabs every 50.
 - **On paper** the letters are 100 / 96 larger than what was measured on the screen, and a field's room is 4 percent larger with them.
 - **Each line is drawn by itself** at the place that was worked out. The browser never breaks a text again. Only the field in which somebody types now is broken by the browser; when one leaves it, it is drawn as all others.
-- **A signature box** that the end of a page would cut goes to the next page, with everything below it.
+- **A signature box** that the end of a page would cut goes to the next page, with everything below it. On a page that lies on its side it stands lower there than it has to, as the program counts the pages by the longer edge here. On a paper that is always one page it stays.
 
 **A knowing difference:** the browser's print cuts nothing off. A text that is too long for a place that doesn't grow goes on below it, where the PDF ends it. A label with a long address is worth more with all of it.
 
@@ -127,7 +127,7 @@ each letter that is typed would be slow. Two programs with the same cases are le
 **How it is proved:**
 
 1. `crates/paper/tests/cases.json`: layouts with texts, fonts, growth and pages, each with the lines and places that come of it. `crates/paper/tests/cases.rs` works them out on the server's side, `measure.test.ts` on the page's. Both must come to the same **to a hundredth of an inch**. Only the
-   Rust test writes what is expected (`PAPER_CASES=write`), and then one sees what changed. A case that the crate can't do yet says `waits`: now the signature box at the end of a page.
+   Rust test writes what is expected (`PAPER_CASES=write`), and then one sees what changed.
 2. `measure.test.ts` also has the places that `crates/paper/tests/papers.rs` works out by hand, and checks that the numbers name the fonts and heights of the sources.
 3. GitHub's run compares the numbers with the real font files (`--check --all`). Liberation's are made from them. Carlito's widths are those of Calibri so far, and the file says so, also that its heights are to be proved.
 4. **The yardstick is the real drawing.** `GET /app/papers/SheetDefs/{SheetDefNum}` draws a layout with the name of each field in its place, as it prints. The look takes three layouts (a letter with a growing text, a form with check boxes, a label) in the editor and

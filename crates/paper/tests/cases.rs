@@ -13,6 +13,8 @@ use std::{env, fs, path::PathBuf};
 
 /// The most that two places may differ.
 const LIMIT: f64 = 0.01;
+/// A box for a signature is drawn as a line from corner to corner in this color.
+const SIGNATURE: Color = Color(0, 0, 255);
 const FILE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/cases.json");
 
 fn fonts() -> Fonts {
@@ -37,6 +39,10 @@ fn words(value: &Value) -> &str {
 fn field(given: &Value) -> Field {
     let content = match words(&given["kind"]) {
         "line" => Content::Line(Color::BLACK),
+        "signature" => {
+            let (width, height) = (whole(&given["width"]), whole(&given["height"]));
+            Content::Signature(vec![Field { x: 0, y: 0, width, height, growth: Growth::None, content: Content::Line(SIGNATURE) }])
+        }
         "emptyTable" => Content::Grid(Grid { may_vanish: true, ..Grid::default() }),
         "" => Content::Text {
             text: words(&given["text"]).to_owned(),
@@ -61,13 +67,21 @@ fn field(given: &Value) -> Field {
 /// Each page, each mark of it as a line of words.
 fn worked_out(case: &Value, fonts: &Fonts) -> Vec<Vec<String>> {
     let fields = case["fields"].as_array().expect("fields").iter().map(field).collect();
-    let layout = Layout { width: whole(&case["width"]), height: whole(&case["height"]), one_page: case["onePage"] == true, fields };
+    let layout = Layout {
+        width: whole(&case["width"]),
+        height: whole(&case["height"]),
+        one_page: case["onePage"] == true,
+        landscape: case["landscape"] == true,
+        fields,
+    };
     let pages = pages(&layout, fonts).unwrap_or_else(|why| panic!("{}: {why}", case["name"]));
     let mark = |mark: &Mark| match mark {
         Mark::Text { x, baseline, size, text, clip, .. } => {
             Some(format!("text {x:.4} {baseline:.4} {size:.4} {}: {text}", if clip.is_some() { "cut" } else { "whole" }))
         }
-        Mark::Line { from, to, .. } => Some(format!("line {:.4} {:.4} {:.4} {:.4}", from.0, from.1, to.0, to.1)),
+        Mark::Line { from, to, color, .. } => {
+            Some(format!("{} {:.4} {:.4} {:.4} {:.4}", if *color == SIGNATURE { "signature" } else { "line" }, from.0, from.1, to.0, to.1))
+        }
         // Only the margins between two pages.
         _ => None,
     };
@@ -95,10 +109,6 @@ fn this_crate_and_the_page_break_and_move_texts_alike() {
     let mut wrong = Vec::new();
     for case in file["cases"].as_array_mut().expect("cases") {
         let name = words(&case["name"]).to_owned();
-        if words(&case["waits"]) == "crate" {
-            println!("WAITS for this crate: {name}");
-            continue;
-        }
         let needed = words(&case["font"]);
         if !needed.is_empty() && !fonts.missing(&[Font::new(needed, 9.0)]).is_empty() {
             assert!(env::var_os("CI").is_none(), "{needed} isn't installed");

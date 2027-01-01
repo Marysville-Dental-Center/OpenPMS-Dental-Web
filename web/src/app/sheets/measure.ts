@@ -7,12 +7,12 @@ import { type Align, type Font, Letters, type Piece, paperInch, screenInch } fro
 export type Growth = "None" | "DownLocal" | "DownGlobal";
 
 /** What is drawn first lies lowest. */
-const layers = ["picture", "strokes", "line", "table", "text", "cross", "legend"] as const;
+const layers = ["picture", "strokes", "line", "table", "text", "cross", "signature", "legend"] as const;
 export type Content =
   | { kind: "text"; text: string; font: Font; align: Align }
   /** `heightAt`: how high it is when it begins there. `mayVanish`: without rows it takes no room, and what is below moves up. */
   | { kind: "table"; heightAt: (y: number) => number; mayVanish: boolean }
-  /** What keeps its size. `line` is also a frame. */
+  /** What keeps its size. `line` is also a frame. `signature` is a box to sign in: where the end of a page would cut it, it goes to the next page. */
   | { kind: Exclude<(typeof layers)[number], "text" | "table"> };
 
 /** Places are in hundredths of an inch. `y` goes on counting over the pages, without their margins. */
@@ -25,8 +25,6 @@ export interface Placed<Key> {
   height: number;
   growth: Growth;
   content: Content;
-  /** A box for a signature: where the end of a page would cut it, it goes to the next page. */
-  isSignature?: boolean;
 }
 
 export interface Layout<Key> {
@@ -35,6 +33,8 @@ export interface Layout<Key> {
   height: number;
   /** Labels and prescriptions are always one page and use all of it. Others leave room at the top and bottom when they need several. */
   isOnePage: boolean;
+  /** It lies on its side. Its width and height are given as one reads it all the same; only the place of a signature on a later page needs this. */
+  isLandscape?: boolean;
   fields: readonly Placed<Key>[];
 }
 
@@ -78,6 +78,8 @@ const byLayer = (one: Placed<unknown>, other: Placed<unknown>) =>
 
 class Sheet<Key> {
   readonly #height: number;
+  /** By which the pages are counted for a signature. */
+  readonly #edge: number;
   readonly #isOnePage: boolean;
   readonly #top: number;
   readonly #bottom: number;
@@ -85,6 +87,7 @@ class Sheet<Key> {
 
   constructor(layout: Layout<Key>) {
     this.#height = layout.height;
+    this.#edge = layout.isLandscape ? layout.width : layout.height;
     this.#isOnePage = layout.isOnePage;
     const { top, bottom } = marginsOf(layout);
     this.#top = top;
@@ -107,7 +110,7 @@ class Sheet<Key> {
     for (let at = 0; at < this.fields.length; at++) {
       const field = this.#at(at);
       const { content, growth, height } = field;
-      if (field.isSignature) this.#keepWhole(at);
+      if (content.kind === "signature") this.#keepWhole(at);
       if (growth === "None" || (content.kind !== "text" && content.kind !== "table")) continue;
       const needed = content.kind === "text" ? textHeight(field, null) : content.heightAt(field.y);
       // What is below makes room for the field as it is printed, but the field keeps the height that was measured.
@@ -120,13 +123,17 @@ class Sheet<Key> {
     }
   }
 
-  /** To the top of the next page, with everything below it. */
+  /**
+   * To the next page, with everything below it. For a page that lies on its side the Windows app counts the pages here by the longer edge, so that
+   * the box stands lower than it would have to. Here it stands at the same place.
+   */
   #keepWhole(at: number): void {
     const field = this.#at(at);
     const { y, height } = field;
     const end = this.#pageEnd(y);
-    if (this.#isOnePage || height > this.#printable || y > end || y + height <= end) return;
-    const next = Math.ceil((y - this.#top) / this.#printable) * this.#printable + this.#top + 1;
+    const printable = this.#edge - this.#top - this.#bottom;
+    if (this.#isOnePage || height > printable || printable < 1 || y > end || y + height <= end) return;
+    const next = Math.ceil((y - this.#top) / printable) * printable + this.#top + 1;
     this.#moveBelow(at, next - y);
     field.y = next;
   }

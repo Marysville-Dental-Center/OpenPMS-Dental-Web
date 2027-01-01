@@ -1,5 +1,5 @@
 {
-  "about": "What crates/paper and web/src/app/sheets/measure.ts must both make of these layouts, to a hundredth of an inch. Written by crates/paper/tests/cases.rs: never change what is under pages by hand. Places are in hundredths of an inch. waits: who can't do a case yet.",
+  "about": "What crates/paper and web/src/app/sheets/measure.ts must both make of these layouts, to a hundredth of an inch. Written by crates/paper/tests/cases.rs: never change what is under pages by hand. Places are in hundredths of an inch.",
   "cases": [
     {
       "fields": [
@@ -1412,11 +1412,100 @@
           "text 52.0833 968.8110 12.5000 whole: the next."
         ],
         [
-          "signature 50.0000 41.0000 412.0000 120.0000",
-          "text 52.0833 137.3159 12.5000 whole: below the signature"
+          "text 52.0833 137.3159 12.5000 whole: below the signature",
+          "signature 50.0000 41.0000 412.0000 120.0000"
         ]
       ],
-      "waits": "crate",
+      "width": 850
+    },
+    {
+      "fields": [
+        {
+          "height": 79,
+          "kind": "signature",
+          "width": 362,
+          "x": 50,
+          "y": 980
+        },
+        {
+          "font": "Arial",
+          "height": 15,
+          "size": 9,
+          "text": "below the signature",
+          "width": 300,
+          "x": 50,
+          "y": 1070
+        }
+      ],
+      "height": 1100,
+      "name": "a signature stays where all fits on one page",
+      "pages": [
+        [
+          "text 52.0833 1081.3159 12.5000 whole: below the signature",
+          "signature 50.0000 980.0000 412.0000 1059.0000"
+        ]
+      ],
+      "width": 850
+    },
+    {
+      "fields": [
+        {
+          "height": 79,
+          "kind": "signature",
+          "width": 362,
+          "x": 50,
+          "y": 730
+        },
+        {
+          "font": "Arial",
+          "height": 15,
+          "size": 9,
+          "text": "below the signature",
+          "width": 300,
+          "x": 50,
+          "y": 840
+        }
+      ],
+      "height": 850,
+      "landscape": true,
+      "name": "a signature on a page that lies on its side",
+      "pages": [
+        [],
+        [
+          "text 52.0833 412.3159 12.5000 whole: below the signature",
+          "signature 50.0000 291.0000 412.0000 370.0000"
+        ]
+      ],
+      "width": 1100
+    },
+    {
+      "fields": [
+        {
+          "height": 79,
+          "kind": "signature",
+          "width": 362,
+          "x": 50,
+          "y": 1040
+        },
+        {
+          "font": "Arial",
+          "height": 15,
+          "size": 9,
+          "text": "below the signature",
+          "width": 300,
+          "x": 50,
+          "y": 1085
+        }
+      ],
+      "height": 1100,
+      "name": "a signature on a paper that is always one page",
+      "onePage": true,
+      "pages": [
+        [
+          "text 52.0833 1096.3159 12.5000 whole: below the signature",
+          "signature 50.0000 1040.0000 412.0000 1119.0000"
+        ]
+      ],
       "width": 850
     }
   ]

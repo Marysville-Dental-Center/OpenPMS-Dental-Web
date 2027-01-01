@@ -24,8 +24,7 @@ export interface Case {
   width: number;
   height: number;
   onePage?: boolean;
-  /** Who can't do it yet: "crate". */
-  waits?: string;
+  landscape?: boolean;
   fields: readonly Given[];
   /** For each page its marks, each a line of words: "text X BASELINE SIZE whole: words", "line X Y X Y". */
   pages: readonly (readonly string[])[];
@@ -37,12 +36,13 @@ export const readCases = (): readonly Case[] => JSON.parse(readFileSync(casesFil
 const contentOf = ({ text, font = "", size = 0, bold = false, align = "Left", kind }: Given): Content => {
   if (text !== undefined) return { kind: "text", text, font: { family: font, size, isBold: bold }, align };
   if (kind === "emptyTable") return { kind: "table", heightAt: () => 0, mayVanish: true };
-  return { kind: kind === "signature" ? "strokes" : "line" };
+  return { kind: kind === "signature" ? "signature" : "line" };
 };
-export const layoutOf = ({ width, height, onePage = false, fields }: Case): Layout<Given["kind"]> => ({
+export const layoutOf = ({ width, height, onePage = false, landscape = false, fields }: Case): Layout<Given["kind"]> => ({
   width,
   height,
   isOnePage: onePage,
+  isLandscape: landscape,
   fields: fields.map(
     (given): Placed<Given["kind"]> => ({
       key: given.kind,
@@ -52,7 +52,6 @@ export const layoutOf = ({ width, height, onePage = false, fields }: Case): Layo
       height: given.height,
       growth: given.growth ?? "None",
       content: contentOf(given),
-      isSignature: given.kind === "signature",
     }),
   ),
 });

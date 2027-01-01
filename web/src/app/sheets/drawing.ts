@@ -77,6 +77,7 @@ export function layoutOf({ Sheet, Fields }: Filled): Layout<SheetField> {
     width: IsLandscape ? Height : Width,
     height: IsLandscape ? Width : Height,
     isOnePage: onePage.includes(SheetType),
+    isLandscape: IsLandscape ?? false,
     fields: Fields.flatMap((field) => {
       const content = contentOf(field, Sheet);
       const { XPos: x = 0, YPos: y = 0, Width: width = 0, Height: height = 0 } = field;

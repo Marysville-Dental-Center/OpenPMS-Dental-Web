@@ -124,18 +124,19 @@ impl Sheet<'_> {
         Ok(())
     }
 
-    /// A box for a signature goes to the next page if the end of its page would cut it. One that is higher than a page stays.
+    /// A box for a signature goes to the next page if the end of its page would cut it. One that is higher than a page stays, and so does one on a paper that is
+    /// always one page: there the Windows app would move it off the paper.
     ///
     /// For a page that lies on its side the Windows app counts the pages here by the longer edge, so that the box stands lower on the next page than it would
     /// have to. Here it stands at the same place.
     fn keep_whole(&mut self, at: usize) {
-        let Layout { width, height, landscape, .. } = self.layout;
+        let Layout { width, height, one_page, landscape, .. } = self.layout;
         let Margins { top, bottom } = self.margins();
         let edge = if landscape { width } else { height };
         let printable = edge - top - bottom;
         let (y, high) = (self.layout.fields[at].y, self.layout.fields[at].height);
         let end = self.page_end(y);
-        if printable < 1 || high > printable || y > end || y + high <= end {
+        if one_page || printable < 1 || high > printable || y > end || y + high <= end {
             return;
         }
         let pages = (f64::from(y - top) / f64::from(printable)).ceil() as i32;
