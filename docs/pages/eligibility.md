@@ -73,14 +73,16 @@ Taking over and Delete need `InsPlanEdit`.
 
 `getFamilyModule`, `getInsPlanEdit`, `saveInsPlanEdit`, `getProcedureInsuranceHistoryEdit`, `saveProcedureInsuranceHistory`, `getEtransEdit`, `updateEtransNote`; new to the web app: `requestEligibility`, `listInsPlanBenefitRequests`, `deleteEligibilityRequest`.
 
-`getEtransEdit` has the dates and the match of the group number (`BenefitAnswer`). The lines of benefits are in the message only: the page reads them from there, by the codes that the Windows app knows.
+`getEtransEdit` has the dates and the match of the group number (`BenefitAnswer`). The lines of benefits are in the message only: the page reads them from there, by the codes that the Windows app knows. What it makes of them is held by made-up answers in `web/src/modules/family/eligibility/cases.json`: plain data, so that the service can be held against the same ones.
 
 ## Where it does something else
 
 | Windows app | Here |
 | --- | --- |
 | The answer opens with every line selected that can be imported | Nothing is ticked |
-| An import only adds, and the old line stays beside the new one | The line of the same thing takes the new value |
+| An import only adds, and the old line stays beside the new one | The one line of the same thing takes the new value, shown before and after: two lines for one thing make estimates wrong |
+| Percentages are cut: 0.29, 0.57 and 0.58 become 28, 56 and 57 | They are rounded: 29, 57 and 58. One that isn't whole, as 12.5, is shown and not taken over |
+| A code that it doesn't know, and a pattern of how often that it has no words for, is left out or cut to what it knows | The line stands first as "Not read", with its raw text |
 | Dates go into the note, the subscription and the history with the import | Each is a line to tick |
 | A plan that has ended: drop it? | Says that it has ended, and leads to Drop on the plan's page |
 | The benefits are saved with the plan's window | Saved here |

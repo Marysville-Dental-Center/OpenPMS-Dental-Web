@@ -1,0 +1,1399 @@
+{
+  "about": [
+    "Answers of payers about benefits (X12 271), and what the page Eligibility shows of each line. All persons, payers, codes and numbers are made up.",
+    "x12: the message is these pieces put together with nothing between them.",
+    "askedFor: whom the request named. IsCoinsuranceInverted: of the carrier. network: what is chosen on the page.",
+    "lines: one for each EB segment and each of its service types (service: which one, where there are several), in the order of the message. segments: the EB segment with those that belong to it.",
+    "group: coverage; left (remaining or used); benefit (benefit: as the plan would have it, without what is empty; or why it can't be taken over); other; unread (why: what couldn't be read).",
+    "value: the percentage as the payer sends it. benefit.Percent: what the plan pays. notes stand in the order of the message, dates apart from them. lastVisit: for the insurance history, not after today."
+  ],
+  "today": "2026-12-01",
+  "EbenefitCategories": [
+    "General",
+    "Diagnostic",
+    "DiagnosticXRay",
+    "RoutinePreventive",
+    "Restorative",
+    "Endodontics",
+    "Periodontics",
+    "OralSurgery",
+    "Crowns",
+    "Orthodontics"
+  ],
+  "ProcedureCodes": {
+    "EX001": "Exam",
+    "EX002": "Clean",
+    "EX003": "Crown"
+  },
+  "cases": [
+    {
+      "name": "The coverage, and what the patient pays of each kind of work",
+      "askedFor": "subscriber",
+      "IsCoinsuranceInverted": false,
+      "network": "in",
+      "x12": [
+        "ISA*00*          *00*          *ZZ*EXPAYER        *ZZ*EXPRACTICE     *261201*0900*^*00501*000000001*0*T*:~",
+        "GS*HB*EXPAYER*EXPRACTICE*20261201*0900*1*X*005010X279A1~",
+        "ST*271*0001*005010X279A1~",
+        "BHT*0022*11*EX1*20261201*0900~",
+        "HL*1**20*1~",
+        "NM1*PR*2*EXAMPLE DENTAL PLAN*****PI*EX001~",
+        "HL*2*1*21*1~",
+        "NM1*1P*2*EXAMPLE DENTISTRY*****XX*0000000000~",
+        "HL*3*2*22*0~",
+        "NM1*IL*1*EXAMPLE*ALEX****MI*EX12345~",
+        "DMG*D8*19800101*F~",
+        "EB*1*IND*30*GP*EXAMPLE PPO~",
+        "EB*A*IND*23^4^41*****0~",
+        "EB*A*IND*25*****0.2~",
+        "EB*A**38*****.5~",
+        "SE*14*0001~",
+        "GE*1*1~",
+        "IEA*1*000000001~"
+      ],
+      "expected": {
+        "isRead": true,
+        "refusals": [],
+        "isOfSeveral": false,
+        "hasDependent": false,
+        "lines": [
+          {
+            "about": "subscriber",
+            "segments": ["EB*1*IND*30*GP*EXAMPLE PPO"],
+            "group": "coverage",
+            "what": "Active Coverage, Individual",
+            "value": "",
+            "notes": ["Group Policy", "EXAMPLE PPO"]
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*IND*23^4^41*****0"],
+            "service": "23",
+            "group": "benefit",
+            "what": "Co-Insurance, Diagnostic Dental, Individual",
+            "value": "Patient pays 0%",
+            "benefit": {
+              "BenefitType": "CoInsurance",
+              "Category": "Diagnostic",
+              "Percent": 100
+            }
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*IND*23^4^41*****0"],
+            "service": "4",
+            "group": "benefit",
+            "what": "Co-Insurance, Diagnostic X-Ray, Individual",
+            "value": "Patient pays 0%",
+            "benefit": {
+              "BenefitType": "CoInsurance",
+              "Category": "DiagnosticXRay",
+              "Percent": 100
+            }
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*IND*23^4^41*****0"],
+            "service": "41",
+            "group": "benefit",
+            "what": "Co-Insurance, Routine (Preventive) Dental, Individual",
+            "value": "Patient pays 0%",
+            "benefit": {
+              "BenefitType": "CoInsurance",
+              "Category": "RoutinePreventive",
+              "Percent": 100
+            }
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*IND*25*****0.2"],
+            "group": "benefit",
+            "what": "Co-Insurance, Restorative, Individual",
+            "value": "Patient pays 20%",
+            "benefit": {
+              "BenefitType": "CoInsurance",
+              "Category": "Restorative",
+              "Percent": 80
+            }
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*A**38*****.5"],
+            "group": "benefit",
+            "what": "Co-Insurance, Orthodontics",
+            "value": "Patient pays 50%",
+            "benefit": {
+              "BenefitType": "CoInsurance",
+              "Category": "Orthodontics",
+              "Percent": 50
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Percentages are rounded and not cut",
+      "askedFor": "subscriber",
+      "IsCoinsuranceInverted": false,
+      "network": "in",
+      "x12": [
+        "ISA*00*          *00*          *ZZ*EXPAYER        *ZZ*EXPRACTICE     *261201*0900*^*00501*000000001*0*T*:~",
+        "GS*HB*EXPAYER*EXPRACTICE*20261201*0900*1*X*005010X279A1~",
+        "ST*271*0001*005010X279A1~",
+        "BHT*0022*11*EX1*20261201*0900~",
+        "HL*1**20*1~",
+        "NM1*PR*2*EXAMPLE DENTAL PLAN*****PI*EX001~",
+        "HL*2*1*21*1~",
+        "NM1*1P*2*EXAMPLE DENTISTRY*****XX*0000000000~",
+        "HL*3*2*22*0~",
+        "NM1*IL*1*EXAMPLE*ALEX****MI*EX12345~",
+        "DMG*D8*19800101*F~",
+        "EB*A*IND*25*****0.29~",
+        "EB*A*IND*26*****0.57~",
+        "EB*A*IND*36*****0.58~",
+        "EB*I*IND*38*****1~",
+        "SE*14*0001~",
+        "GE*1*1~",
+        "IEA*1*000000001~"
+      ],
+      "expected": {
+        "isRead": true,
+        "refusals": [],
+        "isOfSeveral": false,
+        "hasDependent": false,
+        "lines": [
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*IND*25*****0.29"],
+            "group": "benefit",
+            "what": "Co-Insurance, Restorative, Individual",
+            "value": "Patient pays 29%",
+            "benefit": {
+              "BenefitType": "CoInsurance",
+              "Category": "Restorative",
+              "Percent": 71
+            }
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*IND*26*****0.57"],
+            "group": "benefit",
+            "what": "Co-Insurance, Endodontics, Individual",
+            "value": "Patient pays 57%",
+            "benefit": {
+              "BenefitType": "CoInsurance",
+              "Category": "Endodontics",
+              "Percent": 43
+            }
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*IND*36*****0.58"],
+            "group": "benefit",
+            "what": "Co-Insurance, Dental Crowns, Individual",
+            "value": "Patient pays 58%",
+            "benefit": {
+              "BenefitType": "CoInsurance",
+              "Category": "Crowns",
+              "Percent": 42
+            }
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*I*IND*38*****1"],
+            "group": "benefit",
+            "what": "Non-Covered, Orthodontics, Individual",
+            "value": "Patient pays 100%",
+            "benefit": {
+              "BenefitType": "Exclusions",
+              "Category": "Orthodontics",
+              "Percent": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Percentages are rounded and not cut, from a carrier that sends the insurance's; only co-insurance is turned around for it",
+      "askedFor": "subscriber",
+      "IsCoinsuranceInverted": true,
+      "network": "in",
+      "x12": [
+        "ISA*00*          *00*          *ZZ*EXPAYER        *ZZ*EXPRACTICE     *261201*0900*^*00501*000000001*0*T*:~",
+        "GS*HB*EXPAYER*EXPRACTICE*20261201*0900*1*X*005010X279A1~",
+        "ST*271*0001*005010X279A1~",
+        "BHT*0022*11*EX1*20261201*0900~",
+        "HL*1**20*1~",
+        "NM1*PR*2*EXAMPLE DENTAL PLAN*****PI*EX001~",
+        "HL*2*1*21*1~",
+        "NM1*1P*2*EXAMPLE DENTISTRY*****XX*0000000000~",
+        "HL*3*2*22*0~",
+        "NM1*IL*1*EXAMPLE*ALEX****MI*EX12345~",
+        "DMG*D8*19800101*F~",
+        "EB*A*IND*25*****0.29~",
+        "EB*A*IND*26*****0.57~",
+        "EB*A*IND*36*****0.58~",
+        "EB*I*IND*38*****1~",
+        "SE*14*0001~",
+        "GE*1*1~",
+        "IEA*1*000000001~"
+      ],
+      "expected": {
+        "isRead": true,
+        "refusals": [],
+        "isOfSeveral": false,
+        "hasDependent": false,
+        "lines": [
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*IND*25*****0.29"],
+            "group": "benefit",
+            "what": "Co-Insurance, Restorative, Individual",
+            "value": "Insurance pays 29%",
+            "benefit": {
+              "BenefitType": "CoInsurance",
+              "Category": "Restorative",
+              "Percent": 29
+            }
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*IND*26*****0.57"],
+            "group": "benefit",
+            "what": "Co-Insurance, Endodontics, Individual",
+            "value": "Insurance pays 57%",
+            "benefit": {
+              "BenefitType": "CoInsurance",
+              "Category": "Endodontics",
+              "Percent": 57
+            }
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*IND*36*****0.58"],
+            "group": "benefit",
+            "what": "Co-Insurance, Dental Crowns, Individual",
+            "value": "Insurance pays 58%",
+            "benefit": {
+              "BenefitType": "CoInsurance",
+              "Category": "Crowns",
+              "Percent": 58
+            }
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*I*IND*38*****1"],
+            "group": "benefit",
+            "what": "Non-Covered, Orthodontics, Individual",
+            "value": "Patient pays 100%",
+            "benefit": {
+              "BenefitType": "Exclusions",
+              "Category": "Orthodontics",
+              "Percent": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Deductibles and maximums, and what is left of them",
+      "askedFor": "subscriber",
+      "IsCoinsuranceInverted": false,
+      "network": "in",
+      "x12": [
+        "ISA*00*          *00*          *ZZ*EXPAYER        *ZZ*EXPRACTICE     *261201*0900*^*00501*000000001*0*T*:~",
+        "GS*HB*EXPAYER*EXPRACTICE*20261201*0900*1*X*005010X279A1~",
+        "ST*271*0001*005010X279A1~",
+        "BHT*0022*11*EX1*20261201*0900~",
+        "HL*1**20*1~",
+        "NM1*PR*2*EXAMPLE DENTAL PLAN*****PI*EX001~",
+        "HL*2*1*21*1~",
+        "NM1*1P*2*EXAMPLE DENTISTRY*****XX*0000000000~",
+        "HL*3*2*22*0~",
+        "NM1*IL*1*EXAMPLE*ALEX****MI*EX12345~",
+        "DMG*D8*19800101*F~",
+        "EB*C*IND*30***23*50~",
+        "EB*C*FAM*30***23*150~",
+        "EB*C*IND*30***29*25~",
+        "EB*F*IND*35***22*1500.00~",
+        "EB*F*IND*35***29*1234.5~",
+        "EB*F*IND*35***24*265.5~",
+        "EB*F*IND*38***32*1000~",
+        "EB*F*IND*38***33*400~",
+        "EB*C*IND****23*75~",
+        "EB*F*IND*41******99*1~",
+        "SE*20*0001~",
+        "GE*1*1~",
+        "IEA*1*000000001~"
+      ],
+      "expected": {
+        "isRead": true,
+        "refusals": [],
+        "isOfSeveral": false,
+        "hasDependent": false,
+        "lines": [
+          {
+            "about": "subscriber",
+            "segments": ["EB*C*IND*30***23*50"],
+            "group": "benefit",
+            "what": "Deductible, Individual",
+            "value": "$50.00, Calendar Year",
+            "benefit": {
+              "BenefitType": "Deductible",
+              "Category": "General",
+              "MonetaryAmt": 50,
+              "TimePeriod": "CalendarYear",
+              "CoverageLevel": "Individual"
+            }
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*C*FAM*30***23*150"],
+            "group": "benefit",
+            "what": "Deductible, Family",
+            "value": "$150.00, Calendar Year",
+            "benefit": {
+              "BenefitType": "Deductible",
+              "Category": "General",
+              "MonetaryAmt": 150,
+              "TimePeriod": "CalendarYear",
+              "CoverageLevel": "Family"
+            }
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*C*IND*30***29*25"],
+            "group": "left",
+            "what": "Deductible, Individual",
+            "value": "$25.00, Remaining"
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*F*IND*35***22*1500.00"],
+            "group": "benefit",
+            "what": "Limitations, Dental Care, Individual",
+            "value": "$1,500.00, Service Year",
+            "benefit": {
+              "BenefitType": "Limitations",
+              "Category": "General",
+              "MonetaryAmt": 1500,
+              "TimePeriod": "ServiceYear",
+              "CoverageLevel": "Individual"
+            }
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*F*IND*35***29*1234.5"],
+            "group": "left",
+            "what": "Limitations, Dental Care, Individual",
+            "value": "$1,234.50, Remaining"
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*F*IND*35***24*265.5"],
+            "group": "left",
+            "what": "Limitations, Dental Care, Individual",
+            "value": "$265.50, Year to Date"
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*F*IND*38***32*1000"],
+            "group": "benefit",
+            "what": "Limitations, Orthodontics, Individual",
+            "value": "$1,000.00, Lifetime",
+            "benefit": {
+              "BenefitType": "Limitations",
+              "Category": "Orthodontics",
+              "MonetaryAmt": 1000,
+              "TimePeriod": "Lifetime",
+              "CoverageLevel": "Individual"
+            }
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*F*IND*38***33*400"],
+            "group": "left",
+            "what": "Limitations, Orthodontics, Individual",
+            "value": "$400.00, Lifetime Remaining"
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*C*IND****23*75"],
+            "group": "benefit",
+            "what": "Deductible, Individual",
+            "value": "$75.00, Calendar Year",
+            "benefit": {
+              "BenefitType": "Deductible",
+              "MonetaryAmt": 75,
+              "TimePeriod": "CalendarYear",
+              "CoverageLevel": "Individual"
+            }
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*F*IND*41******99*1"],
+            "group": "left",
+            "what": "Limitations, Routine (Preventive) Dental, Individual",
+            "value": "Quantity Used: 1"
+          }
+        ]
+      }
+    },
+    {
+      "name": "How often: the ways that a plan knows, and what stops a line",
+      "askedFor": "subscriber",
+      "IsCoinsuranceInverted": false,
+      "network": "in",
+      "x12": [
+        "ISA*00*          *00*          *ZZ*EXPAYER        *ZZ*EXPRACTICE     *261201*0900*^*00501*000000001*0*T*:~",
+        "GS*HB*EXPAYER*EXPRACTICE*20261201*0900*1*X*005010X279A1~",
+        "ST*271*0001*005010X279A1~",
+        "BHT*0022*11*EX1*20261201*0900~",
+        "HL*1**20*1~",
+        "NM1*PR*2*EXAMPLE DENTAL PLAN*****PI*EX001~",
+        "HL*2*1*21*1~",
+        "NM1*1P*2*EXAMPLE DENTISTRY*****XX*0000000000~",
+        "HL*3*2*22*0~",
+        "NM1*IL*1*EXAMPLE*ALEX****MI*EX12345~",
+        "DMG*D8*19800101*F~",
+        "EB*F*IND***********AD:EX001~",
+        "HSD*VS*2***23*1~",
+        "EB*F*IND***********AD:EX001~",
+        "HSD*VS*2***22~",
+        "EB*F*IND***********AD:EX002~",
+        "HSD*VS*1***34*6~",
+        "EB*F*IND***********AD:EX002~",
+        "HSD*VS*2***34*12~",
+        "EB*F*IND*36**********AD:EX003~",
+        "HSD*VS*1***21*5~",
+        "EB*F*IND***********AD:EX003~",
+        "HSD*VS*1***21*5~",
+        "HSD*VS*1***34*6~",
+        "EB*F*IND*41~",
+        "HSD*VS*1***23*1~",
+        "EB*F*IND*****80******AD:EX001~",
+        "HSD*VS*1***23*1~",
+        "EB*F*FAM***********AD:EX001~",
+        "HSD*VS*1***21*3~",
+        "SE*29*0001~",
+        "GE*1*1~",
+        "IEA*1*000000001~"
+      ],
+      "expected": {
+        "isRead": true,
+        "refusals": [],
+        "isOfSeveral": false,
+        "hasDependent": false,
+        "lines": [
+          {
+            "about": "subscriber",
+            "segments": ["EB*F*IND***********AD:EX001", "HSD*VS*2***23*1"],
+            "group": "benefit",
+            "what": "Limitations, EX001 Exam, Individual",
+            "value": "",
+            "notes": ["2 in a calendar year"],
+            "benefit": {
+              "BenefitType": "Limitations",
+              "ProcCode": "EX001",
+              "QuantityQualifier": "NumberOfServices",
+              "Quantity": 2,
+              "TimePeriod": "CalendarYear"
+            }
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*F*IND***********AD:EX001", "HSD*VS*2***22"],
+            "group": "benefit",
+            "what": "Limitations, EX001 Exam, Individual",
+            "value": "",
+            "notes": ["2 in a service year"],
+            "benefit": {
+              "BenefitType": "Limitations",
+              "ProcCode": "EX001",
+              "QuantityQualifier": "NumberOfServices",
+              "Quantity": 2,
+              "TimePeriod": "ServiceYear"
+            }
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*F*IND***********AD:EX002", "HSD*VS*1***34*6"],
+            "group": "benefit",
+            "what": "Limitations, EX002 Clean, Individual",
+            "value": "",
+            "notes": ["Once in 6 months"],
+            "benefit": {
+              "BenefitType": "Limitations",
+              "ProcCode": "EX002",
+              "QuantityQualifier": "Months",
+              "Quantity": 6
+            }
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*F*IND***********AD:EX002", "HSD*VS*2***34*12"],
+            "group": "benefit",
+            "what": "Limitations, EX002 Clean, Individual",
+            "value": "",
+            "notes": ["2 in 12 months"],
+            "benefit": {
+              "BenefitType": "Limitations",
+              "ProcCode": "EX002",
+              "QuantityQualifier": "NumberOfServices",
+              "Quantity": 2,
+              "TimePeriod": "NumberInLast12Months"
+            }
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*F*IND*36**********AD:EX003", "HSD*VS*1***21*5"],
+            "group": "benefit",
+            "what": "Limitations, EX003 Crown, Individual",
+            "value": "",
+            "notes": ["Once in 5 years"],
+            "benefit": {
+              "BenefitType": "Limitations",
+              "ProcCode": "EX003",
+              "QuantityQualifier": "Years",
+              "Quantity": 5
+            }
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*F*IND***********AD:EX003", "HSD*VS*1***21*5", "HSD*VS*1***34*6"],
+            "group": "benefit",
+            "what": "Limitations, EX003 Crown, Individual",
+            "value": "",
+            "notes": ["Once in 5 years", "Once in 6 months"],
+            "why": "It says more than once how often."
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*F*IND*41", "HSD*VS*1***23*1"],
+            "group": "benefit",
+            "what": "Limitations, Routine (Preventive) Dental, Individual",
+            "value": "",
+            "notes": ["1 in a calendar year"],
+            "why": "How often is kept for a code, and it names none."
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*F*IND*****80******AD:EX001", "HSD*VS*1***23*1"],
+            "group": "benefit",
+            "what": "Limitations, EX001 Exam, Individual",
+            "value": "$80.00",
+            "notes": ["1 in a calendar year"],
+            "why": "An amount and how often in one line."
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*F*FAM***********AD:EX001", "HSD*VS*1***21*3"],
+            "group": "benefit",
+            "what": "Limitations, EX001 Exam, Family",
+            "value": "",
+            "notes": ["Once in 3 years"],
+            "why": "How often is kept for one person, not for the family."
+          }
+        ]
+      }
+    },
+    {
+      "name": "Where the plan is looked at in network",
+      "askedFor": "subscriber",
+      "IsCoinsuranceInverted": false,
+      "network": "in",
+      "x12": [
+        "ISA*00*          *00*          *ZZ*EXPAYER        *ZZ*EXPRACTICE     *261201*0900*^*00501*000000001*0*T*:~",
+        "GS*HB*EXPAYER*EXPRACTICE*20261201*0900*1*X*005010X279A1~",
+        "ST*271*0001*005010X279A1~",
+        "BHT*0022*11*EX1*20261201*0900~",
+        "HL*1**20*1~",
+        "NM1*PR*2*EXAMPLE DENTAL PLAN*****PI*EX001~",
+        "HL*2*1*21*1~",
+        "NM1*1P*2*EXAMPLE DENTISTRY*****XX*0000000000~",
+        "HL*3*2*22*0~",
+        "NM1*IL*1*EXAMPLE*ALEX****MI*EX12345~",
+        "DMG*D8*19800101*F~",
+        "EB*A*IND*25*****0.2****Y~",
+        "EB*A*IND*25*****0.2****N~",
+        "EB*A*IND*25*****0.2****W~",
+        "EB*A*IND*25*****0.2****U~",
+        "SE*14*0001~",
+        "GE*1*1~",
+        "IEA*1*000000001~"
+      ],
+      "expected": {
+        "isRead": true,
+        "refusals": [],
+        "isOfSeveral": false,
+        "hasDependent": false,
+        "lines": [
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*IND*25*****0.2****Y"],
+            "group": "benefit",
+            "what": "Co-Insurance, Restorative, Individual, in network",
+            "value": "Patient pays 20%",
+            "benefit": {
+              "BenefitType": "CoInsurance",
+              "Category": "Restorative",
+              "Percent": 80
+            }
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*IND*25*****0.2****N"],
+            "group": "other",
+            "what": "Co-Insurance, Restorative, Individual, out of network",
+            "value": "Patient pays 20%",
+            "why": "It is out of network, and in network is chosen above."
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*IND*25*****0.2****W"],
+            "group": "benefit",
+            "what": "Co-Insurance, Restorative, Individual, in and out of network",
+            "value": "Patient pays 20%",
+            "benefit": {
+              "BenefitType": "CoInsurance",
+              "Category": "Restorative",
+              "Percent": 80
+            }
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*IND*25*****0.2****U"],
+            "group": "other",
+            "what": "Co-Insurance, Restorative, Individual, unknown if in network",
+            "value": "Patient pays 20%",
+            "why": "It is unknown if in network, and in network is chosen above."
+          }
+        ]
+      }
+    },
+    {
+      "name": "Where the plan is looked at out of network",
+      "askedFor": "subscriber",
+      "IsCoinsuranceInverted": false,
+      "network": "out",
+      "x12": [
+        "ISA*00*          *00*          *ZZ*EXPAYER        *ZZ*EXPRACTICE     *261201*0900*^*00501*000000001*0*T*:~",
+        "GS*HB*EXPAYER*EXPRACTICE*20261201*0900*1*X*005010X279A1~",
+        "ST*271*0001*005010X279A1~",
+        "BHT*0022*11*EX1*20261201*0900~",
+        "HL*1**20*1~",
+        "NM1*PR*2*EXAMPLE DENTAL PLAN*****PI*EX001~",
+        "HL*2*1*21*1~",
+        "NM1*1P*2*EXAMPLE DENTISTRY*****XX*0000000000~",
+        "HL*3*2*22*0~",
+        "NM1*IL*1*EXAMPLE*ALEX****MI*EX12345~",
+        "DMG*D8*19800101*F~",
+        "EB*A*IND*25*****0.2****Y~",
+        "EB*A*IND*25*****0.2****N~",
+        "EB*A*IND*25*****0.2****W~",
+        "EB*A*IND*25*****0.2****U~",
+        "SE*14*0001~",
+        "GE*1*1~",
+        "IEA*1*000000001~"
+      ],
+      "expected": {
+        "isRead": true,
+        "refusals": [],
+        "isOfSeveral": false,
+        "hasDependent": false,
+        "lines": [
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*IND*25*****0.2****Y"],
+            "group": "other",
+            "what": "Co-Insurance, Restorative, Individual, in network",
+            "value": "Patient pays 20%",
+            "why": "It is in network, and out of network is chosen above."
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*IND*25*****0.2****N"],
+            "group": "benefit",
+            "what": "Co-Insurance, Restorative, Individual, out of network",
+            "value": "Patient pays 20%",
+            "benefit": {
+              "BenefitType": "CoInsurance",
+              "Category": "Restorative",
+              "Percent": 80
+            }
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*IND*25*****0.2****W"],
+            "group": "benefit",
+            "what": "Co-Insurance, Restorative, Individual, in and out of network",
+            "value": "Patient pays 20%",
+            "benefit": {
+              "BenefitType": "CoInsurance",
+              "Category": "Restorative",
+              "Percent": 80
+            }
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*IND*25*****0.2****U"],
+            "group": "benefit",
+            "what": "Co-Insurance, Restorative, Individual, unknown if in network",
+            "value": "Patient pays 20%",
+            "benefit": {
+              "BenefitType": "CoInsurance",
+              "Category": "Restorative",
+              "Percent": 80
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "What can't be read is shown as it came",
+      "askedFor": "subscriber",
+      "IsCoinsuranceInverted": false,
+      "network": "in",
+      "x12": [
+        "ISA*00*          *00*          *ZZ*EXPAYER        *ZZ*EXPRACTICE     *261201*0900*^*00501*000000001*0*T*:~",
+        "GS*HB*EXPAYER*EXPRACTICE*20261201*0900*1*X*005010X279A1~",
+        "ST*271*0001*005010X279A1~",
+        "BHT*0022*11*EX1*20261201*0900~",
+        "HL*1**20*1~",
+        "NM1*PR*2*EXAMPLE DENTAL PLAN*****PI*EX001~",
+        "HL*2*1*21*1~",
+        "NM1*1P*2*EXAMPLE DENTISTRY*****XX*0000000000~",
+        "HL*3*2*22*0~",
+        "NM1*IL*1*EXAMPLE*ALEX****MI*EX12345~",
+        "DMG*D8*19800101*F~",
+        "EB*ZZ*IND*30~",
+        "EB*A*IND*ZZ*****0.2~",
+        "EB*F*IND***********AD:EX001~",
+        "HSD*VS*2***34*6~",
+        "EB*F*IND***********AD:EX001~",
+        "HSD*VS*1*DA*2*21*1~",
+        "EB*C*IND*30***23*12,50~",
+        "EB*A*IND*25*****20~",
+        "EB*A*IND*36*****0.5~",
+        "III*JP*14~",
+        "EB*D**35~",
+        "ZZZ*1~",
+        "EB*A*XX*25*ZZ**99**0.2*ZZ*x**Z~",
+        "SE*23*0001~",
+        "GE*1*1~",
+        "IEA*1*000000001~"
+      ],
+      "expected": {
+        "isRead": true,
+        "refusals": [],
+        "isOfSeveral": false,
+        "hasDependent": false,
+        "lines": [
+          {
+            "about": "subscriber",
+            "segments": ["EB*ZZ*IND*30"],
+            "group": "unread",
+            "what": "Not read, Individual",
+            "value": "",
+            "why": "Not read: What it is about \"ZZ\"."
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*IND*ZZ*****0.2"],
+            "group": "unread",
+            "what": "Co-Insurance, Individual",
+            "value": "Patient pays 20%",
+            "why": "Not read: Kind of work \"ZZ\"."
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*F*IND***********AD:EX001", "HSD*VS*2***34*6"],
+            "group": "unread",
+            "what": "Limitations, EX001 Exam, Individual",
+            "value": "",
+            "why": "Not read: how often (HSD)."
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*F*IND***********AD:EX001", "HSD*VS*1*DA*2*21*1"],
+            "group": "unread",
+            "what": "Limitations, EX001 Exam, Individual",
+            "value": "",
+            "why": "Not read: how often (HSD)."
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*C*IND*30***23*12,50"],
+            "group": "unread",
+            "what": "Deductible, Individual",
+            "value": "Calendar Year",
+            "why": "Not read: Amount \"12,50\"."
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*IND*25*****20"],
+            "group": "unread",
+            "what": "Co-Insurance, Restorative, Individual",
+            "value": "",
+            "why": "Not read: Percentage \"20\"."
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*IND*36*****0.5", "III*JP*14"],
+            "group": "unread",
+            "what": "Co-Insurance, Dental Crowns, Individual",
+            "value": "Patient pays 50%",
+            "why": "Not read: where in the mouth or in which place (JP 14)."
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*D**35", "ZZZ*1"],
+            "group": "unread",
+            "what": "Benefit Description, Dental Care",
+            "value": "",
+            "why": "Not read: ZZZ."
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*XX*25*ZZ**99**0.2*ZZ*x**Z"],
+            "group": "unread",
+            "what": "Co-Insurance, Restorative",
+            "value": "Patient pays 20%, \"ZZ\": x",
+            "why": "Not read: Whom it is for \"XX\", Kind of insurance \"ZZ\", Period \"99\", What is counted \"ZZ\", Network \"Z\", Number \"x\"."
+          }
+        ]
+      }
+    },
+    {
+      "name": "What a plan has no place for, each with its reason",
+      "askedFor": "subscriber",
+      "IsCoinsuranceInverted": false,
+      "network": "in",
+      "x12": [
+        "ISA*00*          *00*          *ZZ*EXPAYER        *ZZ*EXPRACTICE     *261201*0900*^*00501*000000001*0*T*:~",
+        "GS*HB*EXPAYER*EXPRACTICE*20261201*0900*1*X*005010X279A1~",
+        "ST*271*0001*005010X279A1~",
+        "BHT*0022*11*EX1*20261201*0900~",
+        "HL*1**20*1~",
+        "NM1*PR*2*EXAMPLE DENTAL PLAN*****PI*EX001~",
+        "HL*2*1*21*1~",
+        "NM1*1P*2*EXAMPLE DENTISTRY*****XX*0000000000~",
+        "HL*3*2*22*0~",
+        "NM1*IL*1*EXAMPLE*ALEX****MI*EX12345~",
+        "DMG*D8*19800101*F~",
+        "EB*A*IND*30*****0.2~",
+        "EB*A*CHD*38*****0.5~",
+        "EB*A*IND*1*****0.2~",
+        "EB*A*IND******0.2*****AD:EX099~",
+        "EB*A*IND******0.2*****AD:EX003~",
+        "EB*A*IND******0.2*****AD:EX001::::::EX003~",
+        "EB*A*IND*25*****0.125~",
+        "EB*B*IND*23****25~",
+        "EB*F*IND*38******S7*19~",
+        "EB*F*IND*41***7*100~",
+        "EB*F*IND*41***23*100**P6~",
+        "EB*F*IND*41***23*100**P6*256~",
+        "EB*I*IND*38~",
+        "EB*A*IND*26*****0.2***Y~",
+        "SE*24*0001~",
+        "GE*1*1~",
+        "IEA*1*000000001~"
+      ],
+      "expected": {
+        "isRead": true,
+        "refusals": [],
+        "isOfSeveral": false,
+        "hasDependent": false,
+        "lines": [
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*IND*30*****0.2"],
+            "group": "benefit",
+            "what": "Co-Insurance, Individual",
+            "value": "Patient pays 20%",
+            "why": "It doesn't say for which work."
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*CHD*38*****0.5"],
+            "group": "benefit",
+            "what": "Co-Insurance, Orthodontics, Children Only",
+            "value": "Patient pays 50%",
+            "why": "A plan has no benefit for these persons alone."
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*IND*1*****0.2"],
+            "group": "benefit",
+            "what": "Co-Insurance, Medical Care, Individual",
+            "value": "Patient pays 20%",
+            "why": "A plan has no category for this kind of work."
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*IND******0.2*****AD:EX099"],
+            "group": "benefit",
+            "what": "Co-Insurance, EX099, Individual",
+            "value": "Patient pays 20%",
+            "why": "This code isn't in the practice's list of procedure codes."
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*IND******0.2*****AD:EX003"],
+            "group": "benefit",
+            "what": "Co-Insurance, EX003 Crown, Individual",
+            "value": "Patient pays 20%",
+            "benefit": {
+              "BenefitType": "CoInsurance",
+              "ProcCode": "EX003",
+              "Percent": 80
+            }
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*IND******0.2*****AD:EX001::::::EX003"],
+            "group": "benefit",
+            "what": "Co-Insurance, EX001 Exam, Individual",
+            "value": "Patient pays 20%",
+            "why": "It is for a part of this code only, or for several codes."
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*IND*25*****0.125"],
+            "group": "benefit",
+            "what": "Co-Insurance, Restorative, Individual",
+            "value": "Patient pays 12.5%",
+            "why": "A plan has whole percentages only."
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*B*IND*23****25"],
+            "group": "benefit",
+            "what": "Co-Payment, Diagnostic Dental, Individual",
+            "value": "$25.00",
+            "why": "Amounts like this are kept in a fee schedule."
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*F*IND*38******S7*19"],
+            "group": "benefit",
+            "what": "Limitations, Orthodontics, Individual",
+            "value": "Age, High Value: 19",
+            "why": "A limit without an amount."
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*F*IND*41***7*100"],
+            "group": "benefit",
+            "what": "Limitations, Routine (Preventive) Dental, Individual",
+            "value": "$100.00, Day",
+            "why": "A plan has no benefit for this period."
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*F*IND*41***23*100**P6"],
+            "group": "benefit",
+            "what": "Limitations, Routine (Preventive) Dental, Individual",
+            "value": "$100.00, Number of Services or Procedures, Calendar Year",
+            "why": "A number without what it counts, or the other way around."
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*F*IND*41***23*100**P6*256"],
+            "group": "benefit",
+            "what": "Limitations, Routine (Preventive) Dental, Individual",
+            "value": "$100.00, Number of Services or Procedures: 256, Calendar Year",
+            "why": "The number is larger than a plan can have, or not whole."
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*I*IND*38"],
+            "group": "benefit",
+            "what": "Non-Covered, Orthodontics, Individual",
+            "value": "",
+            "benefit": {
+              "BenefitType": "Exclusions",
+              "Category": "Orthodontics",
+              "CoverageLevel": "Individual"
+            }
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*IND*26*****0.2***Y"],
+            "group": "benefit",
+            "what": "Co-Insurance, Endodontics, Individual",
+            "value": "Patient pays 20%",
+            "notes": ["Authorization required"],
+            "benefit": {
+              "BenefitType": "CoInsurance",
+              "Category": "Endodontics",
+              "Percent": 80
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Asked for somebody who depends on the subscriber: each line knows in whose part it stands",
+      "askedFor": "dependent",
+      "IsCoinsuranceInverted": false,
+      "network": "in",
+      "x12": [
+        "ISA*00*          *00*          *ZZ*EXPAYER        *ZZ*EXPRACTICE     *261201*0900*^*00501*000000001*0*T*:~",
+        "GS*HB*EXPAYER*EXPRACTICE*20261201*0900*1*X*005010X279A1~",
+        "ST*271*0001*005010X279A1~",
+        "BHT*0022*11*EX1*20261201*0900~",
+        "HL*1**20*1~",
+        "NM1*PR*2*EXAMPLE DENTAL PLAN*****PI*EX001~",
+        "HL*2*1*21*1~",
+        "NM1*1P*2*EXAMPLE DENTISTRY*****XX*0000000000~",
+        "HL*3*2*22*1~",
+        "NM1*IL*1*EXAMPLE*ALEX****MI*EX12345~",
+        "DMG*D8*19800101*F~",
+        "EB*1*IND*35~",
+        "EB*C*IND*35***23*50~",
+        "HL*4*3*23*0~",
+        "NM1*03*1*EXAMPLE*SAM~",
+        "DMG*D8*20150202*M~",
+        "EB*1*IND*35~",
+        "EB*C*IND*35***23*25~",
+        "EB*C*FAM*35***23*100~",
+        "SE*18*0001~",
+        "GE*1*1~",
+        "IEA*1*000000001~"
+      ],
+      "expected": {
+        "isRead": true,
+        "refusals": [],
+        "isOfSeveral": false,
+        "hasDependent": true,
+        "lines": [
+          {
+            "about": "subscriber",
+            "segments": ["EB*1*IND*35"],
+            "group": "coverage",
+            "what": "Active Coverage, Dental Care, Individual",
+            "value": ""
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*C*IND*35***23*50"],
+            "group": "benefit",
+            "what": "Deductible, Dental Care, Individual",
+            "value": "$50.00, Calendar Year",
+            "benefit": {
+              "BenefitType": "Deductible",
+              "Category": "General",
+              "MonetaryAmt": 50,
+              "TimePeriod": "CalendarYear",
+              "CoverageLevel": "Individual"
+            }
+          },
+          {
+            "about": "dependent",
+            "segments": ["EB*1*IND*35"],
+            "group": "coverage",
+            "what": "Active Coverage, Dental Care, Individual",
+            "value": ""
+          },
+          {
+            "about": "dependent",
+            "segments": ["EB*C*IND*35***23*25"],
+            "group": "benefit",
+            "what": "Deductible, Dental Care, Individual",
+            "value": "$25.00, Calendar Year",
+            "benefit": {
+              "BenefitType": "Deductible",
+              "Category": "General",
+              "MonetaryAmt": 25,
+              "TimePeriod": "CalendarYear",
+              "CoverageLevel": "Individual"
+            }
+          },
+          {
+            "about": "dependent",
+            "segments": ["EB*C*FAM*35***23*100"],
+            "group": "benefit",
+            "what": "Deductible, Dental Care, Family",
+            "value": "$100.00, Calendar Year",
+            "benefit": {
+              "BenefitType": "Deductible",
+              "Category": "General",
+              "MonetaryAmt": 100,
+              "TimePeriod": "CalendarYear",
+              "CoverageLevel": "Family"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "The subscriber stands twice: nobody can tell whose a line is",
+      "askedFor": "subscriber",
+      "IsCoinsuranceInverted": false,
+      "network": "in",
+      "x12": [
+        "ISA*00*          *00*          *ZZ*EXPAYER        *ZZ*EXPRACTICE     *261201*0900*^*00501*000000001*0*T*:~",
+        "GS*HB*EXPAYER*EXPRACTICE*20261201*0900*1*X*005010X279A1~",
+        "ST*271*0001*005010X279A1~",
+        "BHT*0022*11*EX1*20261201*0900~",
+        "HL*1**20*1~",
+        "NM1*PR*2*EXAMPLE DENTAL PLAN*****PI*EX001~",
+        "HL*2*1*21*1~",
+        "NM1*1P*2*EXAMPLE DENTISTRY*****XX*0000000000~",
+        "HL*3*2*22*0~",
+        "NM1*IL*1*EXAMPLE*ALEX****MI*EX12345~",
+        "DMG*D8*19800101*F~",
+        "EB*C*IND*35***23*50~",
+        "HL*4*2*22*0~",
+        "NM1*IL*1*EXAMPLE*ALEX****MI*EX12345~",
+        "DMG*D8*19800101*F~",
+        "EB*1*IND*35~",
+        "SE*15*0001~",
+        "GE*1*1~",
+        "IEA*1*000000001~"
+      ],
+      "expected": {
+        "isRead": true,
+        "refusals": [],
+        "isOfSeveral": true,
+        "hasDependent": false,
+        "lines": [
+          {
+            "about": "subscriber",
+            "segments": ["EB*C*IND*35***23*50"],
+            "group": "benefit",
+            "what": "Deductible, Dental Care, Individual",
+            "value": "$50.00, Calendar Year",
+            "benefit": {
+              "BenefitType": "Deductible",
+              "Category": "General",
+              "MonetaryAmt": 50,
+              "TimePeriod": "CalendarYear",
+              "CoverageLevel": "Individual"
+            }
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*1*IND*35"],
+            "group": "coverage",
+            "what": "Active Coverage, Dental Care, Individual",
+            "value": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "The payer refuses",
+      "askedFor": "subscriber",
+      "IsCoinsuranceInverted": false,
+      "network": "in",
+      "x12": [
+        "ISA*00*          *00*          *ZZ*EXPAYER        *ZZ*EXPRACTICE     *261201*0900*^*00501*000000001*0*T*:~",
+        "GS*HB*EXPAYER*EXPRACTICE*20261201*0900*1*X*005010X279A1~",
+        "ST*271*0001*005010X279A1~",
+        "BHT*0022*11*EX1*20261201*0900~",
+        "HL*1**20*1~",
+        "NM1*PR*2*EXAMPLE DENTAL PLAN*****PI*EX001~",
+        "HL*2*1*21*1~",
+        "NM1*1P*2*EXAMPLE DENTISTRY*****XX*0000000000~",
+        "HL*3*2*22*0~",
+        "NM1*IL*1*EXAMPLE*ALEX****MI*EX12345~",
+        "DMG*D8*19800101*F~",
+        "AAA*N**75*C~",
+        "AAA*Y**ZZ*ZZ~",
+        "AAA*N~",
+        "SE*13*0001~",
+        "GE*1*1~",
+        "IEA*1*000000001~"
+      ],
+      "expected": {
+        "isRead": true,
+        "refusals": [
+          "Subscriber/Insured Not Found. Please Correct and Resubmit",
+          "The payer's reason ZZ, which isn't known here. What to do: ZZ, which isn't known here",
+          "The payer gave no reason"
+        ],
+        "isOfSeveral": false,
+        "hasDependent": false,
+        "lines": []
+      }
+    },
+    {
+      "name": "What stands with a line: dates, messages, numbers, and somebody else",
+      "askedFor": "subscriber",
+      "IsCoinsuranceInverted": false,
+      "network": "in",
+      "x12": [
+        "ISA*00*          *00*          *ZZ*EXPAYER        *ZZ*EXPRACTICE     *261201*0900*^*00501*000000001*0*T*:~",
+        "GS*HB*EXPAYER*EXPRACTICE*20261201*0900*1*X*005010X279A1~",
+        "ST*271*0001*005010X279A1~",
+        "BHT*0022*11*EX1*20261201*0900~",
+        "HL*1**20*1~",
+        "NM1*PR*2*EXAMPLE DENTAL PLAN*****PI*EX001~",
+        "HL*2*1*21*1~",
+        "NM1*1P*2*EXAMPLE DENTISTRY*****XX*0000000000~",
+        "HL*3*2*22*0~",
+        "NM1*IL*1*EXAMPLE*ALEX****MI*EX12345~",
+        "DMG*D8*19800101*F~",
+        "EB*F*IND*41~",
+        "DTP*304*D8*20260302~",
+        "MSG*BENEFITCLASS=PROPHYLAXIS~",
+        "EB*F*IND***********AD:EX001~",
+        "DTP*304*D8*20270302~",
+        "EB*F*IND***********AD:EX001~",
+        "DTP*304*D8*20260231~",
+        "EB*R**35~",
+        "DTP*346*RD8*20260101-20261231~",
+        "REF*18*EX77*EXAMPLE PLAN~",
+        "MSG*Ask before large work~",
+        "LS*2120~",
+        "NM1*PR*2*EXAMPLE CLAIMS~",
+        "N3*1 EXAMPLE ST~",
+        "N4*EXAMPLETOWN*OR*97000~",
+        "PER*IC*EXAMPLE DESK*TE*5550100~",
+        "LE*2120~",
+        "SE*27*0001~",
+        "GE*1*1~",
+        "IEA*1*000000001~"
+      ],
+      "expected": {
+        "isRead": true,
+        "refusals": [],
+        "isOfSeveral": false,
+        "hasDependent": false,
+        "lines": [
+          {
+            "about": "subscriber",
+            "segments": ["EB*F*IND*41", "DTP*304*D8*20260302", "MSG*BENEFITCLASS=PROPHYLAXIS"],
+            "group": "benefit",
+            "what": "Limitations, Routine (Preventive) Dental, Individual",
+            "value": "",
+            "notes": ["BENEFITCLASS=PROPHYLAXIS"],
+            "dates": [
+              {
+                "code": "304",
+                "text": "Latest Visit or Consultation",
+                "from": "2026-03-02",
+                "to": null
+              }
+            ],
+            "why": "A limit without an amount.",
+            "lastVisit": "2026-03-02"
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*F*IND***********AD:EX001", "DTP*304*D8*20270302"],
+            "group": "benefit",
+            "what": "Limitations, EX001 Exam, Individual",
+            "value": "",
+            "dates": [
+              {
+                "code": "304",
+                "text": "Latest Visit or Consultation",
+                "from": "2027-03-02",
+                "to": null
+              }
+            ],
+            "why": "A limit without an amount."
+          },
+          {
+            "about": "subscriber",
+            "segments": ["EB*F*IND***********AD:EX001", "DTP*304*D8*20260231"],
+            "group": "unread",
+            "what": "Limitations, EX001 Exam, Individual",
+            "value": "",
+            "why": "Not read: Date \"20260231\"."
+          },
+          {
+            "about": "subscriber",
+            "segments": [
+              "EB*R**35",
+              "DTP*346*RD8*20260101-20261231",
+              "REF*18*EX77*EXAMPLE PLAN",
+              "MSG*Ask before large work",
+              "LS*2120",
+              "NM1*PR*2*EXAMPLE CLAIMS",
+              "N3*1 EXAMPLE ST",
+              "N4*EXAMPLETOWN*OR*97000",
+              "PER*IC*EXAMPLE DESK*TE*5550100",
+              "LE*2120"
+            ],
+            "group": "other",
+            "what": "Other or Additional Payor, Dental Care",
+            "value": "",
+            "notes": [
+              "Number EX77 EXAMPLE PLAN",
+              "Ask before large work",
+              "EXAMPLE CLAIMS",
+              "1 EXAMPLE ST",
+              "EXAMPLETOWN OR 97000",
+              "EXAMPLE DESK 5550100"
+            ],
+            "dates": [
+              {
+                "code": "346",
+                "text": "Plan Begin",
+                "from": "2026-01-01",
+                "to": "2026-12-31"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "An older message (4010), which has no sign for several values",
+      "askedFor": "subscriber",
+      "IsCoinsuranceInverted": false,
+      "network": "in",
+      "x12": [
+        "ISA*00*          *00*          *ZZ*EXPAYER        *ZZ*EXPRACTICE     *261201*0900*U*00401*000000001*0*T*:~",
+        "GS*HB*EXPAYER*EXPRACTICE*20261201*0900*1*X*004010X092A1~",
+        "ST*271*0001~",
+        "BHT*0022*11*EX1*20261201*0900~",
+        "HL*1**20*1~",
+        "NM1*PR*2*EXAMPLE DENTAL PLAN*****PI*EX001~",
+        "HL*2*1*21*1~",
+        "NM1*1P*2*EXAMPLE DENTISTRY*****XX*0000000000~",
+        "HL*3*2*22*0~",
+        "NM1*IL*1*EXAMPLE*ALEX****MI*EX12345~",
+        "DMG*D8*19800101*F~",
+        "EB*A*IND*26*****0.2~",
+        "SE*11*0001~",
+        "GE*1*1~",
+        "IEA*1*000000001~"
+      ],
+      "expected": {
+        "isRead": true,
+        "refusals": [],
+        "isOfSeveral": false,
+        "hasDependent": false,
+        "lines": [
+          {
+            "about": "subscriber",
+            "segments": ["EB*A*IND*26*****0.2"],
+            "group": "benefit",
+            "what": "Co-Insurance, Endodontics, Individual",
+            "value": "Patient pays 20%",
+            "benefit": {
+              "BenefitType": "CoInsurance",
+              "Category": "Endodontics",
+              "Percent": 80
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "It is no such message",
+      "askedFor": "subscriber",
+      "IsCoinsuranceInverted": false,
+      "network": "in",
+      "x12": ["<html><body>EXAMPLE DENTAL PLAN is away</body></html>"],
+      "expected": {
+        "isRead": false
+      }
+    }
+  ]
+}
