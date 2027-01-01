@@ -87,6 +87,7 @@ const show = (answer: () => Response) => {
       const names = new URL(address, "http://localhost").searchParams.get("Lists")?.split(",") ?? [];
       return json({ Items: names.map((Name) => ({ Name, Version: "1", Rows: [] })), ServerDateTime: "" });
     }
+    if (address.startsWith("/api/v1/documents/88/File")) return pdf();
     if (address.endsWith("/audit/trail/Printing")) saves.push(JSON.parse(body ?? ""));
     const permissions = JSON.stringify({ Permissions: [{ PermType: "TPModule" }] });
     return new Response(permissions, { headers: { "Content-Type": "application/json" } });
@@ -162,7 +163,8 @@ test("an earlier API: what there was before stands in its place; any other troub
 
 test("a plan that somebody has signed meanwhile isn't drawn: its kept copy shows, or why there is none", async () => {
   show(() => no(409, "treat_plan_signed", { DocNum: 88 }));
-  await waitFor(() => expect(asked.some((address) => address.startsWith("/api/v1/documents/88/File"))).toBe(true));
+  await waitFor(() => expect(document.querySelector("iframe")).toBeTruthy());
+  expect(asked.some((address) => address.startsWith("/api/v1/documents/88/File"))).toBe(true);
   cleanup();
   show(() => no(409, "treat_plan_signed"));
   await screen.findByText(/^This plan is signed\. The signed paper isn't kept as a document/);
