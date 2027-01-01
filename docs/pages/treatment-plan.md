@@ -45,7 +45,7 @@ What isn't built yet stands under "..." with the words "In the Windows app".
 | What | For |
 |---|---|
 | Add Procs | The server that makes the procedures of what was picked (the feature `ProcedurePicks` of `/procedurelogs`, C1 of [chart.md](chart.md#what-is-missing)). Without it the page says so and sends nothing |
-| Print TP | The paper of a plan (T1), which the web server draws from what `fillSheet` fills. The page's side is there (`DrawnPaper.tsx`) and waits for the name of the feature in `getCapabilities` (`can.ts`). A signed plan whose copy is kept is printed already: that copy |
+| Print TP | The paper of a plan (T1), which the web server draws from what `fillSheet` fills. The page's side is there (`DrawnPaper.tsx`) and waits for the web server (`can.ts`); then it shows where the API lists the feature `TreatPlanPaper` of `/sheets/Fill`. A signed plan whose copy is kept is printed already: that copy |
 | Email TP | The paper, as Print TP. The panel [E-mail](email-compose.md) is there and takes a kept copy by its `DocNum`; its part for a paper that the web server makes is still to come |
 | Save TP as of another day, or without maximum and deductible | The server with the feature `SaveAsShown` of `/treatplans` (T2). Until then it says what to change first |
 | Create Preauth Now | T4 |

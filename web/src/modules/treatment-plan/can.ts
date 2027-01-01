@@ -12,11 +12,8 @@ export interface Can {
   drawsPaper: boolean;
 }
 
-/**
- * The feature by which the server says that `fillSheet` fills the paper of a treatment plan, on `/sheets`. The specification has no name for it
- * yet; until it stands here, the page offers no such paper.
- */
-const paperFeature: string | null = null;
+/** The web server draws the paper of what the API has filled. Off until it does; then this goes. */
+const isPaperDrawn: boolean = false;
 
 /** As long as it isn't known nothing is promised. */
 export function useCan(): Can {
@@ -24,6 +21,6 @@ export function useCan(): Can {
   return {
     addsPicked: canPick(parts),
     savesAsShown: hasFeature(parts, "/treatplans", "SaveAsShown"),
-    drawsPaper: paperFeature !== null && hasFeature(parts, "/sheets", paperFeature),
+    drawsPaper: isPaperDrawn && hasFeature(parts, "/sheets/Fill", "TreatPlanPaper"),
   };
 }
