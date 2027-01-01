@@ -1346,7 +1346,7 @@ still missing:
 
 <!-- generated:features -->
 
-New features written down: 5. In both programs: 0.
+New features written down: 9. In both programs: 0.
 
 | Lacks it | Feature | Since | Place | Phase |
 |---|---|---|---|---|
@@ -1355,6 +1355,10 @@ New features written down: 5. In both programs: 0.
 | Windows app | The teeth through time, played | 2027-01-01 | Tooth chart | 3 |
 | Windows app | Any entry of the Audit Trail opens with its whole text | 2027-01-01 | Audit trail | 6 |
 | Windows app | Copy to Today says how many pieces it enters, of which day | 2027-01-01 | Ortho chart | 7 |
+| Windows app | Copying and clearing schedules says first how many entries come and go | 2027-01-01 | Schedules | 6 |
+| Windows app | The schedules of several months at once | 2027-01-01 | Schedules | 6 |
+| Windows app | History of a verification beside the list | 2027-01-01 | Insurance verification | 5 |
+| Windows app | What the server read from the payer stands in the verification list | 2027-01-01 | Insurance verification | 5 |
 <!-- /generated -->
 
 ## Known differences

@@ -1,6 +1,9 @@
 # Schedules (`provider-hours`)
 
-**Address** `/appointments/schedules?from=…&to=…` · **size** M · **seen in** phase 2, **complete in** phase 6 · [parity.md](../parity.md#appointments)
+**Address** `/appointments/schedules`, with `?date= months= view= providers= employees= notes= clinic= clinicNotes= only=` · **also a panel** for one day · **size** M ·
+**seen in** phase 2, **complete in** phase 6 · [parity.md](../parity.md#appointments)
+
+**Status.** 2027-01-01. Built, but for what stands [at the end](#what-is-missing).
 
 Who works when: hours and notes of providers and employees, notes and holidays of the practice. Blockouts belong to [the book](schedule.md#blockouts).
 File names as [there](schedule.md#where-the-rules-were-read).
@@ -59,32 +62,52 @@ Right: `Schedules` to change anything.
 
 ## The page
 
-```
-┌ Schedules   January – December 2027   Work week ▾   People ▾   Notes ▾   Clinic ▾        Copy ▾  Print ┐
-├ Mon │ Tue │ Wed │ Thu │ Fri                                        │ Panel: Tuesday, January 12         │
-│ …   │ Dr. Example 8–5  │ …                                         │ Dr. Example   8:00–17:00  Op 1, 2  │
-│     │ Anna Sample 7–3  │                                           │ + Time   + Note   + Holiday        │
-│     │                  │                                           │ ‹ day before     day after ›  Save │
-└──────────────────────────────────────────────────────────────────-┴────────────────────────────────────┘
-```
+A month at first, or 3, 6 or 12. The first and the last week are whole, and the days of the neighbor months are paler. Each day has who works from when to when, a provider with their color, the notes and the
+holiday. Today says so by its word.
 
 | Old | New |
 |---|---|
-| Edit Day, and a window for each block | The panel beside the calendar; a block is edited in its line |
-| Copy Day, Copy Week, Paste, Repeat, Replace, Warn | One dialog **Copy**: what, where to, how often, replace or not, with "changes 48 days, leaves out 2 holidays" before it is done |
-| "Please refresh first" | Falls away: the calendar follows the ticks at once |
-| Practice Notes, Clinic Notes | Ticks under **Notes** |
-| Lists by the half hour | A field for the time that takes `8`, `8:30`, `5p` |
+| From Date, To Date, Refresh | **Go to**, **Show** and the arrows. The calendar follows each choice, and what a colleague changes shows by itself |
+| Edit Day, and a window for each block | The panel of the day: a block is changed in its line, its operatories and its note below it |
+| Providers and employees with "none" | Ticks. All providers at first, and the employees too where the practice has **Automatically select all providers/employees** |
+| Practice Notes, Clinic Notes | Ticks beside them |
+| The box for the clinic | The same. Who is kept to some clinics has only those to choose from, also when the address names another |
+| Show Clinic Schedules | **Only this clinic's operatories**, when a clinic is chosen. Copy and Clear are off then, as in the window |
+| Copy Day, Copy Week, Paste, Repeat, Replace, Warn | One panel **Copy hours**: what, where to, how often, for whom |
+| Clear Week | **Clear hours** behind "…", for a week at first, or for any time up to 1,100 days |
+| Double click | One click, or Enter |
 
-Changing one day stays one save for the day. Nothing is copied from a clipboard that one can't see: the dialog names both ranges.
+**One day.** The whole day is one save, with its version. When somebody else has changed it meanwhile, theirs is taken over beside one's own, block by block, and nothing of theirs is deleted. After a save
+the numbers of what was new are known, so a second save makes nothing twice. The calendar and the appointment book read the day again at once.
 
-**Used:** looking up **daily**, mostly in the side column of the book; one day's change **weekly**; copying forward **a few times a year**; holidays once a year.
+**Before something is copied** the page counts from what the calendar shows: how many entries will be made on how many days, how many are there already and go, for whom nothing is copied so that they only lose, and
+which holidays stay. The same stands in the question, whose first button is Cancel. It also says how many of the people chosen have nothing to copy and nothing to lose. What the question has said isn't asked again by the server; an overlap is. Without the notes of the practice a
+holiday isn't seen by the copy, and its day gets hours: that is said too.
 
-**Tablet:** the calendar as a list by day, the panel from below. **Phone:** one's own hours, to read. Both are enough, as the year is planned at a desk.
+**When the answer of a copy or a clear is lost**, nothing is sent again. The calendar is read anew and shows what is there.
+
+**The panel** `provider-hours` opens one day from anywhere: `openPanel("provider-hours", { day, ClinicNum })`.
+
+**Keys:** the arrows go from day to day, Enter opens one, `Ctrl+S` saves it, Escape closes it.
+
+**Tablet:** the same calendar. **Phone:** the days below each other.
+
+## Differs from the window, on purpose
+
+| What | Why |
+|---|---|
+| The day saves first when one goes to the day before or after only if something was changed | There is nothing to save otherwise |
+| Providers and employees together aren't asked about | They are two fields, so nobody ticks one by mistake |
+| Stop has to be later than start, not the same | An entry without length is a note for the program |
+| A day can be opened in the view of one clinic's operatories | The panel always has the whole day of that clinic |
+| That something was remembered for copying isn't entered in the audit trail | Nothing is remembered: the copy itself is entered |
+| With no clinic chosen everybody shows | The window shows only who belongs to no clinic |
 
 ## What is missing
 
-Nothing.
+| What | Why |
+|---|---|
+| **Print** | Printing of this page comes with the others. The button says so |
 
 ## Related
 

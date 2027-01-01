@@ -1,0 +1,344 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The calendar, one day in its panel, copying and clearing, against made-up hours.
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { expect, test } from "vitest";
+import { expectNoAxeFaults } from "../../../ui/testing";
+import { lost, open, Refusal } from "../testing";
+
+const month = "GET /schedules/Period";
+const cell = async (day: RegExp) =>
+  (await screen.findByRole("button", { name: day })).closest("td") as HTMLTableCellElement;
+const press = (name: string | RegExp, at: { getByRole: typeof screen.getByRole } = screen) =>
+  fireEvent.click(at.getByRole("button", { name }));
+const panel = async (name: string | RegExp) => within(await screen.findByRole("complementary", { name }));
+/** Once its hours are there: until then another panel stands in its place. */
+const dayPanel = async (name: string) => {
+  await panel(name);
+  await screen.findByRole("list", { name: "Hours, notes and holidays" });
+  return panel(name);
+};
+const type = (field: HTMLElement, text: string) => {
+  fireEvent.change(field, { target: { value: text } });
+  fireEvent.blur(field);
+};
+const answer = async (name: string | RegExp) =>
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name }));
+
+test("a month of work weeks: who works when, the note and the holiday, and today by its word", async () => {
+  const { of } = open("/appointments/schedules");
+  const tuesday = await cell(/^Tuesday, January 12, 2027, today$/);
+  await waitFor(() => expect(tuesday.textContent).toContain("EXAM8 – 58:00 AM to 5:00 PM"));
+  expect(tuesday.textContent).toContain("12 Today");
+  // Employees aren't chosen at first, unless the practice wants all.
+  expect(tuesday.textContent).not.toContain("Fran");
+  expect((await cell(/January 18, 2027/)).textContent).toContain("Holiday Example Day");
+  expect((await cell(/January 13, 2027/)).textContent).toContain("Staff meeting at noon");
+  expect(screen.getAllByRole("columnheader").map((one) => one.textContent)).toEqual([
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+  ]);
+  expect(of(month).map(({ query }) => query)).toEqual([
+    {
+      DateFrom: "2026-12-28",
+      DateTo: "2027-01-29",
+      ProvNums: "1,2,3",
+      EmployeeNums: "",
+      WithPracticeNotes: "true",
+      WithClinicNotes: "false",
+      ClinicNum: "0",
+    },
+  ]);
+  await expectNoAxeFaults();
+});
+
+test("arrow keys go from day to day, and the address has days and numbers only", async () => {
+  open("/appointments/schedules?view=FullWeek&providers=2&employees=11");
+  const today = await screen.findByRole("button", { name: /January 12, 2027, today/ });
+  expect(today.tabIndex).toBe(0);
+  today.focus();
+  fireEvent.keyDown(today, { key: "ArrowDown" });
+  expect(document.activeElement?.getAttribute("aria-label")).toBe("Tuesday, January 19, 2027");
+  press("Later");
+  await screen.findByRole("button", { name: /February 1, 2027/ });
+  expect(window.location.search).toBe("?view=FullWeek&providers=2&employees=11&date=2027-02-01");
+});
+
+test("the practice can have everybody chosen", async () => {
+  open("/appointments/schedules", { prefs: { ScheduleProvEmpSelectAll: "1" } });
+  const tuesday = await cell(/January 12, 2027/);
+  await waitFor(() => expect(tuesday.textContent).toContain("Bo7:30 – 4"));
+});
+
+test("one day: a time changed, one added for two people, and one save with the version and all that stays", async () => {
+  const { of, blocks } = open("/appointments/schedules");
+  const tuesday = await cell(/January 12, 2027/);
+  await waitFor(() => expect(tuesday.textContent).toContain("EXAM"));
+  fireEvent.click(tuesday);
+  const day = await dayPanel("Tuesday, January 12, 2027");
+  const stop = await day.findByLabelText("Stop of EXAM");
+  await expectNoAxeFaults();
+  type(stop, "7a");
+  press("Save", day);
+  await day.findByText("Stop time must be later than start time.");
+  expect(of("POST /schedules/SaveDay")).toHaveLength(0);
+  type(stop, "6p");
+  press("Time", day);
+  press("Add", day);
+  await day.findByText("Please select at least one provider or one employee first.");
+  fireEvent.click(day.getByRole("combobox", { name: "Employees" }));
+  for (const one of within(screen.getByRole("listbox", { name: "Employees" })).getAllByRole("option"))
+    fireEvent.click(one);
+  await expectNoAxeFaults();
+  press("Add", day);
+  press("Save", day);
+  await screen.findByText("The day is saved.");
+  const [sent, ...more] = of("POST /schedules/SaveDay");
+  expect(more).toEqual([]);
+  expect(sent?.headers.get("If-Match")).toBe('"1"');
+  expect(sent?.body).toMatchObject({
+    SchedDate: "2027-01-12",
+    ProvNums: [1, 2, 3],
+    EmployeeNums: [12, 11],
+    ClinicNum: 0,
+  });
+  const times = sent?.body.Items.map((one: Record<string, unknown>) =>
+    [one.ScheduleNum ? "old" : "new", one.ProvNum ?? one.EmployeeNum, one.StartTime, one.StopTime].join(" "),
+  );
+  expect(times).toEqual([
+    "old 1 08:00:00 18:00:00",
+    "old 2 08:00:00 17:00:00",
+    "old 3 08:00:00 17:00:00",
+    "old 12 07:30:00 16:00:00",
+    "new 12 08:00:00 17:00:00",
+    "old 11 07:30:00 16:00:00",
+    "new 11 08:00:00 17:00:00",
+  ]);
+  // The calendar has it at once, and a second save makes nothing twice.
+  await waitFor(() => expect(tuesday.textContent).toContain("EXAM8 – 6"));
+  const count = blocks().filter((one) => one.SchedDate === "2027-01-12").length;
+  type(await day.findByLabelText("Stop of EXAM"), "5p");
+  press("Save", day);
+  await waitFor(() => expect(of("POST /schedules/SaveDay")).toHaveLength(2));
+  await waitFor(() => expect(tuesday.textContent).toContain("EXAM8 – 5"));
+  expect(blocks().filter((one) => one.SchedDate === "2027-01-12")).toHaveLength(count);
+});
+
+test("a second holiday can't be, a note needs words, and the day after saves this one first", async () => {
+  const { of } = open("/appointments/schedules");
+  fireEvent.click(await cell(/January 18, 2027/));
+  const day = await dayPanel("Monday, January 18, 2027");
+  await day.findByText("Holiday", { selector: "li *" });
+  press("Holiday", day);
+  press("Add", day);
+  await day.findByText("There is already a Holiday for the practice or clinic on this date.");
+  press("Don't add", day);
+  press("Note", day);
+  press("Add", day);
+  await day.findByText("Please enter a note first.");
+  fireEvent.change(day.getByLabelText("Note"), { target: { value: "Closed for cleaning" } });
+  press("Add", day);
+  press("Day after", day);
+  await dayPanel("Tuesday, January 19, 2027");
+  expect(of("POST /schedules/SaveDay")[0]?.body.Items.at(-1)).toMatchObject({
+    SchedType: "Practice",
+    Status: "Open",
+    Note: "Closed for cleaning",
+    StartTime: "00:00:00",
+  });
+});
+
+test("the server asks about an overlap, and No leaves all as it was typed", async () => {
+  const { of } = open("/appointments/schedules?providers=1&employees=");
+  fireEvent.click(await cell(/January 12, 2027/));
+  const day = await dayPanel("Tuesday, January 12, 2027");
+  // Of one person alone the day shows that one.
+  await day.findByLabelText("Start of EXAM");
+  expect(day.queryByLabelText("Start of SAMP")).toBeNull();
+  press("Time", day);
+  fireEvent.click(day.getByRole("combobox", { name: "Providers" }));
+  fireEvent.click(screen.getByRole("option", { name: "EXAM" }));
+  press("Add", day);
+  press("Save", day);
+  await screen.findByText(/Overlapping provider schedules detected/);
+  await answer("Yes");
+  await screen.findByText("The day is saved.");
+  expect(of("POST /schedules/SaveDay").at(-1)?.body.Answers).toEqual({ ScheduleOverlap: "Yes" });
+});
+
+test("somebody else was faster: theirs stays beside mine, and nothing of theirs is deleted", async () => {
+  let isOld = true;
+  const { of } = open("/appointments/schedules", {
+    instead: ({ name }) => {
+      if (name === "POST /schedules/SaveDay" && isOld) {
+        isOld = false;
+        throw new Refusal(412, "changed", "Changed");
+      }
+      if (name === "GET /schedules/Day" && !isOld)
+        return {
+          SchedDate: "2027-01-12",
+          Items: [
+            {
+              ScheduleNum: 9001,
+              SchedType: "Provider",
+              ProvNum: 3,
+              StartTime: "08:00:00",
+              StopTime: "12:00:00",
+              Status: "Open",
+              Note: "",
+              OperatoryNums: [],
+            },
+          ],
+        };
+      return undefined;
+    },
+  });
+  fireEvent.click(await cell(/January 12, 2027/));
+  const day = await dayPanel("Tuesday, January 12, 2027");
+  await day.findByLabelText("Stop of EXAM");
+  press("Note", day);
+  fireEvent.change(day.getByLabelText("Note"), { target: { value: "Mine" } });
+  press("Add", day);
+  press("Save", day);
+  await day.findByText(/Someone else changed this just now/);
+  press("Save", day);
+  await waitFor(() => expect(of("POST /schedules/SaveDay")).toHaveLength(2));
+  const notes = of("POST /schedules/SaveDay")[1]?.body.Items.map(
+    (one: { ScheduleNum?: number; Note: string }) => one.ScheduleNum ?? one.Note,
+  );
+  expect(notes).toEqual(["Mine", 9001]);
+});
+
+test("without the permission it is the same calendar to read, and the day too", async () => {
+  open("/appointments/schedules", { has: ["AppointmentsModule"] });
+  await screen.findByText(/Only to read\. To change hours you need the permission "Schedules - Practice and Provider"/);
+  expect(screen.getByRole("button", { name: "Copy" }).getAttribute("aria-disabled")).toBe("true");
+  fireEvent.click(await cell(/January 12, 2027/));
+  const day = await dayPanel("Tuesday, January 12, 2027");
+  expect((await day.findByLabelText<HTMLInputElement>("Start of EXAM")).readOnly).toBe(true);
+  expect(day.queryByRole("button", { name: "Save" })).toBeNull();
+  await expectNoAxeFaults();
+});
+
+test("copying over weeks that have entries asks with the numbers of what goes", async () => {
+  const { of } = open("/appointments/schedules?employees=11");
+  await cell(/January 12, 2027/);
+  press("Copy");
+  const copy = await panel("Copy hours");
+  // The week after has its holiday on Monday, which stays with its day.
+  await copy.findByText(
+    /16 entries will be made on 4 days\. 15 entries are there already and will be removed\. 1 holiday in between stays as it is\./,
+  );
+  await expectNoAxeFaults();
+  press("Copy to 4 days", copy);
+  const question = within(await screen.findByRole("dialog"));
+  expect(question.getByRole("heading").textContent).toBe("Copy the week of 01/11/2027 to 4 days?");
+  expect(question.getByText(/15 entries are there already and will be removed/)).toBeTruthy();
+  expect(document.activeElement?.textContent).toBe("Cancel");
+  fireEvent.click(question.getByRole("button", { name: "Replace" }));
+  await screen.findByText(/entries made, \d+ entries removed before\. 1 holiday left as before/);
+  expect(of("POST /schedules/Copy").map(({ body }) => body)).toEqual([
+    {
+      DateStart: "2027-01-11",
+      DateEnd: "2027-01-15",
+      DateTo: "2027-01-18",
+      View: "WorkWeek",
+      ProvNums: [1, 2, 3],
+      EmployeeNums: [11],
+      IncludePracticeNotes: true,
+      IncludeClinicNotes: false,
+      ClinicNum: 0,
+      ReplaceExisting: true,
+      WarnOverlap: true,
+      Answers: { ScheduleReplace: "Yes", ScheduleReplaceMissing: "Yes" },
+    },
+  ]);
+});
+
+test("repeating a week far ahead: nothing is there, so nothing is removed; faults stand before the button", async () => {
+  const { of, blocks } = open("/appointments/schedules?providers=1&employees=");
+  await cell(/January 12, 2027/);
+  press("Copy");
+  const copy = await panel("Copy hours");
+  type(copy.getByLabelText("To"), "03/01/2027");
+  type(copy.getByLabelText("Repeat"), "251");
+  await copy.findByText("Repeat is at most 250 weeks.");
+  type(copy.getByLabelText("Repeat"), "12");
+  await copy.findByText(/^72 entries will be made on 60 days\.$/);
+  press("Copy to 60 days", copy);
+  await answer("Copy");
+  await screen.findByText(/72 entries made\./);
+  expect(of("POST /schedules/Copy")[0]?.body).toMatchObject({ DateTo: "2027-03-01", Repeat: 12 });
+  expect(blocks().filter((one) => one.SchedDate >= "2027-03-01" && one.ProvNum === 1)).toHaveLength(60);
+  // It goes to where the hours are now.
+  await screen.findByRole("button", { name: /March 1, 2027/ });
+});
+
+test("the answer of a copy is lost: it isn't sent again, and the calendar is read anew", async () => {
+  const { of } = open("/appointments/schedules", {
+    instead: ({ name }) => (name === "POST /schedules/Copy" ? lost() : undefined),
+  });
+  await cell(/January 12, 2027/);
+  press("Copy");
+  const copy = await panel("Copy hours");
+  await copy.findByText(/will be made/);
+  press(/^Copy to/, copy);
+  const before = of(month).length;
+  await answer("Replace");
+  await copy.findByText(/The answer was lost, so it may have been done/);
+  expect(of("POST /schedules/Copy")).toHaveLength(1);
+  await waitFor(() => expect(of(month).length).toBeGreaterThan(before));
+});
+
+test("clearing says how many go, and leaves holidays", async () => {
+  const { of, blocks } = open("/appointments/schedules?providers=1&employees=");
+  await cell(/January 12, 2027/);
+  press("More in Schedules");
+  fireEvent.click(await screen.findByRole("menuitem", { name: /Clear hours/ }));
+  const clear = await panel("Clear hours");
+  await clear.findByText(
+    /6 entries on 5 days will be deleted, of 1 person; 1 of them is a note\. Holidays and blockouts stay\./,
+  );
+  type(clear.getByLabelText("To"), "01/22/2027");
+  await clear.findByText(/10 entries on 9 days/);
+  await expectNoAxeFaults();
+  press("Clear", clear);
+  await answer("Delete 10 entries");
+  await screen.findByText("10 entries deleted.");
+  expect(of("POST /schedules/Clear")).toHaveLength(1);
+  expect(blocks().some((one) => one.SchedDate === "2027-01-18" && one.Note === "Example Day")).toBe(true);
+});
+
+const clinic = (ClinicNum: number, Abbr: string) => ({ ClinicNum, Abbr, ItemOrder: ClinicNum, IsHidden: false });
+const clinics = {
+  Clinics: [clinic(3, "NORTH"), clinic(4, "SOUTH"), { ...clinic(5, "OLD"), IsHidden: true }],
+  Userods: [{ UserNum: 1, UserName: "Fran Dummy", IsHidden: false, ClinicIsRestricted: true }],
+  UserClinics: [{ UserClinicNum: 1, UserNum: 1, ClinicNum: 4 }],
+};
+const options = (name: string) =>
+  within(screen.getByLabelText(name))
+    .getAllByRole("option")
+    .map((one) => one.textContent);
+
+test("who is kept to one clinic has that one, also when the address names another", async () => {
+  const { of } = open("/appointments/schedules?clinic=3", { prefs: { EasyNoClinics: "0" }, rows: clinics });
+  await cell(/January 12, 2027/);
+  expect(options("Clinic")).toEqual(["SOUTH"]);
+  expect(of(month).map(({ query }) => query.ClinicNum)).toEqual(["4"]);
+  fireEvent.click(await cell(/January 12, 2027/));
+  const day = await dayPanel("Tuesday, January 12, 2027");
+  expect(day.getByText("SOUTH")).toBeTruthy();
+  expect(of("GET /schedules/Day")[0]?.query.ClinicNum).toBe("4");
+});
+
+test("everybody else can choose all clinics", async () => {
+  const { of } = open("/appointments/schedules?clinic=3", {
+    prefs: { EasyNoClinics: "0" },
+    rows: { Clinics: clinics.Clinics },
+  });
+  await cell(/January 12, 2027/);
+  expect(options("Clinic")).toEqual(["All", "NORTH", "SOUTH"]);
+  expect(of(month)[0]?.query.ClinicNum).toBe("3");
+});

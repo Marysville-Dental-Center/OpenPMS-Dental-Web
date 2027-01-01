@@ -1,0 +1,186 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 100%;
+  padding: 0 var(--page-side) var(--space-4);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2);
+}
+
+/* ---- The calendar ---- */
+
+/* Scrolled in itself, with the names of the days in view. */
+.calendar {
+  position: relative;
+  flex: 0 1 auto;
+  overflow: auto;
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-card);
+  background: var(--surface-raised);
+}
+
+.calendar table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+.calendar thead th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--stroke);
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  font-weight: normal;
+  text-align: left;
+}
+
+.calendar td {
+  height: 6rem;
+  padding: var(--space-2) var(--space-3);
+  border-right: 1px solid var(--gridline);
+  border-bottom: 1px solid var(--gridline);
+  vertical-align: top;
+  cursor: pointer;
+}
+
+.calendar td:last-child {
+  border-right: 0;
+}
+
+.calendar td:hover {
+  background: var(--row-hover);
+}
+
+.calendar .open {
+  background: var(--accent-subtle);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.outside {
+  color: var(--text-secondary);
+}
+
+.day {
+  min-width: 1.75rem;
+  min-height: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--corner);
+  background: transparent;
+  color: inherit;
+  font-weight: var(--bold);
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Today says so by its word too, for who doesn't see the color. */
+.today {
+  color: var(--accent);
+}
+
+.lines {
+  display: grid;
+  gap: 2px;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+}
+
+.who {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.time {
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.note {
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--stroke-strong);
+}
+
+.old {
+  opacity: 0.55;
+}
+
+/* ---- One day, copying and clearing ---- */
+
+.stack {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.blocks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.block {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--gridline);
+}
+
+.block header,
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.block header > strong {
+  flex: 1 1 auto;
+}
+
+.quiet {
+  color: var(--text-secondary);
+}
+
+.fault {
+  color: var(--danger);
+  font-size: var(--text-small);
+}
+
+/* A narrow window has the days below each other. */
+@media (max-width: 40rem) {
+  .calendar thead {
+    display: none;
+  }
+
+  .calendar :is(table, tbody, tr, td) {
+    display: block;
+    height: auto;
+  }
+}
