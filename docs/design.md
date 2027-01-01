@@ -492,8 +492,10 @@ printing the web page. Lists, the appointment book, labels and cards are drawn b
   stay where they were, but right edges and line breaks can move. This concerns every table and label, as they use Microsoft Sans Serif, which has no
   free match.
 - **The tooth chart on paper** is drawn by the browser and sent along. A PDF made without a browser uses the flat chart.
-- **Letters from Word templates** are filled by the web server when they are `.docx`; the result is a Word file to open or a PDF. Older `.doc`
-  templates have to be saved as `.docx` once.
+- **Letters from Word templates** are filled by the page, in the browser, when they are `.docx`. The template and the values come from the API as they are,
+  the page adds no words, and the letter with what it says of a patient passes through no further program. The result is a Word file; a PDF of it, later,
+  is made from that same file, so there is one merge and not two that could differ. What can't be filled is said before; a template with macros or with
+  links to outside is refused. Older `.doc` templates have to be saved as `.docx` once.
 - **Which printer** is set per computer and kind of paper, in the records the API already has (`listPrinters`, `setPrinter`).
 
 **Two ways to the printer, neither with a program on the computer**
