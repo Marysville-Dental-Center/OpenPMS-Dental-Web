@@ -20,7 +20,8 @@ expect() { if grep -qF -- "$2" "$3"; then echo "ok    $1"; else echo "FAIL  $1: 
 FAILED=0
 
 say "the domain"
-sudo DEBIAN_FRONTEND=noninteractive apt-get install --yes -qq samba samba-ad-dc winbind krb5-user faketime libkrb5-dev > apt.log 2>&1 || { tail -20 apt.log; exit 1; }
+{ sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install --yes -qq samba samba-ad-dc winbind krb5-user faketime libkrb5-dev libclang-dev; } \
+  > apt.log 2>&1 || { tail -20 apt.log; exit 1; }
 sudo systemctl stop smbd nmbd winbind samba-ad-dc 2> /dev/null || true
 printf '127.0.0.1 %s %s\n' "$DC" "$HOST" | sudo tee -a /etc/hosts > /dev/null
 sudo rm -f /etc/samba/smb.conf

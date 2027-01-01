@@ -19,6 +19,8 @@ allow = [
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
+# Our own crates name each other by folder and have no versions.
+allow-wildcard-paths = true
 
 [sources]
 unknown-registry = "deny"

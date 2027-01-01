@@ -21,10 +21,11 @@ use hyper_util::{
 use patient::Patient;
 use rustls::{
     ClientConfig, RootCertStore,
+    crypto::CryptoProvider,
     pki_types::{CertificateDer, PrivateKeyDer, pem::PemObject},
 };
 use serde::{Serialize, de::DeserializeOwned};
-use std::{error::Error, path::Path, time::Duration};
+use std::{error::Error, path::Path, sync::Arc, time::Duration};
 
 /// The largest answer that is read whole here. Answers that are only passed on have no limit.
 const LARGEST: usize = 4 << 20;
@@ -69,7 +70,7 @@ impl Api {
             roots.add(one)?;
         }
         let key = PrivateKeyDer::from_pem_file(key).map_err(|e| format!("{}: {e}", key.display()))?;
-        let tls = ClientConfig::builder_with_provider(rustls::crypto::ring::default_provider().into())
+        let tls = ClientConfig::builder_with_provider(provider())
             .with_safe_default_protocol_versions()?
             .with_root_certificates(roots)
             .with_client_auth_cert(certificates(certificate)?, key)?;
@@ -80,7 +81,7 @@ impl Api {
     #[cfg(feature = "plain")]
     #[must_use]
     pub fn plain(address: &str, limits: Limits) -> Self {
-        let tls = ClientConfig::builder_with_provider(rustls::crypto::ring::default_provider().into())
+        let tls = ClientConfig::builder_with_provider(provider())
             .with_safe_default_protocol_versions()
             .expect("the library's own versions")
             .with_root_certificates(RootCertStore::empty())
@@ -128,6 +129,15 @@ impl Api {
         }
         Err(Failure::Refused(Problem::read(status, &body)))
     }
+}
+
+/// ring, the library for the mathematics in all parts of the app (docs/decisions.md, "Building blocks").
+#[expect(
+    deprecated,
+    reason = "ring has no key exchange that withstands quantum computers; both ends of this connection stand in the practice's own network"
+)]
+fn provider() -> Arc<CryptoProvider> {
+    Arc::new(rustls::crypto::ring::default_provider())
 }
 
 /// The whole content of a small answer.

@@ -29,7 +29,7 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
       # The system's Kerberos library, for the sign-in with a Windows account. Its own test is sign-in.yml.
-      - run: sudo apt-get install --yes libkrb5-dev libclang-dev
+      - run: sudo apt-get update && sudo apt-get install --yes libkrb5-dev libclang-dev
       # With what only test builds have: signing in as one of the trial's made-up users.
       - run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
       - run: cargo test --workspace --all-features --locked
@@ -82,7 +82,7 @@ jobs:
       - run: python3 tools/parity.py --spec specification
       - name: What follows from the API's specification, at the commit it was made from
         run: |
-          python3 -c "import yaml" || sudo apt-get install --yes python3-yaml
+          python3 -c "import yaml" || { sudo apt-get update && sudo apt-get install --yes python3-yaml; }
           git -C specification fetch --depth 1 origin "$(cat web/src/api/specification.txt)"
           python3 tools/api_types.py --spec specification --same
       - name: The generated tables are the ones in the repository
