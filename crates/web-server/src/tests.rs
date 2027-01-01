@@ -696,6 +696,34 @@ async fn over_http_2_the_name_stands_in_the_address() {
     }
 }
 
+/// Pictures and sound may come from what the page has fetched itself, and from no address. Whoever allows more changes this line too, and the design.
+#[tokio::test]
+async fn the_policy_is_the_one_in_the_design() {
+    let trial = signed_in().await;
+    let answer = trial.ask(Method::GET, "/app/session", |_| ()).await;
+    let policy = answer.headers()["content-security-policy"].to_str().expect("text").to_owned();
+    assert_eq!(
+        policy.split("; ").collect::<Vec<_>>(),
+        [
+            "default-src 'none'",
+            "script-src 'self'",
+            "style-src 'self'",
+            "img-src 'self' blob:",
+            "media-src blob:",
+            "font-src 'self'",
+            "connect-src 'self'",
+            "worker-src 'self'",
+            "frame-src 'self' blob:",
+            "form-action 'self'",
+            "base-uri 'none'",
+            "frame-ancestors 'none'",
+            "require-trusted-types-for 'script'",
+        ]
+    );
+    let design = include_str!("../../../docs/design.md").split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(design.contains(&policy), "docs/design.md, section 15, shows another one");
+}
+
 #[tokio::test]
 async fn a_file_goes_through_whole_and_is_asked_for_again_when_the_token_was_too_old() {
     const LENGTH: usize = 5 << 20;

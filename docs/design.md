@@ -635,7 +635,7 @@ measurement confirms or corrects them.
 **The policy, as sent**
 
 ```text
-default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; font-src 'self';
+default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src blob:; font-src 'self';
 connect-src 'self'; worker-src 'self'; frame-src 'self' blob:; form-action 'self'; base-uri 'none';
 frame-ancestors 'none'; require-trusted-types-for 'script'
 ```
