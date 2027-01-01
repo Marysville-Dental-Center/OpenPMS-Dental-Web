@@ -16,10 +16,10 @@ import { Status } from "../../../ui/Mark";
 import { MenuButton } from "../../../ui/Menu";
 import styles from "../Billing.module.css";
 import type { Words } from "../lists";
-import { paperEntry } from "../paper";
 import { Find, Foot, useGo, wordsFor } from "../parts";
 import { firstQuestion, weekOf } from "./history";
 import { WeekSums } from "./Sent";
+import { useCarrierLabels } from "./useCarrierLabels";
 import { useChecks } from "./useChecks";
 import { usePrinting } from "./usePrinting";
 import { useSending } from "./useSending";
@@ -38,6 +38,7 @@ import {
 } from "./waiting";
 
 const nobody: ReadonlySet<Key> = new Set();
+const noBlankForm = "It isn't here yet. Print it in the Windows app.";
 const sentByProgram = "The claims are sent in the Windows app. They can be looked at and corrected here.";
 
 export function ToSend({
@@ -86,6 +87,7 @@ export function ToSend({
   });
   const { isLooking, print, preview } = usePrinting({ reread: readAgain, onPrinted: onSent, setWrong });
   const { remove, settle } = useRowSaves(setWrong);
+  const labels = useCarrierLabels();
 
   const owner = useApi("getClaimsOwner", {}).data?.data;
   const isElsewhere = owner?.LegacyProgram ?? false;
@@ -109,6 +111,7 @@ export function ToSend({
   const sending = doing === "checking" ? "Checking" : doing === "sending" ? "Sending" : null;
   return (
     <>
+      {labels.paper}
       {head(
         <>
           <Button
@@ -126,8 +129,15 @@ export function ToSend({
             iconOnly
             entries={[
               { text: "Print", icon: "print", onSelect: () => void print(toPrint), ...printOff },
-              paperEntry("labels", "Labels"),
-              paperEntry("blank claim", "Blank Form"),
+              {
+                text: "Labels",
+                icon: "print",
+                onSelect: () => void labels.print(shown.filter(({ ClaimNum }) => nums.has(ClaimNum))),
+                ...(nums.size === 0
+                  ? { why: "Please select a claim first." }
+                  : labels.isPrinting && { why: "The labels are being made." }),
+              },
+              { text: "Blank Form", icon: "print", why: noBlankForm, onSelect: () => {} },
               "line",
               { text: "Claims held", onSelect: () => go("/insurance/held") },
               { text: "Outstanding Claims", onSelect: () => go("/reports/outstanding-insurance-claims") },

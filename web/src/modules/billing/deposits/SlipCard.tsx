@@ -5,6 +5,7 @@ import { useState } from "react";
 import { otherText, useBegun } from "../../../app/begun";
 import { useLists } from "../../../app/lists";
 import { useUnsaved } from "../../../app/panel";
+import { useOpenPanel } from "../../../app/panels";
 import { useOpenPaper } from "../../../app/paper";
 import { useRights } from "../../../app/rights";
 import { Bar } from "../../../ui/Bar";
@@ -17,7 +18,6 @@ import { MenuButton } from "../../../ui/Menu";
 import { showMoney } from "../../../ui/money";
 import styles from "../Billing.module.css";
 import type { Words } from "../lists";
-import { paperEntry } from "../paper";
 import { laterEntry } from "../parts";
 import { accountsOf, type Form, hasQuickBooks, type Sum, slipEntry } from "./slip";
 
@@ -71,6 +71,7 @@ export function SlipCard({
   const isOther = JSON.stringify(from.first) !== JSON.stringify(first);
   const { lists } = useLists("Accounts", "SheetDefs");
   const openPaper = useOpenPaper();
+  const openPanel = useOpenPanel();
   const print = () => {
     if (!DepositNum) return;
     const title = "Deposit slip";
@@ -81,6 +82,18 @@ export function SlipCard({
       // As the button PDF of the window does.
       save: { name: `${title}.pdf` },
     });
+  };
+  /** To the accountant, or whoever it is: nobody's address is known, so one types it (FormDepositEdit:887). */
+  const email = async () => {
+    if (!DepositNum) return;
+    const Attach = [
+      { name: `Deposit slip ${first.date ?? ""}.pdf`, paper: { kind: "DepositSlip" as const, DepositNum } },
+    ];
+    await openPanel(
+      "email-compose",
+      { PatNum: null, Attach, Subject: "Deposit Slip", To: "", MsgType: "Sheet" },
+      { keepsPage: true },
+    );
   };
   const printOff = !DepositNum
     ? { why: "Create the slip first." }
@@ -180,7 +193,12 @@ export function SlipCard({
           iconOnly
           entries={[
             { text: "Print", icon: "print", onSelect: print, ...printOff },
-            paperEntry("deposit slip", "Email PDF"),
+            {
+              text: "Email PDF",
+              icon: "mail",
+              ...(DepositNum && !isChanged ? missing("EmailSend") : printOff),
+              onSelect: () => void email(),
+            },
             ...(hasQuickBooks(words.pref) ? [laterEntry("Send to QuickBooks")] : []),
             ...(onDelete
               ? ([

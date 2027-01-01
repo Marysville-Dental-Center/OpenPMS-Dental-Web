@@ -30,6 +30,7 @@ Deposit slips: the old ones, the payments that a new one takes, and the slip its
 | Find a payment | By a part of the check number or of the amount. What is found is bold, and the list goes there |
 | Save | At least one payment. More than a slip has lines for is asked about |
 | A stored slip | Its payments and its amount stay. Date, batch, bank account info, memo and the auto deposit account may change |
+| Email PDF | The slip on paper goes along with a new message. It is about no patient, and one types to whom (`FormDepositEdit:887`) |
 | Delete | Asks first. Refused, with the reason, once accounting has locked or reconciled it. The payments can be deposited again |
 
 ## Operations
@@ -39,7 +40,7 @@ Deposit slips: the old ones, the payments that a new one takes, and the slip its
 | The list | `getDepositList` |
 | A new slip | `getNewDepositEdit`, `saveDeposit`; the start date `savePreferences` |
 | A stored one | `getDepositWhole`, `saveDeposit`, `deleteDeposit` |
-| Print | `logPrinting` |
+| Print, Email PDF | The web server's paper; `logPrinting` for a print |
 
 ## The page
 
@@ -55,7 +56,6 @@ Deposit slips: the old ones, the payments that a new one takes, and the slip its
 
 | What | Why |
 |---|---|
-| Email PDF | In the Windows app for now |
 | Send to QuickBooks | In the Windows app |
 
 ## Related

@@ -858,6 +858,21 @@ test("a stored sheet goes along as it is stored", async () => {
   expect(asked.some(({ path }) => path === "/app/papers/Sheets/77")).toBe(true);
 });
 
+test("a deposit slip goes to whom one types, and is about no patient", async () => {
+  papers = ["%PDF-1.4 made up"];
+  const paper = { kind: "DepositSlip", DepositNum: 30 } as const;
+  await open({
+    PatNum: null,
+    Attach: [{ name: "Deposit slip.pdf", paper }],
+    Subject: "Deposit Slip",
+    To: "",
+    MsgType: "Sheet",
+  });
+  await screen.findByRole("button", { name: "Deposit slip.pdf" });
+  expect(asked.some(({ path }) => path === "/app/papers/Deposits/30")).toBe(true);
+  expect(asked.some(({ path }) => path.startsWith("/patients/"))).toBe(false);
+});
+
 test("closing asks nothing for a paper that nobody has added by hand", async () => {
   await open(statement);
   await screen.findByRole("button", { name: "Statement.pdf" });

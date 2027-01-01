@@ -16,13 +16,14 @@ Read from the Windows app at 87620d5e0 (release 1.0.4).
 | `{ PatNum, Attach, Subject, MsgType }` | The same with attachments, a subject, and what kind of message it is for the lists (`EmailMessageSource`; without it `Manual`) |
 | `{ PatNum, Text, onSent }` | `Text` stands in it above the autograph, as a visit summary. `onSent` comes when it went out |
 | the same with `To` | To somebody else, as the laboratory of a lab slip. Empty: nobody is known, and one types the address. It never becomes the patient's by itself. The title says that it is about the patient |
+| the same with `PatNum: null` | About nobody, as a deposit slip for the accountant |
 | `{ EmailMessageNum }` | A draft, or one that didn't go, to go on with; any other to read |
 
 `Attach` is a list of either
 
 - **an image of the patient**, `{ name, DocNum }`. The API copies its file;
 - **a file that the page has made** and has given to the API already (`uploadEmailAttach`), `{ name, ActualFileName }`, as the receipt of a card payment; or
-- **a paper**, `{ name, paper }`. `{ kind: "Statement", StatementNum }` and `{ kind: "Sheet", SheetNum }` (as it is stored, or the PDF that was filed of it) the web server makes as the panel
+- **a paper**, `{ name, paper }`. `{ kind: "Statement", StatementNum }`, `{ kind: "DepositSlip", DepositNum }` and `{ kind: "Sheet", SheetNum }` (as it is stored, or the PDF that was filed of it) the web server makes as the panel
   opens. `{ kind: "Made", of, file, onSent }` is there already: `file` is its PDF, and `onSent` comes when the message went out with it. The panel gives it to the API (`uploadEmailAttach`) and
   attaches it under `name`. Nothing is sent or saved before that, and **Show** in its menu shows it. One that fails is named above the message with the reason and **Retry**, and Send asks
   whether the message shall go without it.

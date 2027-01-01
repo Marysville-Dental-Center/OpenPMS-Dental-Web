@@ -24,6 +24,7 @@ export type EmailAttach =
       paper: /** Made already, by who opens the panel: `of` tells it from others, and `onSent` comes when the message with it went out. */
         | { kind: "Made"; of: string; file: Blob; onSent?: () => void }
         | { kind: "Statement"; StatementNum: number }
+        | { kind: "DepositSlip"; DepositNum: number }
         /** As it is stored: filled, signed, or the PDF that was filed of it. */
         | { kind: "Sheet"; SheetNum: number };
     };
@@ -81,7 +82,8 @@ export interface PanelInputs {
   "email-compose":
     | { EmailMessageNum: number }
     | {
-        PatNum: number;
+        /** Null: it is about nobody, as a deposit slip for the accountant. */
+        PatNum: number | null;
         Attach?: readonly EmailAttach[];
         Subject?: string;
         /** To somebody else than the patient, as a laboratory. Empty: nobody yet, and one types the address. */

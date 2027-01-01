@@ -1,0 +1,35 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* On the screen there is nothing of it, and on the paper nothing else. */
+.paper {
+  display: none;
+}
+
+/* The margins of FormEtransEdit:115. */
+@page message {
+  size: portrait;
+  margin: 0.5in 0.75in 1in;
+}
+
+@media print {
+  :global(body:has([data-paper]) > :not([data-paper])) {
+    display: none;
+  }
+
+  .paper {
+    display: block;
+    page: message;
+    color: var(--drawn-line);
+  }
+
+  .paper pre {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 9pt;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .paper pre + pre {
+    break-before: page;
+  }
+}

@@ -54,7 +54,7 @@ allowed, payment, write-off, status, payment attached, pay tracking with `ClaimE
 | Finalize Payment | Once each claim is entered or detached. It makes the insurance payment; its data and its claims come next. Cancel takes the payment away again |
 | Delete | Not with received claims; asks |
 | Note | Saved with the page |
-| Print, Preview, Raw Message | The whole ERA, or one claim |
+| Raw Message | As it came, to read |
 
 ## Operations
 
@@ -87,7 +87,7 @@ allowed, payment, write-off, status, payment attached, pay tracking with `ClaimE
 
 | What | Why |
 |---|---|
-| Print, Preview | In the Windows app for now |
+| Print and Preview of an ERA, of one of its claims and of a procedure | The server draws them, and gives its drawing out in a later version. Until then the page says so at its foot |
 | Add Tracking Status | With the page of a claim |
 
 ## Related

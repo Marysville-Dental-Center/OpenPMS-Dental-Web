@@ -12,6 +12,7 @@ import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { Card, Facts, PageHead } from "../../../ui/Card";
+import { useAsk } from "../../../ui/Dialog";
 import { shortDate } from "../../../ui/dates";
 import { NoteField } from "../../../ui/Field";
 import { useKeys } from "../../../ui/keys";
@@ -19,10 +20,10 @@ import { Status } from "../../../ui/Mark";
 import { Loading } from "../../../ui/States";
 import styles from "../Billing.module.css";
 import { ackText, kindText } from "../claims/history";
-import { type Notes, notesToSave, withoutSignIn } from "../claims/message";
+import { type Notes, notesToSave, printedNote, withoutSignIn } from "../claims/message";
+import { useMessagePrint } from "../claims/useMessagePrint";
 import { useWords } from "../lists";
 import { momentOf, momentText } from "../moments";
-import { paperOff } from "../paper";
 import { Trouble, useGoToAccount, wordsFor } from "../parts";
 
 type Transaction = Schemas["EtransEdit"];
@@ -61,9 +62,9 @@ function Shown({ of, refetch }: { of: Transaction; refetch: () => Promise<void> 
   const tell = useTell();
   const { words } = useWords();
   const goToAccount = useGoToAccount();
-  const keep = async () => {
+  const keep = async (notes = changed) => {
     setWrong(null);
-    for (const { EtransNum, Note, etag } of changed) {
+    for (const { EtransNum, Note, etag } of notes) {
       const saved = await save({ Path: { EtransNum }, Body: { Note } }, { etag });
       if (!saved.ok) {
         refused(saved.error);
@@ -75,8 +76,27 @@ function Shown({ of, refetch }: { of: Transaction; refetch: () => Promise<void> 
       setTyped(({ [which]: _, ...others }) => others);
     }
     await refetch();
-    setTyped({});
+    if (notes === changed) setTyped({});
     tell({ kind: "done", text: "Saved." });
+  };
+  const confirm = useAsk();
+  const { print, paper } = useMessagePrint();
+  const [isPrinting, setPrinting] = useState(false);
+  const putOnPaper = async () => {
+    setWrong(null);
+    setPrinting(true);
+    try {
+      if (!(await print(Etrans.EtransNum ?? 0)))
+        return setWrong("No text is kept of this message. There is nothing to print.");
+    } catch (error) {
+      return setWrong(`Not printed. ${wordsFor(error)}`);
+    } finally {
+      setPrinting(false);
+    }
+    // Only a person knows whether paper came out. The note is the one that stands in the field (FormEtransEdit:141).
+    const text = "The note of the message then begins with “Printed”.";
+    if (await confirm({ title: "Did the message print?", text, yes: "Yes", no: "No" }))
+      await keep(notesToSave(from, { message: printedNote(notes.message) }));
   };
   useKeys([{ keys: "Ctrl+S", does: "Save the notes", run: () => changed.length > 0 && void keep() }]);
   const code = (Ack ?? Etrans).AckCode;
@@ -86,12 +106,13 @@ function Shown({ of, refetch }: { of: Transaction; refetch: () => Promise<void> 
     .join(", ");
   return (
     <div className={styles.page}>
+      {paper}
       <PageHead
         title={title}
         about={[kindText(Etrans.Etype ?? ""), momentText(momentOf(Etrans.DateTimeTrans))].filter(Boolean).join(" · ")}
         actions={
           <>
-            <Button icon="print" why={paperOff("message")}>
+            <Button icon="print" busy={isPrinting} onPress={() => void putOnPaper()}>
               Print
             </Button>
             <Button

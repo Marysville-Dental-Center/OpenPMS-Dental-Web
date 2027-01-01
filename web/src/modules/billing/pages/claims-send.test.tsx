@@ -159,6 +159,44 @@ test("one that can't be marked as sent is named, and nothing is printed again", 
   vi.restoreAllMocks();
 });
 
+test("the labels of the marked claims' carriers, one for each claim", async () => {
+  const print = vi.fn();
+  vi.stubGlobal("print", print);
+  const place = { XPos: 10, YPos: 10, Width: 300, Height: 20 };
+  const label = (RecordNum: number) => ({
+    RecordNum,
+    Sheet: { SheetType: "LabelCarrier", Width: 350, Height: 112 },
+    Fields: [
+      {
+        FieldType: "OutputText",
+        FieldName: "CarrierName",
+        FieldValue: "Sample Insurance",
+        FontName: "Arial",
+        FontSize: 10,
+        ...place,
+      },
+    ],
+  });
+  const { of } = open(address, {
+    has,
+    instead: ({ name, body }) => {
+      if (name === "POST /sheets/FillMany") return { Sheets: body.CarrierNums.map(label), LeftOut: [] };
+      return name === "POST /audit/trail/Printing" ? {} : undefined;
+    },
+  });
+  await list();
+  for (const one of ["Demo, Ines", "Test, Ben"]) mark(one);
+  press("More for Send Claims");
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Labels" }));
+  await waitFor(() => expect(print).toHaveBeenCalledOnce());
+  const [asked] = of("POST /sheets/FillMany");
+  expect(asked?.body).toEqual({ BuiltIn: "LabelCarrier", CarrierNums: [41] });
+  expect(document.querySelectorAll("body > [data-paper] svg")).toHaveLength(2);
+  expect(of("POST /audit/trail/Printing").map(({ body }) => body)).toEqual([
+    { Kind: "SheetBatch", Action: "Previewed", Name: "Label Carrier" },
+  ]);
+});
+
 test("a claim is deleted with the version of when it was asked about", async () => {
   const { of } = open(address, { has: [...has, "ClaimDelete"] });
   await list();

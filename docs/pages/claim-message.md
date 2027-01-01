@@ -20,7 +20,7 @@ One message to or from a payer, and the answer to it. The windows are `FormEtran
 | To do | Rule | Read in |
 |---|---|---|
 | Change a note | Each of the two is saved by itself, and only when it was changed | `FormEtransEdit:197` |
-| Print | The message or the answer, all of it. The note of the message then begins with "Printed" | `FormEtransEdit:118`, `FormEtransEdit:180` |
+| Print | The message, all of it but the sign-in of the file's sender. The server enters it in the audit trail before it gives the text out. When it came out, the note of the message begins with "Printed"; only a person knows that, so the page asks | `FormEtransEdit:118`, `FormEtransEdit:180` |
 
 ## Operations
 
@@ -37,7 +37,6 @@ One message to or from a payer, and the answer to it. The windows are `FormEtran
 
 | What | Why |
 |---|---|
-| Print | In the Windows app for now |
 | The table of a status answer | With the server after 1.0.0. Until then the page shows the answer code, the note and the text |
 
 ## Related

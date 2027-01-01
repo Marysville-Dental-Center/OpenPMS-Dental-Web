@@ -2,7 +2,7 @@
 // Papers that somebody wants to send: each is made as the panel opens, and given to the practice's e-mail attachments under its name. One that
 // fails is named with its reason, and can be tried again.
 import { useEffect, useRef, useState } from "react";
-import { ApiError } from "../../../api/client";
+import { ApiError, type Paper } from "../../../api/client";
 import type { Operations } from "../../../api/types";
 import { type readWholePaper, useWholePaper } from "../../../app/files";
 import type { EmailAttach } from "../../../app/panels";
@@ -15,13 +15,14 @@ export type PaperAttach = Extract<EmailAttach, { paper: object }>;
 export const papersIn = (attach: readonly EmailAttach[]): readonly PaperAttach[] =>
   attach.filter((one) => "paper" in one);
 
-/** What is attached, as a PDF. A statement is the one that is filed, else as it is drawn now; a sheet is as it is stored. */
+/** As the web server draws it. A statement is the one that is filed, else as it is drawn now; a sheet is as it is stored. */
+const drawnOf = (paper: Exclude<PaperAttach["paper"], { kind: "Made" }>): Paper => {
+  if (paper.kind === "Statement") return { Statement: paper.StatementNum };
+  return paper.kind === "DepositSlip" ? { Deposit: paper.DepositNum } : { StoredSheet: paper.SheetNum };
+};
+/** What is attached, as a PDF. */
 const fileOf = async ({ paper }: PaperAttach, read: typeof readWholePaper, signal: AbortSignal): Promise<Blob> =>
-  paper.kind === "Made"
-    ? paper.file
-    : read(paper.kind === "Statement" ? { Statement: paper.StatementNum } : { StoredSheet: paper.SheetNum }, {
-        signal,
-      });
+  paper.kind === "Made" ? paper.file : read(drawnOf(paper), { signal });
 
 export type Making =
   | { is: "waiting"; attach: PaperAttach }

@@ -28,7 +28,7 @@ are `FormXConnectValidation` and `FormEdsValidation`, the reports `FormClaimRepo
 | It went out, it did not go out | For claims whose send has no answer. "Did not" asks again, and No is the first button | `FormClaimsSend:361` |
 | Print | The marked ones; none marked: all on paper, after a question; 100 at most in one file. Before it, the page asks about those that the payer may have already. "Did every claim print?": only with Yes they count as sent. One that can't be marked is named, and is not printed again | `FormClaimsSend:661` |
 | Preview | One claim, as its form is filled now. It can be printed from there, with the same question afterwards | `FormClaimPrint` |
-| Labels, blank form | The carriers of the marked claims; nothing marked | `FormClaimsSend:728`, `FormClaimsSend:649` |
+| Labels | A label for each marked claim with its carrier's address, on the practice's first layout for it. Without one marked there are none | `FormClaimsSend:723`, `LabelSingle:138` |
 | Delete a claim | `ClaimDelete`; only one without procedures | `FormClaimsSend:307` |
 | Undo | In the history: claims together, anything else one at a time; asks | `FormClaimsSend:1435` |
 | Open | An insurance payment opens with [the ERAs](../parity.md#manage), anything else as [a message](claim-message.md) | `FormClaimsSend:1509` |
@@ -70,7 +70,7 @@ are `FormXConnectValidation` and `FormEdsValidation`, the reports `FormClaimRepo
 | Choosing another clearinghouse for a send | The server sends each claim through the one that is set for its payer |
 | Sending where the Windows app sends the claims itself | The button says so; the claims are sent there |
 | The warning that attachments are set to go by mail though the payer takes them electronically | With the server after 1.0.0 |
-| Labels, Blank Form | In the Windows app for now |
+| Blank Form | Of a claim form nothing but its picture is printed, and the web server can't draw those yet. In the Windows app for now |
 | Get Reports | The reports of claims that the server sends come by themselves. Files in a folder of a computer are for the Windows app |
 
 ## Related

@@ -114,3 +114,15 @@ test("a stored slip is shown on paper, a new one only once it is made", async ()
   await within(panel).findByTitle("Deposit slip on paper");
   expect(asked.some(({ name }) => name === "GET /app/papers/Deposits/30")).toBe(true);
 });
+
+test("Email PDF opens a message about nobody, with the slip; without the permission it names it", async () => {
+  const entry = async () => {
+    fireEvent.click(await screen.findByRole("button", { name: "More for this slip" }));
+    return await screen.findByRole("menuitem", { name: /^Email PDF/ });
+  };
+  open("/deposits?deposit=30", { has });
+  expect((await entry()).getAttribute("aria-disabled")).toBe("true");
+  open("/deposits?deposit=30", { has: [...has, "EmailSend"] });
+  fireEvent.click(await entry());
+  await screen.findByRole("complementary", { name: /e-mail/i });
+});
