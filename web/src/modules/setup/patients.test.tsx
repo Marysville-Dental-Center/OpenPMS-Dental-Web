@@ -41,10 +41,7 @@ test("a field has a name of its own, and a pick list its items", () => {
   expect(fault({ items: [item(1, "A", "x"), item(2, "B", "x")] })).toMatch(/abbreviation already exists/);
   expect(fieldBody(list, 5)).toMatchObject({
     PatFieldDefNum: 5,
-    PickItems: [
-      { PatFieldPickItemNum: 1, Name: "A" },
-      { Name: "B" },
-    ],
+    PickItems: [{ PatFieldPickItemNum: 1, Name: "A" }, { Name: "B" }],
   });
   expect(fieldBody(list, null).PickItems[1]).not.toHaveProperty("PatFieldPickItemNum");
   expect(mergeFault(list.items, list.items.slice(0, 1))).toMatch(/save this field first/);

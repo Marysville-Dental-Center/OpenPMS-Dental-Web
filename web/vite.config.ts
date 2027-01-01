@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { relative } from "node:path";
 import react from "@vitejs/plugin-react";
 import { loadEnv, type Plugin } from "vite";
 import { configDefaults, defineConfig } from "vitest/config";
@@ -39,6 +40,32 @@ const saysWhereItBelongs: Reporter = {
   },
 };
 
+/**
+ * `LOADS=<file> npx vitest run` writes a line for each test file: whether it was green, how long it took, and which sources a page's test has really
+ * loaded, for tools/reached.py. In an ordinary run nothing is written.
+ */
+const loads = process.env.LOADS;
+/** `RESULTS=<file>`: all results as JSON too. `--reporter` on the command line would take the place of the reporters here. */
+const asJson: [name: "json", how: { outputFile: string }][] = process.env.RESULTS
+  ? [["json", { outputFile: process.env.RESULTS }]]
+  : [];
+const writesLoads: Reporter = {
+  onTestModuleEnd: (file) => {
+    if (!loads) return;
+    const { duration, importDurations } = file.diagnostic();
+    const names = Object.keys(importDurations).filter((name) => !name.includes("node_modules"));
+    const ofWeb = names.map((name) => relative(process.cwd(), name.replace(/^file:\/\//, "").replace(/\?.*$/, "")));
+    const line = {
+      test: file.relativeModuleId,
+      isGreen: file.ok(),
+      ms: Math.round(duration),
+      // The unit tests share their modules, so each of them has loaded only what none before it had.
+      ...(file.project.name === "page" && { loaded: ofWeb.map((name) => name.replaceAll("\\", "/")).toSorted() }),
+    };
+    appendFileSync(loads, `${JSON.stringify(line)}\n`);
+  },
+};
+
 export default defineConfig(({ mode }) => {
   // Where the development server gets its answers: made up by dev/pretend.mjs, or a real web server by OPENPMS_SERVER=http://...
   const server = loadEnv(mode, ".", "OPENPMS_").OPENPMS_SERVER ?? "http://127.0.0.1:5272";
@@ -56,7 +83,8 @@ export default defineConfig(({ mode }) => {
     test: {
       css: { include: /\.css\?raw/ },
       testTimeout: 30_000,
-      reporters: ["default", saysWhereItBelongs],
+      reporters: ["default", saysWhereItBelongs, ...(loads ? [writesLoads] : []), ...asJson],
+      ...(loads && { experimental: { importDurations: { limit: 100_000 } } }),
       // A test's name says its suite: one.test.ts needs nothing around it, and everything else is a page's test. So none can be in neither.
       projects: [
         {

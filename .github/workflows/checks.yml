@@ -131,6 +131,7 @@ jobs:
           persist-credentials: false
       - run: python3 tools/check_imports.py
       - run: python3 tools/test_check_imports.py
+      - run: python3 tools/test_reached.py
       - run: python3 tools/check_versions.py
       - run: python3 tools/check_fields.py
       - run: python3 tools/check_reads.py

@@ -758,8 +758,11 @@ Each error shown to a person has the request number, so support can find it. Not
 file left behind, for these files share their modules and run in any order. Every other test, usually `one.test.tsx`, is in the suite of the pages
 (`npm run test:page`). So each test is in exactly one. A unit test that asks for a page or the network is red and says what to do. `npm run test` runs both.
 
-Whoever changes something runs all unit tests, and the page tests of what was changed. A rule gets its cases as unit tests; a page's test shows that the
+Whoever changes something runs all unit tests, and the page tests that the change reaches: `python3 tools/reached.py --since origin/main --page` names them. A rule gets its cases as unit tests; a page's test shows that the
 page asks the rule, and what it does with an answer, a refusal and silence.
+
+Every request of every test is held against the API's specification (`web/src/api/requests.json`, `web/src/app/tests-requests.ts`). One that doesn't fit is
+refused, as the real server would, and makes its test red, whatever the test's own made-up server would have said.
 
 The API's trial server is a copy of the API with a made-up practice, for trying clients
 ([described in the Windows app's repository](https://github.com/Marysville-Dental-Center/OpenPMS-Dental/blob/main/docs/specs/api-trial.md)). For tests there,
