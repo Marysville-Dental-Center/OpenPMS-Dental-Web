@@ -45,7 +45,7 @@ The sheet stands on its paper as the layout has it: every field at its place, as
 |---|---|
 | One text | The lines are drawn over the field, which holds the text in one piece and as it was typed. So marking, copying, Ctrl+Z and a screen reader have one text, and no line end of the paper gets into what is stored |
 | While one types | The field that has the focus shows the text itself, broken by the browser, in the same letters and nearly always at the same words. When one leaves it, the lines of the paper are there again |
-| A text that is too long for a place that doesn't grow | Goes on below it on the screen |
+| A text that is too long for a place that doesn't grow | Goes on below it on the screen. What is prescribed gets smaller letters first, as on paper |
 | A text over the end of a page | Is one field here, as the pages are one long sheet |
 | Without the measured font | Each line is made as long as it was measured |
 

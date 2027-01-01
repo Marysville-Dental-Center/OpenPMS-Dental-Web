@@ -172,3 +172,20 @@ test("each field has a name for those who hear the page", () => {
   expect(nameOf(field("n", { YPos: 400, FieldName: "City" }), all)).toBe("City");
   expect([boxNameOf(box, all), boxNameOf({ ...box, YPos: 500 }, all)]).toEqual(["Parent", "Signature"]);
 });
+
+test("what is prescribed gets smaller letters where it has no room, as on paper; on another sheet it keeps them", () => {
+  const sig = field("sig", {
+    FieldType: "OutputText",
+    FieldName: "Sig",
+    FieldValue: `${words} ${words}`,
+    FontName: "Arial",
+    FontSize: 11,
+    Width: 300,
+    Height: 60,
+  });
+  const size = (SheetType: "Rx" | "PatientForm") =>
+    laidOut([sig], noTables, paperOf({ SheetType, Width: 550, Height: 425 })).fields[0]?.written?.size ?? 0;
+  expect(size("PatientForm")).toBeCloseTo((11 * 100) / 72);
+  expect(size("Rx")).toBeLessThan(size("PatientForm"));
+  expect(size("Rx")).toBeGreaterThanOrEqual((8 * 100) / 72 - 1e-6);
+});

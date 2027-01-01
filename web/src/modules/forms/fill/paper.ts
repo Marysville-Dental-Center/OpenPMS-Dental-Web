@@ -4,6 +4,7 @@
 import type { Schemas } from "../../../api/types";
 import { type Font, Letters, type Piece } from "../../../app/sheets/letters";
 import { type Content, type Growth, type OnPage, pagesOf as onPages } from "../../../app/sheets/measure";
+import { wholeOf } from "../../../app/sheets/whole";
 
 export type Sheet = Schemas["Sheet"];
 export type Stored = Schemas["SheetField"];
@@ -56,6 +57,7 @@ export interface Paper {
   bottom: number;
   isOnePage: boolean;
   isLandscape: boolean;
+  kind: Sheet["SheetType"];
   /** The font of a text that names none. */
   family: string;
   size: number;
@@ -71,6 +73,7 @@ export function paperOf(sheet: Partial<Sheet>): Paper {
     bottom: isOnePage ? 0 : 60,
     isOnePage,
     isLandscape: IsLandscape,
+    kind: SheetType,
     family: sheet.FontName || "Arial",
     size: sheet.FontSize || 9,
   };
@@ -133,7 +136,14 @@ const fontOf = ({ FontName, FontSize, FontIsBold = false }: Field, paper: Paper)
 });
 function contentOf(field: Field, tables: ReadonlyMap<string, number>, paper: Paper): Content {
   if (isText(field))
-    return { kind: "text", text: field.FieldValue, font: fontOf(field, paper), align: field.TextAlign ?? "Left" };
+    return {
+      kind: "text",
+      text: field.FieldValue,
+      font: fontOf(field, paper),
+      align: field.TextAlign ?? "Left",
+      // What is prescribed gets smaller letters where it has no room, here as on paper.
+      whole: wholeOf(field, paper.kind),
+    };
   if (isBox(field)) return { kind: "signature" };
   if (field.FieldType === "Drawing") return { kind: "strokes" };
   if (field.FieldType !== "Grid") return { kind: "line" };
