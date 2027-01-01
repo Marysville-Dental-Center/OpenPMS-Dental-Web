@@ -63,6 +63,10 @@ const known: Record<string, { title: string; text: string }> = {
     title: "It may have been saved",
     text: "The answer was lost. Look at the record before you save again.",
   },
+  signer_ended: {
+    title: "Who signs has to sign in again",
+    text: "Nothing was saved. The sign-in of a second person holds for a few minutes. Press Change User once more.",
+  },
   csrf_failed: {
     title: "This page has to be loaded again",
     text: "Press Ctrl+R. What isn't saved is then gone, so copy it first.",

@@ -2,7 +2,7 @@
 // One way to save, for all pages: the version that was read, a key so that nothing is saved twice, and the screen as it is afterwards.
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { type Answer, ApiError, ask } from "../api/client";
+import { type Answer, ApiError, ask, type Signer } from "../api/client";
 import type { Operations, Schemas } from "../api/types";
 
 type Name = keyof Operations;
@@ -77,6 +77,8 @@ export interface SaveOptions {
   etag?: string | null | undefined;
   /** What is on the screen and shall be right after the save. The first comes with the save's answer; the others are read again. */
   screens?: readonly Screen[];
+  /** Who signs in the first and in the second box, where that is somebody else than who is signed in (`useSigner`). */
+  signers?: readonly [first?: Signer | null | undefined, second?: Signer | null | undefined];
 }
 
 export type Saved<N extends Name> =
@@ -101,15 +103,17 @@ export function useSave<N extends Name>(
   }, []);
 
   const send = useCallback(
-    async (inputs: Inputs<N>, { etag, screens = [] }: SaveOptions = {}): Promise<Saved<N>> => {
+    async (inputs: Inputs<N>, { etag, screens = [], signers = [] }: SaveOptions = {}): Promise<Saved<N>> => {
       const [first, ...others] = screens;
+      const signing = signers.some(Boolean) ? ([signers[0]?.SignerId, signers[1]?.SignerId] as const) : undefined;
       setRunning((count) => count + 1);
       try {
         const answer: Answer<Operations[N]["Answer"]> = await (
           ask as (name: N, inputs: Inputs<N>, options: object) => Promise<Answer<Operations[N]["Answer"]>>
         )(name, inputs, {
-          idempotencyKey: keys.current.for(name, { inputs, etag }),
+          idempotencyKey: keys.current.for(name, { inputs, etag, signing }),
           ...(etag && { ifMatch: etag }),
+          ...(signing && { signers: signing }),
           ...(first && { screen: screenText(first) }),
         });
         keys.current.settled();
@@ -130,7 +134,7 @@ export function useSave<N extends Name>(
   const sent = useRef<{ text: string; answer: Promise<Saved<N>> } | null>(null);
   const save = useCallback(
     (inputs: Inputs<N>, options?: SaveOptions) => {
-      const text = JSON.stringify([inputs, options?.etag]);
+      const text = JSON.stringify([inputs, options?.etag, options?.signers?.map((one) => one?.SignerId)]);
       if (sent.current?.text === text) return sent.current.answer;
       const answer = send(inputs, options).finally(() => {
         if (sent.current?.answer === answer) sent.current = null;

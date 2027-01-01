@@ -24,6 +24,8 @@ export interface SignInWays {
   Ways: ("Windows" | "Form" | "Trial")[];
   /** The practice has the name typed, so there are no `Users`. */
   IsNameTyped: boolean;
+  /** A second person can sign in for one act. Not there: this web server can't do it yet. */
+  HasSigners?: boolean;
   Users: { UserNum: number; UserName: string }[];
 }
 
@@ -74,6 +76,8 @@ export interface Options {
   screen?: string;
   /** The page asks by itself. Such a request doesn't keep the session alive. */
   background?: boolean | "reread";
+  /** Who signs, when it is somebody else than who is signed in, and who signs in the second box. The number of `signInSigner`. */
+  signers?: readonly [first?: string | undefined, second?: string | undefined] | undefined;
   signal?: AbortSignal;
 }
 
@@ -152,6 +156,9 @@ async function once(method: string, address: string, body: unknown, options: Opt
   if (options.ifNoneMatch) headers.set("If-None-Match", options.ifNoneMatch);
   if (options.screen) headers.set("Openpms-Screen", options.screen);
   if (options.background) headers.set("Openpms-Background", String(options.background));
+  const [signer, second] = options.signers ?? [];
+  if (signer) headers.set("Openpms-Sign-As", signer);
+  if (second) headers.set("Openpms-Sign-As-2", second);
   const request: RequestInit = { method, headers, credentials: "same-origin", cache: "no-store" };
   if (options.signal) request.signal = options.signal;
   // The browser itself writes the kind of a form with a file, as only it knows where its parts end.
@@ -219,6 +226,22 @@ export async function signIn(
   setSession(now);
   return now;
 }
+
+/** Somebody who signs beside the one who is signed in. Good for one save, on this page only. */
+export interface Signer {
+  /** A number for this act, no secret. */
+  SignerId: string;
+  User: { UserNum: number; UserName: string };
+}
+
+/** The ways are those of `signIn`, but not the account of this computer: that is the other one's. Who is signed in stays so. */
+export const signInSigner = (
+  how: { UserName: string; Password: string; UserNum?: number } | { UserNum: number },
+): Promise<Signer> => own("POST", "Password" in how ? "signers" : "signers/trial", how, session?.CsrfToken);
+
+/** They don't sign after all. */
+export const endSigner = ({ SignerId }: Signer): Promise<void> =>
+  own("DELETE", `signers/${encodeURIComponent(SignerId)}`, undefined, session?.CsrfToken);
 
 export async function signOut(): Promise<void> {
   if (session) await own("POST", "signout", undefined, session.CsrfToken);

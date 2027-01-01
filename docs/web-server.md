@@ -85,6 +85,29 @@ Other headers are not passed on. Signing in needs `Openpms-Csrf: signin` and the
 
 The API's own codes come through too: `directory_sign_in_off`, `service_account`.
 
+## A second person
+
+**Needed, not built yet in the web server; the page's side is there** (`web/src/app/Signer.tsx`). Somebody signs in beside the one who is signed in, for the signature of one save: a
+dentist under a hygienist's note, whoever **Change User** names at a box for a signature. Why: [design.md, 3.3](design.md#33-several-people-at-one-computer).
+
+| Request | Body | Answer |
+|---|---|---|
+| `GET /app/signin` | | As above, with `"HasSigners": true`. Without it the page asks nobody for a password |
+| `POST /app/signers` | As `POST /app/signin` | 200 `{ "SignerId": "...", "User": { "UserNum": 2, "UserName": "Dr. Example" } }`, or why not: the table above |
+| `POST /app/signers/trial` | `{ "UserNum": 2 }` | The same. Test builds only |
+| `DELETE /app/signers/{SignerId}` | | 204, also when it has ended already. They don't sign after all |
+
+- **Who it is** is checked as at the sign-in: the directory, the linked user, the same count of wrong passwords. For the password the same holds: it goes to the directory and nowhere
+  else, and is kept nowhere.
+- **The cookie, the session and its `CsrfToken` stay as they are.** All three requests need the session and `Openpms-Csrf: <CsrfToken>`.
+- The web server opens an API session for the second person from the same client, and keeps its token in memory, beside the session that asked. `SignerId` is a number for it, no secret:
+  it is good only together with that session.
+- **With the save** the page sends `Openpms-Sign-As: <SignerId>` for the first box and `Openpms-Sign-As-2: <SignerId>` for the second. The web server takes both away and sets
+  `Openpms-Signer` and `Openpms-Signer2` with the token. From the page these two are never passed on. 403 `signer_ended` for a number that isn't there any more.
+- **It ends** with the first answer that says the save is done; with `DELETE`; with the session it belongs to; and after 10 minutes. After a refusal it stays, so that the same person can
+  save again. After `save_in_doubt` too: the same save with the same `Idempotency-Key` needs the same signer.
+- At most two for each session. Only what saves takes them: 400 `signer_not_taken` with a `GET`.
+
 ## Errors
 
 All have one form, the API's `Problem` (`application/problem+json`): `status`, `code`, `title`, `detail`, sometimes `errors`. The page branches on `code` only. The API's are
