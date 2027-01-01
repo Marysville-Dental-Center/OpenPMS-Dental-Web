@@ -31,7 +31,12 @@ MARKUP = re.compile(
     r"\b(DOMParser|createPolicy|innerHTML|outerHTML|insertAdjacentHTML|dangerouslySetInnerHTML|srcDoc|srcdoc|createContextualFragment|setHTMLUnsafe"
     r"|parseHTMLUnsafe)\b|\b(document\.write)"
 )
-MAY_MARKUP = {"app/xml.ts": {"DOMParser", "createPolicy"}, "ui/image-viewer/useFiltered.ts": {"createPolicy"}}
+# app/tests-unit.ts only names it, in the words for a unit test that wanted a page.
+MAY_MARKUP = {
+    "app/xml.ts": {"DOMParser", "createPolicy"},
+    "app/tests-unit.ts": {"DOMParser"},
+    "ui/image-viewer/useFiltered.ts": {"createPolicy"},
+}
 
 
 def markup_faults(name, text):
