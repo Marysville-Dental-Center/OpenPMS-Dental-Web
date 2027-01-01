@@ -34,6 +34,8 @@ export interface BoxProps {
 /** These name the patient: the first of them is the title. */
 const names = new Set(["PatientName", "PatientNameF", "PatientNamePref", "ChartNumAndName", "PatNumAndName"]);
 const procedures = new Set(["Procs", "ProcsColored"]);
+/** Nothing of these is ever cut: what doesn't fit as a whole is not there, and the red mark before the name says that there is something. */
+const medical = new Set(["MedUrgNote", "PremedFlag"]);
 /** These stand on their color, the other letters in it. */
 const onColor = new Set(["MedOrPremed_plus", "HasIns_I", "InsToSend_excl", "RecallPastDue_R", "ProphyPerioPastDue_P"]);
 
@@ -66,6 +68,8 @@ export function sentence({ appointment, patient, lists }: Pick<BoxProps, "appoin
     words[appointment.AptStatus],
     statusOf(appointment, lists)?.ItemName,
     appointment.ProcDescript,
+    patient?.Premed && "Premedicate",
+    patient?.MedUrgNote,
   ]
     .filter(Boolean)
     .join("; ");
@@ -91,6 +95,7 @@ export const Box = memo(function Box(props: BoxProps) {
   const title = main.find((one) => names.has(one.name)) ?? main[0];
   const does = main.find((one) => procedures.has(one.name));
   const rest = main.filter((one) => one !== title && one !== does);
+  const alerts = main.flatMap((fact) => (medical.has(fact.name) && textOf(fact, about)) || []);
   const marks = (corner: "UR" | "LR") =>
     view.facts
       .filter((one) => one.at === corner && one.name !== "ConfirmedColor")
@@ -148,6 +153,7 @@ export const Box = memo(function Box(props: BoxProps) {
       <span className={styles.words}>
         {/* Where the name needs the line, the time goes before what is done. */}
         <span className={`${styles.top} ${lines < 2 ? styles.single : ""}`}>
+          {alerts.length > 0 && <b className={styles.alarm}>!</b>}
           <strong style={{ color: title && inkOf(title.color) }}>
             {isSmall && patient && title && names.has(title.name)
               ? initialAndLast(patient)
@@ -217,6 +223,12 @@ function Line({ fact, ...about }: Shown) {
     });
   const text = textOf(fact, about);
   const ink = inkOf(fact.color);
+  if (text && medical.has(fact.name))
+    return (
+      <span className={styles.whole} style={{ color: ink }}>
+        <span>{text}</span>
+      </span>
+    );
   return text ? (
     <span className={`${styles.line} ${ink ? styles.strong : ""}`} style={{ color: ink }}>
       {text}

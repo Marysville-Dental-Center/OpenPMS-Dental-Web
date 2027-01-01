@@ -31,7 +31,9 @@ const on = (
 ) => `${one} && (${one}.dispatchEvent(new ${name}("${more}", { bubbles: true, cancelable: true,
   pointerType: "mouse", clientX: ${one}.getBoundingClientRect().right - 20, clientY: ${one}.getBoundingClientRect().top + 20 })), true)`;
 const entry = (words) => `(() => {
-  const found = [...document.querySelectorAll("[role=menuitem]")].find((each) => each.textContent.startsWith("${words}"));
+  const found = [...document.querySelectorAll("[role=menuitem]")].find(
+    (each) => each.textContent.startsWith("${words}") && !each.ariaDisabled,
+  );
   found?.click();
   return Boolean(found);
 })()`;

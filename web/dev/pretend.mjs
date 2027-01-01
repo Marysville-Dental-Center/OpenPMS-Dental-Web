@@ -191,6 +191,16 @@ function screen(request, name, read) {
   return { Screen: { Operation, Result: "There", Body, AsOf: `${series}.${eventNum}` } };
 }
 
+const keys = {
+  Carriers: "CarrierNum",
+  Defs: "DefNum",
+  Operatories: "OperatoryNum",
+  Prefs: "PrefName",
+  ProcedureCodes: "CodeNum",
+  Providers: "ProvNum",
+  Userods: "UserNum",
+};
+
 /**
  * Some parts have codes of their own, only to name what they show. Where another part has the same code with its area, that is the one to
  * choose: the double stands in a hidden category.
@@ -200,7 +210,6 @@ function withoutDoubles(rows) {
   const whole = new Set(rows.filter((row) => row.TreatArea).map((row) => row.ProcCode));
   return rows.map((row) => (!row.TreatArea && whole.has(row.ProcCode) ? { ...row, ProcCat: doubles.DefNum } : row));
 }
-
 function rowsOf(name) {
   if (name === "Defs") return [...madeUp(name), doubles];
   return name === "ProcedureCodes" ? withoutDoubles(madeUp(name)) : madeUp(name);
@@ -209,25 +218,17 @@ function rowsOf(name) {
 /** First the rows of the module that owns the list (`owns`): only its providers can be chosen, and of two rows with the same key the first counts. */
 function madeUp(name) {
   const seen = new Set();
-  const isFirst = (row, at) => {
-    const key =
-      name === "Providers"
-        ? `provider ${row.ProvNum}`
-        : row.UserNum
-          ? `user ${row.UserNum}`
-          : at > 0 && row.CodeNum
-            ? `code ${row.CodeNum}`
-            : null;
-    if (key === null) return true;
+  const field = keys[name];
+  const isFirst = (row) => {
+    const key = field && row[field];
+    if (key === undefined) return true;
     return !seen.has(key) && Boolean(seen.add(key));
   };
   const owner = parts.find((part) => part.owns?.includes(name));
   const inOrder = owner ? [owner, ...parts.filter((part) => part !== owner)] : parts;
   return inOrder.flatMap(({ lists }, at) => {
     const rows = (typeof lists === "function" ? lists() : lists)?.[name] ?? [];
-    return rows
-      .filter((row) => isFirst(row, at))
-      .map((row) => (at > 0 && name === "Providers" ? { IsHidden: true, ...row } : row));
+    return rows.filter(isFirst).map((row) => (at > 0 && name === "Providers" ? { IsHidden: true, ...row } : row));
   });
 }
 

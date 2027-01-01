@@ -391,12 +391,49 @@
   white-space: nowrap;
 }
 
+.alarm + strong {
+  max-width: calc(100% - 1.25rem);
+}
+
 .top strong {
   overflow: hidden;
   flex: 1 1 auto;
   max-width: 100%;
   font-weight: 650;
   text-overflow: ellipsis;
+}
+
+/* A medical alert: it stays at any size */
+.alarm {
+  flex: none;
+  width: 1rem;
+  border-radius: 4px;
+  background: var(--danger);
+  color: var(--text-on-accent);
+  font-size: 0.86em;
+  line-height: 1.2;
+  text-align: center;
+}
+
+/* One line that is there as a whole or not at all */
+.whole {
+  display: flex;
+  flex-wrap: wrap;
+  overflow: hidden;
+  height: var(--line-height);
+  font-size: 0.93em;
+  font-weight: var(--bold);
+  white-space: nowrap;
+}
+
+.whole::before {
+  width: 0;
+  height: var(--line-height);
+  content: "";
+}
+
+.whole > span {
+  flex: none;
 }
 
 .single {

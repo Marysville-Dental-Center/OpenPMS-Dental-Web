@@ -53,6 +53,8 @@
 }
 
 .body {
+  /* What is only read out lies within it, and doesn't make the window longer */
+  position: relative;
   container-type: inline-size;
   display: grid;
   flex: 1;
