@@ -59,7 +59,8 @@ export interface Draft {
   isUnlocked: boolean;
 }
 
-const empty: Omit<Field, "key"> = {
+/** A field of which the server says nothing more. */
+export const empty: Omit<Field, "key"> = {
   EFormFieldNum: 0,
   EFormNum: 0,
   PatNum: 0,

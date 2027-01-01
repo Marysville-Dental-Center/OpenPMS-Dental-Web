@@ -155,7 +155,7 @@ test("the list by name, with when each is due; the panel says what one is, and a
     body: {
       EFormDefNum: 751,
       EFormDef: { Description: "Made-up registration" },
-      Fields: [{ EFormFieldDefNum: 8801 }, { EFormFieldDefNum: 8802 }, { EFormFieldDefNum: 8803 }],
+      Fields: [8801, 8804, 8805, 8806, 8807, 8808, 8802, 8803, 8809].map((EFormFieldDefNum) => ({ EFormFieldDefNum })),
     },
     ifMatch: expect.any(String),
   });

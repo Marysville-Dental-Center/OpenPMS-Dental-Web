@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The fields of one page of an eForm, for the staff and for a patient alike: what is asked, with room for a finger, side by side only where there is
 // room. After CtrlEFormFill of the Windows app.
-import { type CSSProperties, type ReactNode, useState } from "react";
+import { type ComponentProps, type CSSProperties, type ReactNode, useState } from "react";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { DateField } from "../../../ui/DateField";
@@ -47,6 +47,8 @@ export interface FieldsProps {
   onWrong: (key: string, isWrong: boolean) => void;
   /** For the staff: somebody of the family who isn't there yet. */
   onAddPerson?: ((key: string) => void) | undefined;
+  /** In the editor of layouts: what one does with a field as a whole, and what is said of it. What is in it can't be answered then. */
+  frameOf?: ((field: Field) => { frame: ComponentProps<"div">; note?: ReactNode }) | undefined;
 }
 
 /** For the style sheet, which has another use for it on a phone. */
@@ -66,13 +68,28 @@ function wide(width: Width | undefined): CSSProperties {
 const hasOwn: readonly Field["FieldType"][] = ["TextField", "DateField"];
 
 export function FormFields(props: FieldsProps) {
-  const { page, widths, faults, prefix } = props;
+  const { page, widths, faults, prefix, frameOf } = props;
   return (
     <div className={styles.rows}>
       {page.rows.map((row) => (
         <div key={row[0]?.key} className={styles.row}>
           {row.map((field) => {
             const fault = hasOwn.includes(field.FieldType) ? undefined : faults.get(field.key);
+            const framed = frameOf?.(field);
+            if (framed)
+              return (
+                <div
+                  key={field.key}
+                  {...framed.frame}
+                  className={`${styles.answer} ${framed.frame.className ?? ""}`}
+                  style={wide(widths.get(field.key))}
+                >
+                  <div inert className={styles.still}>
+                    <OneField {...props} field={field} />
+                  </div>
+                  {framed.note}
+                </div>
+              );
             return (
               <div
                 key={field.key}

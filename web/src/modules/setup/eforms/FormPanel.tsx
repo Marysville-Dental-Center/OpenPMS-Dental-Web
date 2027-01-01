@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // One of the practice's eForms: its name, what it is, and when it is due, which one sees before it is deleted.
+import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { ApiError, ask as read } from "../../../api/client";
 import { useApi } from "../../../app/data";
-import { later } from "../../../app/later";
 import { useSidePanel } from "../../../app/panel";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
@@ -16,7 +16,7 @@ import { faultText, useListsAgain, useSaid } from "../asking";
 import { RecordPanel } from "../RecordPanel";
 import { languageName } from "../sheets/sheets";
 import styles from "./EForms.module.css";
-import { type Def, holdingText, languagesOf, nameFault, nameOf, pagesOf, renamed, typeName } from "./eforms";
+import { addressOf, type Def, holdingText, languagesOf, nameFault, nameOf, pagesOf, renamed, typeName } from "./eforms";
 import type { Copying } from "./FormList";
 
 const changedMeanwhile = "Someone else has changed this just now. Close it, look at it, and change it again.";
@@ -36,6 +36,7 @@ export function FormPanel({
   const erasing = useSave("deleteEFormDef");
   const { missing, may } = useRights();
   const { close } = useSidePanel();
+  const { history } = useRouter();
   const again = useListsAgain();
   const said = useSaid();
   const ask = useAsk();
@@ -96,7 +97,15 @@ export function FormPanel({
         const first = isChanged ? { why: "Save or cancel the new description first." } : {};
         return (
           <>
-            <Button why={later}>Edit</Button>
+            <Button
+              {...first}
+              onPress={() => {
+                close();
+                history.push(addressOf(EFormDefNum));
+              }}
+            >
+              Edit
+            </Button>
             <Button {...first} {...needs} busy={isCopying} onPress={() => void copy(def).then((is) => is && close())}>
               Copy
             </Button>

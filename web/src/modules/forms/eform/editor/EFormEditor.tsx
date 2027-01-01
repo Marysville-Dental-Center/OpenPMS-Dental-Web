@@ -1,0 +1,259 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// One layout of an eForm (FrmEFormDefEdit): the form as a patient gets it, on which one works, and beside it what is chosen and the layout itself.
+import { useRouter } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { Link } from "../../../../app/Link";
+import { useTell } from "../../../../app/notice";
+import { useRights } from "../../../../app/rights";
+import { Bar } from "../../../../ui/Bar";
+import { Button } from "../../../../ui/Button";
+import { Card, PageHead } from "../../../../ui/Card";
+import { ChoiceField, SwitchField } from "../../../../ui/Field";
+import { useKeys } from "../../../../ui/keys";
+import { Segments } from "../../../../ui/Segments";
+import { Loading, Unread } from "../../../../ui/States";
+import { Canvas, Trial } from "./Canvas";
+import { marksOf } from "./conditions";
+import type { Whole } from "./draft";
+import styles from "./Editor.module.css";
+import { isKnown, languageName, languagesIn } from "./layout";
+import { isForMinor, type Way } from "./order";
+import { Properties } from "./Properties";
+import { ChosenCard, ClashesCard, ListCard } from "./Side";
+import { useDesk } from "./useDesk";
+import { type LayoutWork, useLayout } from "./useLayout";
+
+const list = "/setup/forms?view=eforms";
+const addressOf = (EFormDefNum: number): string => `/setup/forms/eforms/${EFormDefNum}`;
+const Back = () => (
+  <Link to={list} className={styles.back}>
+    ‹ eForms
+  </Link>
+);
+
+export function EFormEditor({ number }: { number: number }) {
+  const { work, error, retry } = useLayout(number);
+  if (work) return <Opened work={work} />;
+  return (
+    <div className={styles.whole}>
+      <PageHead title="eForm">
+        <Back />
+      </PageHead>
+      {error ? <Unread onRetry={retry}>This eForm couldn't be read.</Unread> : <Loading />}
+    </div>
+  );
+}
+
+/** How wide it is seen, in rem. A letter of the Windows app has 11.5 of its units. */
+const widths = { wide: 200, tablet: 48, phone: 24.5 };
+type Seen = keyof typeof widths;
+
+/** Something that patients would meet otherwise in a new form than in those that are there. */
+function isOtherNow(base: Whole, { items }: LayoutWork["draft"]): boolean {
+  const now = new Map(items.map(({ field }) => [field.EFormFieldDefNum, field]));
+  return base.fields.some((was) => {
+    const field = now.get(was.EFormFieldDefNum);
+    return (
+      !field || field.ConditionalParent !== was.ConditionalParent || field.ConditionalValue !== was.ConditionalValue
+    );
+  });
+}
+
+const moves: readonly { way: Way; text: string }[] = [
+  { way: "up", text: "Up" },
+  { way: "down", text: "Down" },
+  { way: "beside", text: "Beside" },
+  { way: "apart", text: "Apart" },
+  { way: "pageUp", text: "Page before" },
+  { way: "pageDown", text: "Next page" },
+];
+
+function Opened({ work }: { work: LayoutWork }) {
+  const { base, draft, clashes, isUnsaved, isSaving, trouble } = work;
+  const { def, items } = draft;
+  const { may, missing } = useRights();
+  const { history } = useRouter();
+  const tell = useTell();
+  const readOnly = !may("Setup");
+  const desk = useDesk(work, readOnly);
+  const marks = marksOf(items);
+  const [seen, setSeen] = useState<Seen>("wide");
+  const [language, setLanguage] = useState("");
+  const [isTrying, setTrying] = useState(false);
+  const [isMinor, setMinor] = useState(false);
+  const languages = languagesIn(items.map(({ field }) => field));
+  const unknown = items.filter(({ field }) => !isKnown(field)).length;
+  const width = Math.min(widths[seen], Math.max(36, (def.MaxWidth || 450) / 11.5));
+
+  const goTo = (key: string) => {
+    setTrying(false);
+    desk.pick(key);
+    // Once it is drawn, where one has been trying.
+    setTimeout(() => {
+      const field = document.getElementById(`layout-${key}`);
+      field?.scrollIntoView?.({ block: "center" });
+      field?.focus({ preventScroll: true });
+    });
+  };
+  const save = async () => {
+    if (await work.save()) tell({ kind: "done", text: "The eForm is saved." });
+  };
+  const [anew, setAnew] = useState<number | null>(null);
+  // Once nothing waits here any more.
+  useEffect(() => {
+    if (anew) history.replace(addressOf(anew));
+  }, [anew, history]);
+  useKeys([
+    { keys: "Ctrl+Z", does: "Undo", run: work.undo },
+    { keys: "Ctrl+Y", does: "Redo", run: work.redo },
+    { keys: "Ctrl+S", does: "Save the eForm", run: () => isUnsaved && !readOnly && !isSaving && void save() },
+  ]);
+  const needs = missing("Setup");
+  const nobody = desk.keys.size === 0 ? { why: "Choose a field first." } : {};
+
+  return (
+    <div className={styles.whole}>
+      <PageHead
+        title={def.Description?.trim() || "(no description)"}
+        actions={
+          <>
+            <Button icon="undo" {...(!work.canUndo && { why: "Nothing to undo." })} onPress={work.undo}>
+              Undo
+            </Button>
+            <Button {...(!work.canRedo && { why: "Nothing to redo." })} onPress={work.redo}>
+              Redo
+            </Button>
+            <Button
+              kind="primary"
+              busy={isSaving}
+              {...(!isUnsaved && { why: "Nothing has changed." })}
+              {...needs}
+              onPress={() => void save()}
+            >
+              Save
+            </Button>
+          </>
+        }
+      >
+        <Back />
+      </PageHead>
+      <div className={styles.bars}>
+        {work.isGone && (
+          <Bar
+            kind="danger"
+            actions={
+              <Button busy={isSaving} {...needs} onPress={() => void work.makeAnew().then(setAnew)}>
+                Save as a new eForm
+              </Button>
+            }
+          >
+            Someone else has deleted this eForm. What stands here isn't lost: it can be saved as a new one.
+          </Bar>
+        )}
+        {work.isOld && !work.isGone && (
+          <Bar kind="warning" actions={<Button onPress={() => void work.takeIn()}>Put both together</Button>}>
+            Someone else has just changed this eForm.
+          </Bar>
+        )}
+        {trouble && <Bar kind="warning">{trouble}</Bar>}
+        {isUnsaved && isOtherNow(base, draft) && (
+          <Bar kind="info">
+            Forms that are filled already stay as they are, and so do those that somebody has begun. Only new ones are
+            like this.
+          </Bar>
+        )}
+        {clashes.length > 0 && <ClashesCard clashes={clashes} onSettle={work.settle} />}
+      </div>
+      <div className={styles.columns}>
+        <div className={styles.main}>
+          <Card title="Form" icon="forms">
+            <div className={styles.desk}>
+              <div className={styles.above}>
+                <div className={styles.tools}>
+                  <Segments<Seen>
+                    label="As it is seen"
+                    value={seen}
+                    segments={[
+                      { value: "wide", text: "Wide screen" },
+                      { value: "tablet", text: "Tablet" },
+                      { value: "phone", text: "Phone" },
+                    ]}
+                    onChange={setSeen}
+                  />
+                  {languages.length > 0 && (
+                    <ChoiceField
+                      label="Language"
+                      value={language}
+                      choices={[
+                        { value: "", text: "Default" },
+                        ...languages.map((value) => ({ value, text: languageName(value) })),
+                      ]}
+                      onChange={setLanguage}
+                    />
+                  )}
+                  <SwitchField label="Try it" checked={isTrying} onChange={setTrying} />
+                  {isTrying && items.some(isForMinor) && (
+                    <SwitchField label="The patient is a minor" checked={isMinor} onChange={setMinor} />
+                  )}
+                </div>
+                {!isTrying && !readOnly && (
+                  <div role="toolbar" aria-label="What is chosen" className={styles.tools}>
+                    {moves.map(({ way, text }) => (
+                      <Button key={way} kind="subtle" {...nobody} onPress={() => desk.move(way)}>
+                        {text}
+                      </Button>
+                    ))}
+                    <Button kind="subtle" {...nobody} onPress={desk.copy}>
+                      Copy
+                    </Button>
+                    <Button kind="subtle" {...nobody} onPress={desk.cut}>
+                      Cut
+                    </Button>
+                    <Button
+                      kind="subtle"
+                      {...(!desk.hasCopies && { why: "Nothing is copied yet." })}
+                      onPress={desk.paste}
+                    >
+                      Paste
+                    </Button>
+                    <Button kind="subtle" icon="delete" {...nobody} onPress={() => void desk.remove()}>
+                      Delete
+                    </Button>
+                  </div>
+                )}
+                <p role="status" className={styles.told}>
+                  {isTrying ? "What is typed here belongs to nobody, and is kept nowhere." : desk.told}
+                </p>
+              </div>
+              {items.length === 0 ? (
+                <p>This eForm has no fields yet.</p>
+              ) : isTrying ? (
+                <Trial desk={desk} language={language} width={width} isMinor={isMinor} />
+              ) : (
+                <Canvas desk={desk} language={language} width={width} marks={marks} />
+              )}
+            </div>
+          </Card>
+        </div>
+        <div className={styles.side}>
+          {work.fieldFaults.length > 0 && <ListCard title="To be mended" marks={work.fieldFaults} onGo={goTo} />}
+          <ChosenCard desk={desk} marks={marks} onGo={goTo} />
+          {marks.length > 0 && (
+            <ListCard
+              title="Look at these"
+              about="It can be saved like this, but it can hardly be meant so."
+              marks={marks}
+              onGo={goTo}
+            />
+          )}
+          <Properties work={work} readOnly={readOnly} />
+          {unknown > 0 && (
+            <p className={styles.quiet}>
+              {`${unknown === 1 ? "1 field is" : `${unknown} fields are`} of a kind that this page doesn't know, and kept as ${unknown === 1 ? "it is" : "they are"}.`}
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

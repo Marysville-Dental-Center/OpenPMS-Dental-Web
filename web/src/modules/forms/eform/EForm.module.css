@@ -95,7 +95,9 @@
 
 /* ---- The fields ---- */
 
+/* It says how much room there is: in the editor a phone is shown on a wide screen */
 .rows {
+  container-type: inline-size;
   display: grid;
   gap: var(--space-4);
   min-width: 0;
@@ -126,8 +128,22 @@
 }
 
 .answer > div,
-.answer > fieldset {
+.answer > fieldset,
+.still > div,
+.still > fieldset {
   justify-self: stretch;
+}
+
+/* In the editor of layouts */
+.still {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+}
+
+.still > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* Room for a finger at each box and each choice */
@@ -227,7 +243,9 @@
   .sheet {
     padding: var(--space-3);
   }
+}
 
+@container (max-width: 30rem) {
   .row {
     flex-direction: column;
   }

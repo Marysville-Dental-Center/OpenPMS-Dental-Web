@@ -20,6 +20,8 @@ export const typeName = (type: FormType | undefined): string => (type ? (types[t
 /** Older ones can be without a name. */
 export const nameOf = ({ Description }: { Description?: string }): string => Description?.trim() || "(no description)";
 
+export const addressOf = (EFormDefNum: number): string => `/setup/forms/eforms/${EFormDefNum}`;
+
 const collate = new Intl.Collator("en-US", { sensitivity: "base", numeric: true }).compare;
 export const inOrder = (defs: readonly Def[]): readonly Def[] =>
   defs.toSorted((one, other) => collate(one.Description, other.Description) || one.EFormDefNum - other.EFormDefNum);

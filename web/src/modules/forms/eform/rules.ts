@@ -11,7 +11,7 @@ export type Field = Required<Schemas["EFormField"]> & { key: string };
 export type Answers = ReadonlyMap<string, string>;
 
 /** Shown only for a patient who is a minor: a condition of its own, and no field's label. */
-const minor = "{PatientIsMinor}";
+export const minor = "{PatientIsMinor}";
 const split = (list: string): string[] => list.split("|");
 /** Conditions are written in English, whatever language the form is in. */
 const englishLabel = ({ ValueLabelEnglish, ValueLabel }: Field): string => ValueLabelEnglish || ValueLabel;
@@ -78,7 +78,8 @@ function ageOn(birth: Day, day: Day): number {
   return to.year - from.year - (to.month < from.month || (to.month === from.month && to.day < from.day) ? 1 : 0);
 }
 
-const mayLead: readonly Field["FieldType"][] = ["CheckBox", "RadioButtons", "DateField", "InsPick"];
+/** What a condition can name. */
+export const mayLead: readonly Field["FieldType"][] = ["CheckBox", "RadioButtons", "DateField", "InsPick"];
 
 function isMet(parent: Field, answer: string, condition: string, on: Day): boolean {
   const wanted = split(condition);
@@ -139,7 +140,7 @@ export function hiddenIn(fields: readonly Field[], answers: Answers, { isMinor, 
 // ---- Pages and rows ----------------------------------------------------------------------------------------------------------------------
 
 /** Only these stand side by side. Each other kind has a row of its own, and so has what comes after it. */
-const canShare: readonly Field["FieldType"][] = ["TextField", "DateField", "CheckBox", "RadioButtons", "Label"];
+export const canShare: readonly Field["FieldType"][] = ["TextField", "DateField", "CheckBox", "RadioButtons", "Label"];
 export interface Page {
   /** From 1, as the form has them: one of which nothing shows keeps its number. */
   number: number;

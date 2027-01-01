@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The practice's eForms (FrmEFormDefs): add, copy, and when each is due. What one of them is, its panel says.
+import { useRouter } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { ask as read } from "../../../api/client";
 import { useApi } from "../../../app/data";
-import { later } from "../../../app/later";
 import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
@@ -13,6 +13,7 @@ import { faultText, useListsAgain } from "../asking";
 import { Rows } from "../lists/Rows";
 import { RecordPanel } from "../RecordPanel";
 import {
+  addressOf,
   blank,
   copyOf,
   type Def,
@@ -33,6 +34,7 @@ export function EForms() {
   const { lists, error, refetch } = useLists("EFormDefs", "AppointmentTypes");
   const { missing } = useRights();
   const copying = useCopy();
+  const { history } = useRouter();
   const rows = useMemo(() => lists && inOrder(lists.EFormDefs), [lists]);
   // A server without rules, or one that doesn't give them, has the list all the same.
   const rules = useApi("listFormsRules", { Query: { Limit: 1000 } }, { old: { types: ["forms.rule.*"] } });
@@ -49,7 +51,7 @@ export function EForms() {
         title="eForms"
         where={where}
         one="eForm"
-        about="Forms that patients fill on a screen. Forms that were filled already stay as they are, whatever is changed here. Their questions are changed in the Windows app, which also adds those that come with the program."
+        about="Forms that patients fill on a screen. Forms that were filled already stay as they are, whatever is changed here. Edit opens one: what stands where, and when it shows. What a question asks is changed in the Windows app, which also adds those that come with the program."
         rows={rows}
         error={error}
         onRetry={refetch}
@@ -63,7 +65,7 @@ export function EForms() {
           { id: "due", head: "Due when", kind: "show", isExtra: true, show: (def) => due(def)?.join("; ") },
         ]}
         menuOf={(def) => [
-          { text: "Edit", why: later, onSelect: () => undefined },
+          { text: "Edit", onSelect: () => history.push(addressOf(def.EFormDefNum)) },
           {
             text: "Copy",
             ...(copying.isCopying && { why: "Another one is copied right now." }),

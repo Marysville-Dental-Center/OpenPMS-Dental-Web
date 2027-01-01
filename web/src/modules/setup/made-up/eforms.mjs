@@ -46,8 +46,17 @@ export function makeEForms({ lists, refuse, check, touch }) {
           IsRequired: true,
           Translations: [{ Language: "spa", Translation: "Nombre" }],
         }),
+        field(8804, "TextField", "Last name", { DbLink: "LName", IsHorizStacking: true }),
+        field(8805, "CheckBox", "Do you smoke?"),
+        field(8806, "TextField", "How much?", { ConditionalParent: "Do you smoke?", ConditionalValue: "X" }),
+        field(8807, "RadioButtons", "How did you hear of us?", { PickListVis: "A friend|A sign" }),
+        field(8808, "TextField", "Who told you?", {
+          ConditionalParent: "How did you hear of us?",
+          ConditionalValue: "A neighbor",
+        }),
         field(8802, "PageBreak", ""),
         field(8803, "SomethingNew", "later"),
+        field(8809, "SigBox", "Signature"),
       ]),
       form(752, "Privacy notice", "Consent", [field(8811, "SigBox", "Signature")]),
       form(753, "Made-up health questions", "MedicalHistory", [field(8821, "CheckBox", "Made-up question")], {
