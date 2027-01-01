@@ -1355,6 +1355,16 @@ export interface Schemas {
   SnomedList: { Items: Array<Schemas["Snomed"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   Sop: { SopNum?: number; SopCode?: string; Description?: string };
   SopList: { Items: Array<Schemas["Sop"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  SpeechDevice: { Kind: "Microphone" | "Buttons"; DeviceKey: string; Name: string; ProvNum: number; Buttons: Array<Schemas["SpeechDeviceButton"]> };
+  SpeechDeviceButton: { Button: string; Action: "Perio" | "Observations" | "Treatment" | "Note" | "Pause" | "Undo" | "Back" | "NextTooth" };
+  SpeechDeviceList: { Items: Array<Schemas["SpeechDevice"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  SpeechDevicesUpdate: { Items: Array<Schemas["SpeechDevice"]> };
+  SpeechJobKind: "Note" | "Template" | "Perio" | "Conditions" | "Measurements" | "TreatmentPlan" | "CompleteProcedure" | "NextSteps" | "LabSlip" | "Prescription" | "MedHistory" | "Document" | "Ambient";
+  SpeechQueue: { Waiting: number; Transcribing: number; OldestWaiting?: string | null; TranscriberLastSeen?: string | null; Items: Array<{ JobNum: number; Kind: Schemas["SpeechJobKind"]; AudioSeconds?: number | null; DateTimeCreated: string }>; AudioToDelete: Array<{ JobNum: number; AudioFileName: string }>; ServerDateTime: Schemas["ServerDateTime"] };
+  SpeechReviewAssistant: { UserNum: number; ProvNums: Array<number> };
+  SpeechReviewAssistantList: { Items: Array<Schemas["SpeechReviewAssistant"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  SpeechReviewAssistantsUpdate: { Items: Array<Schemas["SpeechReviewAssistant"]> };
+  SpeechTranscriber: { State: "Ready" | "Loading" | "PausedForOtherProgram" | "Offline"; Problem?: "FolderUnreachable" | null; Device?: "Gpu" | "Cpu" | null; DeviceName?: string | null; Model?: string | null; Version?: string | null; DateTimeStarted?: string | null; DateTimeLastHeard?: string | null; PracticeTerms?: Array<string>; ServerDateTime: Schemas["ServerDateTime"] };
   SshHostKey: { SshHostKeyNum?: number; Host?: string; Port?: number; KeyType?: string; FingerprintSha256?: string; UserNum?: number | null; DateTStored?: string | null; IsAccepted?: boolean; RefusedKeyType?: string; RefusedFingerprintSha256?: string; DateTRefused?: string | null };
   SshHostKeyList: { Items: Array<Schemas["SshHostKey"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   StateAbbr: { StateAbbrNum?: number; Description?: string; Abbr?: string; MedicaidIDLength?: number };
@@ -2259,6 +2269,8 @@ export interface Operations {
   getSigElementDef: { Path: { SigElementDefNum: number }; Answer: Schemas["SigElementDef"] };
   getSigMessage: { Path: { SigMessageNum: number }; Answer: Schemas["SigMessage"] };
   getSite: { Path: { SiteNum: number }; Answer: Schemas["Site"] };
+  getSpeechQueue: { Answer: Schemas["SpeechQueue"] };
+  getSpeechTranscriber: { Query?: { PracticeTerms?: boolean }; Answer: Schemas["SpeechTranscriber"] };
   getSshHostKey: { Path: { SshHostKeyNum: number }; Answer: Schemas["SshHostKey"] };
   getStateAbbr: { Path: { StateAbbrNum: number }; Answer: Schemas["StateAbbr"] };
   getStatement: { Path: { StatementNum: number }; Answer: Schemas["Statement"] };
@@ -2454,6 +2466,8 @@ export interface Operations {
   listSites: { Query?: { Offset?: number; Limit?: number }; Answer: Schemas["SiteList"] };
   listSnomeds: { Query?: { Offset?: number; Limit?: number; SnomedCode?: string; Search?: string; SnomedCodes?: Array<string> }; Answer: Schemas["SnomedList"] };
   listSops: { Query?: { Offset?: number; Limit?: number; SopCode?: string }; Answer: Schemas["SopList"] };
+  listSpeechDevices: { Answer: Schemas["SpeechDeviceList"] };
+  listSpeechReviewAssistants: { Answer: Schemas["SpeechReviewAssistantList"] };
   listSshHostKeys: { Query?: { Offset?: number; Limit?: number; Host?: string; Port?: number }; Answer: Schemas["SshHostKeyList"] };
   listStatementMailings: { Query?: { State?: Schemas["WorkflowStatementMailingState"]; ClinicNum?: number; Offset?: number; Limit?: number }; Answer: Schemas["WorkflowStatementMailingList"] };
   listSuppliersShown: { Answer: Schemas["SuppliersShown"] };
@@ -2734,6 +2748,8 @@ export interface Operations {
   setRequiredFieldConditions: { Path: { RequiredFieldNum: number; ConditionType: Schemas["RequiredFieldName"] }; Body: { Items: Array<{ Operator: Schemas["ConditionOperator"]; ConditionValue: string; ConditionRelationship?: Schemas["LogicalOperator"] }> }; Answer: { Items: Array<Schemas["RequiredFieldCondition"]> } };
   setSupplyOnHand: { Path: { SupplyNum: number }; Body: { LevelOnHand: number }; Answer: Schemas["Supply"] };
   setSystemProgramLinkCredentials: { Path: { ProgramNum: number }; Body: Schemas["SystemProgramLinkCredentialsSet"]; Answer: Schemas["SystemProgramLink"] };
+  setSpeechDevices: { Body: Schemas["SpeechDevicesUpdate"]; Answer: Schemas["SpeechDeviceList"] };
+  setSpeechReviewAssistants: { Body: Schemas["SpeechReviewAssistantsUpdate"]; Answer: Schemas["SpeechReviewAssistantList"] };
   setToothMarks: { Body: { PatNum: number; IsDictated?: boolean; ClearTypes?: Array<Schemas["ToothMarkType"]>; Changes?: Array<{ ToothNum: string; InitialType: Schemas["ToothMarkType"]; Do: "Set" | "Add" | "Clear"; Movement?: number }> }; Answer: Schemas["ToothMarks"] };
   setTreatPlanPriorities: { Body: { PatNum: number; Priority?: number | null; Plans: Array<{ TreatPlanNum: number; ProcNums: Array<number> }> }; Answer: Schemas["TreatPlansInStep"] };
   setUserApptView: { Body: { ApptViewNum: number | null; ClinicNum?: number | null }; Answer: Schemas["UserodApptView"] };
@@ -3461,6 +3477,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getSigElementDef: ["GET", "/sigelementdefs/{SigElementDefNum}"],
   getSigMessage: ["GET", "/sigmessages/{SigMessageNum}"],
   getSite: ["GET", "/sites/{SiteNum}"],
+  getSpeechQueue: ["GET", "/speech/jobs/Queue"],
+  getSpeechTranscriber: ["GET", "/speech/transcriber"],
   getSshHostKey: ["GET", "/sshhostkeys/{SshHostKeyNum}"],
   getStateAbbr: ["GET", "/stateabbrs/{StateAbbrNum}"],
   getStatement: ["GET", "/statements/{StatementNum}"],
@@ -3656,6 +3674,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listSites: ["GET", "/sites"],
   listSnomeds: ["GET", "/snomeds"],
   listSops: ["GET", "/sops"],
+  listSpeechDevices: ["GET", "/speech/devices"],
+  listSpeechReviewAssistants: ["GET", "/speech/reviewassistants"],
   listSshHostKeys: ["GET", "/sshhostkeys"],
   listStatementMailings: ["GET", "/workflow/statementmailings"],
   listSuppliersShown: ["GET", "/suppliers/Shown"],
@@ -3936,6 +3956,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   setRequiredFieldConditions: ["PUT", "/requiredfields/{RequiredFieldNum}/Conditions/{ConditionType}"],
   setSupplyOnHand: ["POST", "/supplies/{SupplyNum}/SetOnHand"],
   setSystemProgramLinkCredentials: ["POST", "/programlinks/{ProgramNum}/SetCredentials"],
+  setSpeechDevices: ["PUT", "/speech/devices"],
+  setSpeechReviewAssistants: ["PUT", "/speech/reviewassistants"],
   setToothMarks: ["POST", "/toothinitials/SetMarks"],
   setTreatPlanPriorities: ["POST", "/treatplans/Priorities"],
   setUserApptView: ["POST", "/userodapptviews/Set"],

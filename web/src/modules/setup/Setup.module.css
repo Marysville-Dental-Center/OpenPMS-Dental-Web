@@ -465,3 +465,24 @@ button.word:hover {
   font-weight: var(--bold);
   letter-spacing: 0.08em;
 }
+
+/* What is so, name and value beside each other */
+.facts {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.facts > div {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.facts dt {
+  color: var(--text-secondary);
+}
+
+.facts dd {
+  margin: 0;
+}

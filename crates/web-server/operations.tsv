@@ -556,6 +556,8 @@ GET	/sigbutdefs/{SigButDefNum}	getSigButDef	read
 GET	/sigelementdefs/{SigElementDefNum}	getSigElementDef	read
 GET	/sigmessages/{SigMessageNum}	getSigMessage	read
 GET	/sites/{SiteNum}	getSite	read
+GET	/speech/jobs/Queue	getSpeechQueue	read
+GET	/speech/transcriber	getSpeechTranscriber	read
 GET	/sshhostkeys/{SshHostKeyNum}	getSshHostKey	read
 GET	/stateabbrs/{StateAbbrNum}	getStateAbbr	read
 GET	/statements/{StatementNum}	getStatement	read
@@ -751,6 +753,8 @@ GET	/sigmessages	listSigMessages	read
 GET	/sites	listSites	read
 GET	/snomeds	listSnomeds	read
 GET	/sops	listSops	read
+GET	/speech/devices	listSpeechDevices	read
+GET	/speech/reviewassistants	listSpeechReviewAssistants	read
 GET	/sshhostkeys	listSshHostKeys	read
 GET	/workflow/statementmailings	listStatementMailings	read
 GET	/suppliers/Shown	listSuppliersShown	read
@@ -1031,6 +1035,8 @@ POST	/recalltypes/{RecallTypeNum}/Triggers	setRecallTypeTriggers	save
 PUT	/requiredfields/{RequiredFieldNum}/Conditions/{ConditionType}	setRequiredFieldConditions	save
 POST	/supplies/{SupplyNum}/SetOnHand	setSupplyOnHand	save
 POST	/programlinks/{ProgramNum}/SetCredentials	setSystemProgramLinkCredentials	save
+PUT	/speech/devices	setSpeechDevices	save
+PUT	/speech/reviewassistants	setSpeechReviewAssistants	save
 POST	/toothinitials/SetMarks	setToothMarks	save
 POST	/treatplans/Priorities	setTreatPlanPriorities	save
 POST	/userodapptviews/Set	setUserApptView	save

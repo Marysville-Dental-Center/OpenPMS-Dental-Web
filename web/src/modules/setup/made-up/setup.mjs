@@ -9,6 +9,7 @@ import { makeClinical } from "./clinical.mjs";
 import { makeClinics } from "./clinics.mjs";
 import { makeCodes } from "./codes.mjs";
 import { makeDevices } from "./devices.mjs";
+import { makeDictation } from "./dictation.mjs";
 import { makeDisplay } from "./display.mjs";
 import { makeFees } from "./fees.mjs";
 import { makeImaging } from "./imaging.mjs";
@@ -422,6 +423,7 @@ export function makeSetup() {
     ...makeChart({ lists, refuse, check, touch, table }),
     ...makeSheets({ lists, refuse, check, touch }),
     ...makeFees({ lists, refuse, check, touch, table }),
+    ...makeDictation({ lists, check, touch }),
     ...makeDevices({ lists, check, touch }),
     ...makeAdvanced({ lists, check, touch, table }),
     ...makeManage({ lists, check, touch, table }),
@@ -457,6 +459,7 @@ export function makeSetup() {
   const etagOf = (name, number) => {
     const path = /\/api\/v1\/([^/]+)/.exec(name)?.[1];
     if (name.endsWith("/settings/values")) return etagAt("settings all");
+    if (name.includes("/speech/")) return etagAt("speech all");
     if (name.endsWith("/All")) return etagAt(`${path} all`);
     if (name.endsWith("/grouppermissions")) return etagAt("grouppermissions");
     return number ? etagAt(`${path} ${number}`) : undefined;

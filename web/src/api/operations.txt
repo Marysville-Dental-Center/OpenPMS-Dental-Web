@@ -556,6 +556,8 @@ getSigButDef
 getSigElementDef
 getSigMessage
 getSite
+getSpeechQueue
+getSpeechTranscriber
 getSshHostKey
 getStateAbbr
 getStatement
@@ -751,6 +753,8 @@ listSigMessages
 listSites
 listSnomeds
 listSops
+listSpeechDevices
+listSpeechReviewAssistants
 listSshHostKeys
 listStatementMailings
 listSuppliersShown
@@ -1031,6 +1035,8 @@ setRecallTypeTriggers
 setRequiredFieldConditions
 setSupplyOnHand
 setSystemProgramLinkCredentials
+setSpeechDevices
+setSpeechReviewAssistants
 setToothMarks
 setTreatPlanPriorities
 setUserApptView
