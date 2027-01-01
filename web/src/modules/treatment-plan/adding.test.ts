@@ -79,7 +79,11 @@ test("a refusal belongs to the row whose pick it is about", () => {
   const { picks, of } = picksOf(rows);
   expect([picks.length, of]).toEqual([3, [7, 7, 9]]);
   const problem = { type: "", title: "No", status: 409, code: "x" };
-  const Entries = [{ Pick: 0 }, { Pick: 1 }, { Pick: 2 }];
+  const Entries = [
+    { ProcStatus: "TP", Pick: 0 },
+    { ProcStatus: "TP", Pick: 1 },
+    { ProcStatus: "TP", Pick: 2 },
+  ];
   const said = (more: object) => [...rowsRefused({ ...problem, ...more }, of)];
   expect(said({ Entries, Lacking: [{ Entry: 2, Kind: "Surfaces" }] })).toEqual([[9, "Surface is missing"]]);
   expect(said({ errors: [{ field: "Picks[1].Area", code: "invalid", message: "Not there." }] })).toEqual([

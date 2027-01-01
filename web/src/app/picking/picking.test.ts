@@ -164,9 +164,9 @@ const refused = (code: string, more: Partial<PickProblem>) =>
 const common: Common = { ProcStatus: "TP", Priority: null, Dx: null, Prognosis: null };
 const base = { picks: [{ CodeNum: 1, TeethSelected: ["12"] }], common };
 const entries: Entry[] = [
-  { CodeNum: 1, ToothNum: "12", Pick: 0 },
-  { CodeNum: 2, ToothNum: "13", Pick: 0 },
-  { CodeNum: 3, Pick: 0 },
+  { CodeNum: 1, ToothNum: "12", ProcStatus: "TP", Pick: 0 },
+  { CodeNum: 2, ToothNum: "13", ProcStatus: "TP", Pick: 0 },
+  { CodeNum: 3, ProcStatus: "TP", Pick: 0 },
 ];
 const lacks = (Entry: number, Member: Lacking["Member"], more: Partial<Lacking> = {}): Lacking => ({
   Entry,

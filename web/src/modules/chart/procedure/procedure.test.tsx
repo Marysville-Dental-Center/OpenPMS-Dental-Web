@@ -549,7 +549,7 @@ describe("Edit Procedure", () => {
 
 describe("one that isn't entered yet", () => {
   test("is changed from the questions, and entered with the rest", async () => {
-    const Entries = [{ CodeNum: codes.crown, ToothNum: "8", Surf: "", Pick: 0 }];
+    const Entries = [{ CodeNum: codes.crown, ToothNum: "8", Surf: "", ProcStatus: "TP", Pick: 0 }];
     server.answer(
       "POST /procedurelogs/Batch",
       server.refuse("question", {

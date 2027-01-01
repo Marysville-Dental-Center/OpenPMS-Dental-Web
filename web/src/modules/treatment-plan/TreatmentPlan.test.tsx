@@ -626,7 +626,7 @@ test("Add Procs: a better code is asked about and goes back with the entries; wh
   fireEvent.click(panel().getByRole("button", { name: /Cap quick/ }));
   const tooth = () => panel().getByRole("textbox", { name: "Tooth of EX002, row 1" });
   fireEvent.change(tooth(), { target: { value: "12" } });
-  const Entries = [{ Pick: 0, CodeNum: 2, ToothNum: "12" }];
+  const Entries = [{ ProcStatus: "TP", Pick: 0, CodeNum: 2, ToothNum: "12" }];
   const replies: unknown[] = [
     {
       code: "question",
@@ -670,7 +670,7 @@ test("Add Procs where the practice requires the recommended code: who doesn't ta
     const real = await before(address, init);
     if (!address.endsWith("/procedurelogs/Batch")) return real;
     const question = { code: "auto_code", text: "EX003 is better.", choices: [] };
-    const Entries = [{ Pick: 0, CodeNum: 2, ToothNum: "12" }];
+    const Entries = [{ ProcStatus: "TP", Pick: 0, CodeNum: 2, ToothNum: "12" }];
     const body = { type: "", title: "", status: 409, code: "question", question, CodeNum: 3, Entry: 0, Entries };
     return new Response(JSON.stringify(body), { status: 409, headers: { "Content-Type": "application/json" } });
   });

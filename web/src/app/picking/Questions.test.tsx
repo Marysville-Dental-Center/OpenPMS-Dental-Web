@@ -22,7 +22,7 @@ const practice: Practice = {
 const start: Asking = {
   picks: [],
   common: { ProcStatus: "TP", Priority: null, Dx: null, Prognosis: null },
-  entries: [{ CodeNum: 1, ToothNum: "3", Pick: 0 }],
+  entries: [{ CodeNum: 1, ToothNum: "3", ProcStatus: "TP", Pick: 0 }],
   cards: [
     {
       lacks: [{ Entry: 0, Member: "Surf", Kind: "Surfaces", Choices: null, Suggested: null }],

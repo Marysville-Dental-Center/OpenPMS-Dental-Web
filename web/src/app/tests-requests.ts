@@ -59,8 +59,8 @@ const LATER_OPERATIONS = [
   /^\/eformdefs\/Kind$/,
 ];
 const LATER_MEMBERS: readonly (readonly [path: RegExp, members: RegExp])[] = [
-  // app/picking/server.ts, feature ProcedurePicks: in the place of the entries.
-  [/^\/procedurelogs\/Batch$/, /^(Picks|Common|Entries)$/],
+  // app/picking/server.ts, feature ProcedurePicks: in the place of the entries, and each refused one goes back as an entry with its pick.
+  [/^\/procedurelogs\/Batch$/, /^(Picks|Common|Entries)$|^Entries\[\d+\]\.(Pick|ProcStatus)$/],
   // medical/saves.ts and labs/ImagesPanel.tsx: what was read, for the server to compare. An earlier one says that it doesn't know it.
   [/^\/chartmodules\/\d+\/MedicalHistory$/, /Old$/],
   [/^\/ehrlabs\/\d+\/Images$/, /Old$/],
@@ -72,10 +72,18 @@ const LATER_MEMBERS: readonly (readonly [path: RegExp, members: RegExp])[] = [
   // treatment-plan/can.ts: features TreatPlanPaper and SaveAsShown.
   [/^\/sheets\/Fill$/, /^TreatPlan(Num|Show)$/],
   [/^\/treatplans\/\d+\/Save$/, /^(WithoutMax|AsOf)$/],
+  // setup/hl7/rules.ts: only where the server lists the ordinary messages.
+  [/^\/hl7defs\/Save$/, /^AllowedAddresses$/],
+  // imaging/sharing and imaging/camera, feature ImageShares: an image drawn for a before and after, and which view a photo is.
+  [/^\/documents\/\d+\/File$|^\/mounts\/\d+\/Thumbnail$/, /^\?(Drawn|Longest|Frame)$/],
+  [/^\/documents\/Captures$/, /^ViewOfDocNum$/],
   // app/patient.tsx, feature SearchPictures; imaging/sharing asks for its operation.
   [/^\/patients\/Search$/, /^Parts\[\d+\]$/],
-  [/^\/imagesmodules\/\d+$/, /^Parts\[\d+\]$/],
+  [/^\/imagesmodules\/\d+$/, /^Parts\[\d+\]$|^\?(ComparisonNum|CompareDocNums|ComparePoints)$/],
 ];
+
+/** What tests call a value that only a later server has, where a page has to keep what it doesn't know. */
+const OF_LATER = "SomethingNew";
 
 // Made by tools/api_types.py. OPENPMS_REQUESTS names the table of another version of the API: then the tests are held against that one.
 const own = process.env.OPENPMS_REQUESTS ?? "src/api/requests.json";
@@ -183,7 +191,7 @@ function faultsOf(table: Table, schema: Schema, value: unknown, field: string, i
     return [...faults, ...says(`${kinds.join(" or ")}, not ${kind}`)];
   if (schema.const !== undefined && value !== schema.const)
     faults.push(...says(`only ${JSON.stringify(schema.const)}`));
-  if (schema.enum && !schema.enum.includes(value))
+  if (schema.enum && !schema.enum.includes(value) && value !== OF_LATER)
     faults.push(...says(`one of ${schema.enum.slice(0, 8).join(", ")}${schema.enum.length > 8 ? " ..." : ""}`));
   if (typeof value === "string") {
     const length = [...value].length;

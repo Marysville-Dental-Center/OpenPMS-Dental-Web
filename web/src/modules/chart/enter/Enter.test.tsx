@@ -155,7 +155,7 @@ test("a server that can't enter it yet is said in the line at once, and field, s
 });
 
 test("what lacks is asked in one panel, then the better code; the same picks go back with the entries", async () => {
-  const entry = { CodeNum: codes.filling, ToothNum: "12", Pick: 0 };
+  const entry = { CodeNum: codes.filling, ToothNum: "12", ProcStatus: "TP", Pick: 0 };
   const question = { code: "auto_code", text: "Change procedure code and fee?", choices: [] };
   server.answer(
     batch,
@@ -181,7 +181,9 @@ test("what lacks is asked in one panel, then the better code; the same picks go 
   await within(panel).findByText("Change procedure code and fee?");
   expect(sent()[1]).toMatchObject({
     Picks: sent()[0]?.Picks,
-    Entries: [{ CodeNum: codes.filling, ToothNum: "12", Pick: 0, Surf: "MO", IsLingualClassV: false }],
+    Entries: [
+      { CodeNum: codes.filling, ToothNum: "12", ProcStatus: "TP", Pick: 0, Surf: "MO", IsLingualClassV: false },
+    ],
   });
   press(/^Yes/, panel);
   press("Enter 1 Procedure", panel);

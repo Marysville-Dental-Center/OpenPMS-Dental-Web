@@ -81,7 +81,7 @@ async function serve(address: string, { method = "GET", body, headers }: Request
     return new Response("Invoice/Statement Number", { status: 200, headers: { "Content-Type": "text/csv" } });
   if (path === "/documents/Files") {
     sent.push({ name: "file", body: undefined, etag: null });
-    return say(200, { PatNum: 1, FileName: "one.csv", FileKey: "k", Sha256: "s" });
+    return say(200, { PatNum: 1, FileName: "one.csv", FileKey: "k", Sha256: "5e".repeat(32) });
   }
   if (path === "/statements/5/Edit") {
     if (isGone) return say(404, { title: "Gone", status: 404, code: "not_found" });

@@ -27,8 +27,10 @@ test("what is made new has no version yet: only the save of a stored one is refu
   vi.stubGlobal("fetch", async () => Response.json({}));
   const save = (body: object) =>
     fetch("/api/v1/orthocases/Save", { method: "POST", body: JSON.stringify(body) }).then(({ status }) => status);
-  expect(await save({ PatNum: 1, Fee: 1000 })).toBe(200);
-  expect(await save({ PatNum: 1, OrthoCaseNum: 7, Fee: 1000 })).toBe(400);
+  const sums = { Fee: 1000, FeeInsPrimary: 0, FeePat: 1000, AllVisitsAmount: 800, VisitAmount: 100, DebondAmount: 200 };
+  const whole = { PatNum: 1, ...sums, BandingDate: "2027-01-12", DebondDateExpected: "2028-01-12" };
+  expect(await save(whole)).toBe(200);
+  expect(await save({ ...whole, OrthoCaseNum: 7 })).toBe(400);
 });
 
 test("a time without its offset is refused, wherever the specification has one, and what only looks like one isn't", async () => {
