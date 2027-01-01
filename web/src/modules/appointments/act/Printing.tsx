@@ -9,28 +9,17 @@ import { useTell } from "../../../app/notice";
 import { useSave } from "../../../app/saving";
 import type { Filled } from "../../../app/sheets/drawing";
 import { NotPrinted, usePrintSheets } from "../../../app/sheets/usePrintSheets";
-import { useAsk } from "../../../ui/Dialog";
+import { useAsk, useChoose } from "../../../ui/Dialog";
 import { type Day, useToday } from "../../../ui/dates";
 import { done, type Wanted } from "./asked";
 import { cardSheet, comingOf, visitLine } from "./card";
+import { type Layout, layoutBy, layoutsOf } from "./layouts";
 import type { Subject } from "./rules";
 
 type Log = Omit<Operations["logPrinting"]["Body"], "Action">;
 type Needed = Lists<"SheetDefs" | "Prefs" | "Clinics">;
 
-/** The practice's first own layout by name, or the one that everybody has. */
-export function layoutFor(
-  type: "LabelAppointment" | "RoutingSlip",
-  { SheetDefs }: Lists<"SheetDefs">,
-): { SheetDefNum: number } | { BuiltIn: typeof type } {
-  const [first] = SheetDefs.filter(({ SheetType }) => SheetType === type).toSorted(
-    (one, other) => one.Description.localeCompare(other.Description, "en-US") || one.SheetDefNum - other.SheetDefNum,
-  );
-  return first ? { SheetDefNum: first.SheetDefNum } : { BuiltIn: type };
-}
-
-async function sheetOf(one: Subject, paper: "label" | "slip", lists: Needed, today: Day): Promise<[Filled, Log]> {
-  const layout = layoutFor(paper === "label" ? "LabelAppointment" : "RoutingSlip", lists);
+async function sheetOf(one: Subject, paper: "label" | "slip", layout: Layout, today: Day): Promise<[Filled, Log]> {
   const { data } = await read("fillSheet", { Body: { ...layout, AptNum: one.AptNum } });
   const name = "SheetDefNum" in layout ? layout : { Name: paper === "label" ? "Label Appointment" : "Routing Slip" };
   return [data, { Kind: "Sheet", Date: today, PatNum: one.PatNum, ...name }];
@@ -68,6 +57,7 @@ async function cardOf(one: Subject, isFamily: boolean, lists: Needed, today: Day
 export function Printing({ one, paper: kind }: Extract<Wanted, { act: "print" }>) {
   const tell = useTell();
   const ask = useAsk();
+  const choose = useChoose();
   const today = useToday();
   const { lists, error } = useLists("SheetDefs", "Prefs", "Clinics");
   const { put, paper } = usePrintSheets(one.ClinicNum);
@@ -75,12 +65,31 @@ export function Printing({ one, paper: kind }: Extract<Wanted, { act: "print" }>
   const { save: writeLogs } = useSave("createCommlogs");
   const isBegun = useRef(false);
 
+  /** Of a slip one chooses among several. `null`: nothing is to be printed. */
+  const layoutOf = async (paper: "label" | "slip", known: Needed): Promise<Layout | null> => {
+    const type = paper === "label" ? "LabelAppointment" : "RoutingSlip";
+    const own = layoutsOf(type, known);
+    if (paper === "label" || own.length < 2) return layoutBy(type, own[0]);
+    const usual = String(own[0]?.SheetDefNum);
+    const chosen = await choose({
+      title: "Routing Slip",
+      text: "Which layout?",
+      choices: own.map(({ SheetDefNum, Description }) => ({ value: String(SheetDefNum), label: Description })),
+      usual,
+    });
+    return chosen === null ? null : { SheetDefNum: Number(chosen) };
+  };
   const print = async (known: Needed) => {
     const isCard = kind === "card" || kind === "family";
     try {
-      const [sheet, log] = await (isCard
-        ? cardOf(one, kind === "family", known, today)
-        : sheetOf(one, kind, known, today));
+      let made: [Filled, Log];
+      if (kind === "card" || kind === "family") made = await cardOf(one, kind === "family", known, today);
+      else {
+        const layout = await layoutOf(kind, known);
+        if (!layout) return;
+        made = await sheetOf(one, kind, layout, today);
+      }
+      const [sheet, log] = made;
       const noted = await note({ Body: { ...log, Action: "Previewed" } });
       if (!noted.ok) throw noted.error;
       await put([sheet]);

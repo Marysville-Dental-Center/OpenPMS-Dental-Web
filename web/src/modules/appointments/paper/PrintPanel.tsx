@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Print of the appointment book: the book as it is shown, or a routing slip for each visit of it (FormApptPrintSetup.cs).
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ask as read } from "../../../api/client";
+
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ApiError, ask as read } from "../../../api/client";
 import { useNow } from "../../../app/clock";
 import { wordsFor } from "../../../app/form";
-import { type Lists, useLists } from "../../../app/lists";
+import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { type PrintLog, usePrintPages } from "../../../app/printPages";
+import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import type { Filled } from "../../../app/sheets/drawing";
 import { NotPrinted, usePrintSheets } from "../../../app/sheets/usePrintSheets";
@@ -16,17 +19,28 @@ import { type Day, longDate, shortDate, timeText } from "../../../ui/dates";
 import { CheckField, ChoiceField, Fields, TextField } from "../../../ui/Field";
 import { Panel, Section } from "../../../ui/Panel";
 import { Segments } from "../../../ui/Segments";
-import { layoutFor } from "../act/Printing";
+import { type Layout, layoutBy, layoutsOf } from "../act/layouts";
 import type { Appointment, Block, BookLists, Patient, Period } from "../book/answers";
 import type { View } from "../book/view";
 import { Page, type Pages } from "./BookPaper";
 import styles from "./PrintPanel.module.css";
-import { type Colors, columnsOf, faultOf, pagesOf, type Setup, setupOf, sizeOf } from "./pages";
+import { columnsOf, faultOf, pagesOf, type Setup, sizeOf } from "./pages";
+import {
+  afterSave,
+  type Changes,
+  colorNames,
+  itemsOf,
+  setupWith,
+  stillChanged,
+  theirsOf,
+  unchanged,
+  withChange,
+} from "./settings";
 
 type What = "book" | "slips";
 
-/** What somebody chose stays as long as the window is open. The practice's own is changed in Setup. */
-let last: Setup | null = null;
+/** What somebody chose stays as long as the window is open. It is the practice's only when it is saved for all. */
+let last: Changes = unchanged;
 /** As many as the API fills at a time. */
 const most = 200;
 
@@ -34,11 +48,6 @@ const hours = Array.from({ length: 25 }, (_, hour) => ({
   value: hour,
   text: hour === 24 ? "Midnight" : timeText(hour * 60),
 }));
-const colorNames: readonly { value: Colors; text: string }[] = [
-  { value: "full", text: "Full color" },
-  { value: "less", text: "Less color" },
-  { value: "gray", text: "Gray" },
-];
 
 export interface PrintPanelProps {
   days: readonly Day[];
@@ -52,7 +61,11 @@ export interface PrintPanelProps {
 
 export function PrintPanel({ days, view, lists, period, step, onClose }: PrintPanelProps) {
   const [what, setWhat] = useState<What>("book");
-  const [setup, setSetup] = useState<Setup>(() => last ?? setupOf(lists));
+  const [changes, setChanges] = useState<Changes>(last);
+  const { lists: own } = useLists("SheetDefs", "Prefs");
+  // The panel keeps what it was opened with; the settings follow the practice.
+  const Prefs = own?.Prefs ?? lists.Prefs;
+  const setup = setupWith(Prefs, changes);
   const now = useNow();
   const isWeek = days.length > 1;
   const appointments = (period.Appointments ?? []) as readonly Appointment[];
@@ -79,10 +92,15 @@ export function PrintPanel({ days, view, lists, period, step, onClose }: PrintPa
     printedAt: timeText(now.minutes),
   };
   const isNobody = view.operatories.length === 0;
-  const change = (next: Partial<Setup>) => {
-    last = { ...setup, ...next };
-    setSetup(last);
+  const keep = (next: Changes) => {
+    last = next;
+    setChanges(next);
   };
+  useEffect(() => {
+    last = stillChanged(Prefs, last);
+    setChanges(last);
+  }, [Prefs]);
+  const change = (next: Partial<Setup>) => keep(withChange(Prefs, last, next));
   const [first = "", until = ""] = [days[0], days.at(-1)];
   // In the order in which they come.
   const slips = useMemo(() => {
@@ -93,7 +111,10 @@ export function PrintPanel({ days, view, lists, period, step, onClose }: PrintPa
       .map((one) => one.AptNum);
   }, [appointments, view]);
 
-  const { isBusy, trouble, paper, run } = usePrinting(first, book);
+  const layouts = own ? layoutsOf("RoutingSlip", own) : [];
+  const [chosen, setLayout] = useState<number | null>(null);
+  const layout = layouts.find(({ SheetDefNum }) => SheetDefNum === chosen) ?? layouts[0];
+  const { isBusy, trouble, paper, run } = usePrinting(first, book, own && layoutBy("RoutingSlip", layout));
   return (
     <Panel
       title="Print"
@@ -133,17 +154,85 @@ export function PrintPanel({ days, view, lists, period, step, onClose }: PrintPa
       />
       <p>{isWeek ? `${shortDate(first)} to ${shortDate(until)}` : longDate(first)}</p>
       {what === "slips" ? (
-        <p className={styles.quiet}>
-          One for each visit of the operatories that are shown, in the order of their times. Those of a whole day, by
-          providers and clinics, are the report Routing Slips.
-        </p>
+        <>
+          {layout && layouts.length > 1 && (
+            <ChoiceField
+              label="Layout"
+              value={layout.SheetDefNum}
+              choices={layouts.map(({ SheetDefNum, Description }) => ({ value: SheetDefNum, text: Description }))}
+              onChange={setLayout}
+            />
+          )}
+          <p className={styles.quiet}>
+            One for each visit of the operatories that are shown, in the order of their times. Those of a whole day, by
+            providers and clinics, are the report Routing Slips.
+          </p>
+        </>
       ) : (
         <>
           <Setting setup={setup} onChange={change} isWeek={isWeek} />
+          <ForThePractice prefs={Prefs} changes={changes} fault={fault} onSaved={keep} />
           {fault ? <Bar kind="warning">{fault}</Bar> : <Preview book={book} />}
         </>
       )}
     </Panel>
+  );
+}
+
+/** The button Save of the old window. Nobody is asked about it when they print: what is changed here is good for this window as it is. */
+function ForThePractice({
+  prefs,
+  changes,
+  fault,
+  onSaved,
+}: {
+  prefs: BookLists["Prefs"];
+  changes: Changes;
+  fault: string | null;
+  onSaved: (next: Changes) => void;
+}) {
+  const { save, isSaving } = useSave("savePreferences", { record: "the settings" });
+  const { missingAny } = useRights();
+  const memory = useQueryClient();
+  const tell = useTell();
+  const [wrong, setWrong] = useState<{ isTheirs: boolean; text: string } | null>(null);
+  const Items = itemsOf(prefs, changes);
+  const theirs = theirsOf(prefs, changes);
+  const store = async () => {
+    setWrong(null);
+    const saved = await save({ Body: { Items } });
+    void memory.invalidateQueries({ queryKey: ["getReferenceData", "Prefs"] });
+    if (saved.ok) {
+      // Of what is on the page by now: somebody may have gone on.
+      onSaved(afterSave(last, Items));
+      tell({ kind: "done", text: "Settings saved." });
+      return;
+    }
+    const isTheirs = saved.error instanceof ApiError && saved.error.code === "changed_elsewhere";
+    // The next press is about what they have saved, which is said here.
+    if (isTheirs) onSaved({ ...last, was: {} });
+    setWrong({ isTheirs, text: wordsFor(saved.error) });
+  };
+  return (
+    <>
+      {wrong && (
+        <Bar kind={wrong.isTheirs ? "warning" : "danger"}>
+          {wrong.isTheirs
+            ? `Not saved: someone else has changed these settings meanwhile.${theirs && ` The practice has now: ${theirs}.`} Saving again puts yours in their place.`
+            : `Not saved. ${wrong.text}`}
+        </Bar>
+      )}
+      <div>
+        <Button
+          busy={isSaving}
+          onPress={() => void store()}
+          {...missingAny(["AppointmentsModule", "Setup"])}
+          {...(Items.length === 0 ? { why: "These are the practice's settings." } : fault ? { why: fault } : {})}
+        >
+          Save for the practice
+        </Button>
+      </div>
+    </>
   );
 }
 
@@ -251,9 +340,9 @@ function Preview({ book }: { book: Pages }) {
   );
 }
 
-function usePrinting(day: Day, book: Pages) {
+/** `layout`: of the slips, once the practice's layouts are here. */
+function usePrinting(day: Day, book: Pages, layout: Layout<"RoutingSlip"> | undefined) {
   const tell = useTell();
-  const { lists } = useLists("SheetDefs");
   const { put, paper } = usePrintSheets();
   const { save } = useSave("logPrinting");
   const [isBusy, setBusy] = useState(false);
@@ -264,8 +353,7 @@ function usePrinting(day: Day, book: Pages) {
     const noted = await save({ Body: { ...log, Action: "Previewed" } });
     if (!noted.ok) throw noted.error;
   };
-  const putSlips = async (known: Lists<"SheetDefs">, AptNums: readonly number[]) => {
-    const layout = layoutFor("RoutingSlip", known);
+  const putSlips = async (layout: Layout<"RoutingSlip">, AptNums: readonly number[]) => {
     const sheets: Filled[] = [];
     let gone = 0;
     for (let from = 0; from < AptNums.length; from += most) {
@@ -284,8 +372,8 @@ function usePrinting(day: Day, book: Pages) {
     setTrouble("");
     try {
       if (what === "slips") {
-        if (!lists) throw new NotPrinted("The practice's layouts aren't here yet. Try it again in a moment.");
-        await putSlips(lists, slips);
+        if (!layout) throw new NotPrinted("The practice's layouts aren't here yet. Try it again in a moment.");
+        await putSlips(layout, slips);
       } else {
         await pages.print({
           pages: book.parts.map((part, at) => ({

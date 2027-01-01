@@ -32,6 +32,7 @@ export class Practice {
   readonly instead = new Map<string, (asked: Asked) => { status: number; body: unknown } | undefined>();
   readonly #answer: ReturnType<typeof begin>;
   readonly #prefs = lists.Prefs.slice();
+  readonly #given = new Map<string, { Version: string; Rows: readonly object[] }>();
 
   constructor(has: string[]) {
     this.has = has;
@@ -46,6 +47,10 @@ export class Practice {
       },
     });
   }
+
+  /** A list of this practice alone, in place of the made-up one. */
+  give = (list: string, rows: readonly object[]) =>
+    void this.#given.set(list, { Version: crypto.randomUUID(), Rows: rows });
 
   /** Until `end()`. */
   set(prefs: Record<string, string>): void {
@@ -92,7 +97,10 @@ export class Practice {
       });
     if (path === "/referencedata")
       return say({
-        Items: referenceData((query.get("Lists") ?? "").split(",")),
+        Items: (query.get("Lists") ?? "")
+          .split(",")
+          .flatMap((Name) => (this.#given.has(Name) ? { Name, ...this.#given.get(Name) } : referenceData([Name]))),
+
         ServerDateTime: new Date().toISOString(),
       });
     if (path === "/patients/Search")

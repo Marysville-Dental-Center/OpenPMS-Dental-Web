@@ -454,6 +454,29 @@ test("a routing slip by the layout that everybody has, and in the audit trail be
   practice.end();
 });
 
+test("with several layouts for a routing slip somebody chooses, and without an answer nothing is printed", async () => {
+  const practice = practiceOfPaper();
+  const own = (SheetDefNum: number, Description: string) => ({ SheetDefNum, SheetType: "RoutingSlip", Description });
+  practice.give("SheetDefs", [own(72, "Short slip"), own(71, "Long slip")]);
+  await printFrom("Routing Slip");
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Cancel" }));
+  await settle();
+  expect(practice.saves("/sheets/Fill")).toHaveLength(0);
+  cleanup();
+  await printFrom("Routing Slip");
+  const question = await screen.findByRole("dialog");
+  expect(
+    within(question)
+      .getAllByRole("button")
+      .map((one) => one.textContent),
+  ).toEqual(expect.arrayContaining(["Long slip", "Short slip", "Cancel"]));
+  fireEvent.click(within(question).getByRole("button", { name: "Short slip" }));
+  await waitFor(() => expect(practice.saves("/audit/trail/Printing")).toHaveLength(1));
+  expect(practice.saves("/sheets/Fill")[0]?.body).toEqual({ SheetDefNum: 72, AptNum: expect.any(Number) });
+  expect(practice.saves("/audit/trail/Printing")[0]?.body).toMatchObject({ Kind: "Sheet", SheetDefNum: 72 });
+  practice.end();
+});
+
 test("a card has the visits after today, and its commlog only when somebody says that it came out", async () => {
   const practice = practiceOfPaper();
   const visit = (AptDateTime: string, AptStatus = "Scheduled") => ({ AptNum: 1, AptStatus, AptDateTime });

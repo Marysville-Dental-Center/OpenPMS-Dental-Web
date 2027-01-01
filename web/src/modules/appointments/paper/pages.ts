@@ -60,6 +60,7 @@ export function faultOf({ from, to, letters, columns }: Setup): string | null {
   if (from === to) return "Start time must be different than stop time.";
   if (to < from) return "Start time cannot exceed stop time.";
   if (!(columns >= 1)) return "Columns per page cannot be 0 or less.";
+  if (columns > 255) return "There can be at most 255 operatories on a page.";
   return letters >= 4 && letters <= 20 ? null : "Letters have 4 to 20 points.";
 }
 

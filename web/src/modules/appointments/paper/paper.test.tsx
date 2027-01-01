@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { Frame } from "../../../app/Frame";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import { lists } from "../made-up/answers.mjs";
 import { Practice, Stream, settle } from "../testing";
 
 giveSizes();
@@ -90,4 +91,85 @@ test("routing slips: one for each visit that is shown, in the order of their tim
   );
   expect(practice.saves("/audit/trail/Printing")[0]?.body).toMatchObject({ Kind: "SheetBatch", Name: "Routing Slip" });
   expect(await screen.findByText(/^Without a slip, because they were deleted/)).toBeTruthy();
+});
+
+const save = async (panel: HTMLElement) => {
+  fireEvent.click(within(panel).getByRole("button", { name: "Save for the practice" }));
+  await settle();
+};
+const stored = (name: string) => lists.Prefs.find(({ PrefName }) => PrefName === name)?.ValueString ?? null;
+const columns = (panel: HTMLElement) => within(panel).getByRole("textbox", { name: "Operatories on a page" });
+
+test("the settings of the practice: only what was changed is saved, with what stood there", async () => {
+  practice.instead.set("/preferences/Save", ({ body }) => {
+    const names = body.Items.map((one: { PrefName: string }) => one.PrefName);
+    practice.give("Prefs", [...lists.Prefs.filter(({ PrefName }) => !names.includes(PrefName)), ...body.Items]);
+    return { status: 200, body: { Changed: body.Items, ProgramSettingsChanged: [] } };
+  });
+  const panel = await open();
+  // What an earlier test chose stays in the window. Put back, it is the practice's again.
+  fireEvent.change(columns(panel), { target: { value: stored("ApptPrintColumnsPerPage") || "10" } });
+  const across = within(panel).getByRole("checkbox", { name: /^Across/ }) as HTMLInputElement;
+  const isAcross = across.checked;
+  await save(panel);
+  expect(practice.saves("/preferences/Save")).toEqual([]);
+
+  fireEvent.change(columns(panel), { target: { value: "0" } });
+  await save(panel);
+  expect(practice.saves("/preferences/Save")).toEqual([]);
+
+  fireEvent.change(columns(panel), { target: { value: "4" } });
+  fireEvent.click(across);
+  await expectNoAxeFaults();
+  await save(panel);
+  await screen.findByText("Settings saved.");
+  const [sent, ...more] = practice.saves("/preferences/Save");
+  expect(more).toEqual([]);
+  expect(sent?.headers.get("Idempotency-Key")).toBeTruthy();
+  expect(sent?.body).toEqual({
+    Items: [
+      { PrefName: "ApptPrintColumnsPerPage", ValueString: "4", ValueOld: stored("ApptPrintColumnsPerPage") },
+      {
+        PrefName: "ApptPrintIsLandscape",
+        ValueString: isAcross ? "0" : "1",
+        ValueOld: stored("ApptPrintIsLandscape"),
+      },
+    ],
+  });
+  // It is saved: there is nothing left to save, also before the lists are read again.
+  await save(panel);
+  expect(practice.saves("/preferences/Save")).toHaveLength(1);
+});
+
+test("settings that someone else has changed meanwhile are named, and replaced only by a second press", async () => {
+  practice.instead.set("/preferences/Save", ({ body }) =>
+    body.Items[0].ValueOld === "12"
+      ? { status: 200, body: { Changed: [], ProgramSettingsChanged: [] } }
+      : { status: 409, body: { type: "about:blank", title: "Changed", status: 409, code: "changed_elsewhere" } },
+  );
+  const panel = await open();
+  fireEvent.change(within(panel).getByRole("textbox", { name: "Size of letters" }), { target: { value: "9" } });
+  const others = lists.Prefs.filter(({ PrefName }) => PrefName !== "ApptPrintFontSize");
+  practice.give("Prefs", [...others, { PrefName: "ApptPrintFontSize", ValueString: "12" }]);
+  await save(panel);
+  await within(panel).findByText(/someone else has changed these settings.*letters of 12 points/);
+  expect(practice.saves("/preferences/Save")).toHaveLength(1);
+  await save(panel);
+  await screen.findByText("Settings saved.");
+  expect(practice.saves("/preferences/Save")[1]?.body).toEqual({
+    Items: [{ PrefName: "ApptPrintFontSize", ValueString: "9", ValueOld: "12" }],
+  });
+});
+
+test("slips by the layout that one chooses, when the practice has several", async () => {
+  practice.instead.set("/sheets/FillMany", () => ({ status: 200, body: { Sheets: [], LeftOut: [] } }));
+  const own = (SheetDefNum: number, Description: string) => ({ SheetDefNum, SheetType: "RoutingSlip", Description });
+  practice.give("SheetDefs", [own(72, "Short slip"), own(71, "Long slip")]);
+  const panel = await open();
+  fireEvent.click(within(panel).getByRole("radio", { name: /^Routing slips \d/ }));
+  const layout = (await within(panel).findByRole("combobox", { name: "Layout" })) as HTMLSelectElement;
+  expect([...layout.options].map((one) => one.text)).toEqual(["Long slip", "Short slip"]);
+  fireEvent.change(layout, { target: { value: layout.options[1]?.value } });
+  fireEvent.click(within(panel).getByRole("button", { name: "Print" }));
+  await waitFor(() => expect(practice.saves("/sheets/FillMany")[0]?.body).toMatchObject({ SheetDefNum: 72 }));
 });
