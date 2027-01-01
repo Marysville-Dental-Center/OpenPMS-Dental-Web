@@ -71,7 +71,7 @@ of the graphics card. The grays that are mixed are the same.
 
 - **Packed** means: each sample less the one left of it (in the first column, the sample itself), cut to 8 or 16 bits; of 16-bit samples first all lower bytes, then
   all upper ones.
-- **Compressed** by `Content-Encoding`: zstd where the browser takes it, else gzip at its fastest level. The browser undoes it beside the page's work.
+- **Compressed** by `Content-Encoding`: gzip at its fastest level, where the browser takes it. The browser undoes it beside the page's work.
 - **The web server has done before:** bits that don't belong to a sample are cleared; signed values are moved up by half their range; fewer than 8 bits are moved up to 8;
   the byte that fills up an odd length is dropped; color DICOM becomes gray as in the Windows app. Other depths stay as they are, the viewer knows 9 to 16.
 - **Not in this form:** a PNG or JPEG in color or partly see-through. `crates/pixels` says so, and the browser can show the file itself. One that is damaged, cut off or larger
@@ -83,20 +83,20 @@ of the graphics card. The grays that are mixed are the same.
 **Sizes in KB.** The made-up images are smooth and compress far too well, so made-up noise of about one gray of 256 was added for the second number. A real X-ray will be
 nearer to that one, but none was measured.
 
-| Image | Not compressed | gzip, not packed | Packed, gzip | Packed, zstd |
-|---|---|---|---|---|
-| Intraoral, 901 x 1201, 8 bit | 1,057 | 90 / 447 | 89 / 369 | 71 / 329 |
-| Intraoral, 1300 x 1800, 12 bit | 4,570 | 588 / 2,838 | 390 / 2,218 | 286 / 2,157 |
-| The same as a negative | 4,570 | 587 / 2,837 | 392 / 2,218 | 293 / 2,157 |
-| The same, 14 bit | 4,570 | 1,137 / 3,654 | 401 / 2,751 | 234 / 2,693 |
-| The same, 16 bit | 4,570 | 2,002 / 4,106 | 422 / 3,059 | 179 / 2,977 |
-| The same, 16 bit, as a negative | 4,570 | 2,002 / 4,106 | 423 / 3,058 | 179 / 2,973 |
-| Panoramic, 3000 x 1500, 16 bit | 8,789 | 3,527 / 8,033 | 752 / 5,872 | 484 / 5,708 |
-| PNG, 1300 x 1800, 8 bit | 2,285 | 155 / 941 | 154 / 778 | 122 / 684 |
-| PNG, 1300 x 1800, 16 bit | 4,570 | 2,002 / 4,106 | 422 / 3,059 | 178 / 2,977 |
-| JPEG, 901 x 1201, 8 bit | 1,057 | 90 / 447 | 89 / 369 | 71 / 328 |
+| Image | Not compressed | gzip, not packed | Packed, gzip |
+|---|---|---|---|
+| Intraoral, 901 x 1201, 8 bit | 1,057 | 90 / 447 | 89 / 369 |
+| Intraoral, 1300 x 1800, 12 bit | 4,570 | 588 / 2,838 | 390 / 2,218 |
+| The same as a negative | 4,570 | 587 / 2,837 | 392 / 2,218 |
+| The same, 14 bit | 4,570 | 1,137 / 3,654 | 401 / 2,751 |
+| The same, 16 bit | 4,570 | 2,002 / 4,106 | 422 / 3,059 |
+| The same, 16 bit, as a negative | 4,570 | 2,002 / 4,106 | 423 / 3,058 |
+| Panoramic, 3000 x 1500, 16 bit | 8,789 | 3,527 / 8,033 | 752 / 5,872 |
+| PNG, 1300 x 1800, 8 bit | 2,285 | 155 / 941 | 154 / 778 |
+| PNG, 1300 x 1800, 16 bit | 4,570 | 2,002 / 4,106 | 422 / 3,059 |
+| JPEG, 901 x 1201, 8 bit | 1,057 | 90 / 447 | 89 / 369 |
 
-gzip is at level 1, zstd at level 3. With noise, compressing took 4 to 28 ms with zstd and 8 to 100 ms with gzip. Brotli and higher levels of gzip save at most a tenth more
+gzip is at level 1. With noise, compressing took 8 to 100 ms. Brotli and higher levels of gzip save at most a tenth more
 and take longer. A PNG with 16 bits would be about as small, but browsers hand out only 8 of its bits, so the page would need a reader of its own.
 
 JPEGs and 8-bit PNGs could also go to the browser as they are. Then the browser's reader decides the last gray of a JPEG, and not the same one for all.

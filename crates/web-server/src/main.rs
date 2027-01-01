@@ -38,7 +38,7 @@ use sessions::Sessions;
 use settings::Settings;
 use sign_in::Ways;
 use std::{error::Error, sync::Arc, time::Duration};
-use tokio::{net::TcpListener, signal, sync::Semaphore, time::timeout};
+use tokio::{net::TcpListener, signal, time::timeout};
 
 /// What all requests share.
 struct App {
@@ -49,13 +49,12 @@ struct App {
     names: Vec<String>,
     ways: Ways,
     is_https: bool,
-    /// How many pictures are made at once.
-    pictures: Arc<Semaphore>,
+    pictures: pictures::Places,
 }
 
 impl App {
     fn new(api: Api, names: Vec<String>, ways: Ways, is_https: bool) -> Arc<Self> {
-        Arc::new(Self { api, sessions: Arc::default(), operations: Operations::listed(), names, ways, is_https, pictures: pictures::places() })
+        Arc::new(Self { api, sessions: Arc::default(), operations: Operations::listed(), names, ways, is_https, pictures: pictures::Places::new() })
     }
 }
 

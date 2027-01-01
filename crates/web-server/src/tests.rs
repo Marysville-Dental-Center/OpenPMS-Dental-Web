@@ -403,6 +403,7 @@ async fn before(address: &str) -> Trial {
         names: trial.app.names.clone(),
         ways: ways(),
         is_https: true,
+        pictures: crate::pictures::Places::new(),
     };
     Trial { app: Arc::new(app), ..trial }
 }
