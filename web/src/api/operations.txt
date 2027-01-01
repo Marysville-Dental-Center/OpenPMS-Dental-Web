@@ -51,6 +51,7 @@ copyApptView
 copyBlockouts
 copyTask
 copyUserod
+countCodeSystemCodes
 countCommInbox
 countPatientsBy
 coverPatients
@@ -395,6 +396,7 @@ groupProcMultiVisits
 handleCommInboxContact
 hideUnusedFeeScheds
 importAutoNotes
+importCpts
 importInsPlanMember
 importPatientForm
 importMedications
@@ -418,6 +420,7 @@ listClearinghouseInterventions
 listClearinghouseMailings
 listClearinghousePayers
 listClockStates
+listCodeSystems
 listCommCalls
 listCommContactPatientMatches
 listCommContactTimeline
@@ -434,6 +437,8 @@ listCommlogHists
 listCommlogs
 listConfirmations
 listContacts
+listCpts
+listCvxs
 listDefLinks
 listDueRecurringCharges
 listDunnings
@@ -449,6 +454,7 @@ listFeeSchedNotes
 listFees
 listFormsDue
 listGroupPermissions
+listHcpcses
 listICD9s
 listIcd10s
 listImageAdjustPresets
@@ -495,12 +501,14 @@ listSchedulingReleases
 listSigMessages
 listSites
 listSnomeds
+listSops
 listStatementMailings
 listTaskListCounts
 listTaskSubscriptions
 listTasks
 listTimeCardsManaged
 listTransworldHistory
+listUcums
 listUserGroups
 listUserOdPrefs
 listUserodApptViews

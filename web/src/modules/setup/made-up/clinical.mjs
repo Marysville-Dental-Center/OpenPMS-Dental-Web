@@ -92,6 +92,27 @@ export function makeClinical({ lists, refuse, check, touch, table }) {
     "POST /api/v1/medications/Import": (_user, { Rows }) => ({ Added: Rows.length - 1, Skipped: 1 }),
     ...table("allergydefs", "AllergyDefs", "AllergyDefNum", { IsHidden: false }),
     "GET /api/v1/allergydefs": () => ({ Items: lists.AllergyDefs.map((one) => ({ ...one })), Next: null }),
+    "GET /api/v1/codesystems": () => ({
+      Items: ["ICD10CM", "RXNORM", "CPT"].map((CodeSystemName, at) => ({
+        CodeSystemNum: at + 1,
+        CodeSystemName,
+        VersionCur: at === 2 ? "2025" : "2026",
+      })),
+      Next: null,
+    }),
+    "GET /api/v1/codesystems/Counts": () => ({
+      Items: [
+        { CodeSystemName: "ICD10CM", Count: icd10.length },
+        { CodeSystemName: "RXNORM", Count: rxnorm.length },
+        { CodeSystemName: "SNOMEDCT", Count: 0 },
+      ],
+    }),
+    "POST /api/v1/cpts/Import": (_user, { Rows, Version }) => ({
+      Added: Rows.length,
+      Updated: 0,
+      Skipped: 0,
+      VersionCur: Version,
+    }),
     "GET /api/v1/icd9s": () => ({ Items: [], Next: null }),
     "GET /api/v1/snomeds": () => ({ Items: [], Next: null }),
     "GET /api/v1/icd10s": (_user, _given, _number, _ifMatch, query) =>

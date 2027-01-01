@@ -51,6 +51,7 @@ POST	/apptviews/{ApptViewNum}/Copy	copyApptView	save
 POST	/schedules/CopyBlockouts	copyBlockouts	save
 POST	/tasks/{TaskNum}/Copy	copyTask	save
 POST	/userods/{UserNum}/Copy	copyUserod	save
+GET	/codesystems/Counts	countCodeSystemCodes	read
 GET	/comm/inbox/Count	countCommInbox	read
 GET	/patients/Counts	countPatientsBy	read
 POST	/patplans/Cover	coverPatients	save
@@ -395,6 +396,7 @@ POST	/procmultivisits/Group	groupProcMultiVisits	save
 POST	/comm/inbox/{ContactNum}/Handle	handleCommInboxContact	save
 POST	/feescheds/HideUnused	hideUnusedFeeScheds	save
 POST	/autonotes/Import	importAutoNotes	save
+POST	/cpts/Import	importCpts	save
 POST	/insplans/ImportMember	importInsPlanMember	save
 POST	/patients/{PatNum}/ImportForm	importPatientForm	save
 POST	/medications/Import	importMedications	save
@@ -418,6 +420,7 @@ GET	/clearinghouse/interventions	listClearinghouseInterventions	read
 GET	/clearinghouse/mailings	listClearinghouseMailings	read
 GET	/clearinghouse/payers	listClearinghousePayers	read
 GET	/clockevents/States	listClockStates	read
+GET	/codesystems	listCodeSystems	read
 GET	/comm/calls	listCommCalls	read
 GET	/comm/contacts/{ContactNum}/PatientMatches	listCommContactPatientMatches	read
 GET	/comm/contacts/{ContactNum}/timeline	listCommContactTimeline	read
@@ -434,6 +437,8 @@ GET	/commloghists	listCommlogHists	read
 GET	/commlogs	listCommlogs	read
 GET	/appointments/Confirmations	listConfirmations	read
 GET	/contacts	listContacts	read
+GET	/cpts	listCpts	read
+GET	/cvxs	listCvxs	read
 GET	/deflinks	listDefLinks	read
 GET	/workflow/billingcharges/DueRecurringCharges	listDueRecurringCharges	read
 GET	/dunnings	listDunnings	read
@@ -449,6 +454,7 @@ GET	/feeschednotes	listFeeSchedNotes	read
 GET	/fees	listFees	read
 GET	/forms/due	listFormsDue	read
 GET	/grouppermissions	listGroupPermissions	read
+GET	/hcpcses	listHcpcses	read
 GET	/icd9s	listICD9s	read
 GET	/icd10s	listIcd10s	read
 GET	/imageadjustpresets	listImageAdjustPresets	read
@@ -495,12 +501,14 @@ GET	/scheduling/releases	listSchedulingReleases	read
 GET	/sigmessages	listSigMessages	read
 GET	/sites	listSites	read
 GET	/snomeds	listSnomeds	read
+GET	/sops	listSops	read
 GET	/workflow/statementmailings	listStatementMailings	read
 GET	/tasklists/Counts	listTaskListCounts	read
 GET	/tasksubscriptions	listTaskSubscriptions	read
 GET	/tasks	listTasks	read
 GET	/clockevents/Manage	listTimeCardsManaged	read
 GET	/transworld/history	listTransworldHistory	read
+GET	/ucums	listUcums	read
 GET	/usergroups	listUserGroups	read
 GET	/userodprefs	listUserOdPrefs	read
 GET	/userodapptviews	listUserodApptViews	read

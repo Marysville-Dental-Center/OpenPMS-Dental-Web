@@ -230,6 +230,8 @@ export interface Schemas {
   CodeGroupListItem: { CodeGroupNum?: number | null; GroupName: string; ProcCodes: string; CodeGroupFixed: Schemas["EnumCodeGroupFixed"]; IsHidden: boolean; ShowInAgeLimit: boolean; ShowInFrequency: boolean; ShowInOther: boolean; ShowInHistory: boolean; HistProcCode: string; IsPerioFourQuads: boolean };
   CodeGroupWholeList: { Items: Array<Schemas["CodeGroup"]> };
   CodeGroupWholeListUpdate: { Items: Array<Schemas["CodeGroupListItem"]> };
+  CodeSystem: { CodeSystemNum?: number; CodeSystemName?: string; VersionCur?: string; VersionAvail?: string; HL7OID?: string; Note?: string };
+  CodeSystemList: { Items: Array<Schemas["CodeSystem"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   CommBooking: { State: Schemas["CommBookingState"]; AptNum: number | null; AptDateTime: string | null };
   CommBookingState: "None" | "Scheduled" | "FirstVisitDone";
   CommCall: { CallNum: number; ExternalId?: string; ContactNum?: number | null; ContactName?: string | null; PatNum?: number | null; LineNum?: number | null; Direction: Schemas["CommDirection"]; State: Schemas["CommCallState"]; Outcome?: Schemas["CommCallOutcome"] | null; Phone?: string | null; CallerName?: string | null; PressedMenu?: boolean; Extension?: string | null; AnsweredByUserNum?: number | null; AnsweredByComputerNum?: number | null; DateTimeStart: string; DateTimeAnswered?: string | null; DateTimeEnd?: string | null; Duration?: string | null; HasRecording?: boolean; VoicemailNum?: number | null; PlacedCallNum?: number | null; DateTStamp?: string };
@@ -326,7 +328,11 @@ export interface Schemas {
   CoverResult: { CarrierNum?: number; PlanNum: number; InsSubNum: number; PatPlanNums: Array<number>; IsCarrierCreated: boolean; IsPlanCreated: boolean; IsInsSubCreated: boolean };
   CoverageServiceLimit: { BenefitNum: number; CovCatNum: number; CoverageLevel: Schemas["BenefitCoverageLevel"]; TimePeriod: Schemas["BenefitTimePeriod"]; Quantity: number; Used: number };
   Covers: { PatNums: Array<number> };
+  Cpt: { CptNum?: number; CptCode?: string; Description?: string; VersionIDs?: string };
+  CptList: { Items: Array<Schemas["Cpt"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   CreditCardSource: "None" | "XServer" | "XWeb" | "PayConnect" | "XServerPayConnect" | "XWebPortalLogin" | "PaySimple" | "PaySimpleACH" | "PayConnectPortal" | "PayConnectPortalLogin" | "CareCredit" | "EdgeExpressRCM" | "EdgeExpressCNP" | "API" | "EdgeExpressPaymentPortal" | "EdgeExpressPaymentPortalGuest" | "PayConnectPaymentPortal" | "PayConnectPaymentPortalGuest" | "PaySimplePaymentPortal" | "PaySimplePaymentPortalGuest" | "PaySimplePaymentPortalACH" | "XWebPaymentPortal" | "XWebPaymentPortalGuest" | "MeetInTheCloudTerminal" | "MeetInTheCloudPaymentPortal" | "MeetInTheCloudPaymentPortalGuest";
+  Cvx: { CvxNum?: number; CvxCode?: string; Description?: string; IsActive?: string };
+  CvxList: { Items: Array<Schemas["Cvx"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   DateIllnessInjuryPregQualifier: "None" | "OnsetCurSymptoms" | "LastMenstrualPeriod";
   DateOtherQualifier: "None" | "ReportStart" | "ReportEnd" | "LatestVisitConsult" | "Accident" | "FirstVisitConsult" | "ChronicCondManifest" | "InitialTreatment" | "LastXray" | "Prescription";
   Def: { DefNum?: number; Category?: Schemas["DefCat"]; ItemOrder?: number; ItemName?: string; ItemValue?: string; ItemColor?: number; IsHidden?: boolean; Supp?: string };
@@ -514,6 +520,8 @@ export interface Schemas {
   HealthImportResult: { Allergies: Array<Schemas["HealthImportDone"]>; Problems: Array<Schemas["HealthImportDone"]>; Medications: Array<Schemas["HealthImportDone"]>; VitalsignNum?: number | null; VitalsAlreadyThere: boolean; Changes: Array<string>; NotImported: Array<string> };
   HealthImportUnlisted: "Other" | "Definition" | "LeaveOut";
   HealthImportVitals: { DateTaken: string; Height?: number | null; Weight?: number | null; BpSystolic?: number | null; BpDiastolic?: number | null; Pulse?: number | null };
+  Hcpcs: { HcpcsNum?: number; HcpcsCode?: string; DescriptionShort?: string };
+  HcpcsList: { Items: Array<Schemas["Hcpcs"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   HideInFlags: "None" | "EmailInbox" | "ApptEdit" | "ChartProgNotes" | "AccountProgNotes" | "AccountCommLog";
   ICD9: { ICD9Num?: number; ICD9Code?: string; Description?: string; DateTStamp?: string | null };
   ICD9List: { Items: Array<Schemas["ICD9"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
@@ -974,6 +982,8 @@ export interface Schemas {
   Snomed: { SnomedNum?: number; SnomedCode?: string; Description?: string };
   SnomedAllergy: "None" | "AllergyToSubstance" | "DrugAllergy" | "DrugIntolerance" | "FoodAllergy" | "FoodIntolerance" | "AdverseReactions" | "AdverseReactionsToDrug" | "AdverseReactionsToFood" | "AdverseReactionsToSubstance";
   SnomedList: { Items: Array<Schemas["Snomed"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  Sop: { SopNum?: number; SopCode?: string; Description?: string };
+  SopList: { Items: Array<Schemas["Sop"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   StateAbbr: { StateAbbrNum?: number; Description?: string; Abbr?: string; MedicaidIDLength?: number };
   StateAbbrCreate: { Description: string; Abbr: string; MedicaidIDLength?: number };
   StateAbbrUpdate: { Description?: string; Abbr?: string; MedicaidIDLength?: number };
@@ -1103,6 +1113,8 @@ export interface Schemas {
   TreatmentArea: "None" | "Surf" | "Tooth" | "Mouth" | "Quad" | "Sextant" | "Arch" | "ToothRange";
   TreatmentUrgency: "Unknown" | "NoProblems" | "NeedsCare" | "Urgent";
   TrustedEtransTypes: "None" | "RealTimeEligibility";
+  Ucum: { UcumNum?: number; UcumCode?: string; Description?: string; IsInUse?: boolean };
+  UcumList: { Items: Array<Schemas["Ucum"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   UnallocatedSplit: { PatNum: number; SplitAmt: number; ProcNum?: number | null; AdjNum?: number | null; PayPlanNum?: number | null; PayPlanChargeNum?: number | null };
   UserGroup: { UserGroupNum?: number; Description?: string; IsFromCentralManager?: boolean };
   UserGroupCreate: { Description: string };
@@ -1256,6 +1268,7 @@ export interface Operations {
   copyBlockouts: { Body: { ApptViewNum?: number | null; ClinicNum?: number | null; DateStart: string; DateEnd: string; DateTo: string; Repeat?: number; IncludeWeekends?: boolean; ReplaceExisting?: boolean }; Answer: Schemas["ScheduleChangeCount"] };
   copyTask: { Path: { TaskNum: number }; Body: Schemas["TaskCopy"]; Answer: Schemas["TaskSaved"] };
   copyUserod: { Path: { UserNum: number }; Body: { UserName: string; PasswordHash?: Schemas["UserodPasswordHash"]; IsStrong?: boolean; IsPasswordResetRequired?: boolean }; Answer: Schemas["UserodSaved"] };
+  countCodeSystemCodes: { Answer: { Items: Array<{ CodeSystemName: "CDCREC" | "CDT" | "CPT" | "CVX" | "HCPCS" | "ICD9CM" | "ICD10CM" | "LOINC" | "RXNORM" | "SNOMEDCT" | "SOP"; Count: number }> } };
   countCommInbox: { Answer: { Contacts: number; Items: number; NewestItemNum?: number | null; ServerDateTime?: Schemas["ServerDateTime"] } };
   countPatientsBy: { Query: { By: Array<"PriProv" | "SecProv" | "Clinic"> }; Answer: { Items: Array<{ By: "PriProv" | "SecProv" | "Clinic"; Num: number; PatStatus: Schemas["PatientStatus"]; Count: number }> } };
   coverPatients: { Body: { Source: "Sheet" | "AddFamily"; PlanNum?: number | null; NewPlan?: Schemas["CoverNewPlan"] | null; Subscriber: number; InsSubNum?: number | null; SubscriberID?: string; Patients: Array<Schemas["CoverPatient"]> }; Answer: Schemas["CoverResult"] };
@@ -1600,6 +1613,7 @@ export interface Operations {
   handleCommInboxContact: { Path: { ContactNum: number }; Body: { InboxItemNums: Array<number>; Note: string; SeenAt: string; ReadAt?: string }; Answer: Schemas["CommInboxItemList"] };
   hideUnusedFeeScheds: { Answer: Schemas["FeeSchedCount"] };
   importAutoNotes: { Body: { AutoNotes: Array<{ AutoNoteName: string; MainText: string }>; AutoNoteControls: Array<{ Descript: string; ControlType: string; ControlLabel?: string; ControlOptions?: string }> }; Answer: { AutoNotes: number; AutoNoteControls: number } };
+  importCpts: { Body: { Version: string; Rows: Array<{ CptCode: string; Description: string }> }; Answer: { Added: number; Updated: number; Skipped: number; VersionCur: string } };
   importInsPlanMember: { Body: { PatNum: number; CarrierName: string; TIN?: string; SubscriberID: string; GroupNum?: string; Relationship: Schemas["Relat"]; ReleaseInfo?: boolean; MedicarePart?: "A" | "B" | null; EmployerNum?: number | null; Coverages: Array<{ DateEffective?: string | null; DateTerm?: string | null; IsDropped?: boolean }>; DropOthers?: boolean }; Answer: Schemas["InsPlanMemberImport"] };
   importPatientForm: { Path: { PatNum: number }; Body: Schemas["PatientFormImport"]; Answer: Schemas["PatientFormImported"] };
   importMedications: { Body: { Rows: Array<{ MedName: string; GenericName?: string; Notes?: string; RxCui?: number | null }> }; Answer: { Added: number; Skipped: number } };
@@ -1623,6 +1637,7 @@ export interface Operations {
   listClearinghouseMailings: { Query?: { State?: Schemas["ClearinghouseMailingState"]; PayerNum?: number; ClinicNum?: number; Offset?: number; Limit?: number }; Answer: Schemas["ClearinghouseMailingList"] };
   listClearinghousePayers: { Query?: { Q?: string; PayerId?: string; CarrierNum?: number; Channel?: Schemas["ClearinghouseChannel"]; Transaction?: Schemas["ClearinghouseTransactionKind"]; DateTStamp?: string; Offset?: number; Limit?: number }; Answer: Schemas["ClearinghousePayerList"] };
   listClockStates: { Query?: { EmployeeNums?: Array<number>; ClinicNum?: number }; Answer: Schemas["ClockStates"] };
+  listCodeSystems: { Query?: { Offset?: number; Limit?: number; CodeSystemName?: string }; Answer: Schemas["CodeSystemList"] };
   listCommCalls: { Query?: { ContactNum?: number; PatNum?: number; Direction?: Schemas["CommDirection"]; Outcome?: Schemas["CommCallOutcome"]; State?: Schemas["CommCallState"]; LineNum?: number; AnsweredByUserNum?: number; From?: string; To?: string; DateTStamp?: string; Offset?: number; Limit?: number }; Answer: Schemas["CommCallList"] };
   listCommContactPatientMatches: { Path: { ContactNum: number }; Answer: { Items: Array<Schemas["CommPatientCandidate"]> } };
   listCommContactTimeline: { Path: { ContactNum: number }; Query?: { Kinds?: Array<Schemas["CommTimelineKind"]>; Before?: string; Offset?: number; Limit?: number }; Answer: Schemas["CommTimelineList"] };
@@ -1639,6 +1654,8 @@ export interface Operations {
   listCommlogs: { Query?: { Offset?: number; Limit?: number; DateTStamp?: string; PatNum?: number; CommType?: number; Mode_?: Schemas["CommItemMode"]; SentOrReceived?: Schemas["CommSentOrReceived"]; UserNum?: number; ReferralNum?: number; CommSource?: Schemas["CommItemSource"]; DateStart?: string; DateEnd?: string; PatNums?: Array<number> }; Answer: Schemas["CommlogList"] };
   listConfirmations: { Query?: { DateFrom?: string; DateTo?: string; ProvNum?: number; ClinicNum?: number; Confirmed?: number; Kind?: "All" | "Recall" | "NotRecall" | "HygienePrescheduled"; IsGroupedByFamily?: boolean; AptNums?: Array<number>; Parts?: Array<"Addresses">; Offset?: number; Limit?: number }; Answer: Schemas["ConfirmationList"] };
   listContacts: { Query?: { Offset?: number; Limit?: number; Category?: number; LName?: string }; Answer: Schemas["ContactList"] };
+  listCpts: { Query?: { Offset?: number; Limit?: number; CptCode?: string; Search?: string }; Answer: Schemas["CptList"] };
+  listCvxs: { Query?: { Offset?: number; Limit?: number; CvxCode?: string; Search?: string; CvxCodes?: Array<string> }; Answer: Schemas["CvxList"] };
   listDefLinks: { Query?: { Offset?: number; Limit?: number; DefNum?: number; FKey?: number; LinkType?: Schemas["DefLinkType"]; FKeys?: Array<number> }; Answer: Schemas["DefLinkList"] };
   listDueRecurringCharges: { Query?: { ClinicNums?: Array<number>; IncludeInactive?: boolean }; Answer: Schemas["WorkflowRecurringChargeDueList"] };
   listDunnings: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; BillingType?: number; AgeAccount?: number }; Answer: Schemas["DunningList"] };
@@ -1654,6 +1671,7 @@ export interface Operations {
   listFees: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; FeeSched?: number; CodeNum?: number; ProvNum?: number; SecDateTEdit?: string; EffectiveOn?: string; FeeScheds?: Array<number>; CodeNums?: Array<number>; ClinicNums?: Array<number> }; Answer: Schemas["FeeList"] };
   listFormsDue: { Query?: { PatNum?: number; AptNum?: number; IncludeNotDue?: boolean; Language?: string }; Answer: { PatNum: number; GuardianRequired?: boolean; Items: Array<Schemas["FormsDueItem"]>; ServerDateTime: Schemas["ServerDateTime"] } };
   listGroupPermissions: { Query?: { Offset?: number; Limit?: number; UserGroupNum?: number; PermType?: Schemas["EnumPermType"]; FKey?: number; UserGroupNums?: Array<number> }; Answer: Schemas["GroupPermissionList"] };
+  listHcpcses: { Query?: { Offset?: number; Limit?: number; HcpcsCode?: string; Search?: string }; Answer: Schemas["HcpcsList"] };
   listICD9s: { Query?: { Offset?: number; Limit?: number; DateTStamp?: string; ICD9Code?: string; Search?: string }; Answer: Schemas["ICD9List"] };
   listIcd10s: { Query?: { Offset?: number; Limit?: number; Icd10Code?: string; Search?: string; Icd10Codes?: Array<string> }; Answer: Schemas["Icd10List"] };
   listImageAdjustPresets: { Query?: { Offset?: number; Limit?: number; IsHidden?: boolean }; Answer: Schemas["ImageAdjustPresetList"] };
@@ -1700,12 +1718,14 @@ export interface Operations {
   listSigMessages: { Query?: { Offset?: number; Limit?: number; ButtonIndex?: number; Acknowledged?: boolean; SentSince?: string; OpenOrSince?: string; SigMessageNums?: Array<number> }; Answer: Schemas["SigMessageList"] };
   listSites: { Query?: { Offset?: number; Limit?: number }; Answer: Schemas["SiteList"] };
   listSnomeds: { Query?: { Offset?: number; Limit?: number; SnomedCode?: string; Search?: string; SnomedCodes?: Array<string> }; Answer: Schemas["SnomedList"] };
+  listSops: { Query?: { Offset?: number; Limit?: number; SopCode?: string }; Answer: Schemas["SopList"] };
   listStatementMailings: { Query?: { State?: Schemas["WorkflowStatementMailingState"]; ClinicNum?: number; Offset?: number; Limit?: number }; Answer: Schemas["WorkflowStatementMailingList"] };
   listTaskListCounts: { Query?: { Parent?: number; Trunk?: "Main" | "Subscribed" | "Repeating" | "Day" | "Week" | "Month"; Date?: string; TaskType?: "Normal" | "Reminder" | "All"; UserNum?: number; TopTaskListNum?: number; ClinicNum?: number; IncludeArchived?: boolean }; Answer: Schemas["TaskListCountList"] };
   listTaskSubscriptions: { Query?: { Offset?: number; Limit?: number; UserNum?: number; TaskListNum?: number; TaskNum?: number }; Answer: Schemas["TaskSubscriptionList"] };
   listTasks: { Query?: { Offset?: number; Limit?: number; TaskListNum?: number; TaskStatus?: Schemas["TaskStatusEnum"]; ObjectType?: Schemas["TaskObjectType"]; KeyNum?: number; UserNum?: number; IsRepeating?: boolean; DateType?: Schemas["TaskDateType"]; PriorityDefNum?: number; Category?: number; ReminderGroupId?: string; IncludeSubLists?: boolean; ExcludeDone?: boolean; DateStart?: string; DateEnd?: string; KeyNums?: Array<number>; DateTaskStart?: string; DateTaskEnd?: string; DateTimeFinishedStart?: string; DescriptContains?: string; HasNotes?: boolean; TaskNums?: Array<number> }; Answer: Schemas["TaskPage"] };
   listTimeCardsManaged: { Query: { DateStart: string; DateEnd: string; ClinicNum?: number }; Answer: Schemas["TimeCardsManaged"] };
   listTransworldHistory: { Query: { DateFrom: string; DateTo: string; ClinicNums?: Array<number>; FamilyOf?: number; ClientIds?: Array<string>; TransTypes?: Array<string>; AccountStatuses?: Array<"Active" | "Suspended" | "Inactive">; Offset?: number; Limit?: number }; Answer: Schemas["SystemTransworldHistory"] };
+  listUcums: { Query?: { Offset?: number; Limit?: number; UcumCode?: string; IsInUse?: boolean; Search?: string }; Answer: Schemas["UcumList"] };
   listUserGroups: { Query?: { Offset?: number; Limit?: number }; Answer: Schemas["UserGroupList"] };
   listUserOdPrefs: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; UserNum?: number; FkeyType?: Schemas["UserOdFkeyType"]; Fkey?: number }; Answer: Schemas["UserOdPrefList"] };
   listUserodApptViews: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; UserNum?: number; ApptViewNum?: number }; Answer: Schemas["UserodApptViewList"] };
@@ -2027,6 +2047,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   copyBlockouts: ["POST", "/schedules/CopyBlockouts"],
   copyTask: ["POST", "/tasks/{TaskNum}/Copy"],
   copyUserod: ["POST", "/userods/{UserNum}/Copy"],
+  countCodeSystemCodes: ["GET", "/codesystems/Counts"],
   countCommInbox: ["GET", "/comm/inbox/Count"],
   countPatientsBy: ["GET", "/patients/Counts"],
   coverPatients: ["POST", "/patplans/Cover"],
@@ -2371,6 +2392,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   handleCommInboxContact: ["POST", "/comm/inbox/{ContactNum}/Handle"],
   hideUnusedFeeScheds: ["POST", "/feescheds/HideUnused"],
   importAutoNotes: ["POST", "/autonotes/Import"],
+  importCpts: ["POST", "/cpts/Import"],
   importInsPlanMember: ["POST", "/insplans/ImportMember"],
   importPatientForm: ["POST", "/patients/{PatNum}/ImportForm"],
   importMedications: ["POST", "/medications/Import"],
@@ -2394,6 +2416,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listClearinghouseMailings: ["GET", "/clearinghouse/mailings"],
   listClearinghousePayers: ["GET", "/clearinghouse/payers"],
   listClockStates: ["GET", "/clockevents/States"],
+  listCodeSystems: ["GET", "/codesystems"],
   listCommCalls: ["GET", "/comm/calls"],
   listCommContactPatientMatches: ["GET", "/comm/contacts/{ContactNum}/PatientMatches"],
   listCommContactTimeline: ["GET", "/comm/contacts/{ContactNum}/timeline"],
@@ -2410,6 +2433,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listCommlogs: ["GET", "/commlogs"],
   listConfirmations: ["GET", "/appointments/Confirmations"],
   listContacts: ["GET", "/contacts"],
+  listCpts: ["GET", "/cpts"],
+  listCvxs: ["GET", "/cvxs"],
   listDefLinks: ["GET", "/deflinks"],
   listDueRecurringCharges: ["GET", "/workflow/billingcharges/DueRecurringCharges"],
   listDunnings: ["GET", "/dunnings"],
@@ -2425,6 +2450,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listFees: ["GET", "/fees"],
   listFormsDue: ["GET", "/forms/due"],
   listGroupPermissions: ["GET", "/grouppermissions"],
+  listHcpcses: ["GET", "/hcpcses"],
   listICD9s: ["GET", "/icd9s"],
   listIcd10s: ["GET", "/icd10s"],
   listImageAdjustPresets: ["GET", "/imageadjustpresets"],
@@ -2471,12 +2497,14 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listSigMessages: ["GET", "/sigmessages"],
   listSites: ["GET", "/sites"],
   listSnomeds: ["GET", "/snomeds"],
+  listSops: ["GET", "/sops"],
   listStatementMailings: ["GET", "/workflow/statementmailings"],
   listTaskListCounts: ["GET", "/tasklists/Counts"],
   listTaskSubscriptions: ["GET", "/tasksubscriptions"],
   listTasks: ["GET", "/tasks"],
   listTimeCardsManaged: ["GET", "/clockevents/Manage"],
   listTransworldHistory: ["GET", "/transworld/history"],
+  listUcums: ["GET", "/ucums"],
   listUserGroups: ["GET", "/usergroups"],
   listUserOdPrefs: ["GET", "/userodprefs"],
   listUserodApptViews: ["GET", "/userodapptviews"],
