@@ -250,6 +250,8 @@ function Opened({ work }: { work: LayoutWork }) {
             ) : (
               <div className={styles.desk}>
                 <Tools
+                  draft={draft}
+                  language={language}
                   work={desk}
                   offered={offered}
                   hasLanguages={languages.length > 0 && language === ""}
@@ -264,6 +266,7 @@ function Opened({ work }: { work: LayoutWork }) {
                   readOnly={readOnly}
                   grid={desk.grid}
                   isPlacing={desk.isPlacing !== null}
+                  kind={offered.kind}
                   grown={desk.grown}
                   lying={lyingKeys}
                   mates={desk.mates}
@@ -287,7 +290,7 @@ function Opened({ work }: { work: LayoutWork }) {
           <Card title="Fields" icon="columns">
             <FieldList work={desk} />
             <p className={styles.quiet}>
-              {`${fields.length} ${fields.length === 1 ? "field" : "fields"} in all languages. Tables, special fields and drawings are moved here and changed in the Windows app, all others here.`}
+              {`${fields.length} ${fields.length === 1 ? "field" : "fields"} in all languages.`}
               {unknown > 0 &&
                 ` ${unknown} of them ${unknown === 1 ? "is" : "are"} of a kind that this page doesn't know, and kept as ${unknown === 1 ? "it is" : "they are"}.`}
             </p>

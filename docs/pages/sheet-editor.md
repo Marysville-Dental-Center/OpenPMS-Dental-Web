@@ -5,7 +5,7 @@
 The windows are `FormSheetDefs`, `FormSheetDef`, `FormSheetDefEdit` with `SheetEditMobileCtrl`, the windows `FormSheetField…`, `FrmSheetFieldGridType`, `FormSheetDefDefaults`, `FormSheetTools` and
 `FormSheetExport`. A *layout* is what the program calls a sheet def: where each field stands. A *sheet* is one that was filled from it.
 
-**Status.** 2027-01-01. Built are part 1, the list, of part 2 the measure and the browser's print, part 3, [the layout's own properties](#the-layouts-own-properties), part 4, [words, lines and pictures](#by-mouse-and-by-keyboard), part 5, [forms](#tab-key-required-fields-groups), and part 6, [languages](#languages) and [phones](#on-a-phone); what of them still waits stands [there](#the-list) and [there](#the-same-on-the-screen-and-on-paper). The rest is planned, and [what was open is decided](#decided).
+**Status.** 2027-01-01. Built are part 1, the list, of part 2 the measure and the browser's print, part 3, [the layout's own properties](#the-layouts-own-properties), part 4, [words, lines and pictures](#by-mouse-and-by-keyboard), part 5, [forms](#tab-key-required-fields-groups), part 6, [languages](#languages) and [phones](#on-a-phone), and part 7, [tables and drawings](#tables-and-drawings); what of them still waits stands [there](#the-list) and [there](#the-same-on-the-screen-and-on-paper). The rest is planned, and [what was open is decided](#decided).
 
 ## The parts, in order
 
@@ -137,8 +137,7 @@ each letter that is typed would be slow. Two programs with the same cases are le
 
 ## The editor
 
-**Built so far** (`web/src/modules/setup/sheets/editor`): the page with the paper, on which every field of a language shows at its place, the layout's own properties, steps that are undone, saving, and two people at one layout. Fields of every kind that the page knows are chosen, moved, lined up, copied and deleted. What they have can be set for texts, lines, frames and pictures, and for all that is filled in; tables, special
-fields and drawings keep what they have until their part is built.
+**Built so far** (`web/src/modules/setup/sheets/editor`): the page with the paper, on which every field of a language shows at its place, the layout's own properties, steps that are undone, saving, and two people at one layout. Fields of every kind that the page knows are chosen, moved, lined up, copied and deleted. What they have can be set too.
 
 Left the layout on its paper, as large as there is room; at the right the field that is chosen, and the list of all fields. On a narrow window the right part is a panel. It needs `Setup`; without it a layout can be looked at.
 
@@ -214,6 +213,15 @@ Everything that the mouse can do has a key. A screen reader hears the field's na
 - **Try it:** each growing field can show three, ten or thirty lines of made-up text, and the page shows what moves. Nothing of it is saved.
 - **Page ends** are drawn where print makes them: a single page to its edge, several with 40 above and 60 below. A signature box never lies across one.
 - **Kinds with one page only** (labels, prescriptions, deposit slips, checks) have no page ends, and say when a field lies outside.
+
+### Tables and drawings
+
+The program draws these by itself, and the server says what each is like (S2).
+
+- **A table** shows its columns on the paper, and beside it with their widths, to be read. Its width and its height are the program's. It grows with its rows; another growth can be chosen only where the program allows it.
+- **The tooth chart** is drawn in its own shape in the middle of its frame, whatever the frame is; **Its own shape** makes the frame so. Its legend keeps its size, and is printed in the middle of the page wherever it stands.
+- **The inserter's barcode** of a statement is a special field. What lies on it is said like everything that prints on something else.
+- **The two charts of a screening** stand once in each language, with permanent or primary teeth.
 
 ### Languages
 

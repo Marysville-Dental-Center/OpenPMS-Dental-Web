@@ -226,5 +226,8 @@ export function newField(def: Def, FieldType: FieldType, FieldName = "", more: P
       Width: 100,
       Height: line,
     };
+  // The program draws these by itself, in the size that came with them.
+  if (FieldType === "Grid" || FieldType === "Special" || FieldType === "ScreenChart")
+    return { Width: 100, Height: 100, ...plain };
   return FieldType === "Line" ? { ...plain, Width: 200, Height: 0 } : { ...plain, Width: 100, Height: 100 };
 }

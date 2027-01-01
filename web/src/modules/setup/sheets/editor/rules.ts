@@ -134,7 +134,7 @@ export function fieldFaults({ def, items }: Draft, base: Whole | null): readonly
   const tables = gone.filter(isMainTable).filter((one) => !items.some(({ field }) => isLike(field, one)));
   return [
     ...wrong.map(({ key, text }) => ({ key, text: `${named.get(key)}: ${text}` })),
-    ...tables.map(() => ({ key: "", text: "A treatment plan needs its main table. Undo brings it back." })),
+    ...tables.map(() => ({ key: "", text: "A treatment plan needs its main table. Undo brings it back, or Add." })),
   ];
 }
 /** The server raises the revision then: a field came or went, or fixed words have changed. */

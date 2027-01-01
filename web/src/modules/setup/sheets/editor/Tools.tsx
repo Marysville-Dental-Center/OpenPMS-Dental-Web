@@ -5,6 +5,8 @@ import { Button } from "../../../../ui/Button";
 import { CheckField, ChoiceField } from "../../../../ui/Field";
 import { useKeys } from "../../../../ui/keys";
 import { MenuButton, type MenuEntries } from "../../../../ui/Menu";
+import { newCharts, newSpecials, newTables, whyNoChart } from "./byProgram";
+import type { Draft } from "./draft";
 import styles from "./Editor.module.css";
 import { hasTabOrder } from "./forms";
 import { always, mayAdd, type New, newBoxes, newInputs, newLists, type Offered, whyNotList } from "./offered";
@@ -32,12 +34,16 @@ const grids = [0, 10, 20, 25, 50, 100];
 
 export function Tools({
   work,
+  draft,
+  language,
   offered,
   hasLanguages,
   isHealthHidden,
   readOnly,
 }: {
   work: DeskWork;
+  draft: Draft;
+  language: string;
   offered: Offered;
   hasLanguages: boolean;
   /** The practice hides the feature Public Health, and with it its fields. */
@@ -67,8 +73,12 @@ export function Tools({
     offered.kind && !mayAdd(offered, type)
       ? []
       : [{ text: kindOfField(type), why: offered.why, onSelect: () => work.startPlacing({ type }) }];
-  const whyNot = ({ type, text }: New): string | undefined =>
-    offered.kind && type === "ComboBox" ? whyNotList(offered.kind, text, isHealthHidden) : undefined;
+  const whyNot = ({ type, text, FieldName }: New): string | undefined =>
+    offered.kind && type === "ComboBox"
+      ? whyNotList(offered.kind, text, isHealthHidden)
+      : type === "ScreenChart"
+        ? whyNoChart(draft, language, FieldName)
+        : undefined;
   const adding: MenuEntries = [
     ...always
       .filter((type) => mayAdd(offered, type))
@@ -90,6 +100,10 @@ export function Tools({
       })),
     },
     ...one("PatImage"),
+    // Most kinds have none of these, so they are there only once the server says so.
+    ...(offered.kind
+      ? [...many("Grid", newTables), ...many("Special", newSpecials), ...many("ScreenChart", newCharts)]
+      : []),
   ];
   return (
     <>

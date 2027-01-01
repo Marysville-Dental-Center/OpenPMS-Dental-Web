@@ -8,6 +8,8 @@ import type { Draft, FieldDef } from "./draft";
 import styles from "./Editor.module.css";
 import { hasTabOrder } from "./forms";
 import type { Grown } from "./growth";
+import type { SheetKind } from "./offered";
+import { DrawnByProgram } from "./ProgramPart";
 import { pageEnds, pageSize, roomOf } from "./pages";
 import { drawnAlone, growthOf } from "./placed";
 import {
@@ -31,6 +33,8 @@ import { usePicture } from "./usePicture";
 
 const colorOf = ({ ItemColor }: FieldDef) => (ItemColor ? fromArgb(ItemColor) : undefined);
 
+const isOfProgram = ({ FieldType }: FieldDef) => FieldType === "Grid" || FieldType === "Special";
+
 /** What the mouse is doing. `dx`, `dy`: in the units of the paper. */
 type Gesture =
   | { kind: "move"; from: Point; keys: ReadonlySet<string>; alone: string; help: Help | null }
@@ -50,6 +54,7 @@ export function Paper({
   readOnly,
   grid,
   isPlacing,
+  kind,
   grown,
   lying,
   mates,
@@ -70,6 +75,8 @@ export function Paper({
   grid: number;
   /** Something new waits for its place. */
   isPlacing: boolean;
+  /** What the server says of this kind of layout, as the columns of its tables. */
+  kind: SheetKind | null;
   /** Of the one that is chosen: how far it grows on paper, and what it pushes. */
   grown: Grown | null;
   /** Those that lie on another one, and print on it. */
@@ -226,6 +233,7 @@ export function Paper({
             transform={shift && isChosen && isMovable(field) ? `translate(${shift.dx} ${shift.dy})` : undefined}
           >
             <OnPaper field={now} placed={drawnAlone(def, now)} />
+            {isOfProgram(now) && <DrawnByProgram field={now} kind={kind} />}
             {isCounting && hasTabOrder(field) && <Count field={field} />}
           </g>
         );
@@ -347,7 +355,7 @@ const OnPaper = memo(function OnPaper({ field, placed }: { field: FieldDef; plac
         ))
       ) : (
         FieldType !== "CheckBox" && (
-          <text className={styles.name} x={x + 3} y={y + 11}>
+          <text className={styles.name} x={x + 3} y={FieldType === "Grid" ? y + height - 4 : y + 11}>
             {isFieldKnown(FieldType)
               ? [kindOfField(FieldType), FieldName].filter(Boolean).join(": ")
               : `Kept as it is: ${kindOfField(FieldType)}`}

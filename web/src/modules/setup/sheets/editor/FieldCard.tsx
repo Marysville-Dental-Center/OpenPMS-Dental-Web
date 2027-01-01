@@ -14,11 +14,13 @@ import { MenuButton } from "../../../../ui/Menu";
 import { fromField, toField } from "../../colors";
 import { ColorCell } from "../../EditList";
 import { mayBeOnPhones } from "../kinds";
+import { specialOf } from "./byProgram";
 import type { Def, Draft, FieldDef } from "./draft";
 import styles from "./Editor.module.css";
 import { FormPart } from "./FormPart";
 import type { Offered } from "./offered";
 import { withTextOnPhone } from "./onPhone";
+import { ProgramPart } from "./ProgramPart";
 import { growthOf, placedOf } from "./placed";
 import { isLine, isSizable } from "./places";
 import { fieldName, fonts, isFieldKnown, kindOfField } from "./rules";
@@ -61,8 +63,16 @@ export function FieldCard({
   const isForm = isOne && areAll(fields, "InputField", "CheckBox", "ComboBox", "SigBox", "SigBoxPractice");
   const areDrawn = areAll(fields, "Line", "Rectangle");
   const isHeader = isOne && areAll(fields, "MobileHeader");
+  const isOfProgram = isOne && areAll(fields, "Grid", "Special", "ScreenChart");
   const isHere =
-    isHeader || isForm || areTyped || areTexts || areDrawn || areAll(fields, "Image") || areAll(fields, "PatImage");
+    isOfProgram ||
+    isHeader ||
+    isForm ||
+    areTyped ||
+    areTexts ||
+    areDrawn ||
+    areAll(fields, "Image") ||
+    areAll(fields, "PatImage");
   const number = (name: "XPos" | "YPos" | "Width" | "Height", label: string, isFixed = false) => (
     <WholeField
       // Another field's number is never the one that somebody has begun to type here.
@@ -73,7 +83,7 @@ export function FieldCard({
       onChange={(value) => work.set({ [name]: value }, name)}
     />
   );
-  const noSize = !fields.every(isSizable);
+  const noSize = !fields.every(isSizable) || (isOne && specialOf(offered.kind, first)?.IsSizeFixed === true);
   return (
     <div data-field-card="">
       <Card title={isOne ? kindOfField(first.FieldType) : `${fields.length} fields`} icon="edit">
@@ -117,6 +127,7 @@ export function FieldCard({
           {!isHeader && number("Width", "Width", noSize)}
           {!isHeader && number("Height", "Height", noSize)}
           {(areTexts || areTyped) && <Letters {...{ work, def, fields, readOnly }} isTyped={areTyped} />}
+          {isOfProgram && <ProgramPart {...{ work, offered, readOnly }} field={first} />}
           {isForm && own && <FormPart {...{ work, def, draft, offered, readOnly }} field={own.field} key={own.key} />}
           {(areTexts || areDrawn) && (
             <ColorOf
@@ -151,7 +162,7 @@ export function FieldCard({
               {!isOne
                 ? "They are moved, lined up, copied and deleted together. What else they have depends on their kind: choose one alone."
                 : isKnown
-                  ? "It is moved here. What else it has is changed in the Windows app, and stays as it is."
+                  ? "It is moved here, and has nothing else to set."
                   : "This page doesn't know it. It is kept as it is, and moves only when you type its place."}
             </p>
           )}

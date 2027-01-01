@@ -584,3 +584,42 @@ test("on a phone: a list with its headers, moved by key, and with a caption besi
     { FieldType: "MobileHeader", Language: "spa" },
   ]);
 });
+
+test("a table: added in its size, with its columns to read, and it says what can't be set", async () => {
+  offersForms({
+    FieldTypes: ["StaticText", "Grid", "Special"],
+    Grids: [
+      {
+        FieldName: "StatementAging",
+        Width: 300,
+        Height: 30,
+        Columns: [{ Name: "Age00to30", Heading: "0-30", Width: 300 }],
+        CanChangeGrowth: false,
+      },
+    ],
+    Specials: [{ FieldName: "InserterBarcode", Width: 90, Height: 200, IsSizeFixed: true, KeepsShape: false }],
+    ScreenCharts: [],
+  });
+  try {
+    const page = await open(9503);
+    expect(screen.queryByRole("menuitem", { name: /^Check box/ })).toBeNull();
+    await addOne(/^Table/, "StatementAging");
+    const columns = await screen.findByRole("table", { name: "Columns of StatementAging" });
+    expect(columns.textContent).toContain("0-30");
+    const inCard = (label: string) =>
+      within(document.querySelector("[data-field-card]") as HTMLElement).getByLabelText<HTMLInputElement>(label);
+    expect(inCard("Width").readOnly).toBe(true);
+    await expectNoAxeFaults();
+    await addOne(/^Special field/, "InserterBarcode");
+    await waitFor(() => expect(onPaper(/InserterBarcode/)).toBeTruthy());
+    expect(inCard("Height").readOnly).toBe(true);
+    press("Save");
+    await screen.findByText("The layout is saved.");
+    expect(areNew(sentFields(page))).toMatchObject([
+      { FieldType: "Grid", FieldName: "StatementAging", Width: 300, GrowthBehavior: "DownGlobal" },
+      { FieldType: "Special", FieldName: "InserterBarcode", Width: 90, Height: 200 },
+    ]);
+  } finally {
+    service.read = null;
+  }
+});

@@ -240,6 +240,18 @@
   font-size: 12px;
 }
 
+.drawnPart {
+  fill: none;
+  stroke: color-mix(in srgb, var(--accent) 45%, var(--drawn-paper));
+  stroke-width: 0.75;
+  pointer-events: none;
+}
+
+.tableHead {
+  fill: color-mix(in srgb, var(--accent) 12%, var(--drawn-paper));
+  pointer-events: none;
+}
+
 /* ---- The properties ---- */
 .fields {
   display: grid;
@@ -360,6 +372,24 @@
 
 .list > div[aria-selected="true"] {
   background: var(--accent-subtle);
+}
+
+/* The columns of a table, which one only reads */
+.columnsOf {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-small);
+}
+
+.columnsOf :is(th, td) {
+  padding: 0.125rem var(--space-1);
+  border-bottom: 1px solid var(--gridline);
+  text-align: start;
+}
+
+.columnsOf :is(th, td):last-child {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
 }
 
 .phone {

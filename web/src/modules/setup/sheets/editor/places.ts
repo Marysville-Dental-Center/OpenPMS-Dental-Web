@@ -22,8 +22,9 @@ const withSize: readonly FieldDef["FieldType"][] = [
   "SigBox",
   "SigBoxPractice",
 ];
-/** Tables and drawings have the size that the program gives them. */
-export const isSizable = ({ FieldType }: FieldDef): boolean => withSize.includes(FieldType);
+/** Tables, the charts of a screening and the tooth chart's legend have the size that the program gives them. */
+export const isSizable = ({ FieldType, FieldName }: FieldDef): boolean =>
+  withSize.includes(FieldType) || (FieldType === "Special" && FieldName !== "toothChartLegend");
 
 /** From top to bottom, and from left to right in a row: as one goes through them with Tab, and as they stand in the list. */
 export const inReadingOrder = (items: readonly Item[]): readonly Item[] =>
