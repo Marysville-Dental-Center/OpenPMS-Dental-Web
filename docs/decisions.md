@@ -529,6 +529,7 @@ Of 2027-01-01:
 | Should Lock ask for the password on a computer that signs in with the Windows account? | *"No, one click is fine"* | As it is: Lock hides the page, and one click with the Windows account opens it again |
 | May daycare be left out of the web app? | *"Yes, and remove it from Windows too"* | [23](#23-the-rarely-used-areas) |
 | The tooth chart with gums, or the teeth alone? | *"With gums (Recommended)"*, and later that day: *"remove the gum in the tooth chart for the webapp"* | The teeth alone: [14](#14-tooth-chart) |
+| May the web app leave out two columns of a commlog's history, Hist Source and Cust. Phone Raw? | *"if those are obsolete, you can delete everywhere"* | They are left out. In the Windows app nobody sees them: the button that opens the history is always hidden (`butCommlogHist` in `FrmCommItem`), and nothing calls the function that would fill them. The earlier versions themselves, which the server keeps, are shown in the [web app](pages/commlog.md#what-it-shows) |
 
 ## Open questions for the owner
 

@@ -1358,7 +1358,7 @@ still missing:
 
 <!-- generated:features -->
 
-New features written down: 36. In both programs: 2.
+New features written down: 37. In both programs: 2.
 
 | Lacks it | Feature | Since | Place | Phase |
 |---|---|---|---|---|
@@ -1397,6 +1397,7 @@ New features written down: 36. In both programs: 2.
 | Windows app | A merge names what does not match also for discount plans, billing types and allergies | 2027-01-01 | Merge | 6 |
 | Windows app | Two people who change different fields of one setting both keep their changes | 2027-01-01 | Setup | 6 |
 | Windows app | Files that came with an e-mail go to a patient's images in one step | 2027-01-01 | E-mail inbox | 6 |
+| Windows app | The earlier versions of a commlog, as the server keeps them | 2027-01-01 | Commlog | 2 |
 <!-- /generated -->
 
 ## Known differences

@@ -35,3 +35,4 @@ Who runs a job over the whole practice may leave the page; it is shown again wit
 A merge names what does not match also for discount plans, billing types and allergies	2027-01-01	pages/merge.md#differs-from-the-windows-on-purpose	merge	-	yes
 Two people who change different fields of one setting both keep their changes	2027-01-01	pages/setup.md#how-a-list-of-settings-works	setup	-	yes
 Files that came with an e-mail go to a patient's images in one step	2027-01-01	pages/email.md#a-received-file-goes-to-a-patients-images	email	-	yes
+The earlier versions of a commlog, as the server keeps them	2027-01-01	pages/commlog.md#what-it-shows	commlog	-	yes

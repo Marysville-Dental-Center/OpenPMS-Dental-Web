@@ -17,7 +17,7 @@ Read from the Windows app at 87620d5e0 (release 1.0.4).
 | **Note** | Empty, with the cursor in it | At most 65,535 bytes |
 | **Signature** | | Drawn with mouse, finger or pen; stored with Save. A change of any field above takes a stored one away, and the panel says so before |
 | **User**, **Created** | | Of a stored entry |
-| **History** | | The entry as it was before each change, and until when |
+| **History** | | The entry as it was before each change, and until when, as far as the server has kept it |
 
 With `EnterpriseCommlogOmitDefaults` a new one begins without type, mode and direction, and all three are required.
 
@@ -79,6 +79,7 @@ Only a **new** entry, and only where the practice wants it (`CommLogAutoSave`): 
 | End | The window keeps it, but doesn't show it. What is stored stays as it is |
 | The commlog that stays open, and its User Prefs (`FrmCommItemUserPrefs`) | On purpose: nothing in the Windows app opens the window that way any more, and the preferences only say what such a one clears after saving |
 | Whether a stored signature still fits | [K1](../parity.md#operations-that-are-missing). The panel says "Signed" |
+| Hist Source and Cust. Phone Raw in the history (`FrmCommItemHistory`) | On purpose: the [owner's decision](../decisions.md#the-owners-answers) of 2027-01-01. The Windows app always hides the button that opens that window, and nothing fills the two |
 | A signature pad | It comes with [the helper](../helper.md) |
 
 ## Related
