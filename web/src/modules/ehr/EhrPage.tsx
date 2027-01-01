@@ -9,6 +9,7 @@ import { useOpenPanel } from "../../app/panels";
 import { usePatients } from "../../app/patient";
 import { troubleOf } from "../../app/problems";
 import { useMedia } from "../../app/useMedia";
+import { Button } from "../../ui/Button";
 import { Card, PageHead } from "../../ui/Card";
 import { ChoiceField } from "../../ui/Field";
 import { MenuButton } from "../../ui/Menu";
@@ -161,6 +162,8 @@ function Chosen({
       return <Orders2011 PatNum={PatNum} />;
     case "measures":
       return <Measures PatNum={PatNum} />;
+    case "education":
+      return <Education PatNum={PatNum} />;
     case "events":
       return <Events PatNum={PatNum} />;
     default: {
@@ -174,4 +177,21 @@ function Chosen({
       );
     }
   }
+}
+
+/** They stand with decision support, beside the page, so that they can be given out from anywhere in the chart. */
+function Education({ PatNum }: { PatNum: number }) {
+  const openPanel = useOpenPanel();
+  return (
+    <Card
+      title="Education Resources"
+      actions={
+        <Button kind="primary" onPress={() => void openPanel("decision-support", { PatNum })}>
+          Open
+        </Button>
+      }
+    >
+      <p>The links that fit this patient, and what was given before.</p>
+    </Card>
+  );
 }

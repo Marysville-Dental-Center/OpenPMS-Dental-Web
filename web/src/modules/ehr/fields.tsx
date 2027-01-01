@@ -126,6 +126,9 @@ export function useSnomedNames(codes: readonly (string | undefined)[]): (code: s
 
 export const systems = { CDT: "CDT", CPT: "CPT", HCPCS: "HCPCS", SNOMEDCT: "SNOMED CT" } as const;
 export type System = keyof typeof systems;
+/** Those that an observation of an appointment can be coded in, by the names that are stored with it. */
+export const observedSystems = { LOINC: "LOINC", SNOMEDCT: "SNOMED CT", ICD9: "ICD-9", ICD10: "ICD-10" } as const;
+export type ObservedSystem = keyof typeof observedSystems;
 const most = 30;
 
 /** One code of the chosen system. Those of the practice's own list are here already; the others are looked for. */
@@ -139,7 +142,7 @@ export function FindCode({
   onFind,
 }: {
   label: string;
-  system: System;
+  system: System | ObservedSystem;
   value: string;
   text: string;
   fault?: string | null | undefined;
@@ -150,30 +153,38 @@ export function FindCode({
   const Search = useSettled(typed.trim(), 300);
   const isLong = Search.length >= 2;
   const inputs = { Query: { Search, Limit: most } };
-  const how = (own: System) => ({ isOn: isLong && system === own, old });
+  const how = (own: System | ObservedSystem) => ({ isOn: isLong && system === own, old });
   const { lists } = useLists("ProcedureCodes");
   const cpts = useApi("listCpts", inputs, how("CPT"));
   const hcpcses = useApi("listHcpcses", inputs, how("HCPCS"));
   const snomeds = useApi("listSnomeds", inputs, how("SNOMEDCT"));
-  const answer = { CDT: undefined, CPT: cpts, HCPCS: hcpcses, SNOMEDCT: snomeds }[system];
-  const found: readonly { code: string; text: string }[] = !isLong
-    ? []
-    : system === "CDT"
-      ? (lists?.ProcedureCodes ?? [])
-          .filter((one) => `${one.ProcCode} ${one.Descript}`.toLowerCase().includes(Search.toLowerCase()))
-          .slice(0, most)
-          .map((one) => ({ code: one.ProcCode, text: one.Descript }))
-      : system === "CPT"
-        ? (cpts.data?.data.Items ?? []).map((one) => ({ code: one.CptCode ?? "", text: one.Description ?? "" }))
-        : system === "HCPCS"
-          ? (hcpcses.data?.data.Items ?? []).map((one) => ({
-              code: one.HcpcsCode ?? "",
-              text: one.DescriptionShort ?? "",
-            }))
-          : (snomeds.data?.data.Items ?? []).map((one) => ({
-              code: one.SnomedCode ?? "",
-              text: one.Description ?? "",
-            }));
+  const loincs = useApi("listLoincs", inputs, how("LOINC"));
+  const icd9s = useApi("listICD9s", inputs, how("ICD9"));
+  const icd10s = useApi("listIcd10s", inputs, how("ICD10"));
+  const answer = {
+    CDT: undefined,
+    CPT: cpts,
+    HCPCS: hcpcses,
+    SNOMEDCT: snomeds,
+    LOINC: loincs,
+    ICD9: icd9s,
+    ICD10: icd10s,
+  }[system];
+  const row = (code: string | undefined, text: string | undefined) => ({ code: code ?? "", text: text ?? "" });
+  const all: Record<System | ObservedSystem, () => readonly { code: string; text: string }[]> = {
+    CDT: () =>
+      (lists?.ProcedureCodes ?? [])
+        .filter((one) => `${one.ProcCode} ${one.Descript}`.toLowerCase().includes(Search.toLowerCase()))
+        .slice(0, most)
+        .map((one) => row(one.ProcCode, one.Descript)),
+    CPT: () => (cpts.data?.data.Items ?? []).map((one) => row(one.CptCode, one.Description)),
+    HCPCS: () => (hcpcses.data?.data.Items ?? []).map((one) => row(one.HcpcsCode, one.DescriptionShort)),
+    SNOMEDCT: () => (snomeds.data?.data.Items ?? []).map((one) => row(one.SnomedCode, one.Description)),
+    LOINC: () => (loincs.data?.data.Items ?? []).map((one) => row(one.LoincCode, one.NameShort || one.NameLongCommon)),
+    ICD9: () => (icd9s.data?.data.Items ?? []).map((one) => row(one.ICD9Code, one.Description)),
+    ICD10: () => (icd10s.data?.data.Items ?? []).map((one) => row(one.Icd10Code, one.Description)),
+  };
+  const found = isLong ? all[system]() : [];
   const isCurrent = Search === typed.trim() && !answer?.isFetching;
   const says = !isLong
     ? "Type two letters or more."

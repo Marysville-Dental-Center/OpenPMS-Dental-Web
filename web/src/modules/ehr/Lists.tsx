@@ -18,9 +18,10 @@ import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
 import { addDays, shortDate } from "../../ui/dates";
-import { CheckField } from "../../ui/Field";
+import { CheckField, ChoiceField } from "../../ui/Field";
 import styles from "./Ehr.module.css";
 import {
+  choicesOf,
   criterionText,
   type EventType,
   eventsOf,
@@ -384,9 +385,57 @@ function Medicine({ MedicationNum }: { MedicationNum: number }) {
   return `Medication = ${name}${other.data?.data ? ` (${other.data.data.MedName})` : ""}`;
 }
 
+const ways = [
+  "None",
+  "DoNotCall",
+  "HmPhone",
+  "WkPhone",
+  "WirelessPh",
+  "Email",
+  "SeeNotes",
+  "Mail",
+  "TextMessage",
+] as const;
+/** How the patient wants to be told what nobody else may hear (FormEhrPatientConfidentialPrefEdit). Saved as it is chosen. */
+function Confidential({
+  PatNum,
+  value,
+  etag,
+  onSaved,
+}: {
+  PatNum: number;
+  value: (typeof ways)[number] | null;
+  etag: string | null | undefined;
+  onSaved: () => Promise<unknown>;
+}) {
+  const update = useSave("updatePatient");
+  const { missingAny } = useRights();
+  const [trouble, setTrouble] = useState("");
+  const { needs } = missingAny(["ChartModule", "PatientEdit"]);
+  return (
+    <>
+      <ChoiceField
+        label="Confidential Communication Preference"
+        value={value}
+        none="Not read yet"
+        choices={choicesOf(ways)}
+        readOnly={value === null || update.isSaving || needs !== undefined}
+        onChange={(PreferContactConfidential) =>
+          void (async () => {
+            // newest: nothing is typed for it, the row is what one sees
+            const saved = await update.save({ Path: { PatNum }, Body: { PreferContactConfidential } }, { etag });
+            setTrouble(saved.ok ? "" : wordsFor(saved.error));
+            await onSaved();
+          })()
+        }
+      />
+      <Trouble>{trouble}</Trouble>
+    </>
+  );
+}
+
 export function Reminders({ PatNum }: { PatNum: number }) {
   const when = useWhen();
-  const openPanel = useOpenPanel();
   const { lists } = useLists("DiseaseDefs");
   const answer = useApi(
     "listReminderRulesForPatient",
@@ -406,21 +455,18 @@ export function Reminders({ PatNum }: { PatNum: number }) {
       Problem: (number) => lists?.DiseaseDefs.find((each) => each.DiseaseDefNum === number)?.DiseaseName,
       Allergy: (number) => allergies.data?.data.Items.find((each) => each.AllergyDefNum === number)?.Description,
     });
-  const contact = patient.data?.data.PreferContactConfidential;
   return (
     <>
       <PartCard<Reminder>
         title="Reminders"
         answer={answer}
         about={
-          <div className={styles.line}>
-            <span>
-              Confidential Communication Preference: <b>{contact ? spaced(contact) : "None"}</b>
-            </span>
-            <Button kind="link" onPress={() => void openPanel("patient-edit", { PatNum })}>
-              Edit
-            </Button>
-          </div>
+          <Confidential
+            PatNum={PatNum}
+            value={patient.data?.data.PreferContactConfidential ?? null}
+            etag={patient.data?.etag}
+            onSaved={() => patient.refetch({ cancelRefetch: false })}
+          />
         }
         rows={rules}
         keyOf={(one) => one.ReminderRuleNum ?? 0}

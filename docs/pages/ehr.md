@@ -16,6 +16,7 @@ Read from the Windows app at 6db79b093, and compared with version 1.0.4: `FormEH
 | `PartCard.tsx`, `RecordPanel.tsx`, `fields.tsx` | What every part uses: its list, a record beside it, and a moment, a provider or a code as a field |
 | `Vaccines.tsx`, `Amendments.tsx`, `Encounters.tsx`, `CarePlans.tsx`, `Events.tsx` | The parts with records to edit |
 | `Lists.tsx` | The parts that are lists only, and the links to the measures |
+| `ObservationsOfVisit.tsx` | What was seen in an appointment: `openPanel("appointment-observations", { AptNum, PatNum, ClinicNum })` |
 
 The page opens the patient's chart first, as the Chart module does.
 
@@ -33,11 +34,13 @@ The parts stand in a list at the left, on a phone in a field above. It opens wit
 | Its scan | A PDF or a picture is added with Save, seen, replaced or deleted | `FormEhrAmendmentEdit:68–110` |
 | Encounters | A date, a provider and a code of CDT, CPT, HCPCS or SNOMED CT | `FormEncounterEdit:126–200` |
 | Care Plans | A date, a goal of SNOMED CT and instructions. Where SNOMED CT isn't imported the page says so above the list | `FormEhrCarePlanEdit:54–80` |
-| Reminders | Those whose rule fits the patient, as the API answers them, and the record of those that were sent. Recording sends nothing | `FormEhrReminders:29–133` |
+| Reminders | Those whose rule fits the patient, as the API answers them, and the record of those that were sent. Recording sends nothing. The confidential way of contact is chosen above them, and saved at once | `FormEhrReminders:29–133`, `FormEhrPatientConfidentialPrefEdit` |
 | Electronic Copy | When one was asked for and when it was provided. Provided records the request as well when there is none in the last 5 days | `FormEhrElectronicCopy:28–92` |
 | Interventions, Not Performed | To see and to delete | `FormInterventions:27–120`, `FormEhrNotPerformed:26–150` |
 | Labs/Rads 2011 | Only to read | `FormEhrMedicalOrders:25–60` |
-| Edit Events | By kind and date, of this patient or of all. To change one needs `EhrMeasureEventEdit`. Only an assessment of tobacco is deleted here | `FormEhrMeasureEvents:34–80`, `FormEhrMeasureEventEdit` |
+| Observations of an appointment | A panel beside the appointment, where the practice uses the EHR. Ten questions; an address, a code of LOINC, SNOMED CT, ICD-9 or ICD-10, a date, a number with units, or a text. The address is the clinic's, else the practice's, goes only with Treat Facility Location, and isn't stored | `FormEhrAptObses`, `FormEhrAptObsEdit:175–235` |
+| Education Resources | The links that fit the patient and what was given before, in the panel [decision-support](decision-support.md) | `FormEhrEduResourcesPat` |
+| Edit Events | By kind and date, of this patient or of all, with the audit trail of these edits. To change one needs `EhrMeasureEventEdit`. Only an assessment of tobacco is deleted here | `FormEhrMeasureEvents:34–80`, `FormEhrMeasureEventEdit` |
 
 Whatever is deleted is asked about first. When somebody else has changed a record meanwhile, what was typed stays and is saved again; observations that the other person added stay as well.
 
@@ -47,7 +50,7 @@ Whatever is deleted is asked about first. When somebody else has changed a recor
 |---|---|
 | Clinical Summ., Summary of Care, the copy itself in Electronic Copy | H1, H2: the API makes and reads such documents for a folder, not for a page |
 | Adding in Interventions and Not Performed | H4: which codes fit |
-| Export and Submit of vaccines | H5 |
+| Export and Submit of vaccines, Export HL7 of an appointment's observations | H5 |
 | Whether a measure is met | H3, only if wanted |
 
 The numbers are those of [parity.md](../parity.md#operations-that-are-missing).
@@ -64,7 +67,7 @@ The description of a code of CPT, HCPCS, CVX or RxNorm in Not Performed: the API
 `deleteEhrAmendment`, `getEhrAmendmentFile`, `saveEhrAmendmentFile`, `deleteEhrAmendmentFile`, `listEncounters`, `getEncounter`, `createEncounter`, `updateEncounter`, `deleteEncounter`, `listEhrCarePlans`,
 `getEhrCarePlan`, `createEhrCarePlan`, `updateEhrCarePlan`, `deleteEhrCarePlan`, `listReminderRulesForPatient`, `listEhrMeasureEvents`, `getEhrMeasureEvent`, `createEhrMeasureEvent`, `updateEhrMeasureEvent`,
 `deleteEhrMeasureEvent`, `listInterventions`, `getIntervention`, `deleteIntervention`, `listEhrNotPerformeds`, `getEhrNotPerformed`, `deleteEhrNotPerformed`, `listMedicalOrders`, `listLabPanels`, `listCpts`,
-`listHcpcses`, `listSnomeds`, `listLoincs`, `listIcd10s`, `listUcums`, `getMedication`, `listAllergyDefs`, `getPatient`.
+`listHcpcses`, `listSnomeds`, `listLoincs`, `listIcd10s`, `listICD9s`, `listUcums`, `listEhrAptObses`, `getEhrAptObs`, `createEhrAptObs`, `updateEhrAptObs`, `deleteEhrAptObs`, `getMedication`, `listAllergyDefs`, `getPatient`, `updatePatient`.
 
 ## Related
 

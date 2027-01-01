@@ -178,7 +178,7 @@ time from the API; answers already given are sent again with them.
 - With `AppointmentTypeShowPrompt` the keyboard begins at the type, in place of a window before the window.
 - Procedures are added where the server lists `NewProcedureDefaults`; before that the line says so.
 
-**Not yet:** the Scheduling tab of a planned appointment, the note about predeterminations, the payer's history, Visit Summary and Record Visit, syndromic observations,
+**Not yet:** the Scheduling tab of a planned appointment, the note about predeterminations, the payer's history, Visit Summary and Record Visit,
 picking a lab case that is there, and plans picked for a completed appointment.
 
 ## Used daily, and hardly

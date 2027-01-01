@@ -142,6 +142,41 @@ export function Requirements({
   );
 }
 
+/** Only with the EHR: what a public health agency is told of this visit (FormApptEdit, Obs). */
+export function Observations({
+  edit,
+  window,
+  lists,
+  blocked,
+}: {
+  edit: Edit;
+  window: Window;
+  lists: EditLists;
+  blocked: Blocked;
+}) {
+  const openPanel = useOpenPanel();
+  const { AptNum, PatNum } = edit;
+  if (prefOf(lists.Prefs, "ShowFeatureEhr") !== "1") return null;
+  const ClinicNum = window.Appointment?.ClinicNum ?? null;
+  return (
+    <Card
+      title="Syndromic observations"
+      icon="chart"
+      actions={
+        <Button
+          onPress={() => void openPanel("appointment-observations", { PatNum, AptNum, ClinicNum }, { keepsPage: true })}
+          {...blocked}
+          {...(AptNum === 0 && { why: "Save the appointment first." })}
+        >
+          Open
+        </Button>
+      }
+    >
+      <p className={styles.quiet}>What was seen in this visit, for a public health agency.</p>
+    </Card>
+  );
+}
+
 /** The practice's own fields. Each is saved by itself, at once, as in the Windows app. */
 export function OwnFields({ edit, window, lists }: { edit: Edit; window: Window; lists: EditLists }) {
   const { missing } = useRights();

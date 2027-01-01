@@ -56,8 +56,12 @@ test("the chart is opened first; the page opens with Vaccines and keeps the chos
 });
 
 test("what waits says where it is, and no measure is called met", async () => {
-  open(at("education"));
+  open(at("summary-of-care"));
   expect(await screen.findByText("In the Windows app.")).toBeTruthy();
+  await press("Education Resources");
+  expect(screen.queryByText("In the Windows app.")).toBeNull();
+  await press("Open");
+  expect(await panel("Decision support")).toBeTruthy();
   await press("Measures");
   const measures = await table("Measures");
   expect(measures.getByRole("link", { name: "Enter problems" }).getAttribute("href")).toBe("/patients/912/medical");
@@ -507,4 +511,25 @@ test("what was lost is recorded again as the very same, also in a later minute",
   const [first, second] = of("POST /ehrmeasureevents");
   expect(second?.body).toEqual(first?.body);
   expect(second?.headers.get("Idempotency-Key")).toBe(first?.headers.get("Idempotency-Key"));
+});
+
+test("the confidential way of contact is changed in Reminders; refused, the stored one stays and the reason is there", async () => {
+  let isRefused = true;
+  const { of } = open(at("reminders"), {
+    instead: ({ name }) => {
+      if (name !== "PUT /patients/912") return undefined;
+      if (isRefused) throw refuse(412, "precondition_failed", "Changed meanwhile");
+      return { PatNum: 912 };
+    },
+  });
+  const field = () => screen.findByLabelText("Confidential Communication Preference");
+  await waitFor(async () => expect(chosen(await field())).toBe("Wk Phone"));
+  await act(async () => choose(await field(), "Mail"));
+  await waitFor(() => expect(of("PUT /patients/912")).toHaveLength(1));
+  expect(of("PUT /patients/912")[0]?.body).toEqual({ PreferContactConfidential: "Mail" });
+  expect(await screen.findByText(/changed/i)).toBeTruthy();
+  await waitFor(async () => expect(chosen(await field())).toBe("Wk Phone"));
+  isRefused = false;
+  await act(async () => choose(await field(), "Email"));
+  await waitFor(() => expect(of("PUT /patients/912")).toHaveLength(2));
 });

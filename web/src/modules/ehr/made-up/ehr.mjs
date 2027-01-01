@@ -25,6 +25,11 @@ const snomeds = [
 ].map(([SnomedCode, Description], index) => ({ SnomedNum: index + 1, SnomedCode, Description }));
 const cpts = [{ CptNum: 1, CptCode: "EX201", Description: "Made-up office visit" }];
 const hcpcses = [{ HcpcsNum: 1, HcpcsCode: "EX301", DescriptionShort: "Made-up service" }];
+const loincs = [
+  { LoincNum: 1, LoincCode: "EX401", NameShort: "Made-up cough", NameLongCommon: "Made-up finding: a cough" },
+];
+const icd9s = [{ ICD9Num: 1, ICD9Code: "EX501", Description: "Made-up old diagnosis" }];
+const icd10s = [{ Icd10Num: 1, Icd10Code: "EX601", Description: "Made-up diagnosis" }];
 const ucums = ["mL", "mg", "{score}"].map((UcumCode, index) => ({ UcumNum: index + 1, UcumCode, IsInUse: true }));
 
 /** `refuse(status, code, title)` makes a refusal, `change` tells an event. */
@@ -181,6 +186,22 @@ export function makeEhr({ today, refuse, change }) {
         },
       ],
     },
+    ehraptobses: {
+      key: "EhrAptObsNum",
+      rows: [
+        { IdentifyingCode: "BodyTemp", ValType: "Numeric", ValReported: "101.5", UcumCode: "mL" },
+        { IdentifyingCode: "CheifComplaint", ValType: "Coded", ValReported: "EX401", ValCodeSystem: "LOINC" },
+        { IdentifyingCode: "PrelimDiag", ValType: "Coded", ValReported: "EX501", ValCodeSystem: "ICD9" },
+        { IdentifyingCode: "TreatFacilityLocation", ValType: "Address" },
+      ].map((one, index) => ({
+        EhrAptObsNum: index + 1,
+        AptNum: 71,
+        ValReported: "",
+        UcumCode: "",
+        ValCodeSystem: "",
+        ...one,
+      })),
+    },
     ehrmeasureevents: {
       key: "EhrMeasureEventNum",
       rows: [
@@ -299,6 +320,7 @@ export function makeEhr({ today, refuse, change }) {
       const own = tables[name].rows.filter((row) => {
         const day = (row.DateTEvent ?? "").slice(0, 10);
         return (
+          (!query.get("AptNum") || row.AptNum === Number(query.get("AptNum"))) &&
           (!query.get("PatNum") || row.PatNum === Number(query.get("PatNum"))) &&
           (!query.get("EventType") || row.EventType === query.get("EventType")) &&
           (!query.get("DateStart") || day >= query.get("DateStart")) &&
@@ -321,6 +343,12 @@ export function makeEhr({ today, refuse, change }) {
       return noMore(name, number);
     };
   }
+  /** By their codes or by words. Where nothing of this page is meant, the next module answers. */
+  const coded = (rows, key, query) => {
+    const codes = (query.get(`${key}s`) ?? query.get(key) ?? "").split(",");
+    const found = search(rows, query) ?? rows.filter((one) => codes.includes(one[key]));
+    return found.length ? page(found) : undefined;
+  };
   const grouped = (rows) => {
     const made = rows.map(({ Group, ...row }) => ({
       Group,
@@ -400,6 +428,9 @@ export function makeEhr({ today, refuse, change }) {
     },
     "GET /cpts": ({ query }) => page(search(cpts, query) ?? cpts),
     "GET /hcpcses": ({ query }) => page(search(hcpcses, query) ?? hcpcses),
+    "GET /loincs": ({ query }) => coded(loincs, "LoincCode", query),
+    "GET /icd9s": ({ query }) => coded(icd9s, "ICD9Code", query),
+    "GET /icd10s": ({ query }) => coded(icd10s, "Icd10Code", query),
     "GET /ucums": ({ query }) => (query.get("Search") ? undefined : page(ucums)),
   };
 }

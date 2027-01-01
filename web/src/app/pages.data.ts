@@ -126,6 +126,7 @@ export const pages: readonly (readonly string[])[] = [
   ["public-health","/public-health","Public health screening","Manage","Screening groups and their entry"],
   ["dental-school","/school","Dental school","Manage","Courses, students, requirements, evaluations"],
   ["appointment-requirements","(panel)","Requirements of an appointment","Manage","What students of a dental school do in an appointment"],
+  ["appointment-observations","(panel)","Observations of an appointment","Chart","What was seen in a visit, for a public health agency"],
   ["postcards","/postcards","Postcards","Manage","Patients for a mailing and its order"],
   ["reports","/reports","Reports","Reports","All standard reports, favorites, one search; each report has its address and its saved choices"],
   ["report","/reports/{Report}","A report","Reports","One page for every report: choices, table, totals, print, export"],

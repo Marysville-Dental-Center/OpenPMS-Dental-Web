@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { useApi } from "../../app/data";
 import { useSidePanel } from "../../app/panel";
+import { useOpenPanel } from "../../app/panels";
 import { nameOf, usePatients } from "../../app/patient";
 import { useRights } from "../../app/rights";
 import { useSave } from "../../app/saving";
 import { Bar } from "../../ui/Bar";
+import { Button } from "../../ui/Button";
 import { DateField } from "../../ui/DateField";
 import { useToday } from "../../ui/dates";
 import { CheckField, ChoiceField, Fields, NoteField, TextField } from "../../ui/Field";
@@ -22,6 +24,7 @@ const none: readonly never[] = [];
 
 export function Events({ PatNum }: { PatNum: number }) {
   const { open, close } = useSidePanel();
+  const openPanel = useOpenPanel();
   const { missing } = useRights();
   const year = useToday().slice(0, 4);
   const when = useWhen();
@@ -87,6 +90,11 @@ export function Events({ PatNum }: { PatNum: number }) {
       nameOf={(one) => `${spaced(one.EventType ?? "")}, ${when(one.DateTEvent)}`}
       onOpen={(one) => openOne(one.EhrMeasureEventNum ?? 0)}
       empty="No events of this kind on these days."
+      actions={
+        <Button {...blocked} onPress={() => void openPanel("audit", { Kind: "EhrMeasureEvent" })}>
+          Audit Trail
+        </Button>
+      }
       columns={[
         { head: "Event Type", show: (one) => spaced(one.EventType ?? "") },
         { head: "Date", show: (one) => when(one.DateTEvent).split(" ")[0] || "No date" },

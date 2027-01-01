@@ -38,11 +38,7 @@ export const parts = [
   { id: "amendments", name: "Amendments" },
   { id: "electronic-copy", name: "Electronic Copy" },
   { id: "reminders", name: "Reminders" },
-  {
-    id: "education",
-    name: "Education Resources",
-    waits: "The web app doesn't choose the links that fit a patient yet.",
-  },
+  { id: "education", name: "Education Resources" },
   { id: "orders-2011", name: "Labs/Rads 2011" },
 ] as const;
 export type Part = (typeof parts)[number]["id"] | "events";
@@ -295,3 +291,46 @@ export const eventTypes = [
   "PatientList",
   "ClinicalInterventionRules",
 ] as const satisfies readonly EventType[];
+
+// ---- Observations of an appointment (FormEhrAptObses) --------------------------------------------------------------------------------
+
+export type AptObservation = Schemas["EhrAptObs"];
+export const aptQuestions = [
+  ["BodyTemp", "Body Temp"],
+  ["DateIllnessOrInjury", "Date Illness Or Injury"],
+  ["PatientAge", "Patient Age"],
+  ["PrelimDiag", "Prelim Diag"],
+  ["TriageNote", "Triage Note"],
+  ["OxygenSaturation", "Oxygen Saturation"],
+  ["CheifComplaint", "Chief Complaint"],
+  ["TreatFacilityID", "Treat Facility ID"],
+  ["TreatFacilityLocation", "Treat Facility Location"],
+  ["VisitType", "Visit Type"],
+] as const;
+export const aptValueTypes = ["Address", "Coded", "DateAndTime", "Numeric", "Text"] as const;
+export const aptQuestionText = (question: AptObservation["IdentifyingCode"]): string =>
+  aptQuestions.find(([name]) => name === question)?.[1] ?? "";
+
+/** The fields of one. What doesn't belong to its kind of value is left out of them. */
+export interface AptFields {
+  IdentifyingCode: NonNullable<AptObservation["IdentifyingCode"]>;
+  ValType: NonNullable<AptObservation["ValType"]>;
+  ValReported: string;
+  ValCodeSystem: string;
+  UcumCode: string;
+}
+/** With another kind of value the old value goes, as in the Windows app. */
+export const withType = (ValType: AptFields["ValType"]): Partial<AptFields> => ({
+  ValType,
+  ValReported: "",
+  ValCodeSystem: ValType === "Coded" ? "LOINC" : "",
+  UcumCode: "",
+});
+export const aptFaults = ({ IdentifyingCode, ValType, ValReported }: AptFields) => ({
+  ValType:
+    (ValType === "Address") !== (IdentifyingCode === "TreatFacilityLocation")
+      ? "Value type Address must be used with question Treat Facility Location."
+      : null,
+  ValReported:
+    ValType === "Address" || ValReported.trim() ? null : ValType === "Coded" ? "Missing value code." : "Missing value.",
+});

@@ -217,8 +217,8 @@ FormEduResourceEdit	Edit Education Resource	Set when an education link is offere
 FormEduResourceSetup	Education Resources Setup	List education links by problem, medication, lab result	1	Setup of EHR	/setup/ehr	Setup page or a part of one	S	7		listEduResources
 FormEhrAmendmentEdit	Edit Amendment	Record a request to amend: source, dates, accepted, scanned document	1	EHR	/patients/{PatNum}/ehr	Side panel	S	7		getEhrAmendment createEhrAmendment updateEhrAmendment getDocumentFile
 FormEhrAmendments	Amendments	List a patient's requests to amend the record	1	EHR	/patients/{PatNum}/ehr	Section of a page	S	7		createEhrAmendment listEhrAmendments
-FormEhrAptObsEdit	Edit Appointment Observation	Edit one observation of a visit: question, value, unit	1	Appointment	/appointments/{AptNum}	Edited in place	S	2		getAppointment listUcums
-FormEhrAptObses	Appointment Observations	List observations of an appointment, export them as HL7	1	Appointment	/appointments/{AptNum}	Section of a page	S	2		createEhrAptObs listEhrAptObses updateEhrAptObs
+FormEhrAptObsEdit	Edit Appointment Observation	Edit one observation of a visit: question, value, unit	1	Observations of an appointment	(panel)	Side panel	S	7		getAppointment listUcums
+FormEhrAptObses	Appointment Observations	List observations of an appointment, export them as HL7	1	Observations of an appointment	(panel)	Side panel	S	7		createEhrAptObs listEhrAptObses updateEhrAptObs
 FormEhrCarePlanEdit	Care Plan Edit	Edit a care plan entry: goal, instructions, date	1	EHR	/patients/{PatNum}/ehr	Edited in place	S	7		createEhrCarePlan updateEhrCarePlan
 FormEhrCarePlans	Care Plans	List a patient's care plans	1	EHR	/patients/{PatNum}/ehr	Section of a page	S	7		listEhrCarePlans
 FormEhrClinicalSummary	Clinical Summary	Make a visit's clinical summary, print, export, record it was given	1	EHR	/patients/{PatNum}/ehr	Section of a page	M	7		createEhrMeasureEvent listEhrMeasureEvents ensurePatientImageFolder listCvxs allocateEmailAttach

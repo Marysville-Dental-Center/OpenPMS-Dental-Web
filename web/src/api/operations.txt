@@ -140,6 +140,7 @@ createEFormDefs
 createEbill
 createEduResource
 createEhrAmendment
+createEhrAptObs
 createEhrCarePlan
 createEhrMeasureEvent
 createEhrNotPerformed
@@ -290,6 +291,7 @@ deleteEFormDef
 deleteEduResource
 deleteEhrAmendment
 deleteEhrAmendmentFile
+deleteEhrAptObs
 deleteEhrCarePlan
 deleteEhrLab
 deleteEhrMeasureEvent
@@ -539,6 +541,7 @@ getEbill
 getEduResource
 getEhrAmendment
 getEhrAmendmentFile
+getEhrAptObs
 getEhrCarePlan
 getEhrLabWhole
 getEhrMeasureEvent
@@ -834,6 +837,7 @@ listDunnings
 listEbills
 listEduResources
 listEhrAmendments
+listEhrAptObses
 listEhrCarePlans
 listEhrLabImages
 listEhrLabResults
@@ -1275,6 +1279,7 @@ setPerioExamSkippedTeeth
 setPlannedAppointmentsDone
 setProceduresCpoe
 setProgramLinkHiddenClinics
+setProviderColors
 setProviderErxEnabled
 setQuickPasteNotes
 setReactivationStatus
@@ -1373,6 +1378,7 @@ updateDunning
 updateEbill
 updateEduResource
 updateEhrAmendment
+updateEhrAptObs
 updateEhrCarePlan
 updateEhrMeasureEvent
 updateEhrPatient

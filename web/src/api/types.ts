@@ -534,6 +534,12 @@ export interface Schemas {
   EhrAmendmentCreate: { PatNum: number | null; IsAccepted?: Schemas["YN"]; Description?: string; Source?: Schemas["AmendmentSource"]; SourceName?: string; FileName?: string; DateTRequest?: string | null; DateTAcceptDeny?: string | null; DateTAppend?: string | null };
   EhrAmendmentList: { Items: Array<Schemas["EhrAmendment"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   EhrAmendmentUpdate: { IsAccepted?: Schemas["YN"]; Description?: string; Source?: Schemas["AmendmentSource"]; SourceName?: string; FileName?: string; DateTRequest?: string | null; DateTAcceptDeny?: string | null; DateTAppend?: string | null };
+  EhrAptObs: { EhrAptObsNum?: number; AptNum?: number | null; IdentifyingCode?: Schemas["EhrAptObsIdentifier"]; ValType?: Schemas["EhrAptObsType"]; ValReported?: string; UcumCode?: string; ValCodeSystem?: string };
+  EhrAptObsCreate: { AptNum: number | null; IdentifyingCode: Schemas["EhrAptObsIdentifier"]; ValType: Schemas["EhrAptObsType"]; ValReported?: string; UcumCode?: string; ValCodeSystem?: string };
+  EhrAptObsIdentifier: "BodyTemp" | "DateIllnessOrInjury" | "PatientAge" | "PrelimDiag" | "TriageNote" | "OxygenSaturation" | "CheifComplaint" | "TreatFacilityID" | "TreatFacilityLocation" | "VisitType";
+  EhrAptObsList: { Items: Array<Schemas["EhrAptObs"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  EhrAptObsType: "Address" | "Coded" | "DateAndTime" | "Numeric" | "Text";
+  EhrAptObsUpdate: { IdentifyingCode?: Schemas["EhrAptObsIdentifier"]; ValType?: Schemas["EhrAptObsType"]; ValReported?: string; UcumCode?: string; ValCodeSystem?: string };
   EhrCarePlan: { EhrCarePlanNum?: number; PatNum?: number | null; SnomedEducation?: string; Instructions?: string; DatePlanned?: string | null };
   EhrCarePlanCreate: { PatNum: number | null; SnomedEducation: string; Instructions?: string; DatePlanned: string | null };
   EhrCarePlanList: { Items: Array<Schemas["EhrCarePlan"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
@@ -2163,6 +2169,7 @@ export interface Operations {
   createEbill: { Body: Schemas["EbillCreate"]; Answer: Schemas["Ebill"] };
   createEduResource: { Body: Schemas["EduResourceCreate"]; Answer: Schemas["EduResource"] };
   createEhrAmendment: { Body: Schemas["EhrAmendmentCreate"]; Answer: Schemas["EhrAmendment"] };
+  createEhrAptObs: { Body: Schemas["EhrAptObsCreate"]; Answer: Schemas["EhrAptObs"] };
   createEhrCarePlan: { Body: Schemas["EhrCarePlanCreate"]; Answer: Schemas["EhrCarePlan"] };
   createEhrMeasureEvent: { Body: Schemas["EhrMeasureEventCreate"]; Answer: Schemas["EhrMeasureEvent"] };
   createEhrNotPerformed: { Body: Schemas["EhrNotPerformedCreate"]; Answer: Schemas["EhrNotPerformed"] };
@@ -2313,6 +2320,7 @@ export interface Operations {
   deleteEduResource: { Path: { EduResourceNum: number }; Answer: undefined };
   deleteEhrAmendment: { Path: { EhrAmendmentNum: number }; Answer: undefined };
   deleteEhrAmendmentFile: { Path: { EhrAmendmentNum: number }; Answer: undefined };
+  deleteEhrAptObs: { Path: { EhrAptObsNum: number }; Answer: undefined };
   deleteEhrCarePlan: { Path: { EhrCarePlanNum: number }; Answer: undefined };
   deleteEhrLab: { Path: { EhrLabNum: number }; Answer: undefined };
   deleteEhrMeasureEvent: { Path: { EhrMeasureEventNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -2562,6 +2570,7 @@ export interface Operations {
   getEduResource: { Path: { EduResourceNum: number }; Answer: Schemas["EduResource"] };
   getEhrAmendment: { Path: { EhrAmendmentNum: number }; Answer: Schemas["EhrAmendment"] };
   getEhrAmendmentFile: { Path: { EhrAmendmentNum: number }; Query?: { Attachment?: boolean }; Answer: Blob };
+  getEhrAptObs: { Path: { EhrAptObsNum: number }; Answer: Schemas["EhrAptObs"] };
   getEhrCarePlan: { Path: { EhrCarePlanNum: number }; Answer: Schemas["EhrCarePlan"] };
   getEhrLabWhole: { Path: { EhrLabNum: number }; Answer: Schemas["EhrLabWhole"] };
   getEhrMeasureEvent: { Path: { EhrMeasureEventNum: number }; Answer: Schemas["EhrMeasureEvent"] };
@@ -2857,6 +2866,7 @@ export interface Operations {
   listEbills: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number }; Answer: Schemas["EbillList"] };
   listEduResources: { Query?: { Offset?: number; Limit?: number; DiseaseDefNum?: number; MedicationNum?: number }; Answer: Schemas["EduResourceList"] };
   listEhrAmendments: { Query?: { Offset?: number; Limit?: number; PatNum?: number }; Answer: Schemas["EhrAmendmentList"] };
+  listEhrAptObses: { Query?: { Offset?: number; Limit?: number; AptNum?: number }; Answer: Schemas["EhrAptObsList"] };
   listEhrCarePlans: { Query?: { Offset?: number; Limit?: number; PatNum?: number }; Answer: Schemas["EhrCarePlanList"] };
   listEhrLabImages: { Query?: { Offset?: number; Limit?: number; EhrLabNum?: number; DocNum?: number }; Answer: Schemas["EhrLabImageList"] };
   listEhrLabResults: { Query?: { Offset?: number; Limit?: number; EhrLabNum?: number; PatNum?: number }; Answer: Schemas["EhrLabResultList"] };
@@ -3298,6 +3308,7 @@ export interface Operations {
   setPlannedAppointmentsDone: { Body: { PatNum: number; IsDone: boolean }; Answer: { AptNums: Array<number> } };
   setProceduresCpoe: { Body: { ProcNums: Array<number>; Source?: "RadiologyOrders" | "EditProcedure" }; Answer: Schemas["ProceduresApproved"] };
   setProgramLinkHiddenClinics: { Path: { ProgramNum: number }; Body: { ClinicNums: Array<number> }; Answer: undefined };
+  setProviderColors: { Body: { ProvNums: Array<number>; ProvColor: number; OutlineColor: number }; Answer: undefined };
   setProviderErxEnabled: { Body: { NationalProviderID: string; IsEnabled: boolean; ErxType: Schemas["ErxOption"] }; Answer: Schemas["ProviderErx"] };
   setQuickPasteNotes: { Query?: { Confirm?: Array<"abbreviation_in_use"> }; Body: Schemas["QuickPasteWholeListUpdate"]; Answer: Schemas["QuickPasteWholeList"] };
   setReactivationStatus: { Body: { PatNums: Array<number>; ReactivationStatus: number | null }; Answer: Schemas["ReactivationList"] };
@@ -3396,6 +3407,7 @@ export interface Operations {
   updateEbill: { Path: { EbillNum: number }; Body: Schemas["EbillUpdate"]; Answer: Schemas["Ebill"] };
   updateEduResource: { Path: { EduResourceNum: number }; Body: Schemas["EduResourceUpdate"]; Answer: Schemas["EduResource"] };
   updateEhrAmendment: { Path: { EhrAmendmentNum: number }; Body: Schemas["EhrAmendmentUpdate"]; Answer: Schemas["EhrAmendment"] };
+  updateEhrAptObs: { Path: { EhrAptObsNum: number }; Body: Schemas["EhrAptObsUpdate"]; Answer: Schemas["EhrAptObs"] };
   updateEhrCarePlan: { Path: { EhrCarePlanNum: number }; Body: Schemas["EhrCarePlanUpdate"]; Answer: Schemas["EhrCarePlan"] };
   updateEhrMeasureEvent: { Path: { EhrMeasureEventNum: number }; Body: Schemas["EhrMeasureEventUpdate"]; Answer: Schemas["EhrMeasureEvent"] };
   updateEhrPatient: { Path: { PatNum: number }; Body: Schemas["EhrPatientUpdate"]; Answer: Schemas["EhrPatient"] };
@@ -3652,6 +3664,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createEbill: ["POST", "/ebills"],
   createEduResource: ["POST", "/eduresources"],
   createEhrAmendment: ["POST", "/ehramendments"],
+  createEhrAptObs: ["POST", "/ehraptobses"],
   createEhrCarePlan: ["POST", "/ehrcareplans"],
   createEhrMeasureEvent: ["POST", "/ehrmeasureevents"],
   createEhrNotPerformed: ["POST", "/ehrnotperformeds"],
@@ -3802,6 +3815,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteEduResource: ["DELETE", "/eduresources/{EduResourceNum}"],
   deleteEhrAmendment: ["DELETE", "/ehramendments/{EhrAmendmentNum}"],
   deleteEhrAmendmentFile: ["DELETE", "/ehramendments/{EhrAmendmentNum}/File"],
+  deleteEhrAptObs: ["DELETE", "/ehraptobses/{EhrAptObsNum}"],
   deleteEhrCarePlan: ["DELETE", "/ehrcareplans/{EhrCarePlanNum}"],
   deleteEhrLab: ["DELETE", "/ehrlabs/{EhrLabNum}"],
   deleteEhrMeasureEvent: ["DELETE", "/ehrmeasureevents/{EhrMeasureEventNum}"],
@@ -4051,6 +4065,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getEduResource: ["GET", "/eduresources/{EduResourceNum}"],
   getEhrAmendment: ["GET", "/ehramendments/{EhrAmendmentNum}"],
   getEhrAmendmentFile: ["GET", "/ehramendments/{EhrAmendmentNum}/File"],
+  getEhrAptObs: ["GET", "/ehraptobses/{EhrAptObsNum}"],
   getEhrCarePlan: ["GET", "/ehrcareplans/{EhrCarePlanNum}"],
   getEhrLabWhole: ["GET", "/ehrlabs/{EhrLabNum}/Whole"],
   getEhrMeasureEvent: ["GET", "/ehrmeasureevents/{EhrMeasureEventNum}"],
@@ -4346,6 +4361,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listEbills: ["GET", "/ebills"],
   listEduResources: ["GET", "/eduresources"],
   listEhrAmendments: ["GET", "/ehramendments"],
+  listEhrAptObses: ["GET", "/ehraptobses"],
   listEhrCarePlans: ["GET", "/ehrcareplans"],
   listEhrLabImages: ["GET", "/ehrlabimages"],
   listEhrLabResults: ["GET", "/ehrlabresults"],
@@ -4787,6 +4803,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   setPlannedAppointmentsDone: ["POST", "/appointments/Planned/Done"],
   setProceduresCpoe: ["POST", "/procedurelogs/Cpoe"],
   setProgramLinkHiddenClinics: ["POST", "/programs/{ProgramNum}/SetHiddenClinics"],
+  setProviderColors: ["POST", "/providers/SetColors"],
   setProviderErxEnabled: ["POST", "/providererxs/SetEnabled"],
   setQuickPasteNotes: ["PUT", "/quickpastecats"],
   setReactivationStatus: ["POST", "/reactivations/SetStatus"],
@@ -4885,6 +4902,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateEbill: ["PUT", "/ebills/{EbillNum}"],
   updateEduResource: ["PUT", "/eduresources/{EduResourceNum}"],
   updateEhrAmendment: ["PUT", "/ehramendments/{EhrAmendmentNum}"],
+  updateEhrAptObs: ["PUT", "/ehraptobses/{EhrAptObsNum}"],
   updateEhrCarePlan: ["PUT", "/ehrcareplans/{EhrCarePlanNum}"],
   updateEhrMeasureEvent: ["PUT", "/ehrmeasureevents/{EhrMeasureEventNum}"],
   updateEhrPatient: ["PUT", "/ehrpatients/{PatNum}"],

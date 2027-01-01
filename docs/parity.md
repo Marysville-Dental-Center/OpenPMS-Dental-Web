@@ -28,7 +28,7 @@ windows become one page with sections ([ui.md](ui.md#pages-panels-dialogs)). Not
 | Windows in the source of the Windows app | 1083 |
 | of them that get a place in the web app | 974 |
 | of them that fall away | 109 |
-| **Places in the web app** (pages, panels, parts with a title) | 179 |
+| **Places in the web app** (pages, panels, parts with a title) | 180 |
 | Entries of menus, toolbars and right-click menus | 631 |
 | of them found by hand, as the script can't see them | 8 |
 | Groups of entries | 17 |
@@ -42,9 +42,9 @@ windows become one page with sections ([ui.md](ui.md#pages-panels-dialogs)). Not
 | What becomes of a window | Windows |
 |---|---|
 | Page | 102 |
-| Section of a page | 167 |
-| Side panel | 132 |
-| Edited in place | 190 |
+| Section of a page | 166 |
+| Side panel | 134 |
+| Edited in place | 189 |
 | Picker in a field | 55 |
 | Dialog | 57 |
 | Choices of a report | 68 |
@@ -85,13 +85,13 @@ work for one helper, M some such pieces, L a piece that is cut up before it is b
 |---|---|---|---|---|---|---|---|---|---|
 | 0 Foundation | 6 | 3 | 0 | 1 | 2 | 42 | 39 | 2 | 1 |
 | 1 Look | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 2 Front desk's day | 38 | 33 | 5 | 19 | 9 | 99 | 62 | 21 | 16 |
+| 2 Front desk's day | 38 | 33 | 5 | 19 | 9 | 97 | 60 | 21 | 16 |
 | 3 Chairside | 13 | 13 | 2 | 4 | 7 | 47 | 29 | 12 | 6 |
 | 4 Images | 7 | 9 | 2 | 3 | 4 | 35 | 19 | 13 | 3 |
 | 5 Insurance and billing | 30 | 33 | 7 | 15 | 11 | 134 | 55 | 50 | 29 |
 | 6 Running the office | 41 | 56 | 13 | 26 | 17 | 387 | 247 | 111 | 29 |
-| 7 Specialties | 27 | 32 | 4 | 16 | 12 | 230 | 166 | 53 | 11 |
-| **All** | **179** | **179** | **33** | **84** | **62** | **974** | **617** | **262** | **95** |
+| 7 Specialties | 28 | 33 | 5 | 16 | 12 | 232 | 168 | 53 | 11 |
+| **All** | **180** | **180** | **34** | **84** | **62** | **974** | **617** | **262** | **95** |
 <!-- /generated -->
 
 **By area**
@@ -101,8 +101,8 @@ work for one helper, M some such pieces, L a piece that is cut up before it is b
 | Area | Windows | Places |
 |---|---|---|
 | Shell | 76 | 13 |
-| Chart | 97 | 16 |
-| Appointments | 36 | 12 |
+| Chart | 99 | 17 |
+| Appointments | 34 | 12 |
 | Family | 91 | 21 |
 | Setup | 288 | 33 |
 | Account | 56 | 15 |
@@ -159,13 +159,14 @@ An address in `code` is a page. *(panel)* stands beside a page, *(part of ...)* 
 | EHR | `/patients/{PatNum}/ehr` | Summaries, care plans, orders, encounters, vaccines, measures of a patient | L | 7 | 7 | 33 |
 | Medical labs | `/patients/{PatNum}/labs` | Lab orders and results | M | 7 | 7 | 15 |
 | Screening chart | (part of Public health) | Teeth of a screening | S | 7 | 7 | 1 |
+| Observations of an appointment | (panel) | What was seen in a visit, for a public health agency | S | 7 | 7 | 2 |
 
 ### Appointments
 
 | Place | Address | What it does | Size | First in | Complete in | Windows it takes in |
 |---|---|---|---|---|---|---|
 | Appointment book | `/appointments/book` | Day and week by operatory, drag and resize, pinboard, waiting room, provider bars, blockouts | L | 1 | 2 | 4 |
-| Appointment | `/appointments/{AptNum}` | One appointment with procedures, times, lab, notes, communication; as panel beside the book or as page | L | 1 | 2 | 9 |
+| Appointment | `/appointments/{AptNum}` | One appointment with procedures, times, lab, notes, communication; as panel beside the book or as page | L | 1 | 2 | 7 |
 | Patient appointments | `/patients/{PatNum}/appointments` | All appointments of a patient and family, make one, make recall, planned ones | M | 2 | 2 | 2 |
 | Find a time | (panel of the book) | Openings that fit, simple and advanced | M | 2 | 2 | 1 |
 | Confirmations | `/appointments/confirmations` | Who to confirm, by call, text, e-mail or card | M | 2 | 2 | 3 |
@@ -1271,7 +1272,7 @@ screen, one action for a whole save. A new operation comes last. What is left:
 | H2 | Reading a summary of care that came from elsewhere, in `ehr` | Such a file is stored with the patient. Taking its problems, medications and allergies out of it stands in the Windows app only | **With the server after 1.0.0:** the file answered with its entries beside those of the patient, for Reconcile | An operation | 7 |
 | H3 | The measures of one patient, in `ehr`. **Only if wanted** | `listEhrMeasureEvents` has what was recorded. Which measures there are and whether each is met is worked out in the Windows app | The measures of a patient with what each lacks. Until then the page only says where each is entered | An operation | 7 |
 | H4 | The codes for an intervention and for what was not performed, in `ehr` | `createIntervention` and `createEhrNotPerformed` want a code. Which ones fit which kind stands in the Windows app only | **With the server after 1.0.0:** the codes and reasons of a kind, as M1 asks for one of them. Until then the page shows and deletes | An operation | 7 |
-| H5 | The vaccines' message for a registry, in `ehr` | `listVaccinePats` has all that is in it. The Windows app writes the message and sends it | **With the server after 1.0.0:** the message of the chosen vaccines, as a file | An operation | 7 |
+| H5 | The vaccines' message for a registry, in `ehr`, and that of an appointment's observations (`appointment-observations`) | `listVaccinePats` and `listEhrAptObses` have all that is in them. The Windows app writes the messages and sends the first | **With the server after 1.0.0:** the message of the chosen vaccines, and that of an appointment (ADT A01 and A03), as files | An operation | 7 |
 
 The rows with C and T come from the plans of [the Chart](pages/chart.md#what-is-missing) and of [the Treatment Plan](pages/treatment-plan.md#what-is-missing), and have the
 numbers they have there; O1 comes from [the Overview](pages/overview.md#one-read-for-the-page), O2 from [the Ortho Chart](pages/ortho-chart.md#what-is-missing), K1 from [Commlog](pages/commlog.md#left-out), K2 from [Communication](pages/communication.md#left-out), E1 from [E-mail](pages/email-compose.md#left-out), F1 and F4 from [Patient's insurance](pages/patient-insurance.md#discount-plan), F5 from [Edit patient](pages/patient-edit.md), H1 to H5 from [EHR](pages/ehr.md#what-waits), X1 from [Merge](pages/merge.md#what-is-missing), X2 from [Database maintenance](pages/database-maintenance.md#what-is-missing), V1 and V2 from [Dictation](pages/dictation.md#what-waits), Y1 and Y2 from [My settings](pages/me.md#what-is-missing).

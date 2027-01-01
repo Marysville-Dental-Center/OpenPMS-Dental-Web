@@ -160,7 +160,7 @@ its own. Each step is a project that can be used when it is done; until then its
 | 4 | Front office, the rest | Import of plans (834), Kiosk, Setup wizard | 6 | 9 |
 | 5 | Exchange with other systems | Medical labs, Code systems, Advanced setup, HL7 | 39 | 17 |
 | 6 | EHR | Clinical decision support, EHR, Reports with a file, Setup of EHR | 68 | 17 |
-| 7 | Public health and dental school | Screening chart, Public health screening, Dental school, Requirements of an appointment | 26 | 13 |
+| 7 | Public health and dental school | Screening chart, Public health screening, Dental school, Requirements of an appointment, Observations of an appointment | 28 | 14 |
 | 9 | Canadian claims | Canadian claims | 4 | 8 |
 | 10 | Central Manager | Central Manager | 15 | 8 |
 <!-- /generated -->

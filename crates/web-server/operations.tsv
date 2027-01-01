@@ -140,6 +140,7 @@ POST	/eformdefs/SaveNew	createEFormDefs	save
 POST	/ebills	createEbill	save
 POST	/eduresources	createEduResource	save
 POST	/ehramendments	createEhrAmendment	save
+POST	/ehraptobses	createEhrAptObs	save
 POST	/ehrcareplans	createEhrCarePlan	save
 POST	/ehrmeasureevents	createEhrMeasureEvent	save
 POST	/ehrnotperformeds	createEhrNotPerformed	save
@@ -290,6 +291,7 @@ DELETE	/eformdefs/{EFormDefNum}	deleteEFormDef	save
 DELETE	/eduresources/{EduResourceNum}	deleteEduResource	save
 DELETE	/ehramendments/{EhrAmendmentNum}	deleteEhrAmendment	save
 DELETE	/ehramendments/{EhrAmendmentNum}/File	deleteEhrAmendmentFile	save
+DELETE	/ehraptobses/{EhrAptObsNum}	deleteEhrAptObs	save
 DELETE	/ehrcareplans/{EhrCarePlanNum}	deleteEhrCarePlan	save
 DELETE	/ehrlabs/{EhrLabNum}	deleteEhrLab	save
 DELETE	/ehrmeasureevents/{EhrMeasureEventNum}	deleteEhrMeasureEvent	save
@@ -539,6 +541,7 @@ GET	/ebills/{EbillNum}	getEbill	read
 GET	/eduresources/{EduResourceNum}	getEduResource	read
 GET	/ehramendments/{EhrAmendmentNum}	getEhrAmendment	read
 GET	/ehramendments/{EhrAmendmentNum}/File	getEhrAmendmentFile	read
+GET	/ehraptobses/{EhrAptObsNum}	getEhrAptObs	read
 GET	/ehrcareplans/{EhrCarePlanNum}	getEhrCarePlan	read
 GET	/ehrlabs/{EhrLabNum}/Whole	getEhrLabWhole	read
 GET	/ehrmeasureevents/{EhrMeasureEventNum}	getEhrMeasureEvent	read
@@ -834,6 +837,7 @@ GET	/dunnings	listDunnings	read
 GET	/ebills	listEbills	read
 GET	/eduresources	listEduResources	read
 GET	/ehramendments	listEhrAmendments	read
+GET	/ehraptobses	listEhrAptObses	read
 GET	/ehrcareplans	listEhrCarePlans	read
 GET	/ehrlabimages	listEhrLabImages	read
 GET	/ehrlabresults	listEhrLabResults	read
@@ -1275,6 +1279,7 @@ PUT	/perioexams/{PerioExamNum}/SkippedTeeth	setPerioExamSkippedTeeth	save
 POST	/appointments/Planned/Done	setPlannedAppointmentsDone	save
 POST	/procedurelogs/Cpoe	setProceduresCpoe	save
 POST	/programs/{ProgramNum}/SetHiddenClinics	setProgramLinkHiddenClinics	save
+POST	/providers/SetColors	setProviderColors	save
 POST	/providererxs/SetEnabled	setProviderErxEnabled	save
 PUT	/quickpastecats	setQuickPasteNotes	save
 POST	/reactivations/SetStatus	setReactivationStatus	save
@@ -1373,6 +1378,7 @@ PUT	/dunnings/{DunningNum}	updateDunning	save
 PUT	/ebills/{EbillNum}	updateEbill	save
 PUT	/eduresources/{EduResourceNum}	updateEduResource	save
 PUT	/ehramendments/{EhrAmendmentNum}	updateEhrAmendment	save
+PUT	/ehraptobses/{EhrAptObsNum}	updateEhrAptObs	save
 PUT	/ehrcareplans/{EhrCarePlanNum}	updateEhrCarePlan	save
 PUT	/ehrmeasureevents/{EhrMeasureEventNum}	updateEhrMeasureEvent	save
 PUT	/ehrpatients/{PatNum}	updateEhrPatient	save

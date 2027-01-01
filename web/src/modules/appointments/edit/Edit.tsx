@@ -16,7 +16,7 @@ import { CheckField, Fields, NoteField, TextField } from "../../../ui/Field";
 import { type Choice, PickField } from "../../../ui/PickField";
 import { TimeField } from "../../../ui/TimeField";
 import { colorOfProvider } from "../book/answers";
-import { Communication, Lab, Money, OwnFields, Requirements } from "./cards";
+import { Communication, Lab, Money, Observations, OwnFields, Requirements } from "./cards";
 import { type EditLists, isNote, ofType, timeFor, times, type Window } from "./draft";
 import styles from "./Edit.module.css";
 import { Procedures, useAddProcedures } from "./Procedures";
@@ -367,6 +367,7 @@ export function EditAppointment({
         {!isOnlyNote && <Money edit={edit} window={window} />}
         {!isOnlyNote && !isNew && <Lab edit={edit} window={window} blocked={blocked} />}
         {!isOnlyNote && !isNew && <Requirements edit={edit} window={window} lists={lists} blocked={blocked} />}
+        {!isOnlyNote && !isNew && <Observations edit={edit} window={window} lists={lists} blocked={blocked} />}
         <OwnFields edit={edit} window={window} lists={lists} />
       </>
     ),

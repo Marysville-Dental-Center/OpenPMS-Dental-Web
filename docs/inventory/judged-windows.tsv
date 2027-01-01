@@ -734,8 +734,8 @@ FormEduResourceEdit	setup-ehr	inline	S		Set when an education link is offered, a
 FormEduResourceSetup	setup-ehr	setup	S		List education links by problem, medication, lab result
 FormEhrAmendmentEdit	ehr	panel	S		Record a request to amend: source, dates, accepted, scanned document
 FormEhrAmendments	ehr	section	S		List a patient's requests to amend the record
-FormEhrAptObsEdit	appointment	inline	S		Edit one observation of a visit: question, value, unit
-FormEhrAptObses	appointment	section	S		List observations of an appointment, export them as HL7
+FormEhrAptObsEdit	appointment-observations	panel	S		Edit one observation of a visit: question, value, unit
+FormEhrAptObses	appointment-observations	panel	S		List observations of an appointment, export them as HL7
 FormEhrCarePlanEdit	ehr	inline	S		Edit a care plan entry: goal, instructions, date
 FormEhrCarePlans	ehr	section	S		List a patient's care plans
 FormEhrClinicalSummary	ehr	section	M		Make a visit's clinical summary, print, export, record it was given
