@@ -31,6 +31,7 @@ export const looks = [
   "/setup/appointments/reactivation",
   "/setup/preferences/appointment",
   "/setup/security",
+  "/setup/practice",
   "/lists/providers",
   "/lists/procedure-codes",
   "/setup/fees",

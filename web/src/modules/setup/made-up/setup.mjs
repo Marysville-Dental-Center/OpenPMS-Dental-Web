@@ -66,6 +66,7 @@ export function makeSetup() {
       def(3601, "ProcCodeCats", "Made-up exams"),
       def(3602, "ProcCodeCats", "Made-up fillings"),
       def(3603, "ProcCodeCats", "Made-up old codes", "", 0, { IsHidden: true }),
+      def(3901, "BillingTypes", "Made-up usual"),
       def(3801, "RecallUnschedStatus", "Card sent"),
       def(3802, "RecallUnschedStatus", "Message sent"),
       def(3701, "FeeColors", "Default", "", 0x5b6475),
@@ -144,6 +145,7 @@ export function makeSetup() {
     AppointmentTypeShowWarning: true,
   };
   let links = [];
+  let bank = "Sample Bank, account ending 0000";
   let sync = {
     State: "None",
     PatientsTotal: 0,
@@ -271,6 +273,11 @@ export function makeSetup() {
       };
       return { ...sync, State: "Queued" };
     },
+    /** The bank's number isn't among the lists. */
+    "GET /api/v1/preferences": () => ({
+      Items: bank === null ? [] : [{ PrefNum: 1, PrefName: "PracticeBankNumber", ValueString: bank, Comments: "" }],
+      Next: null,
+    }),
     "GET /api/v1/settings/values": () => ({ Part: "Recalls", Values: { ...settings } }),
     "PUT /api/v1/settings/values": (_user, { Values }) => {
       Object.assign(settings, Values);
@@ -278,6 +285,7 @@ export function makeSetup() {
     },
     "POST /api/v1/preferences/Save": (_user, { Items = [], ProgramSettings = [] }) => {
       const isOld = ({ PrefName, ValueString, ValueOld }) => {
+        if (PrefName === "PracticeBankNumber") return bank !== ValueOld;
         const now = lists.Prefs.find((row) => row.PrefName === PrefName)?.ValueString ?? null;
         return now !== ValueOld && now !== ValueString;
       };
@@ -288,6 +296,10 @@ export function makeSetup() {
         else lists.ForkSettings.push({ SettingKey, SettingValue });
       }
       for (const { PrefName, ValueString } of Items) {
+        if (PrefName === "PracticeBankNumber") {
+          bank = ValueString;
+          continue;
+        }
         const one = lists.Prefs.find((row) => row.PrefName === PrefName);
         if (one) one.ValueString = ValueString;
         else lists.Prefs.push({ PrefNum: 8900 + lists.Prefs.length, PrefName, ValueString, Comments: "" });

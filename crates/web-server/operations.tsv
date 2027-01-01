@@ -397,6 +397,7 @@ GET	/payments	listPayments	read
 GET	/payortypes	listPayorTypes	read
 GET	/popups	listPopups	read
 GET	/cardtransactions/Portal	listPortalPayments	read
+GET	/preferences	listPreferences	read
 GET	/procbuttonquicks	listProcButtonQuicks	read
 GET	/refattaches/ProcTrack	listProceduresReferred	read
 GET	/providerclinics	listProviderClinics	read

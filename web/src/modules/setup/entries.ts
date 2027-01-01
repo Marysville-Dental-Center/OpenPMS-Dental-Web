@@ -3,6 +3,7 @@
 import { addressFor, allPlaces, isBuilt, menuOf, type OldEntry } from "../../app/places";
 import { categories } from "./categories";
 import { addressOf } from "./definitions";
+import { practicePage } from "./practice/page";
 import { addressOfPage, pages, securityPage } from "./preferences/pages";
 import { reminderPages } from "./reminders/pages";
 
@@ -87,6 +88,7 @@ const settings: readonly Found[] = [
     where: `Setup > Users and Security > ${securityPage.title}`,
     address: "/setup/security?view=global",
   },
+  { page: practicePage, where: "Setup > Practice", address: "/setup/practice" },
   ...reminderPages.map(({ page, address }) => ({ page, where: `Setup > Appointments > ${page.title}`, address })),
 ].flatMap(({ page, where, address }) =>
   page.groups.flatMap(({ title, rows }) =>

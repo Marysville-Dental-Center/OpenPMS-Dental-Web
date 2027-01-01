@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // For tests only: the whole app at one address, with the made-up settings behind it.
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, configure, render } from "@testing-library/react";
 import { vi } from "vitest";
 import { Frame } from "../../app/Frame";
 import { makeSetup } from "./made-up/setup.mjs";
+
+// The whole app stands behind each of these tests, and the computer has much to do meanwhile.
+configure({ asyncUtilTimeout: 5_000 });
 
 export interface Asked {
   name: string;

@@ -10,6 +10,8 @@ export interface See {
   hasClinics: boolean;
   isProgramOn: (name: string) => boolean;
   isCode: (code: string) => boolean;
+  /** Whether the provider has a fee schedule. */
+  hasFees: (provider: number) => boolean;
 }
 
 interface Common {
@@ -53,7 +55,10 @@ export type Row =
       withHidden?: boolean;
     })
   | (Common & { kind: "defs"; category: Def["Category"] })
-  | (Common & { kind: "provider"; none?: string })
+  /** `treating`: the words for -1, whoever treats. */
+  | (Common & { kind: "provider"; none?: string; treating?: string })
+  /** Stored as its ten digits. */
+  | (Common & { kind: "phone" })
   /** A user group without Security Admin, or none. */
   | (Common & { kind: "group" })
   | (Common & { kind: "record"; list: "DiseaseDefs" | "Medications" | "AllergyDefs" })
@@ -179,6 +184,13 @@ export function storedOf(row: Extract<Row, { kind: "number" }>, typed: string): 
   return pattern.test(text) ? String(Number(text) - (row.add ?? 0)) : typed;
 }
 
+/** Ten digits; a 1 before them doesn't count. Anything else stays as it was typed, and is a fault. */
+export const phoneStored = (typed: string): string => {
+  const digits = typed.replace(/\D/g, "").replace(/^1+/, "");
+  return digits.length === 10 ? digits : typed.trim() === "" ? "" : typed;
+};
+export const phoneShown = (stored: string): string => stored.replace(/^(\d{3})(\d{3})(\d{4})$/, "($1)$2-$3");
+
 /** Two are the same when they mean the same: another day before a time of the day changes nothing. */
 export function isSame(row: Row, one: string, other: string): boolean {
   if (one === other) return true;
@@ -207,6 +219,8 @@ function kindFault(row: Row, value: string, see: See): string | null {
       const range = row.max >= 1_000_000_000 ? `${row.min} or more` : `${row.min} to ${row.max}`;
       return `It must be a number, ${range}${row.blank === undefined ? "" : ", or blank"}.`;
     }
+    case "phone":
+      return value === "" || /^\d{10}$/.test(value) ? null : "It must contain exactly ten digits.";
     case "time":
       return row.mayBeBlank || minutesOf(value) !== null ? null : "It must be a valid time.";
     case "codes": {

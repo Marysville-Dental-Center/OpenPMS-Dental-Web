@@ -15,7 +15,7 @@ import { dayIn } from "./day";
 import { wordsOf } from "./edit";
 import { allLanguages, isOwnWord, languageName, languagesIn } from "./languages";
 import styles from "./Preferences.module.css";
-import { isOn, isSame, minutesOf, type Row, shownOf, storedOf, timeValue } from "./rows";
+import { isOn, isSame, minutesOf, phoneShown, phoneStored, type Row, shownOf, storedOf, timeValue } from "./rows";
 
 export type Practice = Lists<"Defs" | "Providers" | "ProcedureCodes" | "RecallTypes">;
 
@@ -76,7 +76,10 @@ function nameIn(
           .map(({ Description }) => Description)
           .join(", ") || "none"
       );
+    case "phone":
+      return phoneShown(value) || "blank";
     case "provider":
+      if (row.treating && Number(value) === -1) return row.treating;
       return Number(value) === 0
         ? (row.none ?? "nobody")
         : Providers.find(({ ProvNum }) => ProvNum === Number(value))?.Abbr;
@@ -217,6 +220,15 @@ function Control({
           onChange={(next) => onChange([...next].join(","))}
         />
       );
+    case "phone":
+      return (
+        <TextField
+          {...common}
+          letters={14}
+          value={phoneShown(value)}
+          onChange={(typed) => onChange(phoneStored(typed))}
+        />
+      );
     case "provider": {
       const now = Number(value);
       return (
@@ -225,12 +237,15 @@ function Control({
           value={now || null}
           none={row.none ?? ""}
           canBeNone={row.none !== undefined}
-          choices={practice.Providers.filter((one) => !one.IsHidden || one.ProvNum === now).map((one) => ({
-            value: one.ProvNum,
-            text: one.Abbr,
-            about: `${one.FName} ${one.LName}`.trim(),
-            color: toField(one.ProvColor),
-          }))}
+          choices={[
+            ...(row.treating ? [{ value: -1, text: row.treating }] : []),
+            ...practice.Providers.filter((one) => !one.IsHidden || one.ProvNum === now).map((one) => ({
+              value: one.ProvNum,
+              text: one.Abbr,
+              about: `${one.FName} ${one.LName}`.trim(),
+              color: toField(one.ProvColor),
+            })),
+          ]}
           onChange={(next) => onChange(String(next ?? 0))}
         />
       );

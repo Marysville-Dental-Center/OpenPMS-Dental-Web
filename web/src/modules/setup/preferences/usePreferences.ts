@@ -91,6 +91,7 @@ export function usePreferences(right: Permission = "Setup") {
       now: of,
       hasClinics: of("EasyNoClinics") === "0",
       isProgramOn: (name) => lists?.Programs.some(({ ProgName, Enabled }) => ProgName === name && Enabled) ?? false,
+      hasFees: (provider) => Boolean(lists?.Providers.find(({ ProvNum }) => ProvNum === provider)?.FeeSched),
       isCode: (code) => codeOf(lists?.ProcedureCodes ?? [], code) !== undefined,
     };
   }, [lists, draft]);

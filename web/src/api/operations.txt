@@ -397,6 +397,7 @@ listPayments
 listPayorTypes
 listPopups
 listPortalPayments
+listPreferences
 listProcButtonQuicks
 listProceduresReferred
 listProviderClinics

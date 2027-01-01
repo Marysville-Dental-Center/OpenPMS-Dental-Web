@@ -25,6 +25,7 @@ const seeing = (values: Record<string, string> = {}): See => ({
   now: (name) => values[name] ?? "",
   hasClinics: false,
   isProgramOn: () => false,
+  hasFees: () => true,
   isCode: (code) => code.startsWith("EX"),
 });
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
