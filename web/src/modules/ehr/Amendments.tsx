@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Amendments: what somebody asked to have changed in the record, whether it was accepted, and the scanned request.
 import { useEffect, useRef, useState } from "react";
+import { ApiError } from "../../api/client";
 import { useApi } from "../../app/data";
 import { useFile } from "../../app/files";
 import { useSidePanel } from "../../app/panel";
@@ -151,7 +152,7 @@ function AmendmentPanel({
       title={title}
       isNew={isNew}
       answer={answer}
-      hasMore={chosen !== null}
+      hasMore={chosen !== null && "apart"}
       fieldsOf={(one) => ({
         Source: one?.Source ?? ("Patient" as const),
         SourceName: one?.SourceName ?? "",
@@ -174,9 +175,6 @@ function AmendmentPanel({
           ...(DateTAcceptDeny && { DateTAcceptDeny }),
         };
         if (isNew) return create.save({ Body });
-        // Only the file is new.
-        if (Object.keys(changes).length === 0 && one)
-          return Promise.resolve({ ok: true, data: one, etag: etag ?? null } as const);
         return update.save({ Path, Body: changes }, { etag });
       }}
       then={async (saved) => {
@@ -187,8 +185,10 @@ function AmendmentPanel({
         const etag = saved.data === one ? (chosen.etag ?? saved.etag) : saved.etag;
         const sent = Body && (await attach.save({ Path: { EhrAmendmentNum: stored }, Body }, { etag }));
         if (sent?.ok) return null;
-        // Somebody has been told what is there now: saving again is meant for that.
-        setChosen({ ...chosen, etag: undefined });
+        // Saving again is meant for what is there now, so that is read before anybody is told. Without a colleague's change it is the same save.
+        const isOld = sent && sent.error instanceof ApiError && sent.error.status === 412;
+        const now = isOld && !isNew ? await answer.refetch() : null;
+        setChosen({ ...chosen, etag: now?.data?.etag ?? etag });
         const why = sent ? wordsFor(sent.error) : "The file can't be read. Choose it again.";
         setTrouble(`The amendment is saved, but not its scan. ${why}`);
         // From now on it is no new one, or saving again would make a second.

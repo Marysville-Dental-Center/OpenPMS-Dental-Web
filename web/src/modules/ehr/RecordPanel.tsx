@@ -29,8 +29,8 @@ interface RecordPanelProps<T, F extends object> {
   answer: Read<T>;
   /** Its fields, or what a new one begins with. */
   fieldsOf: (one: T | undefined) => F;
-  /** Changes beside the fields, as a file that was chosen. */
-  hasMore?: boolean;
+  /** Changes beside the fields: `true`, they go within the same save; "apart", in one of their own (`then`), as a file does. */
+  hasMore?: boolean | "apart";
   /** Why it can't be saved now, whatever stands in the fields. */
   notYet?: string | null;
   blocked?: Blocked;
@@ -87,7 +87,7 @@ export function RecordPanel<T, F extends object>({
     },
     words: wordsFor,
   });
-  useUnsaved(hasMore);
+  useUnsaved(Boolean(hasMore));
   const why = blockedText(blocked);
   const readAgain = () => {
     onChanged();
@@ -100,10 +100,15 @@ export function RecordPanel<T, F extends object>({
       return false;
     }
     saved.current = null;
-    const isDone = hasMore
-      ? await form.sendWith((changes, etag) => keep(send(form.mine, changes, etag)))
-      : await form.save();
-    if (!isDone) return false;
+    if (hasMore === "apart" && !isNew && !form.isUnsaved && answer.data) {
+      // The fields have nothing to save, so the form isn't told of a save: it would take what a colleague has changed just now for one's own.
+      saved.current = { ok: true, data: answer.data.data as never, etag: answer.data.etag ?? null };
+    } else {
+      const isDone = hasMore
+        ? await form.sendWith((changes, etag) => keep(send(form.mine, changes, etag)))
+        : await form.save();
+      if (!isDone) return false;
+    }
     const trouble = saved.current && then ? await then(saved.current) : null;
     if (saved.current) readAgain();
     if (trouble) form.say(trouble);
@@ -123,7 +128,7 @@ export function RecordPanel<T, F extends object>({
       title={title}
       about={about}
       isWide={isWide}
-      isUnsaved={form.isUnsaved || hasMore}
+      isUnsaved={form.isUnsaved || Boolean(hasMore)}
       isSaving={form.isSaving}
       message={
         (why || form.trouble) && (

@@ -294,6 +294,34 @@ test("a scan goes with the version to which it was chosen, and not over a collea
   await press("Save", edit);
   await waitFor(() => expect(of("POST /ehramendments/2/File")).toHaveLength(2));
   expect(of("POST /ehramendments/2/File")[1]?.headers.get("If-Match")).not.toBe(one?.headers.get("If-Match"));
+  // The fields had nothing of one's own: what the colleague wrote isn't sent as if it were.
+  expect(of("PUT /ehramendments/2")).toHaveLength(1);
+});
+
+test("pressed just as a colleague's change has come, Save sends the scan, and nothing of theirs as one's own", async () => {
+  const { of } = open(at("amendments"));
+  const edit = await openRecord(/Made-up addition/, "Edit Amendment", "Source Name");
+  const file = new File(["%PDF-1.4 made up"], "request.pdf");
+  await savedByColleague("/ehramendments/2", "/ehramendments/2", { Description: "Theirs", FileName: "theirs.pdf" });
+  const input = edit.getByLabelText("File of the request");
+  await act(async () => void fireEvent.change(input, { target: { files: [file] } }));
+  // Theirs is on the page, and the form has not taken it in yet: the button for the stored scan shows that.
+  const save = edit.getByRole("button", { name: "Save" });
+  const isPressed = new Promise<void>((done) => {
+    const watch = new MutationObserver(() => {
+      if (!edit.queryByRole("button", { name: "View" })) return;
+      watch.disconnect();
+      fireEvent.click(save);
+      done();
+    });
+    watch.observe(save.closest("aside") as HTMLElement, { childList: true, subtree: true });
+  });
+  colleague("ehramendment.updated");
+  await waitFor(() => isPressed);
+  await screen.findByText(/The amendment is saved, but not its scan/);
+  await press("Save", edit);
+  await waitFor(() => expect(of("POST /ehramendments/2/File")).toHaveLength(2));
+  expect(of("PUT /ehramendments/2")).toHaveLength(1);
 });
 
 test("when only the scan fails the amendment isn't made twice", async () => {
