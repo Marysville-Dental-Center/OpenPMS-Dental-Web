@@ -12,6 +12,7 @@ import { useAsk } from "../../../ui/Dialog";
 import { CheckField } from "../../../ui/Field";
 import { faultText, useListsAgain } from "../asking";
 import { Rows } from "../lists/Rows";
+import { orderIn } from "../order";
 import { changed, type Table, useTable } from "../table";
 import { CodeField } from "./CodeField";
 import { byName, inThisOrder, type Problem, type ProblemDraft, problemFault } from "./clinical";
@@ -45,7 +46,6 @@ export function Problems() {
   const all = (lists?.DiseaseDefs ?? []).toSorted(
     (one, other) => one.ItemOrder - other.ItemOrder || one.DiseaseDefNum - other.DiseaseDefNum,
   );
-  const hasHidden = all.some(({ IsHidden }) => IsHidden);
   const say = (fault: string | null) => fault && tell({ kind: "danger", text: fault });
 
   /** The list is saved whole, as it is at this moment: only the places of its rows are others. */
@@ -73,7 +73,6 @@ export function Problems() {
     <Rows<Problem, ProblemDraft>
       title="Problems"
       one="problem"
-      about={hasHidden && !withHidden ? "Drag a problem to another place while the hidden ones show too." : undefined}
       rows={lists && all.filter(({ IsHidden }) => withHidden || !IsHidden)}
       error={error}
       onRetry={refetch}
@@ -82,7 +81,14 @@ export function Problems() {
       nameOf={(row) => row.DiseaseName}
       wordsOf={(row) => [row.DiseaseName, row.ICD9Code, row.Icd10Code, row.SnomedCode]}
       isQuiet={(row) => row.IsHidden}
-      onOrder={withHidden || !hasHidden ? (keys) => void order(keys) : undefined}
+      onOrder={(keys) =>
+        void order(
+          orderIn(
+            all.map(({ DiseaseDefNum }) => DiseaseDefNum),
+            keys,
+          ),
+        )
+      }
       columns={[
         { id: "name", head: "Description", kind: "show", show: (row) => row.DiseaseName },
         { id: "icd9", head: "ICD-9", width: "6rem", kind: "show", isExtra: true, show: (row) => row.ICD9Code },

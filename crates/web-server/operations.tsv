@@ -258,6 +258,7 @@ GET	/clearinghouse/deliveries/{DeliveryNum}	getClearinghouseDelivery	read
 GET	/clearinghouse/interventions/{InterventionNum}	getClearinghouseIntervention	read
 GET	/clearinghouse/mailings/{MailingNum}/document	getClearinghouseMailingDocument	read
 GET	/clockevents/Timecard	getClockEventTimecard	read
+GET	/clinics/{ClinicNum}/Whole	getClinicWhole	read
 GET	/codegroups/Reset	getCodeGroupsReset	read
 GET	/comm/calls/{CallNum}	getCommCall	read
 GET	/comm/calls/{CallNum}/recording	getCommCallRecording	read
@@ -535,6 +536,7 @@ POST	/operatories/Merge	mergeOperatories	save
 POST	/appointments/{AptNum}/Move	moveAppointment	save
 POST	/schedules/{ScheduleNum}/Move	moveBlockout	save
 POST	/documents/MoveToPatient	moveImagesToPatient	save
+POST	/patients/MoveToClinic	movePatientsToClinic	save
 POST	/patients/MoveToProvider	movePatientsToProvider	save
 POST	/tasklists/{TaskListNum}/Move	moveTaskList	save
 POST	/payplans/OffsetOvercharged	offsetOverchargedPayPlans	save
@@ -561,6 +563,7 @@ POST	/comm/inbox/items/{InboxItemNum}/Reopen	reopenCommInboxItem	save
 POST	/tasks/{TaskNum}/Reopen	reopenTask	save
 POST	/apptfielddefs/Reorder	reorderApptFieldDefs	save
 POST	/apptviews/Reorder	reorderApptViews	save
+POST	/clinics/Reorder	reorderClinics	save
 POST	/feescheds/Reorder	reorderFeeScheds	save
 POST	/appointments/Planned/Reorder	reorderPlannedAppointments	save
 POST	/procbuttons/Reorder	reorderProcButtons	save
@@ -595,6 +598,7 @@ POST	/apptviews/Save	saveApptView	save
 POST	/autocodes/Save	saveAutoCode	save
 POST	/chartviews/Save	saveChartView	save
 POST	/claims/{ClaimNum}/Save	saveClaimEdit	save
+POST	/clinics/Save	saveClinic	save
 POST	/deposits/Save	saveDeposit	save
 POST	/feeschedgroups/Save	saveFeeSchedGroup	save
 POST	/fees/Save	saveFees	save

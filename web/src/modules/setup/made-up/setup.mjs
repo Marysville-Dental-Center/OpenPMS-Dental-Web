@@ -3,6 +3,7 @@
 
 import { makeChart } from "./chart.mjs";
 import { makeClinical } from "./clinical.mjs";
+import { makeClinics } from "./clinics.mjs";
 import { makeCodes } from "./codes.mjs";
 import { makeFees } from "./fees.mjs";
 import { makeNotes } from "./notes.mjs";
@@ -332,6 +333,7 @@ export function makeSetup() {
     ...table("usergroups", "UserGroups", "UserGroupNum"),
     ...security,
     ...providers,
+    ...makeClinics({ refuse, check, touch }, providers),
     ...makeCodes({ lists, refuse, table }),
     ...makeNotes({ lists, refuse, check, touch, table }),
     ...makeViews({ lists, refuse, check, touch }),

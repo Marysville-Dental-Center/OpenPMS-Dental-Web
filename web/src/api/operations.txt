@@ -258,6 +258,7 @@ getClearinghouseDelivery
 getClearinghouseIntervention
 getClearinghouseMailingDocument
 getClockEventTimecard
+getClinicWhole
 getCodeGroupsReset
 getCommCall
 getCommCallRecording
@@ -535,6 +536,7 @@ mergeOperatories
 moveAppointment
 moveBlockout
 moveImagesToPatient
+movePatientsToClinic
 movePatientsToProvider
 moveTaskList
 offsetOverchargedPayPlans
@@ -561,6 +563,7 @@ reopenCommInboxItem
 reopenTask
 reorderApptFieldDefs
 reorderApptViews
+reorderClinics
 reorderFeeScheds
 reorderPlannedAppointments
 reorderProcButtons
@@ -595,6 +598,7 @@ saveApptView
 saveAutoCode
 saveChartView
 saveClaimEdit
+saveClinic
 saveDeposit
 saveFeeSchedGroup
 saveFees
