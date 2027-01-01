@@ -519,7 +519,7 @@ counts at once. Why it is so: [design.md, 9.4](design.md#94-scanning-documents) 
 | `GET /app/scans/{ScanId}` | | `{ "ScanId": "...", "Pages": 7, "Is": "Running" }`; then `Done`, or `Stopped` with `Reason` and `Title`. The pages that came stay in both cases. `Filed` with `DocNum` when they are a document |
 | `GET /app/scans/{ScanId}/pages/{Number}` | | The page, a JPEG, as the scanner gave it |
 | `POST /app/scans/{ScanId}/stop` | | 204. The scanner is told to end |
-| `POST /app/scans/{ScanId}/file` | `{ "PatNum": 912, "DocCategory": 135, "Description": "...", "Pages": [{ "Number": 2, "Turned": 90 }, { "Number": 1 }] }`. `Turned`: degrees to the right, 0 if nothing is said. What isn't named is dropped | 200 `{ "DocNum": 5021 }` |
+| `POST /app/scans/{ScanId}/file` | `{ "PatNum": 912, "DocCategory": 135, "Description": "...", "ImgType": "Document", "Pages": [{ "Number": 2, "Turned": 90 }, { "Number": 1 }] }`. `ImgType`: `Document` (if nothing is said), or `Radiograph` or `Photo`, which take exactly one page. `Turned`: degrees to the right, 0 if nothing is said. What isn't named is dropped | 200 `{ "DocNum": 5021 }` |
 | `DELETE /app/scans/{ScanId}` | | 204. The pages are gone. Not while they are being filed |
 | `POST /app/scanners/test` | `{ "Address": "https://..." }` | For Setup: `CertificateMark` (`null` with `http`), and `Sources` as above. Nothing is kept |
 
@@ -530,8 +530,9 @@ counts at once. Why it is so: [design.md, 9.4](design.md#94-scanning-documents) 
   - The answer says what a scanner offers, or one of the fixed words below. It never repeats anything of what another kind of device or server has answered.
   - Each try is in the log: the user's number, the address as typed, and how it ended. An address with an `@` is left out, as there may be a password in it.
 - **The event `scan`**, `{ "ScanId": "...", "Pages": 7, "Is": "Running" }`, comes over `/app/events` with each page, only to the session that scans.
-- **From pages to a document.** The pages become one PDF, in the order and turned as the page says; the pictures in it are the scanner's own bytes, not made anew. One page alone that isn't
-  turned stays a `.jpg`. The Windows app does it alike: a picture for one page, a PDF for several. Then `uploadDocumentFile` and `createDocument`, both for the signed-in person, with a
+- **From pages to a document.** The pages become one PDF, in the order and turned as the page says; the pictures in it are the scanner's own bytes, not made anew. One page alone
+  stays the scanner's `.jpg`, also when it is turned: its turn stands in the record (`DegreesRotated`), as with every other image. A radiograph gets its heading for print (`PrintHeading`).
+  The Windows app does it alike: a picture for one page, a PDF for several. Then `uploadDocumentFile` and `createDocument`, both for the signed-in person, with a
   `FileKey` that comes from the scan, its pages and the patient. So the same filing can be sent again and never makes two documents; it needs no key from the page. The pages are dropped only
   when the document is recorded. Filing goes on when the page no longer waits for it. When the API refuses the document for good, the file is taken back (`discardDocumentFile`); after
   a conflict (409) the same filing may be sent again.
@@ -585,7 +586,7 @@ also for a scan or a job of another session, as if there were none.
 |---|---|
 | Beginning to scan | 409 `scanner_busy`; 409 `scan_open` with the `ScanId` of pages that aren't filed yet; 409 `files_not_accepted`; 503 `no_room` |
 | Printing | 502 `printer_unreachable` and `printer_refused`: nothing was printed. 502 `print_in_doubt`. 422 `not_printable`: the browser prints it. 404 `no_such_printer`, `no_such_job` |
-| Filing | 409 `scan_at_work`: still scanning or filing. 422 `bad_pages`. 422 `page_broken` with the `Number` of a page that can't be read: leave it out. `save_in_doubt`: send the same again |
+| Filing | 409 `scan_at_work`: still scanning or filing. 422 `bad_pages`, also for a radiograph or photo of several pages. 422 `page_broken` with the `Number` of a page that can't be read: leave it out. `save_in_doubt`: send the same again |
 
 **Decided with it**
 

@@ -14,7 +14,7 @@ use futures_util::stream;
 use http_body_util::{Full, StreamBody};
 use hyper::body::Frame;
 use ring::digest::{Context, SHA256};
-use serde::{Deserialize, de::DeserializeOwned};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 use std::{convert::Infallible, fmt::Write, sync::Arc};
 
@@ -26,8 +26,19 @@ pub struct Filing {
     doc_category: i64,
     #[serde(default)]
     description: String,
+    #[serde(default)]
+    img_type: Kind,
     /// In the order of the document. What isn't named is dropped.
     pages: Vec<Chosen>,
+}
+
+/// The API's `ImageType`, as far as somebody can choose it for paper, an old film or a print.
+#[derive(Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+enum Kind {
+    #[default]
+    Document,
+    Radiograph,
+    Photo,
 }
 
 #[derive(Clone, PartialEq, Eq, Deserialize)]
@@ -71,8 +82,19 @@ fn bad(why: &str) -> Refusal {
     Refusal::new(StatusCode::UNPROCESSABLE_ENTITY, "bad_pages", why)
 }
 
-/// The file, and what its name ends with. One page alone stays the picture that it is, as in the Windows app.
-fn file(pages: &[Page], filing: &Filing) -> Result<(Vec<Bytes>, &'static str), Refusal> {
+struct File {
+    pieces: Vec<Bytes>,
+    /// What its name ends with.
+    extension: &'static str,
+    /// Degrees to the right, for the record. A PDF has the turn of each page in itself.
+    turned: Option<u16>,
+}
+
+/// One page alone stays the picture that the scanner gave, also when it is turned. An X-ray or a photo is always one.
+fn file(pages: &[Page], filing: &Filing) -> Result<File, Refusal> {
+    if filing.img_type != Kind::Document && filing.pages.len() > 1 {
+        return Err(bad("A radiograph or a photo is one page."));
+    }
     let mut pictures = Vec::with_capacity(filing.pages.len());
     for (place, chosen) in filing.pages.iter().enumerate() {
         if !matches!(chosen.turned, 0 | 90 | 180 | 270) || filing.pages[..place].iter().any(|other| other.number == chosen.number) {
@@ -87,8 +109,8 @@ fn file(pages: &[Page], filing: &Filing) -> Result<(Vec<Bytes>, &'static str), R
     }
     match &pictures[..] {
         [] => Err(bad("No page was chosen.")),
-        [one] if one.turned == 0 => Ok((vec![one.content.clone()], ".jpg")),
-        all => Ok((pdf::write(all).ok_or_else(|| bad("A page can't be read."))?, ".pdf")),
+        [one] => Ok(File { pieces: vec![one.content.clone()], extension: ".jpg", turned: Some(one.turned) }),
+        all => Ok(File { pieces: pdf::write(all).ok_or_else(|| bad("A page can't be read."))?, extension: ".pdf", turned: None }),
     }
 }
 
@@ -158,7 +180,7 @@ async fn save_json<T: DeserializeOwned>(app: &App, session: &Session, path: &str
 
 /// Makes the file, gives it to the API and has it recorded. Gives the document's number.
 pub async fn file_it(app: &App, session: &Session, pages: &[Page], filing: &Filing, mark: &Mark) -> Result<i64, NotFiled> {
-    let (pieces, extension) = file(pages, filing)?;
+    let File { pieces, extension, turned } = file(pages, filing)?;
     let sha256 = hex(&hash(pieces.iter().map(|piece| &piece[..])));
     let of = format!("{} {} {} {sha256}", mark.scan, mark.turn, filing.pat_num);
     let key = uuid(&hash([of.as_bytes()]));
@@ -189,15 +211,22 @@ pub async fn file_it(app: &App, session: &Session, pages: &[Page], filing: &Fili
         return Ok(number);
     }
 
-    let record = json!({
+    let mut record = json!({
         "PatNum": filing.pat_num,
         "DocCategory": filing.doc_category,
         "Description": filing.description,
         "DateCreated": utc(mark.at),
         "FileName": stored.file_name,
-        "ImgType": "Document",
+        "ImgType": filing.img_type,
         "Sha256": sha256,
     });
+    if let Some(turned) = turned.filter(|turned| *turned != 0) {
+        record["DegreesRotated"] = turned.into();
+    }
+    if filing.img_type == Kind::Radiograph {
+        // As with Import: an X-ray is printed with the patient's name above it.
+        record["PrintHeading"] = true.into();
+    }
     let record_key = hex(&hash([key.as_bytes(), record.to_string().as_bytes()]));
     let recorded = save_json::<Recorded>(app, session, "/documents", &record, &record_key).await;
     match recorded {

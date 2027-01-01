@@ -320,6 +320,56 @@ async fn one_page_stays_a_picture_and_a_no_takes_the_file_back() {
 }
 
 #[tokio::test]
+async fn one_page_that_is_turned_stays_a_picture_and_its_record_says_so() {
+    let scanner = with_pictures(1).await;
+    let trial = with_scanners(&[&scanner], Scans::new(SIZES, limits())).await;
+    let scan = trial.begin(&feeder()).await;
+    trial.end(&scan).await;
+    let turned = filing(&json!([{ "Number": 1, "Turned": 270 }]));
+    assert_eq!(trial.json(Method::POST, &format!("{scan}/file"), &turned).await.status(), StatusCode::OK);
+    let asked = trial.asked();
+    assert!(asked.files[0].0.contains(r#""Extension":".jpg""#) && asked.files[0].1.starts_with(&jpeg(100, 200, 1)), "the scanner's own bytes");
+    let (_, document) = &asked.documents[0];
+    assert_eq!((&document["ImgType"], &document["DegreesRotated"]), (&json!("Document"), &json!(270)));
+    assert_eq!(document.get("PrintHeading"), None);
+}
+
+#[tokio::test]
+async fn an_old_film_is_filed_as_an_x_ray() {
+    for (kind, heading) in [("Radiograph", Some(&json!(true))), ("Photo", None)] {
+        let scanner = with_pictures(1).await;
+        let trial = with_scanners(&[&scanner], Scans::new(SIZES, limits())).await;
+        let scan = trial.begin(&feeder()).await;
+        trial.end(&scan).await;
+        let mut film = filing(&json!([{ "Number": 1 }]));
+        film["ImgType"] = kind.into();
+        assert_eq!(trial.json(Method::POST, &format!("{scan}/file"), &film).await.status(), StatusCode::OK);
+        let asked = trial.asked();
+        let (_, document) = asked.documents.last().expect("a request");
+        assert_eq!((&document["ImgType"], document.get("PrintHeading"), document.get("DegreesRotated")), (&json!(kind), heading, None));
+    }
+}
+
+#[tokio::test]
+async fn only_a_document_has_several_pages() {
+    let scanner = with_pictures(2).await;
+    let trial = with_scanners(&[&scanner], Scans::new(SIZES, limits())).await;
+    let scan = trial.begin(&feeder()).await;
+    trial.end(&scan).await;
+    let address = format!("{scan}/file");
+    let mut both = filing(&json!([{ "Number": 1 }, { "Number": 2 }]));
+    for kind in ["Radiograph", "Photo"] {
+        both["ImgType"] = kind.into();
+        assert_eq!(code(trial.json(Method::POST, &address, &both).await).await, is(422, "bad_pages"), "{kind}");
+    }
+    both["ImgType"] = "Video".into();
+    assert!(trial.json(Method::POST, &address, &both).await.status().is_client_error(), "no such type here");
+    assert!(trial.asked().files.is_empty());
+    both["ImgType"] = "Document".into();
+    assert_eq!(trial.json(Method::POST, &address, &both).await.status(), StatusCode::OK);
+}
+
+#[tokio::test]
 async fn a_lost_answer_to_the_file_leaves_it_in_doubt() {
     let scanner = with_pictures(1).await;
     let trial = with_scanners(&[&scanner], Scans::new(SIZES, limits())).await;
