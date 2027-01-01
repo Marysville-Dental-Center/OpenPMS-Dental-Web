@@ -108,8 +108,7 @@ is only a link: there the person signs in themselves. No password is kept to sig
 
 ### 3. Who may see several at once
 
-**Recommended: no permission of its own.** A person sees in each practice what their user may see there, and nothing in one where they have none. Who shouldn't see a practice gets no user in it. The Windows
-app asks the permissions of the Central Manager's own database instead. *For the owner:* is that enough, or should searching over several practices need a permission? And should the line of a practice show
+**Recommended: no permission of its own.** A person sees in each practice what their user may see there, and nothing in one where they have none. Who shouldn't see a practice gets no user in it. *For the owner:* is that enough, or should searching over several practices need a permission? And should the line of a practice show
 where the person has no user, as proposed, or be left out?
 
 **The sum over several practices.** The web app works out no sums. *For the owner and the server's builder:* may the web server add the finished totals of the practices, in cents and by no rule of its own? Recommended:
