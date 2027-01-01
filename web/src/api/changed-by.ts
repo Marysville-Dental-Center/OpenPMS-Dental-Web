@@ -63,6 +63,7 @@ export const CHANGED_BY: { readonly [name: string]: readonly { readonly Types: r
   getReferralWhole: [{"Types": ["referral.*"], "By": "Key"}, {"Types": ["commlog.*", "system.screens_changed"], "By": "PatNum"}],
   getRxPatEdit: [{"Types": ["rxpat.*", "procedure.*", "procmultivisit.*", "sheet.*", "patient.*"], "By": "PatNum"}, {"Types": ["system.screens_changed"], "By": "PatNum"}],
   getScheduleMonth: [{"Types": ["schedule.*", "scheduleop.*", "provider.*", "employee.*", "operatory.*", "system.screens_changed"], "By": "All"}],
+  getScreenGroupEdit: [{"Types": ["screengroup.*"], "By": "Key"}, {"Types": ["screenpat.*", "screen.*", "sheet.*", "system.screens_changed"], "By": "All"}, {"Types": ["patient.*"], "By": "PatNum"}],
   getStatementEdit: [{"Types": ["statement.*"], "By": "Key"}, {"Types": ["document.*", "patient.updated", "patient.deleted", "patient.family_changed", "patient.balances_updated", "system.screens_changed"], "By": "PatNum"}],
   getSupplyCountOpen: [{"Types": ["supplycount.*", "supplycountline.*", "userod.*"], "By": "All"}, {"Types": ["supply.*", "supplysetting.*", "supplylot.*", "supplyledger.*"], "By": "All"}],
   getSupplyMaterials: [{"Types": ["supply.*", "supplysetting.*", "supplylot.*", "supplyledger.*", "supplyproccode.*", "supplyprocpending.*", "procedurecode.*"], "By": "All"}, {"Types": ["procedure.*", "system.screens_changed"], "By": "PatNum"}],

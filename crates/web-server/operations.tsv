@@ -208,6 +208,8 @@ POST	/adjustments/SalesTax	createSalesTaxAdjustments	save
 POST	/scheduledprocesses	createScheduledProcess	save
 POST	/scheduling/rules	createSchedulingRule	save
 POST	/sheets/SaveNew	createSheets	save		120
+POST	/screens	createScreen	save
+POST	/sheets/SaveNew	createSheets	save
 POST	/sigbutdefs	createSigButDef	save
 POST	/sigelementdefs	createSigElementDef	save
 POST	/sigmessages	createSigMessage	save
@@ -364,6 +366,8 @@ DELETE	/rxdefs/{RxDefNum}	deleteRxDef	save
 DELETE	/rxpats/{RxNum}	deleteRxPat	save
 DELETE	/scheduledprocesses/{ScheduledProcessNum}	deleteScheduledProcess	save
 DELETE	/scheduling/rules/{RuleNum}	deleteSchedulingRule	save
+DELETE	/screens/{ScreenNum}	deleteScreen	save
+DELETE	/screengroups/{ScreenGroupNum}	deleteScreenGroup	save
 DELETE	/sheets/{SheetNum}	deleteSheet	save
 DELETE	/sheetdefs/{SheetDefNum}	deleteSheetDef	save
 DELETE	/sigbutdefs/{SigButDefNum}	deleteSigButDef	save
@@ -669,6 +673,8 @@ GET	/schedules/Period	getScheduleMonth	read
 GET	/scheduledprocesses/{ScheduledProcessNum}	getScheduledProcess	read
 GET	/scheduling/releases/{ReleaseNum}	getSchedulingRelease	read
 GET	/scheduling/rules/{RuleNum}	getSchedulingRule	read
+GET	/screens/{ScreenNum}	getScreen	read
+GET	/screengroups/{ScreenGroupNum}/Edit	getScreenGroupEdit	read
 GET	/computers/Server	getServerInfo	read
 GET	/settings/values	getSettingValues	read
 GET	/settings/catalog	getSettingsCatalog	read
@@ -907,6 +913,7 @@ GET	/rxpats	listRxPats	read
 GET	/scheduledprocesses	listScheduledProcesses	read
 GET	/scheduling/releases	listSchedulingReleases	read
 GET	/scheduling/rules	listSchedulingRules	read
+GET	/screengroups	listScreenGroups	read
 GET	/sigmessages	listSigMessages	read
 GET	/sites	listSites	read
 GET	/snomeds	listSnomeds	read
@@ -1160,6 +1167,7 @@ POST	/reconciles/Save	saveReconcile	save
 POST	/repeatcharges/Save	saveRepeatCharge	save
 POST	/rxdefs/Save	saveRxDef	save
 POST	/schedules/SaveDay	saveScheduleDay	save
+POST	/screengroups/Save	saveScreenGroup	save
 POST	/sheets/Save	saveSheet	save
 POST	/sheetdefs/Save	saveSheetDef	save
 POST	/supplies/Save	saveSupply	save
@@ -1383,6 +1391,7 @@ PUT	/rxpats/{RxNum}	updateRxPat	save
 PUT	/scheduledprocesses/{ScheduledProcessNum}	updateScheduledProcess	save
 PUT	/scheduling/releases/{ReleaseNum}	updateSchedulingRelease	save
 PUT	/scheduling/rules/{RuleNum}	updateSchedulingRule	save
+PUT	/screens/{ScreenNum}	updateScreen	save
 PUT	/settings/values	updateSettingValues	save
 PUT	/sigbutdefs/{SigButDefNum}	updateSigButDef	save
 PUT	/sigelementdefs/{SigElementDefNum}	updateSigElementDef	save

@@ -1080,6 +1080,7 @@ export interface Schemas {
   PatRestriction: { PatRestrictionNum?: number; PatNum?: number | null; PatRestrictType?: Schemas["PatRestrict"] };
   PatRestrictionCreate: { PatNum: number | null; PatRestrictType: Schemas["PatRestrict"] };
   PatRestrictionList: { Items: Array<Schemas["PatRestriction"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  PatScreenPerm: "Unknown" | "Allowed" | "NoPermission" | "Refused" | "Absent" | "Behavior" | "Other";
   Patient: { PatNum?: number; LName?: string; FName?: string; MiddleI?: string; Preferred?: string; PatStatus?: Schemas["PatientStatus"]; Gender?: Schemas["PatientGender"]; Position?: Schemas["PatientPosition"]; Birthdate?: string | null; SSN?: string; Address?: string; Address2?: string; City?: string; State?: string; Zip?: string; HmPhone?: string; WkPhone?: string; WirelessPhone?: string; Guarantor?: number | null; CreditType?: string; Email?: string; Salutation?: string; EstBalance?: number; PriProv?: number | null; SecProv?: number | null; FeeSched?: number | null; BillingType?: number | null; ImageFolder?: string; AddrNote?: string; FamFinUrgNote?: string; MedUrgNote?: string; ApptModNote?: string; StudentStatus?: string; SchoolName?: string; ChartNumber?: string; MedicaidID?: string; Bal_0_30?: number; Bal_31_60?: number; Bal_61_90?: number; BalOver90?: number; InsEst?: number; BalTotal?: number; EmployerNum?: number | null; County?: string; GradeLevel?: Schemas["PatientGrade"]; Urgency?: Schemas["TreatmentUrgency"]; DateFirstVisit?: string | null; ClinicNum?: number | null; HasIns?: string; TrophyFolder?: string; PlannedIsDone?: boolean; Premed?: boolean; Ward?: string; PreferConfirmMethod?: Schemas["ContactMethod"]; PreferContactMethod?: Schemas["ContactMethod"]; PreferRecallMethod?: Schemas["ContactMethod"]; SchedBeforeTime?: string; SchedAfterTime?: string; SchedDayOfWeek?: number; Language?: string; AdmitDate?: string | null; Title?: string; PayPlanDue?: number; SiteNum?: number | null; DateTStamp?: string | null; ResponsParty?: number | null; CanadianEligibilityCode?: number; AskToArriveEarly?: number; PreferContactConfidential?: Schemas["ContactMethod"]; SuperFamily?: number | null; TxtMsgOk?: Schemas["YN"]; SmokingSnoMed?: string; Country?: string; DateTimeDeceased?: string | null; BillingCycleDay?: number; SecUserNumEntry?: number | null; SecDateEntry?: string | null; HasSuperBilling?: boolean; HasSignedTil?: boolean; ShortCodeOptIn?: Schemas["YN"]; AgeYears?: number | null; AgeMonths?: number | null; MessageFacts?: Schemas["PatientMessageFacts"] };
   PatientAppointmentShown: { AptNum: number; ETag: string; AptStatus: Schemas["ApptStatus"]; UnschedStatus: number | null; AptDateTime: string | null; Pattern: string; ProvNum: number | null; ProvHyg: number | null; IsHygiene: boolean; ClinicNum: number | null; Op: number | null; NextAptNum: number | null; ItemOrderPlanned: number; ProcDescript: string; Note: string; Procedures?: Array<{ ProcNum: number; ProcStatus: Schemas["ProcStat"] }>; HasOpenTask?: boolean };
   PatientAppointments: { Items: Array<Schemas["PatientAppointmentShown"]>; Undated: Array<Schemas["PatientAppointmentShown"]>; Patient: Schemas["PatientAppointmentsPatient"]; Family: Array<Schemas["PatientAppointmentsMember"]>; FamFinUrgNote: string; Covers: Schemas["Covers"] };
@@ -1121,6 +1122,7 @@ export interface Schemas {
   PatientProviderChanges: { Run: boolean; Patients: Array<{ PatNum: number; PriProv: number; SeenMost: number }> };
   PatientRace: { PatientRaceNum?: number; PatNum?: number | null; Race?: Schemas["PatRace"]; CdcrecCode?: string; Description?: string; HeirarchicalCode?: string; IsEthnicity?: boolean };
   PatientRaceList: { Items: Array<Schemas["PatientRace"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  PatientRaceOld: "Unknown" | "Multiracial" | "HispanicLatino" | "AfricanAmerican" | "White" | "HawaiiOrPacIsland" | "AmericanIndian" | "Asian" | "Other" | "Aboriginal" | "BlackHispanic";
   PatientReferrals: { PatNum: number; RefAttaches: Array<(Schemas["RefAttach"]) & ({ ETag: string })>; Procedures: Array<{ ProcNum: number; CodeNum: number; ToothNum: string; Surf: string; ToothRange: string; UnitQty: number; UnitQtyType: Schemas["ProcUnitQtyType"] }>; Slips: Array<{ SheetNum: number; DateTimeSheet: string | null; ReferralNum: number }>; PriProv: number | null; LastVisitProvNum: number | null; Covers: Schemas["Covers"] };
   PatientSaved: (Schemas["Patient"]) & ({ OptOutText?: Schemas["OptOutText"] });
   PatientSearch: { LName?: string; LNameAnywhere?: boolean; FName?: string; Phone?: string; Address?: string; City?: string; State?: string; Country?: string; Birthdate?: string | null; SSN?: string; PatNum?: number | null; ChartNumber?: string; Email?: string; SubscriberID?: string; InvoiceNumber?: number | null; ClaimNumber?: string; BillingType?: number | null; SiteNum?: number | null; ClinicNums?: Array<number>; AllClinics?: boolean; PatNums?: Array<number>; Members?: Array<{ LName?: string | null; FName?: string | null; Birthdate?: string | null }> | null; IncludeInactive?: boolean; IncludeArchived?: boolean; IncludeMerged?: boolean; GuarantorsOnly?: boolean; InitialPatNum?: number | null; Sort?: "PatNum" | "LName" | "FName" | "Age" | "PatStatus" | "HmPhone" | "WkPhone" | "WirelessPhone" | null; SortDescending?: boolean; Parts?: Array<"Visits" | "Specialty" | "Discharge" | "Admission">; Offset?: number; Limit?: number };
@@ -1493,7 +1495,19 @@ export interface Schemas {
   SchedulingVisitTypeRule: { AppointmentTypeNum: number; Label?: string | null; Description?: string | null; Audiences: Array<Schemas["SchedulingAudience"]>; Mode: "Book" | "Request" | "Both"; OperatoryNums?: Array<number> | null; ProvNums?: Array<number> | null; IsDefault?: boolean };
   SchedulingWaitlistRules: { Enabled?: boolean; MinDaysOut?: number };
   SchedulingWeekday: "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday";
+  Screen: { ScreenNum?: number; Gender?: Schemas["PatientGender"]; RaceOld?: Schemas["PatientRaceOld"]; GradeLevel?: Schemas["PatientGrade"]; Age?: number; Urgency?: Schemas["TreatmentUrgency"]; HasCaries?: Schemas["YN"]; NeedsSealants?: Schemas["YN"]; CariesExperience?: Schemas["YN"]; EarlyChildCaries?: Schemas["YN"]; ExistingSealants?: Schemas["YN"]; MissingAllTeeth?: Schemas["YN"]; Birthdate?: string | null; ScreenGroupNum?: number | null; ScreenGroupOrder?: number; Comments?: string; ScreenPatNum?: number | null; SheetNum?: number | null };
+  ScreenChange: (Schemas["ScreenUpdate"]) & ({ BirthdateFromPatient?: boolean });
+  ScreenCreate: { Gender?: Schemas["PatientGender"]; RaceOld?: Schemas["PatientRaceOld"]; GradeLevel?: Schemas["PatientGrade"]; Age?: number; Urgency?: Schemas["TreatmentUrgency"]; HasCaries?: Schemas["YN"]; NeedsSealants?: Schemas["YN"]; CariesExperience?: Schemas["YN"]; EarlyChildCaries?: Schemas["YN"]; ExistingSealants?: Schemas["YN"]; MissingAllTeeth?: Schemas["YN"]; Birthdate?: string | null; ScreenGroupNum: number | null; ScreenGroupOrder?: number; Comments?: string; ScreenPatNum?: number | null; SheetNum?: number | null };
+  ScreenGroup: { ScreenGroupNum?: number; Description?: string; SGDate?: string | null; ProvName?: string; ProvNum?: number | null; PlaceService?: Schemas["PlaceOfService"]; County?: string; GradeSchool?: string; SheetDefNum?: number | null };
+  ScreenGroupEditWindow: { Group: Schemas["ScreenGroup"]; GroupETag: string; Patients: Array<(Schemas["ScreenPat"]) & ({ Name: Schemas["PatientNames"] | null; Withheld: boolean })>; Screens: Array<(Schemas["Screen"]) & ({ SheetPatNum: number | null })>; Covers: Schemas["Covers"] };
+  ScreenGroupList: { Items: Array<Schemas["ScreenGroup"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  ScreenGroupSave: { ScreenGroupNum?: number | null; Description?: string; SGDate?: string | null; ProvName?: string; ProvNum?: number | null; PlaceService?: Schemas["PlaceOfService"]; County?: string; GradeSchool?: string; SheetDefNum?: number | null; Patients: Array<Schemas["ScreenPatSave"]> };
+  ScreenGroupWhole: (Schemas["ScreenGroup"]) & ({ Patients?: Array<Schemas["ScreenPat"]> });
+  ScreenNew: (Schemas["ScreenCreate"]) & ({ BirthdateFromPatient?: boolean });
+  ScreenPat: { ScreenPatNum?: number; PatNum?: number | null; ScreenGroupNum?: number | null; SheetNum?: number | null; PatScreenPerm?: Schemas["PatScreenPerm"] };
+  ScreenPatSave: { ScreenPatNum?: number | null; PatNum?: number | null; SheetNum?: number | null; PatScreenPerm?: Schemas["PatScreenPerm"] };
   ScreenResult: { Operation: string; Result: "There" | "LeftOut" | "NotAllowed" | "Failed"; ETag?: string; AsOf?: string; Body?: Record<string, unknown>; Code?: string };
+  ScreenUpdate: { Gender?: Schemas["PatientGender"]; RaceOld?: Schemas["PatientRaceOld"]; GradeLevel?: Schemas["PatientGrade"]; Age?: number; Urgency?: Schemas["TreatmentUrgency"]; HasCaries?: Schemas["YN"]; NeedsSealants?: Schemas["YN"]; CariesExperience?: Schemas["YN"]; EarlyChildCaries?: Schemas["YN"]; ExistingSealants?: Schemas["YN"]; MissingAllTeeth?: Schemas["YN"]; Birthdate?: string | null; ScreenGroupOrder?: number; Comments?: string; ScreenPatNum?: number | null; SheetNum?: number | null };
   SearchMode: "Default" | "UseSearchButton" | "RefreshWhileTyping";
   SecurityMaintenanceCheckName: "ClinicNumMissingInvalid" | "DatesNoZeros" | "GroupPermissionInvalidNewerDays" | "PreferenceInsBillingProv" | "PreferencePracticeProv" | "ProviderMissingFromDB" | "ProviderWithInvalidFeeSched" | "UserodInvalidClinicNum" | "UserodInvalidRestrictedClinic" | "UserodWithoutPassword" | "ProviderHiddenWithClaimPayments" | "UserodDuplicateUser";
   SecurityMaintenanceCheckResult: { Check: Schemas["SecurityMaintenanceCheckName"]; Mode: "Check" | "Breakdown" | "Fix"; NumberFound: number; Log: string; References?: Array<Schemas["RecordReference"]> };
@@ -2144,6 +2158,7 @@ export interface Operations {
   createSalesTaxAdjustments: { Body: { ProcNums: Array<number> }; Answer: Schemas["AdjustmentsMade"] };
   createScheduledProcess: { Body: Schemas["ScheduledProcessCreate"]; Answer: Schemas["ScheduledProcess"] };
   createSchedulingRule: { Body: Schemas["SchedulingRuleCreate"]; Answer: Schemas["SchedulingRule"] };
+  createScreen: { Body: Schemas["ScreenNew"]; Answer: Schemas["Screen"] };
   createSheets: { Body: { Sheets: Array<{ Sheet: Schemas["SheetUpdate"]; Fields: Array<Schemas["SheetFieldSave"]>; ToKiosk?: boolean }> }; Answer: { SheetNums: Array<number> } };
   createSigButDef: { Body: Schemas["SigButDefCreate"]; Answer: Schemas["SigButDef"] };
   createSigElementDef: { Body: Schemas["SigElementDefCreate"]; Answer: Schemas["SigElementDef"] };
@@ -2301,6 +2316,8 @@ export interface Operations {
   deleteRxPat: { Path: { RxNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteScheduledProcess: { Path: { ScheduledProcessNum: number }; Answer: undefined };
   deleteSchedulingRule: { Path: { RuleNum: number }; Answer: undefined };
+  deleteScreen: { Path: { ScreenNum: number }; Answer: undefined };
+  deleteScreenGroup: { Path: { ScreenGroupNum: number }; Answer: undefined };
   deleteSheet: { Path: { SheetNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteSheetDef: { Path: { SheetDefNum: number }; Answer: undefined };
   deleteSigButDef: { Path: { SigButDefNum: number }; Answer: undefined };
@@ -2606,6 +2623,8 @@ export interface Operations {
   getScheduledProcess: { Path: { ScheduledProcessNum: number }; Answer: Schemas["ScheduledProcess"] };
   getSchedulingRelease: { Path: { ReleaseNum: number }; Answer: Schemas["SchedulingRelease"] };
   getSchedulingRule: { Path: { RuleNum: number }; Answer: Schemas["SchedulingRule"] };
+  getScreen: { Path: { ScreenNum: number }; Answer: Schemas["Screen"] };
+  getScreenGroupEdit: { Path: { ScreenGroupNum: number }; Answer: Schemas["ScreenGroupEditWindow"] };
   getServerInfo: { Answer: { HostName: string; Version: string; VersionComment: string; DatabaseName: string; DatabaseBytes: number } };
   getSettingValues: { Query: { Part: Schemas["SystemSettingsPart"] }; Answer: Schemas["SystemSettingValues"] };
   getSettingsCatalog: { Query?: { Part?: Schemas["SystemSettingsPart"] }; Answer: Schemas["SystemSettingList"] };
@@ -2843,6 +2862,7 @@ export interface Operations {
   listScheduledProcesses: { Query?: { Offset?: number; Limit?: number; ScheduledAction?: Schemas["ScheduledActionEnum"] }; Answer: Schemas["ScheduledProcessList"] };
   listSchedulingReleases: { Query?: { PatNum?: number; ProvNum?: number; Mode?: Schemas["SchedulingReleaseMode"]; State?: Schemas["SchedulingReleaseState"]; PlannedAptNum?: number; ClinicNum?: number; DateTStamp?: string; Offset?: number; Limit?: number }; Answer: Schemas["SchedulingReleaseList"] };
   listSchedulingRules: { Query?: { ClinicNum?: number; IsEnabled?: boolean; Offset?: number; Limit?: number }; Answer: Schemas["SchedulingRuleList"] };
+  listScreenGroups: { Query?: { Offset?: number; Limit?: number; ProvNum?: number; DateFrom?: string; DateTo?: string }; Answer: Schemas["ScreenGroupList"] };
   listSigMessages: { Query?: { Offset?: number; Limit?: number; ButtonIndex?: number; Acknowledged?: boolean; SentSince?: string; OpenOrSince?: string; SigMessageNums?: Array<number> }; Answer: Schemas["SigMessageList"] };
   listSites: { Query?: { Offset?: number; Limit?: number }; Answer: Schemas["SiteList"] };
   listSnomeds: { Query?: { Offset?: number; Limit?: number; SnomedCode?: string; Search?: string; SnomedCodes?: Array<string> }; Answer: Schemas["SnomedList"] };
@@ -3096,6 +3116,7 @@ export interface Operations {
   saveRepeatCharge: { Body: Schemas["RepeatChargeSave"]; Answer: Schemas["RepeatCharge"] };
   saveRxDef: { Body: Schemas["RxDefSave"]; Answer: Schemas["RxDefWhole"] };
   saveScheduleDay: { Body: { SchedDate: string; ProvNums?: Array<number>; EmployeeNums?: Array<number>; ClinicNum?: number | null; Items: Array<Schemas["ScheduleDayItem"]>; Answers?: Schemas["ScheduleAnswers"] }; Answer: Schemas["ScheduleDay"] };
+  saveScreenGroup: { Body: Schemas["ScreenGroupSave"]; Answer: Schemas["ScreenGroupWhole"] };
   saveSheet: { Body: Schemas["SheetSave"]; Answer: Schemas["SheetWhole"] };
   saveSheetDef: { Body: Schemas["SheetDefSave"]; Answer: Schemas["SheetDefWhole"] };
   saveSupply: { Body: Schemas["SupplySave"]; Answer: Schemas["SupplySaved"] };
@@ -3319,6 +3340,7 @@ export interface Operations {
   updateScheduledProcess: { Path: { ScheduledProcessNum: number }; Body: Schemas["ScheduledProcessUpdate"]; Answer: Schemas["ScheduledProcess"] };
   updateSchedulingRelease: { Path: { ReleaseNum: number }; Body: Schemas["SchedulingReleaseUpdate"]; Answer: Schemas["SchedulingRelease"] };
   updateSchedulingRule: { Path: { RuleNum: number }; Body: Schemas["SchedulingRuleUpdate"]; Answer: Schemas["SchedulingRule"] };
+  updateScreen: { Path: { ScreenNum: number }; Body: Schemas["ScreenChange"]; Answer: Schemas["Screen"] };
   updateSettingValues: { Query: { Part: Schemas["SystemSettingsPart"] }; Body: Schemas["SystemSettingValuesUpdate"]; Answer: Schemas["SystemSettingValues"] };
   updateSigButDef: { Path: { SigButDefNum: number }; Body: Schemas["SigButDefUpdate"]; Answer: Schemas["SigButDef"] };
   updateSigElementDef: { Path: { SigElementDefNum: number }; Body: Schemas["SigElementDefUpdate"]; Answer: Schemas["SigElementDef"] };
@@ -3570,6 +3592,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createSalesTaxAdjustments: ["POST", "/adjustments/SalesTax"],
   createScheduledProcess: ["POST", "/scheduledprocesses"],
   createSchedulingRule: ["POST", "/scheduling/rules"],
+  createScreen: ["POST", "/screens"],
   createSheets: ["POST", "/sheets/SaveNew"],
   createSigButDef: ["POST", "/sigbutdefs"],
   createSigElementDef: ["POST", "/sigelementdefs"],
@@ -3727,6 +3750,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteRxPat: ["DELETE", "/rxpats/{RxNum}"],
   deleteScheduledProcess: ["DELETE", "/scheduledprocesses/{ScheduledProcessNum}"],
   deleteSchedulingRule: ["DELETE", "/scheduling/rules/{RuleNum}"],
+  deleteScreen: ["DELETE", "/screens/{ScreenNum}"],
+  deleteScreenGroup: ["DELETE", "/screengroups/{ScreenGroupNum}"],
   deleteSheet: ["DELETE", "/sheets/{SheetNum}"],
   deleteSheetDef: ["DELETE", "/sheetdefs/{SheetDefNum}"],
   deleteSigButDef: ["DELETE", "/sigbutdefs/{SigButDefNum}"],
@@ -4032,6 +4057,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getScheduledProcess: ["GET", "/scheduledprocesses/{ScheduledProcessNum}"],
   getSchedulingRelease: ["GET", "/scheduling/releases/{ReleaseNum}"],
   getSchedulingRule: ["GET", "/scheduling/rules/{RuleNum}"],
+  getScreen: ["GET", "/screens/{ScreenNum}"],
+  getScreenGroupEdit: ["GET", "/screengroups/{ScreenGroupNum}/Edit"],
   getServerInfo: ["GET", "/computers/Server"],
   getSettingValues: ["GET", "/settings/values"],
   getSettingsCatalog: ["GET", "/settings/catalog"],
@@ -4269,6 +4296,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listScheduledProcesses: ["GET", "/scheduledprocesses"],
   listSchedulingReleases: ["GET", "/scheduling/releases"],
   listSchedulingRules: ["GET", "/scheduling/rules"],
+  listScreenGroups: ["GET", "/screengroups"],
   listSigMessages: ["GET", "/sigmessages"],
   listSites: ["GET", "/sites"],
   listSnomeds: ["GET", "/snomeds"],
@@ -4522,6 +4550,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   saveRepeatCharge: ["POST", "/repeatcharges/Save"],
   saveRxDef: ["POST", "/rxdefs/Save"],
   saveScheduleDay: ["POST", "/schedules/SaveDay"],
+  saveScreenGroup: ["POST", "/screengroups/Save"],
   saveSheet: ["POST", "/sheets/Save"],
   saveSheetDef: ["POST", "/sheetdefs/Save"],
   saveSupply: ["POST", "/supplies/Save"],
@@ -4745,6 +4774,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateScheduledProcess: ["PUT", "/scheduledprocesses/{ScheduledProcessNum}"],
   updateSchedulingRelease: ["PUT", "/scheduling/releases/{ReleaseNum}"],
   updateSchedulingRule: ["PUT", "/scheduling/rules/{RuleNum}"],
+  updateScreen: ["PUT", "/screens/{ScreenNum}"],
   updateSettingValues: ["PUT", "/settings/values"],
   updateSigButDef: ["PUT", "/sigbutdefs/{SigButDefNum}"],
   updateSigElementDef: ["PUT", "/sigelementdefs/{SigElementDefNum}"],

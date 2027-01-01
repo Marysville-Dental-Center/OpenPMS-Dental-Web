@@ -207,6 +207,7 @@ createRxPat
 createSalesTaxAdjustments
 createScheduledProcess
 createSchedulingRule
+createScreen
 createSheets
 createSigButDef
 createSigElementDef
@@ -364,6 +365,8 @@ deleteRxDef
 deleteRxPat
 deleteScheduledProcess
 deleteSchedulingRule
+deleteScreen
+deleteScreenGroup
 deleteSheet
 deleteSheetDef
 deleteSigButDef
@@ -669,6 +672,8 @@ getScheduleMonth
 getScheduledProcess
 getSchedulingRelease
 getSchedulingRule
+getScreen
+getScreenGroupEdit
 getServerInfo
 getSettingValues
 getSettingsCatalog
@@ -906,6 +911,7 @@ listRxPats
 listScheduledProcesses
 listSchedulingReleases
 listSchedulingRules
+listScreenGroups
 listSigMessages
 listSites
 listSnomeds
@@ -1159,6 +1165,7 @@ saveReconcile
 saveRepeatCharge
 saveRxDef
 saveScheduleDay
+saveScreenGroup
 saveSheet
 saveSheetDef
 saveSupply
@@ -1382,6 +1389,7 @@ updateRxPat
 updateScheduledProcess
 updateSchedulingRelease
 updateSchedulingRule
+updateScreen
 updateSettingValues
 updateSigButDef
 updateSigElementDef
