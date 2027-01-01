@@ -301,7 +301,7 @@ test("in the week an appointment goes to another day, and back", async () => {
   await key("m", "ArrowRight", "ArrowRight", ...Array.from({ length: 30 }, () => "ArrowDown"));
   expect(screen.getByText(/^Wed, Feb 3, \d+:\d\d PM, Op 1$/)).toBeTruthy();
   await key("Enter");
-  const dialog = await screen.findByRole("dialog", { name: "Move Appointment?" });
+  const dialog = await screen.findByRole("dialog", { name: /^Move .+\?$/ });
   expect(dialog.textContent).toMatch(/From Tue, Feb 2, .* to Wed, Feb 3, /);
   await waitFor(() =>
     expect(within(dialog).getByRole("button", { name: "Move" }).getAttribute("aria-disabled")).not.toBe("true"),
@@ -435,7 +435,7 @@ test("moving by key: nothing is sent before the question, and Undo puts everythi
   // It stays where it is, and the day too.
   expect(placeNow(AptNum)).toEqual(before);
   await key("ArrowRight", "ArrowRight", "ArrowLeft", "ArrowLeft", "Enter");
-  const dialog = await screen.findByRole("dialog", { name: "Move Appointment?" });
+  const dialog = await screen.findByRole("dialog", { name: /^Move .+\?$/ });
   expect(moves()).toHaveLength(0);
   await expectNoAxeFaults();
   fireEvent.click(within(dialog).getByRole("button", { name: "Move" }));
@@ -454,15 +454,11 @@ test("another operatory brings its provider and the length for them, all asked i
   const one = made.appointment(AptNum)?.one;
   const before = placeNow(AptNum);
   await key("m", ...Array.from({ length: 30 }, () => "ArrowDown"), "ArrowRight", "ArrowRight", "Enter");
-  const dialog = await screen.findByRole("dialog", { name: "Move Appointment?" });
-  expect(within(dialog).getByRole("checkbox", { name: "Change provider to Dr. Sample" })).toHaveProperty(
-    "checked",
-    true,
-  );
+  const dialog = await screen.findByRole("dialog", { name: /^Move .+\?$/ });
+  expect(within(dialog).getByRole("radio", { name: "Change to Dr. Sample" })).toHaveProperty("checked", true);
+  expect(within(dialog).getByRole("radio", { name: /^Keep \D/ })).toBeTruthy();
   if (one?.CodeNums.includes(4))
-    await within(dialog).findByRole("checkbox", {
-      name: /^Change length for new provider: \d+ instead of \d+ minutes$/,
-    });
+    await within(dialog).findByText(/^With Dr\. Sample these procedures take \d+ minutes\.$/);
   await waitFor(() =>
     expect(within(dialog).getByRole("button", { name: "Move" }).getAttribute("aria-disabled")).not.toBe("true"),
   );
@@ -484,7 +480,7 @@ test("a question of the API is asked, and No moves nothing and says nothing", as
   ];
   await key(...toConsult, "Enter");
   const move = async () => {
-    const button = within(await screen.findByRole("dialog", { name: "Move Appointment?" })).getByRole("button", {
+    const button = within(await screen.findByRole("dialog", { name: /^Move .+\?$/ })).getByRole("button", {
       name: "Move",
     });
     await waitFor(() => expect(button.getAttribute("aria-disabled")).not.toBe("true"));
@@ -514,7 +510,7 @@ test("a place that is taken: it stays, with the reason, and Escape is no move at
   const start =
     Number(String(before.AptDateTime).slice(11, 13)) * 60 + Number(String(before.AptDateTime).slice(14, 16));
   await key("m", ...Array.from({ length: (start - 720) / 10 }, () => "ArrowUp"), "Enter");
-  const dialog = await screen.findByRole("dialog", { name: "Move Appointment?" });
+  const dialog = await screen.findByRole("dialog", { name: /^Move .+\?$/ });
   fireEvent.click(within(dialog).getByRole("button", { name: "Move" }));
   await screen.findByText(/stays as it was: Appointment overlaps existing appointment or blockout\./);
   expect(placeNow(AptNum)).toEqual(before);

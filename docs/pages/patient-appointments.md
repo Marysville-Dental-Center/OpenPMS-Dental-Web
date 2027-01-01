@@ -64,7 +64,7 @@ Making one needs `AppointmentCreate`, and isn't for a patient with the restricti
 - A scheduled one, and a planned one that is scheduled already, are asked about before they go on the pinboard, in the old words.
 - The note is saved with its own button. If a colleague has changed it meanwhile, theirs is shown and nothing is written over.
 
-**Not yet:** choosing one for a task.
+Choosing one for a task happens in the task itself (`web/src/modules/tasks/About.tsx`).
 
 ## Related
 

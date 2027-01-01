@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// "Move Appointment?", and in the same place what the new place brings with it, each with its tick. The Windows app asks one after the other.
+// "Move ...?", and in the same place what the new place brings with it, each with both answers. The Windows app asks one after the other.
 import { useState } from "react";
 import { useLists } from "../../../app/lists";
 import { Button } from "../../../ui/Button";
 import { Dialog } from "../../../ui/Dialog";
 import { timeText, useToday } from "../../../ui/dates";
 import { CheckField } from "../../../ui/Field";
+import { Segments } from "../../../ui/Segments";
 import { Charge, Why } from "../act/BreakPart";
 import { type Breaking, breakingOf, type Kind, type Subject, toDo } from "../act/rules";
 import { type Appointment, type BookLists, lengthOf } from "../book/answers";
+import styles from "./MoveQuestion.module.css";
 import { type Brings, patternFor } from "./rules";
 
 /** What was ticked. `Pattern` only when the length changes. */
@@ -59,14 +61,16 @@ export function MoveQuestion({
   const all = times && { ...times, Prefs: lists.Prefs, Providers: lists.Providers };
   const why = breaks && (all ? toDo(breaking, all, today) : "The practice's codes are still being read.");
 
-  const nameOf = (number: number | null | undefined) =>
-    lists.Providers.find((one) => one.ProvNum === number)?.Abbr || "nobody";
-  const changes = [
-    providers?.ProvNum !== undefined && `provider to ${nameOf(providers.ProvNum)}`,
-    providers?.ProvHyg !== undefined && `hygienist to ${nameOf(providers.ProvHyg)}`,
-  ]
-    .filter(Boolean)
-    .join(" and ");
+  const abbr = (number: number | null | undefined) => lists.Providers.find((one) => one.ProvNum === number)?.Abbr;
+  /** Those of the appointment that change, as they are in `one`. */
+  const names = (one: { ProvNum?: number | null; ProvHyg?: number | null }) =>
+    [
+      providers?.ProvNum !== undefined && (abbr(one.ProvNum) ?? "no provider"),
+      providers?.ProvHyg !== undefined && (abbr(one.ProvHyg) ?? "no hygienist"),
+    ]
+      .filter(Boolean)
+      .join(" and ");
+  const there = names(providers ?? {});
   const hasProviders = providers !== undefined && (providers.isAsked ? isProviders : true);
   const pattern =
     times && providers && mayChangeLength && hasProviders
@@ -90,7 +94,7 @@ export function MoveQuestion({
   const isReading = providers !== undefined && mayChangeLength && !times && !error;
   return (
     <Dialog
-      title={asked.isPinned ? "Put it in the book?" : "Move Appointment?"}
+      title={asked.isPinned ? `Put ${name} in the book?` : `Move ${name}?`}
       onClose={() => onAnswer(null)}
       buttons={
         <>
@@ -113,11 +117,7 @@ export function MoveQuestion({
         </>
       }
     >
-      <p>
-        <strong>{name}</strong>
-        <br />
-        {from ? `From ${from} to ${to}` : to}
-      </p>
+      <p>{from ? `From ${from} to ${to}` : to}</p>
       {breaks && all && (
         <>
           <p>It goes to another day, so it is broken first.</p>
@@ -126,22 +126,39 @@ export function MoveQuestion({
           {breaks.hasCommlog && <CheckField label="Write a commlog" checked={isCommlog} onChange={setCommlog} />}
         </>
       )}
-      {changes &&
-        (providers?.isAsked ? (
-          <CheckField label={`Change ${changes}`} checked={isProviders} onChange={setProviders} />
-        ) : (
-          <p>{`This changes the ${changes}.`}</p>
-        ))}
+      {there && (
+        <div className={styles.asked}>
+          <p>{`The new place belongs to ${there}.${providers?.isAsked ? "" : " The appointment changes to them."}`}</p>
+          {providers?.isAsked && (
+            <Segments
+              label="Providers"
+              value={isProviders ? "change" : "keep"}
+              segments={[
+                { value: "change", text: `Change to ${there}` },
+                { value: "keep", text: `Keep ${names(appointment)}` },
+              ]}
+              onChange={(value) => setProviders(value === "change")}
+            />
+          )}
+        </div>
+      )}
       {isOther && (
-        <CheckField
-          label={
-            length === before
-              ? "Change the provider's time within it for the new provider"
-              : `Change length for new provider: ${length} instead of ${before} minutes`
-          }
-          checked={isLength}
-          onChange={setLength}
-        />
+        <div className={styles.asked}>
+          <p>
+            {length === before
+              ? `With ${there} the provider's time within it is another one.`
+              : `With ${there} these procedures take ${length} minutes.`}
+          </p>
+          <Segments
+            label="Length"
+            value={isLength ? "change" : "keep"}
+            segments={[
+              { value: "change", text: length === before ? "Change it" : `${length} minutes` },
+              { value: "keep", text: length === before ? "Keep it" : `Keep ${before}` },
+            ]}
+            onChange={(value) => setLength(value === "change")}
+          />
+        </div>
       )}
       {arrive &&
         (arrival?.isAsked ? (

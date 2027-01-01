@@ -162,7 +162,7 @@ The same entries are under right-click, under `…` and, for the frequent ones, 
 |---|---|---|
 | Copy to Pinboard | As above. Not on a mirrored copy of an appointment (second provider), as unscheduling and breaking aren't | `ControlAppt:4119`, `ControlAppt:675` |
 | Call Home, Work, Wireless Phone | Only numbers that exist; through the practice's phone | `ControlAppt:580–681` |
-| Send Text, Send Confirmation Text | `TextMessageSend`; the second sets the status "texted" | `ControlAppt:2383–2404` |
+| Send Text, Send Confirmation Text | `TextMessageSend`. The second has the practice's text and sets the status "texted", in the panel and with the rules of [the confirmation list](confirmations.md) | `ControlAppt:2383–2404` |
 | Print Label, Print Card, Card for Entire Family, Routing Slip | Print | `ControlAppt:2947–2961` |
 | Ortho Chart | Only if `ApptModuleShowOrthoChartItem`; it has the name of the first tab | `ControlAppt:599–600`, `ControlAppt:2362` |
 | CareCredit | Offer or application, by the patient's state; only where it is in use | `ControlAppt:580–681` |
@@ -270,7 +270,7 @@ Built: the day, the week and the list, moving, the appointment's menu, the pinbo
 **How it behaves**, beyond [ui.md](../ui.md#the-appointment-book):
 
 - One question at a time, as a small dialog over the book, with the box still at its new place in outline. No puts it back.
-- The parts 2, 3 and 4 of a move (time to arrive, provider, length) are asked in **one** dialog, each with its tick, and only if one applies.
+- The parts 2, 3 and 4 of a move (time to arrive, provider, length) are asked in **one** dialog, each only if it applies. Provider and length have both answers side by side: "Change to ...", "Keep ...".
 - **By mouse**: after 7 pixels an outline goes along, the appointment stays where it is until the API has said yes; at an edge the book scrolls. Escape lets go. A
   finger scrolls and drags nothing. **By key**: `M`, or `+` and `-`; then the arrow keys, Enter, or Escape. Meanwhile no other key does anything.
 - Somebody else moved or changed it while it was held: nothing is sent, and the page says so.

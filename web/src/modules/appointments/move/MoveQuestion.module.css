@@ -1,0 +1,7 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* What the new place brings with it, and both answers to it */
+.asked {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}

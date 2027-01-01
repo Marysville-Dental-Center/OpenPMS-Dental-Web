@@ -46,6 +46,7 @@ import { useMoves, useShownAppointment } from "../book/selected";
 import { dayOf, type Kind, useHold } from "../book/useHold";
 import { type View, viewFor, viewsOf } from "../book/view";
 import { daysShown, weekOf } from "../book/week";
+import { ConfirmText } from "../confirm/ConfirmText";
 import { type Opening, useTakes } from "../find/finding";
 import { roomFor } from "../find/room";
 import { useMover } from "../move/useMover";
@@ -364,6 +365,7 @@ function Days({
         onAppointments: () => void select(PatNum).then(() => router.history.push(`/patients/${PatNum}/appointments`)),
         onTasks: () => void openAny(<TasksPanel one={one} />, { name: `tasks ${one.AptNum}` }),
         onText: () => void openPanel("text-message", { PatNum }),
+        onConfirmText: () => void openAny(<ConfirmText AptNum={one.AptNum} />, { name: `confirm ${one.AptNum}` }),
         texting: missing("TextMessageSend"),
       }),
       "line",
