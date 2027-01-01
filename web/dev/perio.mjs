@@ -75,9 +75,10 @@ export function perioRoutes({ today, problem, tell, beside }) {
   const patients = new Map();
   let last = 700;
   let saves = 0;
+  /** With the offset of the practice, as the API writes each time. */
   const stamp = () => {
     saves += 1;
-    return new Date(Date.now() + saves * 1000).toISOString();
+    return `${new Date(Date.now() + saves * 1000 - 8 * 3_600_000).toISOString().slice(0, 19)}-08:00`;
   };
   const exam = (PatNum, ExamDate, ProvNum, Measures, Note = "") => {
     last += 1;

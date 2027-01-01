@@ -51,6 +51,7 @@ const Row = memo(
           const look = [
             (isWide || col % 3 === 1) && styles.edge,
             cell.isOld && styles.old,
+            !isWide && cell.text.length > 1 && styles.long,
             cell.isRed && styles.red,
             isOn && (isOne ? styles.cursor : styles.chosen),
             gone.has(String(Math.ceil(col / 3))) && styles.skipped,

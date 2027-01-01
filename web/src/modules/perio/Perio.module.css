@@ -140,6 +140,12 @@
   padding-top: 2px;
 }
 
+/* 12, or +2, in the same narrow place */
+.chart .long {
+  font-size: 0.78em;
+  letter-spacing: -0.06em;
+}
+
 .chart .old {
   color: var(--text-secondary);
 }
