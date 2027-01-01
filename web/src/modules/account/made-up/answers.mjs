@@ -13,6 +13,8 @@ export const rights = [
   "ProcCompleteAddAdj",
   "ClaimSentEdit",
   "UpdateCustomTracking",
+  "PaymentCreate",
+  "PaymentEdit",
 ];
 export const looks = [
   "/patients/912/account?from=2026-11-01",
@@ -24,6 +26,9 @@ export const looks = [
   "/claims/3101",
   "/claims/3102",
   "/claims/3102?enter=payment",
+  "/payments/new?patient=912",
+  "/payments/new?patient=950&allocate=1",
+  "/payments/2201",
 ];
 
 export const begin = ({ patients, change }) => patterns(accountAnswers(patients, refuse, change));

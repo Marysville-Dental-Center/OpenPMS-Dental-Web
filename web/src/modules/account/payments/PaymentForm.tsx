@@ -13,7 +13,7 @@ import { isCancelled } from "../../../app/questions";
 import { useRights } from "../../../app/rights";
 import { isInDoubt } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
-import { type Blocked, Button } from "../../../ui/Button";
+import { type Blocked, blockedText, Button } from "../../../ui/Button";
 import { Card, PageHead } from "../../../ui/Card";
 import { DateField } from "../../../ui/DateField";
 import { useAsk } from "../../../ui/Dialog";
@@ -314,6 +314,7 @@ export function PaymentForm({
     if (!stored && !isAllocating) box.current?.querySelector<HTMLInputElement>("[data-amount] input")?.focus();
   }, [stored, isAllocating]);
 
+  const noRefund = firstOf(byCard, blocks.refund);
   const isOpen = isChanged || !stored;
   return (
     <div className={styles.page}>
@@ -352,6 +353,11 @@ export function PaymentForm({
       {isNewer && (
         <Bar kind="warning" actions={<Button onPress={onShowNewer}>Show it as it is now</Button>}>
           Someone else changed this payment meanwhile. What you typed can't be saved any more.
+        </Bar>
+      )}
+      {isRefunding && isOff(noRefund) && (
+        <Bar kind="info" onClose={() => setRefunding(false)}>
+          {`Refund: ${blockedText(noRefund)}`}
         </Bar>
       )}
       {message && (
@@ -569,7 +575,7 @@ export function PaymentForm({
           onClose={() => setEditing(null)}
         />
       )}
-      {isRefunding && stored && !isOff(firstOf(byCard, blocks.refund)) && (
+      {isRefunding && stored && !isOff(noRefund) && (
         <Refund
           amount={cents(stored.PayAmt)}
           PayType={stored.PayType ?? 0}

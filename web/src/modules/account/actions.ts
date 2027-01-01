@@ -55,10 +55,11 @@ export function pageActions(lists: Lists, { isWholeFamily }: { isWholeFamily: bo
   return [
     action("payment", "Payment", {
       short: "Take payment",
+      needs: "PaymentCreate",
       isMain: true,
       button: 3,
       menu: [
-        action("allocate-unearned", "Allocate Unearned"),
+        action("allocate-unearned", "Allocate Unearned", { needs: "PaymentCreate" }),
         ...(lists.isOn("ShowIncomeTransferManager") ? [action("income-transfer", "Income Transfer")] : []),
         ...(has("CareCredit") ? [action("care-credit", "Get CareCredit Self-Service Link")] : []),
       ],
@@ -146,7 +147,7 @@ export function entryActions(
       needs: "ProcCompleteAddAdj",
       ...(entries.some(({ Procedure }) => !Procedure) && { notNow: "You can only select procedures." }),
     }),
-    action("refund", "Refund", { ...(payments.size !== 1 && { notNow: "Select exactly one payment." }) }),
+    action("refund", "Refund", { needs: "PaymentCreate", ...(payments.size !== 1 && { notNow: "Select exactly one payment." }) }),
     ...(entries.length === 1 && charges.length === 1
       ? [
           action("edit-charge", "Edit Charge", {

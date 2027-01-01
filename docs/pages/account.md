@@ -268,6 +268,7 @@ records (`:298`).
 |---|---|---|
 | Opening the page | `AccountModule` | `getAccountModule`; `FormOpenDental.cs:4171` |
 | New Claim, all kinds; opening a claim or an insurance payment; attachments | `ClaimView` | `:625`, `:1009`, `ClaimL.cs:171` |
+| Payment, Allocate Unearned, Refund | `PaymentCreate`, as `savePayment` and `refundPayment` ask for it | [Payment](payment.md) |
 | Quick Procs | `AccountProcsQuickAdd`. To type a code also `ProcComplCreate` for today; without it only the menu opens | `:3210` |
 | Quick Procs > Sales Tax | `AccountProcsQuickAdd`, then `ProcComplCreate` for today | SalesTax `:33` |
 | Adjustment on a procedure | `ProcCompleteAddAdj`, by the procedure's date | `:5092` |
@@ -621,7 +622,7 @@ The address carries the view: `/patients/912/account?family=1&from=2027-01-01&to
   Prov is left out, so that the balance stays in view; both columns can be shown there too. The same holds for the Service Date View with its InsBal and AcctBal.
   A column that the practice made narrower than a day, a code or an amount needs here gets that much room, and one with longer amounts as much as the longest needs.
 - **Auto Ortho and Ortho Cases** show for a patient who has something in them, when the practice uses them. For the others **... > Ortho** shows them.
-- **Dialog:** the questions of 2.3. **Panel beside the page:** payment, adjustment, statement, installment plan, commlog; the page then divides itself by the room that is left.
+- **Dialog:** the questions of 2.3. A payment opens on [its own page](payment.md). **Panel beside the page:** adjustment, statement, installment plan, commlog; the page then divides itself by the room that is left.
   **Picker:** Select Procedure.
 - **A note is saved when its field is left**, with "Saved" beside it, and kept as typed text until then ([design.md](../design.md#3-sign-in-and-sessions)). It never stands in the browser's storage.
 
@@ -633,7 +634,7 @@ The address carries the view: `/patients/912/account?family=1&from=2027-01-01&to
 
 Until its phase a button stands in its place and says that it comes later.
 
-**Built so far:** reading, all of phase 1, the opened claim, which leads to [its page](claim.md), and the panel [Adjustment](adjustment.md) for one adjustment. No other save of this page is built, and the card **Cards** with the saved credit cards comes
+**Built so far:** reading, all of phase 1, the opened claim, which leads to [its page](claim.md), [payments](payment.md) with Allocate Unearned and Refund, and the panel [Adjustment](adjustment.md) for one adjustment. No other save of this page is built, and the card **Cards** with the saved credit cards comes
 with its page.
 
 ## 7. Where each old function went
@@ -642,7 +643,7 @@ with its page.
 
 | | In the Windows app | In the web app |
 |---|---|---|
-| 1 | Payment | Same: panel `payment` |
+| 1 | Payment | Same: [the page Payment](payment.md), for what is selected |
 | 2 | Payment > Allocate Unearned | Same: Payment menu, `payment` |
 | 3 | Payment > Income Transfer (preference `ShowIncomeTransferManager`) | Same: Payment menu, `income-transfer` |
 | 4 | Payment > Get CareCredit Self-Service Link (program link on) | Same: Payment menu, `card-entry` |
@@ -802,7 +803,7 @@ Decided on 2026-12-31, except Q2, which is the owner's. There is no Q5 or Q6.
 |---|---|---|
 | Q1 | The permission of the two notes | `AccountModule` for both, with the API's version after 1.0.0 (A4) |
 | Q2 | **Show Completed Pay Plans:** whose choice is it? | **Open.** Recommended: each person's own; the preference is the start value |
-| Q3 | **Amount asked before the payment:** the Windows app always asks "Please enter an amount: " before the window. The panel has the amount as its first field. Leave the question out? | Yes; "Prefer this patient" becomes a choice in the panel |
+| Q3 | **Amount asked before the payment:** the Windows app always asks "Please enter an amount: " before the window. The page has the amount as its first field. Leave the question out? | Yes; "Prefer this patient" is a choice on the page |
 | Q4 | **Program links:** some start a program on the computer or write a file for it. Which run in a browser, and what do the others show? No document says it yet | Those with a web address run; the others say "Opens only from the Windows app" |
 | Q7 | **Columns:** the practice's display fields say which columns there are, [ui.md](../ui.md#lists-and-tables) lets each person change them. Which goes first? | The practice's columns are the start; a person's widths and hidden columns on top; the order can't be sorted |
 | Q8 | **The new claim is there before it is saved**, and Cancel takes it back. In a browser a tab can be closed without Cancel. Does it stay then? | It stays, marked "Waiting to Send" as any other, and the page asks before it closes |

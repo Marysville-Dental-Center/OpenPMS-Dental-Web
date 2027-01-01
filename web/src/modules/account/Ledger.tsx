@@ -59,6 +59,7 @@ export interface LedgerProps {
   dates: ReactNode;
   /** Add Adjustment, for these. */
   onAdjust: (entries: readonly Entry[]) => void;
+  onRefund: (entries: readonly Entry[]) => void;
 }
 
 export function Ledger({
@@ -73,6 +74,7 @@ export function Ledger({
   onlyPatNum,
   dates,
   onAdjust,
+  onRefund,
   hasBreakdown,
   onBreakdown,
   ClaimNum,
@@ -158,6 +160,7 @@ export function Ledger({
       "service-date-view": onServiceDates,
       // Of several procedures it is Add Multiple, which isn't here yet.
       "add-adjustment": chosenEntries.length > 1 ? undefined : () => onAdjust(chosenEntries),
+      refund: () => onRefund(chosenEntries),
     });
   };
   const marked = rows.filter((row) => !isNoRecord(row) && selected.has(row.key));

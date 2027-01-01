@@ -23,10 +23,15 @@ export interface Opening {
   address?: string;
 }
 
+export const openingOfPayment = ({ PayNum }: { PayNum: number }): Opening => ({
+  name: "Payment",
+  address: `/payments/${PayNum}`,
+});
+
 export function openingOf({ Procedure, Adjustment, Payment, Claim, InsPayment, PayPlan }: Entry): Opening {
   if (Procedure) return { name: "Procedure", panel: { id: "procedure", ProcNum: Procedure.ProcNum } };
   if (Adjustment) return { name: "Adjustment", panel: { id: "adjustment", AdjNum: Adjustment.AdjNum } };
-  if (Payment) return { name: "Payment" };
+  if (Payment) return openingOfPayment(Payment);
   const ClaimNum = Claim?.ClaimNum ?? InsPayment?.ClaimNum;
   if (ClaimNum) return { name: "Claim", needs: "ClaimView", address: `/claims/${ClaimNum}` };
   return { name: PayPlan ? "Payment Plan" : "Statement" };

@@ -388,9 +388,10 @@ test("a payment by card: its amount stays, and nothing here gives it back", asyn
   open("/payments/7?refund=1");
   expect((await amount()).readOnly).toBe(true);
   expect(screen.queryByRole("region", { name: "Refund" })).toBe(null);
+  expect(screen.getByText("Refund: A payment by card goes back with Return or Void.")).toBeTruthy();
   press("More actions");
-  const refund = await screen.findByRole("menuitem", { name: /^Refund/ }).catch(() => null);
-  expect((refund ?? screen.getAllByRole("menuitem", { name: /^Refund/ })[0])?.getAttribute("aria-disabled")).toBe("true");
+  const [refund] = await screen.findAllByRole("menuitem", { name: /^Refund/ });
+  expect(refund?.getAttribute("aria-disabled")).toBe("true");
   expect(sent).toEqual([]);
 });
 

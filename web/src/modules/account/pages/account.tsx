@@ -35,6 +35,7 @@ import { PatientInformation } from "../PatientInformation";
 import { hasSuperFamily, Patients } from "../Patients";
 import { PayPlans } from "../PayPlans";
 import { Problems } from "../Problems";
+import { usePayment } from "../payments/usePayment";
 import { RepeatCharges } from "../RepeatCharges";
 import { ServiceDates } from "../ServiceDates";
 import { useView } from "../view";
@@ -154,6 +155,7 @@ function Shown({
     marked.current = entries;
   }, []);
   const adjust = useAdjust(PatNum);
+  const payment = usePayment(PatNum);
   const newClaim = useNewClaim({ answer, lists, entries: account.entries, hasOlder: account.hasOlderEntries });
   const make = (kind: ClaimKind) => () => void newClaim(kind, marked.current);
   const ofLedger = {
@@ -167,6 +169,7 @@ function Shown({
     hasDates: Boolean(view.from || view.to),
     onlyPatNum: IsFamily ? null : PatNum,
     onAdjust: adjust,
+    onRefund: payment.refund,
     dates: <DateFilter from={view.from} to={view.to} onChange={setDates} />,
   };
   return (
@@ -178,6 +181,8 @@ function Shown({
             actions={[...actions, ...(ortho.canAsk ? [orthoAction] : [])]}
             runs={{
               ortho: () => setAsksOrtho(true),
+              payment: () => payment.take(marked.current),
+              "allocate-unearned": () => payment.take(marked.current, { isAllocating: true }),
               adjustment: () => adjust(marked.current),
               "new-claim": make("New"),
               "claim-primary": make("Primary"),

@@ -12,6 +12,7 @@ import { codes } from "../../../../dev/people.mjs";
 import { pass } from "../../../../dev/world.mjs";
 import { adjustmentAnswers } from "./adjustments.mjs";
 import { claimAnswers } from "./claims.mjs";
+import { paymentAnswers } from "./payments.mjs";
 
 const today = new Date();
 /** So many days, months and years from now. */
@@ -710,6 +711,14 @@ export function accountAnswers(patients, refuse, change = () => {}) {
         query.has("IsFamily") ? answerOf(Number(number), query, patients, user.has, refuse) : pass,
     ],
     ...adjustmentAnswers({ entries: ofSamples, patients, codes: numbered, refuse, change }),
+    ...paymentAnswers({
+      entries: ofSamples,
+      patients,
+      codes: numbered,
+      plansOf: (PatNum) => own[PatNum]?.PayPlans ?? [],
+      refuse,
+      change,
+    }),
     ...claimAnswers({
       entries: ofSamples,
       plansOf: (PatNum) => own[PatNum]?.Insurance?.find((one) => one.PatNum === PatNum)?.Items ?? [],

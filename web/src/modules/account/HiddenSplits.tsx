@@ -4,7 +4,7 @@ import { Grid } from "../../ui/grid/Grid";
 import { Mark } from "../../ui/Mark";
 import { type HiddenSplit, hiddenColumns, hiddenSplits } from "./hidden-splits";
 import type { Lists } from "./lists";
-import { useOpening } from "./opening";
+import { openingOfPayment, useOpening } from "./opening";
 import { List, Part } from "./Part";
 import { fitted } from "./widths";
 import type { People } from "./words";
@@ -40,7 +40,7 @@ export function HiddenSplits({
           // The last column adds up from the first row on.
           keepsOrder
           startsCompact
-          onOpen={() => open({ name: "Payment" })}
+          onOpen={(row) => open(openingOfPayment(row))}
         />
       </List>
     </Part>

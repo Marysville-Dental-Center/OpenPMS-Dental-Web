@@ -607,13 +607,12 @@ test("somebody else's change is read at once", async () => {
   expect(await within(await ledger()).findByText("Gum care")).toBeTruthy();
 });
 
-test("Take payment is the one main button, and says that it isn't there yet", async () => {
+test("Take payment is the one main button, and opens a payment", async () => {
+  granted = ["AccountModule", "PaymentCreate"];
   open("/patients/912/account");
   await ledger();
-  const button = screen.getByRole("button", { name: "Take payment" });
-  expect(button.getAttribute("aria-disabled")).toBe("true");
-  const reason = document.getElementById(button.getAttribute("aria-describedby") ?? "");
-  expect(reason?.textContent).toBe("Payment. Not here yet: use the Windows app.");
+  fireEvent.click(screen.getByRole("button", { name: "Take payment" }));
+  await waitFor(() => expect(window.location.pathname + window.location.search).toBe("/payments/new?patient=912"));
 });
 
 test("what one may not do stays under More actions, with the permission", async () => {
@@ -678,4 +677,25 @@ test("by date of service: read with the next answer, kept for the person, and ba
   );
   fireEvent.click(screen.getByRole("button", { name: "Transaction View" }));
   expect(await ledger()).toBeTruthy();
+});
+
+test("a payment opens with Enter, and its refund from More actions", async () => {
+  granted = ["AccountModule", "PaymentCreate"];
+  const paid = { Type: "Payment", PatNum: 912, Date: day, Credit: 40, Payment: { PayNum: 7, PatNum: 912, PayAmt: 40, PayType: 21 } };
+  module = (PatNum, say, query) => say(200, account(PatNum, query, { Entries: [paid as never] }));
+  open("/patients/912/account");
+  const grid = await ledger();
+  grid.focus();
+  fireEvent.keyDown(grid, { key: "End" });
+  fireEvent.keyDown(grid, { key: "Enter" });
+  await waitFor(() => expect(window.location.pathname).toBe("/payments/7"));
+  cleanup();
+  open("/patients/912/account");
+  const again = await ledger();
+  const [amount] = await within(again).findAllByText(/40\.00/);
+  const paidRow = amount?.closest<HTMLElement>('[role="row"]') as HTMLElement;
+  press(paidRow);
+  fireEvent.contextMenu(paidRow);
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Refund" }));
+  await waitFor(() => expect(window.location.pathname + window.location.search).toBe("/payments/7?refund=1"));
 });
