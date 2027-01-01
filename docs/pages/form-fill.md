@@ -56,8 +56,9 @@ The sheet stands on its paper as the layout has it: every field at its place, as
 
 One save for the whole sheet, with only what has changed.
 
-- **Changed by somebody else meanwhile:** the page asks before it overwrites that. Then everything is saved as it shows here, and not only what was typed here: a signature
-  stands for what its signer saw.
+- **Changed by somebody else meanwhile:** the page asks before it overwrites that. Then all answers are saved as they show here, and not only what was typed here: a signature
+  stands for what its signer saw. On a signed sheet that nobody has unlocked here the other person's answers and signatures stay. Of what stands beside the paper only what was
+  changed here is written, so their note stays, and a form that the patient has finished doesn't go back into the kiosk.
 - **No answer came**, or `save_in_doubt`: what one typed stays, nothing can be changed, and **Retry** sends the very same with the same `Idempotency-Key`. While the server is away
   it stays so, and nothing else can be saved beside it.
 - **When nobody can say it any more**, as the session ended meanwhile or the server no longer has its answer: of a new sheet the page says to look in the patient's Forms, and goes

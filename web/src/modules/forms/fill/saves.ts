@@ -110,8 +110,8 @@ export function useSheetSaves(own: number, notes: AutoNotes) {
     return send({ opened, draft, how, body, options });
   };
 
-  /** Somebody else has changed it since it was read. What is on this screen is then saved whole, as it was seen and signed here. */
-  const overwrite = async ({ draft, how }: Try, SheetNum: number): Promise<Stored | null> => {
+  /** Somebody else has changed it since it was read. `overwriting` says what is then written. */
+  const overwrite = async ({ opened, draft, how }: Try, SheetNum: number): Promise<Stored | null> => {
     const isYes = await question({
       title: "Changed meanwhile",
       text: "There have been changes to this sheet since it was loaded. If you continue those changes will be overwritten. Continue anyway?",
@@ -122,7 +122,7 @@ export function useSheetSaves(own: number, notes: AutoNotes) {
     try {
       const { data: whole, etag } = await ask("getSheetWhole", { Path: { SheetNum } });
       const fresh = openedOf(whole, etag, notes);
-      const mine = overwriting(draft, fresh);
+      const mine = overwriting(opened, draft, fresh);
       const body = bodyOf(fresh, mine, own, how);
       if (body) return await sendOf(fresh, mine, how, body);
       setMessage(null);

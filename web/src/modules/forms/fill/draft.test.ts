@@ -257,7 +257,7 @@ test("what must be there, and what is wrong", () => {
   ]);
 });
 
-test("what somebody else changed meanwhile is written over by all that shows here, so that a signature stands for what its signer saw", () => {
+test("the answers that somebody else changed meanwhile are written over by all that shows here, so that a signature stands for what its signer saw", () => {
   const opened = open();
   const draft = { ...draftOf(opened), signing: new Map([["4", signed()]]) };
   const theirs = fields.map((one) => (one.SheetFieldNum === 2 ? { ...one, FieldValue: "other" } : one));
@@ -270,13 +270,47 @@ test("what somebody else changed meanwhile is written over by all that shows her
     '"2"',
     notes,
   );
-  const body = bodyOf(fresh, overwriting(draft, fresh), 1);
-  expect(body?.Sheet).toEqual({ Description: "Form" });
+  const body = bodyOf(fresh, overwriting(opened, draft, fresh), 1);
+  // Nobody has touched the name here.
+  expect(body?.Sheet).toEqual({});
   expect(body?.ClearSignatures).toBe(true);
   expect(body?.Fields?.[1]).toEqual({ SheetFieldNum: 2, FieldValue: "a\r\nb" });
   expect(body?.Fields?.[3]?.Signature).toBeDefined();
   // What was drawn by them goes too.
   expect(body?.Fields?.some((one) => one.SheetFieldNum === 8)).toBe(false);
+});
+
+test("beside the paper only what was changed here is written over what somebody else changed meanwhile", () => {
+  const opened = open();
+  const first = draftOf(opened);
+  const draft = { ...first, head: { ...first.head, InternalNote: "Called" } };
+  const fresh = (changes: Partial<Schemas["Sheet"]>) =>
+    openedOf({ Sheet: { ...sheet, ...changes }, Fields: fields, Signatures: [] }, '"2"', notes);
+  // The patient has finished it in the kiosk, and somebody has written a note.
+  const theirs = fresh({ ShowInTerminal: 0, InternalNote: "Theirs", PatNum: 913 });
+  expect(bodyOf(theirs, overwriting(opened, draft, theirs), 1)?.Sheet).toEqual({ InternalNote: "Called" });
+  const deleted = fresh({ IsDeleted: true });
+  expect(bodyOf(deleted, overwriting(opened, first, deleted), 1)?.Sheet).toEqual({ IsDeleted: false });
+});
+
+test("on a sheet that is locked here the answers of somebody else stay, with the signature over them", () => {
+  const opened = open(true);
+  const first = draftOf(opened);
+  const draft = { ...first, head: { ...first.head, InternalNote: "Called" } };
+  const fresh = openedOf(
+    {
+      Sheet: sheet,
+      Fields: fields.map((one) => (one.SheetFieldNum === 2 ? { ...one, FieldValue: "other" } : one)),
+      Signatures: [{ SheetFieldNum: 4, IsSigned: true, Valid: true }],
+    },
+    '"2"',
+    notes,
+  );
+  const body = bodyOf(fresh, overwriting(opened, draft, fresh), 1);
+  expect(body).toEqual({ SheetNum: 7, Sheet: { InternalNote: "Called" } });
+  // Who has unlocked it writes what shows here.
+  const unlocked = bodyOf(fresh, overwriting(opened, { ...draft, isUnlocked: true }, fresh), 1);
+  expect([unlocked?.Fields?.[1]?.FieldValue, unlocked?.ClearSignatures]).toEqual(["a\r\nb", true]);
 });
 
 test("a patient clears no signature, and isn't asked for what the practice signs", () => {

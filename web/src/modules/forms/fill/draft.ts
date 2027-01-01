@@ -161,20 +161,25 @@ export function copyOf({ Sheet, Fields, Grids }: Whole, now: string, notes: Auto
 }
 
 /**
- * Somebody else has changed the sheet meanwhile, and what is here shall be written over that: all of it, as it shows here, and not only what was
- * typed here. Else a signature that was just made would stand under values that its signer never saw.
+ * Somebody else has changed the sheet meanwhile, and one says to go on. The answers then are all as they show here, and not only what was typed
+ * here: else a signature that was just made would stand under values that its signer never saw. On a sheet that was locked here nobody could
+ * change one, so theirs stay, with the signature over them. Of what stands beside the paper only what was changed here is written: their note
+ * stays, and a form that was finished doesn't go back into the kiosk.
  */
-export function overwriting(draft: Draft, fresh: Opened): Draft {
+export function overwriting(opened: Opened, draft: Draft, fresh: Opened): Draft {
+  const ours = headFields.filter((name) => draft.head[name] !== opened.head[name]);
+  const head: Head = {
+    ...fresh.head,
+    ...Object.fromEntries(ours.map((name) => [name, draft.head[name]])),
+    // Who goes on takes it back from the deleted ones.
+    IsDeleted: draft.head.IsDeleted && fresh.head.IsDeleted,
+  };
+  if (isLocked(opened, draft) && draft.signing.size === 0) return { ...draftOf(fresh), head };
   const mine = new Set(draft.fields.map(({ key }) => key));
   const others = fresh.fields.filter(
     ({ key, FieldType }) => !mine.has(key) && FieldType !== "Drawing" && FieldType !== "PatImage",
   );
-  return {
-    ...draft,
-    head: { ...draft.head, IsDeleted: draft.head.IsDeleted && fresh.head.IsDeleted },
-    fields: [...draft.fields, ...others],
-    isUnlocked: true,
-  };
+  return { ...draft, head, fields: [...draft.fields, ...others], isUnlocked: true };
 }
 
 export const draftOf = ({ head, fields }: Opened): Draft => ({ head, fields, signing: new Map(), isUnlocked: false });
