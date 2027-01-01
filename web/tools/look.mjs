@@ -106,7 +106,7 @@ const kinds = {
 
 /** The built page as the web server gives it: a file, or for every other address the page itself. Data comes from the made-up answers. */
 async function serveBuilt() {
-  const outDir = mkdtempSync(`${root}node_modules/look-built-`);
+  const outDir = normalize(mkdtempSync(`${root}node_modules/look-built-`));
   await build({ root, logLevel: "error", build: { outDir, emptyOutDir: true } });
   const headers = headersOfServer();
   const isFile = (path) => {
