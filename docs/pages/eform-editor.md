@@ -5,7 +5,7 @@
 The windows are `FrmEFormDefs` with `FrmEFormPicker` and `FrmEFormSetup`, `FrmEFormDefEdit` with `FrmEFormDef`, a window for each kind of field (`FrmEForm…Edit`), `FrmEFormFieldPicker`, `FrmEFormFieldChildren`,
 `FrmFont` and `FrmParagraph`. A *layout* is what the program calls an eForm def. An *eForm* is one that somebody fills ([eform-fill.md](eform-fill.md)).
 
-**Status.** 2027-01-01. A plan. Nothing of it is built, and [what is open](#open) waits for a decision. It goes the same ways as the [editor of sheets](sheet-editor.md) wherever the two have the same thing to do.
+**Status.** 2027-01-01. Built is part 1, [the list](#the-list), but for what waits there. The editor is planned, and [what was open is decided](#decided). It goes the same ways as the [editor of sheets](sheet-editor.md) wherever the two have the same thing to do.
 
 ## How an eForm differs from a sheet
 
@@ -38,17 +38,17 @@ A layout with something of a later part opens from part 2 on all the same. What 
 
 ## The list
 
-One section of `/setup/forms`, beside the sheets.
+Built, in `web/src/modules/setup/eforms`. One section of `/setup/forms`, beside the sheets: `?view=eforms`.
 
 | Old | New |
 |---|---|
 | The list, in the order of the names | The same, with a search, and when a form is due where the server says it |
 | Add: blank, or one that comes with the program | **Add**: a blank one. Those that come with the program wait for the server: [E1](#what-the-api-lacks) |
 | Duplicate | **Copy**, with " Copy" behind its name as there, and its texts in every language |
-| Double click | The editor |
-| Delete, in the editor | In the row's menu, and in the editor. It asks first. One that a rule for due forms names can't be deleted, and the page says which rule |
-| Import, Export | Part 8. Several files at once; one that is no eForm is named and left out, as there |
-| eForm Setup | **Spacing and import** in the same section: space below and to the right, and whether a typed allergy or problem that the list doesn't have is imported as Other |
+| Double click | The panel of the eForm, with its name to change, its pages, fields, languages and spaces, and when it is due. **Edit** comes with the editor; until then it says that the Windows app has it |
+| Delete, in the editor | In the panel, and later in the editor too. It asks first. One that a rule for due forms names can't be deleted, and the panel has the rules |
+| Import, Export | With part 8. Several files at once; one that is no eForm is named and left out, as there |
+| eForm Setup | **eForm Setup**, below the list: space below and to the right, and whether a typed allergy or problem that the list doesn't have is imported as Other |
 | Settings, Patient App, Due Rules | Parts of `forms-setup` of their own |
 
 The first time the list is opened in a practice without any eForm, the program puts its own into it. The page doesn't: looking at a list changes nothing. It offers them under **Add** once the server gives them.
@@ -80,7 +80,7 @@ that hang on an answer, each with a word about when it does.
 
 | Kind | What one sets beside width, space, border and condition | Part |
 |---|---|---|
-| Text box | Label; [link](#links); required; wraps; locked for the patient; name for reports; from the guarantor where the patient has none (address, wireless phone); imports by itself | 4 |
+| Text box | Label; [link](#links); required; wraps; locked for the patient; name for reports, and beside it [Used as](#who-signs); from the guarantor where the patient has none (address, wireless phone); imports by itself | 4 |
 | Date | Label, link (Birthdate), required, name for reports, imports by itself | 4 |
 | Check box | Label at its right; link; locked; name for reports. Required only for "no allergies" and "no problems": then one has to check it or name one | 4 |
 | Choices (radio buttons) | Label above, left or right; the choices, at least two: what the patient reads and what is stored; link; required; imports by itself | 4 |
@@ -105,6 +105,18 @@ A link says where an answer belongs: a field of the patient, an allergy or a pro
 - **A name that isn't in the practice's list** (an allergy, a problem, a patient field that was deleted or hidden) is marked at the field, and the field keeps it. The program names only the patient fields.
 - **The same link twice** is marked too. It can be wanted, as for a form for adults and children. Which one counts is said: the one that shows.
 - Changing a link brings its usual choices, after a question, when the choices were changed by hand.
+
+### Who signs
+
+A signature box has strokes and no name. Where a parent signs for a child, a text box can say who it was: **Used as** is None, Signer's name or Signer's relationship, for text boxes only.
+
+- It is no member of its own. It writes `SignerName` or `SignerRelationship` into the name for reports, so both always show the same: whoever types one of the two there has chosen it, whatever its capitals and the spaces around it, and any other name means None.
+  None takes only these two away, and leaves another name as it is.
+- At the text box stands "This answer is who signs", and at the signature box the text box that says who signs, with a way to it.
+- **Marked as wrong:** two fields that are the same of the two, and one that is hidden by a condition while the signature shows.
+
+It counts where patients fill forms in their own app: the server takes the answer as the name or the relationship of the signature. `saveEForm` knows no signer, and neither does the window in which the staff fills one: there it is an answer like any other, and so it is
+on [the page for filling](eform-fill.md).
 
 ### Arranging
 
@@ -196,7 +208,12 @@ shown side by side and one is chosen. Here the **order** is a thing of its own: 
 
 ## Forms that were filled already
 
-They keep their own fields, as they were filled and signed. Changing or deleting a layout changes none of them, and the page says so when one saves.
+Each form has its own copy of every field, with its words, its choices and its conditions, from the day it was made. So whatever one does to a layout, also deleting it, changes nothing in them: what was signed stays as it was signed, and a question that is gone from the layout is still
+in them with its answer.
+
+**A form that is begun and not finished** has its copy too, as it is stored like any other. The patient goes on with the questions of the day it was made. Only a form that is made afterwards has the new ones.
+
+The page says so, "Forms that are filled already stay as they are", where somebody changes a condition or deletes a question, and when a layout is deleted.
 
 ## What is never lost
 
@@ -223,10 +240,10 @@ A new layout isn't stored before its first save, and neither is a new field. So 
 
 | | Needed for | Proposed |
 |---|---|---|
-| E1 | The eForms that come with the program. They are files of the program, and a browser has none of them | One read with each of them as `getEFormDefWhole` has one, without numbers |
+| E1 | The eForms that come with the program. `fillEForm` with `BuiltIn` answers one that is filled for a patient. They are files of the program, and a browser has none of them | One read with each of them as `getEFormDefWhole` has one, without numbers |
 | E2 | What one can choose from: the links of each kind of field with their usual choices, which of them may import by themselves or come from the guarantor, and the words in brackets for a label (`EFormFieldsAvailable`, `EnumStaticTextField`) | In the same answer, as is proposed [for sheets](sheet-editor.md#what-the-api-lacks) |
 
-Until then parts 1 to 3 need neither. Part 4 would need E2, and part 6 its words. A list of the page's own would be old with the next version.
+One read for both comes with a later version of the server. Parts 1 to 3 need neither. Part 4 would need E2, and part 6 its words. A list of the page's own would be old with the next version.
 
 ## Differs from the window, on purpose
 
@@ -238,11 +255,11 @@ Until then parts 1 to 3 need neither. Part 4 would need E2, and part 6 its words
 | What hangs on a label goes along when the label changes | The other answer makes questions show to everybody |
 | Opening the list doesn't add the program's own forms | Looking changes nothing |
 
-## Open
+## Decided
 
-To be decided before part 1 begins:
+Yes to all five, 2027-01-01:
 
-1. **Where the editor stands:** in the module of forms, as [described](#the-editor), so that it draws with the same code as filling. The list stays in the setup.
+1. **The editor stands in the module of forms**, as [described](#the-editor), so that it draws with the same code as filling. The list stays in the setup.
 2. **The order of the parts.** Parts 1 to 3 need nothing of the server. E1 and E2 are to be there for part 4.
 3. **A label is renamed:** what hangs on it goes along without a question, and can be undone. The program asks.
 4. **Labels that the page can't show whole** are only to be looked at, and not changed.
