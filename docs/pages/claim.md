@@ -48,6 +48,10 @@ claim can be deleted.
 **Print** and **Preview** show the claim on its form, filled in from today's records, in the [viewer](../web-server.md#papers); of a claim that was sent the page says so, with the day, and where the payer may have it already, that too.
 After Print it asks whether the claim printed: with Yes it counts as sent today (`markClaimsPrinted`). Both need `ClaimSend`.
 
+**Attachments** opens what goes along with the claim: pictures (JPEG, PNG, GIF) and PDFs, from the patient's images, from this computer, or pasted. A picture of the patient goes as it shows in Imaging, turned and cropped. A file is
+given to the practice's store as it is added (`uploadClaimAttach`), and is on the claim with Save (`saveClaimEdit` with the whole list, version). An upload whose answer was lost is sent again with the same key, and stored once. What is added counts as enclosed
+radiographs, as in the Windows app. The narrative is there too.
+
 **Ins Overpaid or Underpaid** (two buttons in the Windows app) keeps what insurance is expected to take back or to pay yet, by procedure: a row of its own that waits (`setPendingSupplementalClaimProc`, `deleteClaimProc`). Each row
 is a save of its own; when one fails, Save sends the rest. **To Supplemental** makes payments of them, after a question.
 
@@ -105,7 +109,8 @@ Every save goes with an `Idempotency-Key`. "Version" is the `If-Match` of the cl
 | Recalculate Estimates | `saveClaimEdit`, version | `Recalculate`, and no field |
 | Send | `sendClaims` | The claim, `Context` `EditClaim` |
 | Resend | `resendClaim`, version | `AsReplacement` |
-| Enter Payment | `receiveClaimPayment`, the version at which one began to enter it | The amounts of each row with its `SecDateTEdit`; `InsPayEst` only where it was changed. As Total: one new row, or the amount spread over the procedures with `ClaimPayByTotalSplitsAuto`. Supplemental: a new row for each chosen procedure |
+| Enter Payment | `receiveClaimPayment`, the version at which one began to enter it | The amounts of each row, what it becomes (`Status`) and its `SecDateTEdit`; `InsPayEst` only where it was changed. The payment plan where one is asked for; supplemental and corrected rows keep theirs. As Total: one new row, or the amount spread over the procedures with `ClaimPayByTotalSplitsAuto`. Supplemental: a new row for each chosen procedure |
+| Mark all as received, after By Procedure left rows open | `updateClaimProc` for each, with its version | `Context` `MarkAllReceived`, `Status` |
 | Split | `splitClaim` | The procedures that go to a claim of their own |
 | Status History, Add | `updateClaimsCustomTracking` | Status, error, note |
 | Delete | `deleteClaimWithProcedures`, version | `Context` `EditClaim` |
@@ -124,7 +129,7 @@ fees; and what is left then goes to the first. It stands in the fields, and some
 | | |
 |---|---|
 | The panel for a new claim that another module opens (`openPanel("claim", …)`), and a preauthorization from the treatment plan | With the treatment plan |
-| Attachments, the EOB of a preauthorization | Later |
+| The EOB of a preauthorization; of attachments: the primary's EOB, a perio chart as a picture, a part cut out of the screen by the program itself, sending them alone to DentalXChange or EDS, Attachment History | Later |
 | Editing one procedure of the claim beyond its payment, and a total payment that was entered; the medical part (UB04), the Canadian part, Place of Service, Crown, Bridge, or Denture, Narrative | Later |
 | Canada: paying lab fees with their procedure | With the claims for Canada |
 | A name for the browser's window in the hold | The hold goes by the address of the computer, with "Web" before it ([G15](../parity.md#operations-that-are-missing)). Two pages of one person at one computer share it |

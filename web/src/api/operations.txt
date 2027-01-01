@@ -422,6 +422,7 @@ getCertEmployee
 getChartHealthHistory
 getChartModule
 getChartViewWhole
+getClaimAttachFile
 getClaimEdit
 getClaimEditLock
 getClaimForm
@@ -1312,6 +1313,7 @@ updateWorkflowJob
 updateWorkflowSending
 updateWorkflowTemplate
 updateZipCode
+uploadClaimAttach
 uploadDocumentFile
 uploadEmailAttach
 uploadMaintFile

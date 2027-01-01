@@ -58,10 +58,10 @@ let holds: string[];
 const saves = () => sent.map(({ name, body }) => [name, body]);
 
 async function serve(address: string, { method = "GET", body, headers }: RequestInit = {}) {
-  const say = (status: number, answer?: unknown) =>
+  const say = (status: number, answer?: unknown, ETag = '"check 1"') =>
     new Response(answer === undefined ? null : JSON.stringify(answer), {
       status,
-      headers: { "Content-Type": "application/json", ETag: '"check 1"' },
+      headers: { "Content-Type": "application/json", ETag },
     });
   const url = new URL(address, "http://x");
   const path = url.pathname.replace("/api/v1", "");
@@ -117,18 +117,21 @@ async function serve(address: string, { method = "GET", body, headers }: Request
     };
     return say(200, { ClaimNum: 14, Holder, KeepSeconds: 30, FreeMinutes: 5, IsMine: !holder });
   }
+  if (method === "GET" && path.startsWith("/claimprocs/"))
+    return say(200, {}, `"row ${path.slice("/claimprocs/".length)}"`);
   if (method === "GET") return say(204);
   const given = new Headers(headers);
   const name = `${method} ${path}`;
   sent.push({
     name,
-    body: body ? JSON.parse(String(body)) : undefined,
+    body: body && !(body instanceof FormData) ? JSON.parse(String(body)) : undefined,
     etag: given.get("If-Match"),
     key: given.get("Idempotency-Key"),
   });
   const refusal = refusals[name];
   if (refusal?.status === 0) throw new TypeError("Failed to fetch");
   if (refusal) return say(refusal.status, { type: "about:blank", title: "Refused", ...refusal });
+  if (path === "/claimattaches/Files") return say(200, { ActualFileName: "f1.png" });
   if (path === "/claims/14/ReceivePayment") {
     const paid = { Status: "Received" as const, ClaimPaymentNum: null };
     claim = dataOf({
@@ -277,6 +280,24 @@ test("Enter Payment: by procedure with what is expected, then the check behind i
   expect(sent[3]?.etag).toBe('"check 1"');
 });
 
+test("procedures that stay open after By Procedure: one is asked whether they are received as well", async () => {
+  open();
+  const rows = await list();
+  fireEvent.click(within(rows).getByText("EX001"), { detail: 1 });
+  press("Enter Payment");
+  await screen.findByRole("table", { name: "Payment by procedure" });
+  press("Save Payment");
+  const question = await screen.findByRole("dialog", { name: "Mark all as received?" });
+  expect(question.textContent).toContain("Not all claim procedures on the claim are marked received.");
+  fireEvent.click(within(question).getByRole("button", { name: "Mark all" }));
+  await waitFor(() => expect(sent.length).toBeGreaterThan(1));
+  expect(sent[1]).toMatchObject({
+    name: "PUT /claimprocs/2",
+    etag: '"row 2"',
+    body: { Status: "Received" },
+  });
+});
+
 test("a check that can't be written: Save goes on from there, and Later takes the payment back", async () => {
   claim = dataOf({
     claim: { ClaimStatus: "R" },
@@ -422,6 +443,30 @@ test("Ins Overpaid waits on the claim, and To Supplemental asks first", async ()
   expect(saves()).toEqual([
     ["POST /claimprocs/1/PendingSupplemental", { InsUnderpay: 7.5, Context: "OverpaidUnderpaid" }],
   ]);
+});
+
+test("a file is stored as it is added, and is on the claim with Save", async () => {
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:made-up");
+  open();
+  await list();
+  press("Attachments");
+  const panel = await screen.findByRole("complementary", { name: "Claim Attachments" });
+  await within(panel).findByText("Nothing is attached.");
+  await expectNoAxeFaults();
+  const input = panel.querySelector("input[type=file]") as HTMLInputElement;
+  fireEvent.change(input, { target: { files: [new File(["<html>"], "page.pdf")] } });
+  await within(panel).findByText(/page.pdf isn't attached/);
+  expect(sent).toEqual([]);
+  fireEvent.change(input, { target: { files: [new File(["%PDF-1.7 made up"], "letter.pdf")] } });
+  await within(panel).findByText("1 attachment");
+  expect(sent.map(({ name }) => name)).toEqual(["POST /claimattaches/Files"]);
+  fireEvent.click(within(panel).getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(screen.queryByRole("complementary", { name: "Claim Attachments" })).toBe(null));
+  expect(sent[1]).toMatchObject({
+    name: "POST /claims/14/Save",
+    etag: '"c1"',
+    body: { Claim: { Radiographs: 1 }, Attachments: [{ DisplayedFileName: "letter.pdf", ActualFileName: "f1.png" }] },
+  });
 });
 
 test("the label has the carrier of the claim's plan", async () => {

@@ -422,6 +422,7 @@ GET	/certemployees/{CertEmployeeNum}	getCertEmployee	read
 GET	/chartmodules/{PatNum}/HealthHistory	getChartHealthHistory	read
 GET	/chartmodules/{PatNum}	getChartModule	read
 GET	/chartviews/{ChartViewNum}/Whole	getChartViewWhole	read
+GET	/claimattaches/{ClaimAttachNum}/File	getClaimAttachFile	read
 GET	/claims/{ClaimNum}/Edit	getClaimEdit	read
 GET	/claims/{ClaimNum}/EditLock	getClaimEditLock	read
 GET	/claimforms/{ClaimFormNum}	getClaimForm	read
@@ -1312,6 +1313,7 @@ PUT	/workflow/jobs/{JobNum}	updateWorkflowJob	save
 PUT	/workflow/sending	updateWorkflowSending	save
 PUT	/workflow/templates/{TemplateNum}	updateWorkflowTemplate	save
 PUT	/zipcodes/{ZipCodeNum}	updateZipCode	save
+POST	/claimattaches/Files	uploadClaimAttach	file
 POST	/documents/Files	uploadDocumentFile	file
 POST	/emailattaches/Files	uploadEmailAttach	file
 POST	/maintitems/{MaintItemNum}/Files	uploadMaintFile	file

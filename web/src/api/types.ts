@@ -2251,6 +2251,7 @@ export interface Operations {
   getChartHealthHistory: { Path: { PatNum: number }; Query?: { IncludeInactive?: boolean }; Answer: Schemas["ChartModuleHealthHistory"] };
   getChartModule: { Path: { PatNum: number }; Query?: { Parts?: Array<Schemas["ChartModulePart"]>; Audit?: boolean; SuperFamilyCommlogs?: boolean; NotesBefore?: string }; Answer: Schemas["ChartModule"] };
   getChartViewWhole: { Path: { ChartViewNum: number }; Answer: Schemas["ChartViewWhole"] };
+  getClaimAttachFile: { Path: { ClaimAttachNum: number }; Query?: { Attachment?: boolean }; Answer: Blob };
   getClaimEdit: { Path: { ClaimNum: number }; Query?: { Parts?: Array<Schemas["ClaimEditPart"]> }; Answer: Schemas["ClaimEditData"] };
   getClaimEditLock: { Path: { ClaimNum: number }; Answer: Schemas["ClaimEditLock"] };
   getClaimForm: { Path: { ClaimFormNum: number }; Answer: Schemas["ClaimForm"] };
@@ -3141,6 +3142,7 @@ export interface Operations {
   updateWorkflowSending: { Body: Schemas["WorkflowSendingUpdate"]; Answer: Schemas["WorkflowSending"] };
   updateWorkflowTemplate: { Path: { TemplateNum: number }; Body: Schemas["WorkflowTemplateUpdate"]; Answer: Schemas["WorkflowTemplate"] };
   updateZipCode: { Path: { ZipCodeNum: number }; Body: Schemas["ZipCodeUpdate"]; Answer: Schemas["ZipCode"] };
+  uploadClaimAttach: { Body: FormData; Answer: Schemas["EmailAttachFileStored"] };
   uploadDocumentFile: { Body: FormData; Answer: Schemas["DocumentFileStored"] };
   uploadEmailAttach: { Body: FormData; Answer: Schemas["EmailAttachFileStored"] };
   uploadMaintFile: { Path: { MaintItemNum: number }; Body: FormData; Answer: Schemas["PracticeFile"] };
@@ -3576,6 +3578,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getChartHealthHistory: ["GET", "/chartmodules/{PatNum}/HealthHistory"],
   getChartModule: ["GET", "/chartmodules/{PatNum}"],
   getChartViewWhole: ["GET", "/chartviews/{ChartViewNum}/Whole"],
+  getClaimAttachFile: ["GET", "/claimattaches/{ClaimAttachNum}/File"],
   getClaimEdit: ["GET", "/claims/{ClaimNum}/Edit"],
   getClaimEditLock: ["GET", "/claims/{ClaimNum}/EditLock"],
   getClaimForm: ["GET", "/claimforms/{ClaimFormNum}"],
@@ -4466,6 +4469,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateWorkflowSending: ["PUT", "/workflow/sending"],
   updateWorkflowTemplate: ["PUT", "/workflow/templates/{TemplateNum}"],
   updateZipCode: ["PUT", "/zipcodes/{ZipCodeNum}"],
+  uploadClaimAttach: ["POST", "/claimattaches/Files"],
   uploadDocumentFile: ["POST", "/documents/Files"],
   uploadEmailAttach: ["POST", "/emailattaches/Files"],
   uploadMaintFile: ["POST", "/maintitems/{MaintItemNum}/Files"],

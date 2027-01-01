@@ -87,6 +87,11 @@ export function claimAnswers({ entries, plansOf, codes, refuse }) {
     if (!claim) throw refuse(404, "not_found", "There is no such claim");
     return claim;
   };
+  const rowOf = (number) => {
+    const row = [...claims.values()].flatMap(({ rows }) => rows).find((one) => one.ClaimProcNum === Number(number));
+    if (!row) throw refuse(404, "not_found", "There is no such claim procedure");
+    return row;
+  };
   const drop = (number) => {
     claims.delete(get(number).Claim.ClaimNum);
     const at = entries.findIndex((one) => one.Claim?.ClaimNum === Number(number));
@@ -107,7 +112,7 @@ export function claimAnswers({ entries, plansOf, codes, refuse }) {
       IsPlanGone: false,
       ConditionCodes: null,
       ValueCodes: [],
-      Attachments: [],
+      Attachments: get(number).Attachments ?? [],
       People: [],
       PatPlans: plans.map((one) => one.PatPlan),
       InvalidPatPlans: [],
@@ -197,7 +202,9 @@ export function claimAnswers({ entries, plansOf, codes, refuse }) {
       const on = DateCP ?? today();
       if (!NewRow) {
         const row = claim.rows.find((one) => one.ClaimProcNum === typed.ClaimProcNum);
-        if (row) Object.assign(row, { Status: "Received", DateCP: on }, typed);
+        // Of a total that is spread, only what is said to be received is.
+        const Status = Mode === "ByProcedure" ? "Received" : row?.Status;
+        if (row) Object.assign(row, { Status, DateCP: on }, typed);
         continue;
       }
       const { ClaimProcNum: ___, ...from } = claim.rows.find((one) => one.ClaimProcNum === FromClaimProcNum) ?? {};
@@ -206,7 +213,7 @@ export function claimAnswers({ entries, plansOf, codes, refuse }) {
       const amounts = { ...typed, ClaimProcNum: next(), Status, DateCP: on, FeeBilled: 0, InsPayEst: 0 };
       claim.rows.push({ ...empty, ...from, ClaimPaymentNum: null, ...amounts });
     }
-    if (Mode !== "Supplemental")
+    if (Mode === "ByTotal" && Procedures.some(({ NewRow }) => NewRow === "Total"))
       for (const row of claim.rows) if (row.Status === "NotReceived") row.Status = "Received";
     Object.assign(claim.Claim, { ClaimStatus: "R", DateReceived: claim.Claim.DateReceived ?? today() });
     return touch(claim);
@@ -314,6 +321,15 @@ export function claimAnswers({ entries, plansOf, codes, refuse }) {
   const payment = (number) => payments.get(Number(number)) ?? {};
   return [
     [/^GET \/api\/v1\/claims\/(\d+)\/Edit$/, (_, _query, number) => edit(number)],
+    [/^GET \/api\/v1\/claimprocs\/(\d+)$/, (_, _query, number) => rowOf(number)],
+    [
+      /^PUT \/api\/v1\/claimprocs\/(\d+)$/,
+      (_, body, number) => {
+        const row = Object.assign(rowOf(number), body, body.Status === "Received" && { DateCP: today() });
+        touch(get(row.ClaimNum));
+        return row;
+      },
+    ],
     [/^GET \/api\/v1\/claimprocs$/, (_, query) => estimates(query)],
     [/^GET \/api\/v1\/patients\/(\d+)\/InsPlansToChoose$/, (_, _query, number) => toChoose(number)],
     [/^POST \/api\/v1\/claims\/FromProcedures$/, (_, body) => create(body)],
@@ -327,7 +343,20 @@ export function claimAnswers({ entries, plansOf, codes, refuse }) {
     ],
     [/^POST \/api\/v1\/claims\/Printed$/, () => undefined],
     [/^POST \/api\/v1\/claims\/(\d+)\/CancelNew$/, (_, _query, number) => drop(number)],
-    [/^POST \/api\/v1\/claims\/(\d+)\/Save$/, (_, body, number) => save(number, body)],
+    [
+      /^POST \/api\/v1\/claims\/(\d+)\/Save$/,
+      (_, body, number) => {
+        if (body.Attachments)
+          get(number).Attachments = body.Attachments.map((one) => ({
+            ...one,
+            ClaimAttachNum: next(),
+            ClaimNum: Number(number),
+          }));
+        return save(number, body);
+      },
+    ],
+    // The bytes are kept nowhere, so an attachment that is stored can't be shown again here.
+    [/^POST \/api\/v1\/claimattaches\/Files$/, () => ({ ActualFileName: `made-up-${next()}` })],
     [/^POST \/api\/v1\/claims\/(\d+)\/ReceivePayment$/, (_, body, number) => receive(number, body)],
     [/^POST \/api\/v1\/claims\/(\d+)\/Split$/, (_, body, number) => split(number, body)],
     [

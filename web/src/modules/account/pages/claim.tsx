@@ -28,10 +28,11 @@ import { MenuButton, type MenuEntries, SplitButton } from "../../../ui/Menu";
 import { dollars } from "../../../ui/money";
 import { Empty, Failed, Loading, Locked } from "../../../ui/States";
 import { AddStatus } from "../claims/AddStatus";
+import { AttachmentsPanel } from "../claims/AttachmentsPanel";
 import styles from "../claims/Claim.module.css";
 import { ClaimHead, MoreOfClaim, Payments, Procedures, StatusHistory } from "../claims/ClaimCards";
-import { beginPayment, type Mode, type Payment } from "../claims/claim-payment";
-import { claimRows, type Data } from "../claims/claim-rows";
+import { beginPayment, type Mode, type Payment, stillOpen } from "../claims/claim-payment";
+import { type ClaimProc, claimRows, type Data } from "../claims/claim-rows";
 import { resendChoices } from "../claims/claim-save";
 import { claimBlocks, deleteQuestion, mainAction, splitProcedures, typeText } from "../claims/claim-state";
 import { EditClaim } from "../claims/EditClaim";
@@ -196,6 +197,17 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
       ? "The payment is saved. It isn't known whether the money that it left over was moved. Look at the account in a minute."
       : `The payment is saved. The money that it left over was not moved: ${wordsOf(moved.error)}`;
     tell({ kind: "warning", text });
+  };
+  /** By Procedure can leave rows open on a claim that counts as received by then. */
+  const receiveRest = async (open: readonly ClaimProc[]) => {
+    const title = "Mark all as received?";
+    const text =
+      "Not all claim procedures on the claim are marked received. Would you like to mark them all as received?";
+    if (open.length === 0 || !(await ask({ title, text, yes: "Mark all", no: "No" }))) return;
+    const failed = await paying.receiveRest(open.flatMap(({ ClaimProcNum }) => ClaimProcNum ?? []));
+    if (!failed) return;
+    const said = isInDoubt(failed.error) ? "No answer came." : wordsOf(failed.error);
+    tell({ kind: "warning", text: `The payment is saved. Not all procedures were marked received: ${said}` });
   };
   const pay = (mode: Mode) => {
     const begun = beginPayment(mode, data, lists, { chosen });
@@ -417,6 +429,7 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
             tell({ kind: "done", text: isPreAuth ? "The estimates were saved." : "The payment was saved." });
             // A correction receives nothing, so neither a transfer nor a check follows.
             if (body.Mode === "InPlace") return { saved };
+            await receiveRest(stillOpen(payment.data, body));
             // One after the other: each writes to the family's account.
             if (saved.data.ClaimStatus === "R") await moveRest();
             // Right after the amounts comes the check. Where the practice does that for all claims at once, it waits for Batch Insurance.
@@ -481,7 +494,24 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
           />
         </Payments>
       </div>
-      <MoreOfClaim data={data} edit={editButton} />
+      <MoreOfClaim
+        data={data}
+        edit={editButton}
+        attach={
+          <Button
+            icon="attach"
+            {...blocks.save}
+            {...(fresh.isNew && { why: "Save the new claim first." })}
+            onPress={() =>
+              void open(<AttachmentsPanel ClaimNum={ClaimNum} onClose={close} />, {
+                name: `claim attachments ${ClaimNum}`,
+              })
+            }
+          >
+            Attachments
+          </Button>
+        }
+      />
     </div>
   );
 }

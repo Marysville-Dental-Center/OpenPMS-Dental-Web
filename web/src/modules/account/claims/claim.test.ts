@@ -15,6 +15,7 @@ import {
   paymentBody,
   paymentFault,
   paymentTotals,
+  stillOpen,
   writeOffUnpaid,
 } from "./claim-payment";
 import { claimRows, storedTotals, totalsOf } from "./claim-rows";
@@ -312,6 +313,7 @@ describe("a payment", () => {
       Procedures: [
         {
           ClaimProcNum: 1,
+          Status: "Received",
           InsPayAmt: 51.4,
           WriteOff: 0,
           DedApplied: 0,
@@ -323,6 +325,14 @@ describe("a payment", () => {
         expect.objectContaining({ ClaimProcNum: 2, InsPayAmt: 76 }),
       ],
     });
+  });
+
+  test("what is left open after it, which one is asked about", () => {
+    const data = dataOf({ ClaimProcs: [row(1, 11), row(2, 12), row(3, 11, { IsOverpay: true })] });
+    const first = paymentBody(begin("ByProcedure", data, { chosen: data.ClaimProcs.slice(0, 1) }), lists);
+    expect(stillOpen(data, first).map((one) => one.ClaimProcNum)).toEqual([2]);
+    expect(stillOpen(data, paymentBody(begin("ByProcedure", data), lists))).toEqual([]);
+    expect(stillOpen(data, { Mode: "ByTotal" })).toEqual([]);
   });
 
   test("only what is selected, and nothing that is received or on a check", () => {
@@ -352,6 +362,7 @@ describe("a payment", () => {
           ClaimProcNum: 0,
           RowKey: "total",
           NewRow: "Total",
+          Status: "Received",
           InsPayAmt: 40,
           WriteOff: 0,
           DedApplied: 10,
@@ -375,6 +386,15 @@ describe("a payment", () => {
     const body = paymentBody(begin("ByTotal", dataOf(), { total: 12000 }, split), lists, today);
     expect(body).not.toHaveProperty("InsPayAmt");
     expect(body.Procedures?.map((one) => one.InsPayAmt)).toEqual([51.4, 68.6]);
+    // Each procedure is received with it, also one that gets nothing; a supplemental row stays what it is.
+    expect(body.Procedures?.map((one) => one.Status)).toEqual(["Received", "Received"]);
+    const more = dataOf({ ClaimProcs: [row(1, 11), row(2, 12), row(3, 11, { Status: "Supplemental" })] });
+    const statuses = paymentBody(begin("ByTotal", more, { total: 100 }, split), lists, today).Procedures;
+    expect(statuses?.map((one) => [one.InsPayAmt, one.Status])).toEqual([
+      [1, "Received"],
+      [0, "Received"],
+      [0, "Supplemental"],
+    ]);
     expect(refusal("ByTotal", dataOf(), listsOf({ prefs: split }), { total: -1 })).toMatch(/greater than or equal/);
     // Capitation is never spread.
     const cap = dataOf({ ClaimProcs: [row(1, 11, { Status: "CapClaim" })] });
@@ -392,13 +412,13 @@ describe("a payment", () => {
         ClaimProcNum: 0,
         RowKey: "supp-1",
         NewRow: "Supplemental",
+        Status: "Supplemental",
         FromClaimProcNum: 1,
         InsPayAmt: 5,
         WriteOff: 0,
         DedApplied: 0,
         AllowedOverride: -1,
         Remarks: "",
-        PayPlanNum: 0,
         ClaimPaymentTracking: 0,
         SecDateTEdit: "2026-12-16T09:00:01Z",
       },

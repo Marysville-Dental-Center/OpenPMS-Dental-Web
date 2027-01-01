@@ -2,7 +2,7 @@
 // The cards of a claim's page: how far it is, its procedures, its history, its payments, and what goes along with it.
 import { type ReactNode, useMemo } from "react";
 import { useLists } from "../../../app/lists";
-import { Button } from "../../../ui/Button";
+
 import { Card } from "../../../ui/Card";
 import type { Column } from "../../../ui/grid/arrange";
 import { Grid } from "../../../ui/grid/Grid";
@@ -208,7 +208,15 @@ export function Payments({
   );
 }
 
-export function MoreOfClaim({ data, edit }: { data: Data; edit: (about: string) => ReactNode }) {
+export function MoreOfClaim({
+  data,
+  edit,
+  attach,
+}: {
+  data: Data;
+  edit: (about: string) => ReactNode;
+  attach: ReactNode;
+}) {
   const files = data.Attachments;
   return (
     <>
@@ -216,7 +224,7 @@ export function MoreOfClaim({ data, edit }: { data: Data; edit: (about: string) 
         <FactList facts={generalFacts(data)} />
       </Card>
       <div className={styles.two}>
-        <Card title="Attachments" actions={<Button why="Not here yet: use the Windows app.">Attachments</Button>}>
+        <Card title="Attachments" actions={attach}>
           {files.length === 0 && !data.Claim.Narrative ? (
             <p className={styles.quiet}>Nothing is attached.</p>
           ) : (

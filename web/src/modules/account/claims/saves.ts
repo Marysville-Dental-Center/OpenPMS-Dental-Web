@@ -3,6 +3,7 @@
 // the claim on the screen as it is afterwards. None of them is sent again by itself: one whose answer was lost is in doubt, and the page says so.
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
+import { ask as askApi } from "../../../api/client";
 import type { Operations, Schemas } from "../../../api/types";
 import { useSaveAsking } from "../../../app/questions";
 import { type Screen, useSave } from "../../../app/saving";
@@ -51,6 +52,7 @@ export function useClaimSaves({ ClaimNum, ETag }: { ClaimNum: number; ETag: stri
   const { save: send } = useSave("sendClaims");
   const { save: resend } = useSave("resendClaim");
   const { save: receive } = useSave("receiveClaimPayment");
+  const { save: writeRow } = useSave("updateClaimProc");
   const { save: mark } = useSave("markClaimsPrinted");
   const { save: split } = useSave("splitClaim");
   const { save: remove } = useSave("deleteClaimWithProcedures");
@@ -77,6 +79,24 @@ export function useClaimSaves({ ClaimNum, ETag }: { ClaimNum: number; ETag: stri
         (await asking((Answers) => resend({ Path, Body: { AsReplacement, Answers } }, ofClaim()))).saved,
       receive: async (body: Schemas["ClaimPaymentEntry"]) =>
         (await asking((Answers) => receive({ Path, Body: { ...body, Answers } }, ofClaim()))).saved,
+      /** What By Procedure left open is received as well, one after the other, up to the first that isn't taken. */
+      receiveRest: async (numbers: readonly number[]): Promise<{ error: unknown } | undefined> => {
+        try {
+          for (const ClaimProcNum of numbers) {
+            const row = { Path: { ClaimProcNum } };
+            const { etag } = await askApi("getClaimProc", row);
+            const inputs = {
+              ...row,
+              Query: { Context: "MarkAllReceived" as const },
+              Body: { Status: "Received" as const },
+            };
+            const saved = await writeRow(inputs, { etag, ...options() });
+            if (!saved.ok) return { error: saved.error };
+          }
+        } catch (error) {
+          return { error };
+        }
+      },
       /** Its paper came out: it counts as sent. */
       printed: async () =>
         (await asking((Answers) => mark({ Body: { ClaimNums: [ClaimNum], Answers } }, options()))).saved,
@@ -109,6 +129,7 @@ export function useClaimSaves({ ClaimNum, ETag }: { ClaimNum: number; ETag: stri
     send,
     resend,
     receive,
+    writeRow,
     mark,
     split,
     remove,

@@ -67,6 +67,16 @@ const panel = (what) => `document.querySelector("[data-panel] ${what}") !== null
 export const opened = [
   { name: "Account: Edit Claim", address: "/claims/3102", steps: [press("Edit"), panel("select"), still] },
   { name: "Account: a claim on paper", address: "/claims/3102", steps: [press("Print"), panel("iframe"), still] },
+  {
+    name: "Account: Claim Attachments",
+    address: "/claims/3102",
+    steps: [press("Attachments"), panel("button"), still],
+  },
+  {
+    name: "Account: Ins Overpaid",
+    address: "/claims/3101",
+    steps: [press("More actions"), press("Ins Overpaid"), panel("input"), still],
+  },
   { name: "Account: Add Status", address: "/claims/3102", steps: [press("Add"), panel("textarea"), still] },
   {
     name: "Account: Add Adjustment",

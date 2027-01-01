@@ -45,6 +45,8 @@ export interface Payment {
   PayPlanNum: number;
   /** Several plans fit: somebody has to choose. */
   payPlans: readonly Schemas["PayPlan"][];
+  /** Nobody is asked for a payment plan: each row keeps its own. */
+  keepsPlans: boolean;
 }
 type Begun = { payment: Payment } | { refusal: string };
 
@@ -109,15 +111,13 @@ export function beginPayment(
 ): Begun {
   const { Claim, ClaimProcs, PaymentEntry } = data;
   const isPreAuth = Claim.ClaimType === "PreAuth";
-  const payPlans = PaymentEntry?.PayPlans ?? [];
+  const isCapitation = mode === "ByProcedure" && Claim.ClaimType === "Cap";
+  // A supplemental payment follows its row on the plan of that row; a correction leaves it as well.
+  const keepsPlans = isPreAuth || isCapitation || mode === "Supplemental" || mode === "InPlace";
+  const payPlans = keepsPlans ? [] : (PaymentEntry?.PayPlans ?? []);
+  const PayPlanNum = payPlans.length === 1 ? (payPlans[0]?.PayPlanNum ?? 0) : 0;
   const begun = (lines: readonly PayLine[]): Begun => ({
-    payment: {
-      mode,
-      isPreAuth,
-      lines,
-      payPlans: isPreAuth ? [] : payPlans,
-      PayPlanNum: !isPreAuth && payPlans.length === 1 ? (payPlans[0]?.PayPlanNum ?? 0) : 0,
-    },
+    payment: { mode, isPreAuth, lines, payPlans, PayPlanNum, keepsPlans },
   });
 
   if (mode === "Supplemental") {
@@ -135,9 +135,7 @@ export function beginPayment(
       };
     const nothing = { billed: 0, deduct: 0, insEst: 0, insEstBefore: 0, insPay: 0, writeOff: 0, remarks: "" };
     return begun(
-      chosen.map((of) =>
-        line(of, data, { ...nothing, key: `supp-${of.ClaimProcNum}`, kind: "Supplemental", tracking: 0 }),
-      ),
+      chosen.map((of) => line(of, data, { ...nothing, key: `supp-${of.ClaimProcNum}`, kind: "Supplemental" })),
     );
   }
 
@@ -186,7 +184,7 @@ export function beginPayment(
   if (lines.some((one) => done.includes(one.Status)))
     return { refusal: "Procedures that are already received cannot be included." };
   // What is expected stands there already, to be confirmed or changed.
-  const isPaid = !isPreAuth && Claim.ClaimType !== "Cap";
+  const isPaid = !isPreAuth && !isCapitation;
   return begun(lines.map((one) => line(one, data, isPaid ? { insPay: cents(one.InsPayEst) } : {})));
 }
 
@@ -269,6 +267,13 @@ export function paymentFault({ lines, payPlans, PayPlanNum }: Payment, hasChosen
   return undefined;
 }
 
+/** After By Procedure: the rows that are still open. The program asks whether they are received as well. */
+export const stillOpen = ({ ClaimProcs }: Data, { Mode, Procedures = [] }: Entry): readonly ClaimProc[] => {
+  const done = new Set(Procedures.map(({ ClaimProcNum }) => ClaimProcNum));
+  const isOpen = (one: ClaimProc) => one.Status === "NotReceived" && !one.IsOverpay && !done.has(one.ClaimProcNum ?? 0);
+  return Mode === "ByProcedure" ? ClaimProcs.filter(isOpen) : [];
+};
+
 /** A correction sends only the rows in which something is different. */
 const isDifferent = (one: PayLine): boolean => {
   const before = amountsOf(one.of);
@@ -280,8 +285,17 @@ const isDifferent = (one: PayLine): boolean => {
   );
 };
 
+/** What a row becomes, as the window sets it. It is sent with every row: of a total that is spread, this is what receives the procedures. */
+function statusAfter({ mode, isPreAuth }: Payment, { kind, of }: PayLine): EntryRow["Status"] {
+  if (kind !== "stored") return kind === "Total" ? "Received" : "Supplemental";
+  if (isPreAuth) return "Preauth";
+  if (of.Status === "Supplemental" || of.Status === "CapClaim") return of.Status;
+  return mode === "ByProcedure" || of.Status === "NotReceived" || of.Status === "Received" ? "Received" : undefined;
+}
+
 /** What is sent. `DateCP`: the day of the payment, for a total; for the others it is today. */
-export function paymentBody({ mode, isPreAuth, lines, PayPlanNum }: Payment, lists: Lists, DateCP?: Day): Entry {
+export function paymentBody(payment: Payment, lists: Lists, DateCP?: Day): Entry {
+  const { mode, isPreAuth, lines, PayPlanNum, keepsPlans } = payment;
   const showsTracking = lists.isOn("ClaimEditShowPayTracking");
   const isCorrection = mode === "InPlace";
   const Procedures = lines
@@ -289,19 +303,19 @@ export function paymentBody({ mode, isPreAuth, lines, PayPlanNum }: Payment, lis
     .map((one): EntryRow => {
       const { of, kind } = one;
       const isNew = kind !== "stored";
+      const Status = statusAfter(payment, one);
       const follows = kind === "Supplemental" ? { FromClaimProcNum: of.ClaimProcNum ?? 0 } : {};
       return {
         ClaimProcNum: isNew ? 0 : (of.ClaimProcNum ?? 0),
         ...(isNew && { RowKey: one.key, NewRow: kind, ...follows }),
-        ...(isPreAuth && { Status: "Preauth" as const }),
+        ...(Status && { Status }),
         ...((isPreAuth || one.insEst !== one.insEstBefore) && { InsPayEst: toDollars(one.insEst) }),
         InsPayAmt: toDollars(one.insPay),
         WriteOff: toDollars(one.writeOff),
         DedApplied: toDollars(one.deduct),
         AllowedOverride: one.allowed === null ? -1 : toDollars(one.allowed),
         Remarks: one.remarks,
-        // The payment plan of one that is entered stays.
-        ...(!isPreAuth && !isCorrection && { PayPlanNum }),
+        ...(!keepsPlans && { PayPlanNum }),
         ...((showsTracking || isNew) && { ClaimPaymentTracking: one.tracking }),
         ...(of.SecDateTEdit && { SecDateTEdit: of.SecDateTEdit }),
       };
