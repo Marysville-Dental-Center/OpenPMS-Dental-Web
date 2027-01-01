@@ -218,3 +218,43 @@ export function CheckField({
     </label>
   );
 }
+
+/** On or off, and it counts at once: a setting. What is saved with a form is a CheckField. */
+export function SwitchField({
+  label,
+  hint,
+  checked,
+  onChange,
+  why,
+}: {
+  label: string;
+  /** What it does, below the name. */
+  hint?: string | undefined;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  /** Why it can't be changed. It stands there instead of the hint. */
+  why?: string | undefined;
+}) {
+  const id = useId();
+  return (
+    <label className={styles.switch}>
+      <span>
+        {label}
+        {(why ?? hint) && (
+          <span id={id} className={styles.hint}>
+            {why ?? hint}
+          </span>
+        )}
+      </span>
+      <input
+        type="checkbox"
+        role="switch"
+        aria-checked={checked}
+        aria-describedby={(why ?? hint) ? id : undefined}
+        aria-disabled={why ? true : undefined}
+        checked={checked}
+        onChange={(event) => !why && onChange(event.target.checked)}
+      />
+    </label>
+  );
+}

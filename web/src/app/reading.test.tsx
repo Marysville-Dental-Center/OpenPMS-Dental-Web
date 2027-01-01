@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ApiError } from "../api/client";
 import { blockedText } from "../ui/Button";
-import { noteServerTime, nowIn } from "./clock";
+import { noteServerTime, nowIn, timeAt } from "./clock";
 import { newMemory, takeChange, takePosition, useApi } from "./data";
 import { defsOf, prefOf, useLists } from "./lists";
 import { troubleOf } from "./problems";
@@ -73,6 +73,15 @@ test("the practice's day and time, also across midnight and when this computer's
   expect(nowIn("No/Such", at).day).toMatch(/^2027-01-1[12]$/);
   noteServerTime("2030-06-01T19:00:00Z");
   expect(nowIn("America/Los_Angeles").day).toBe("2030-06-01");
+});
+
+test("a time of the practice as the API wants it, in winter, in summer, and on the day when the clock changes", () => {
+  const zone = "America/Los_Angeles";
+  expect(timeAt("2027-01-12", 535, zone)).toBe("2027-01-12T08:55:00-08:00");
+  expect(timeAt("2027-07-12", 535, zone)).toBe("2027-07-12T08:55:00-07:00");
+  // Summer time begins on March 14, 2027, at two.
+  expect(timeAt("2027-03-14", 60, zone)).toBe("2027-03-14T01:00:00-08:00");
+  expect(timeAt("2027-03-14", 240, zone)).toBe("2027-03-14T04:00:00-07:00");
 });
 
 const listsNow = (version: string) => (address: string) => {

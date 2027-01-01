@@ -8,7 +8,7 @@ import { Card, Facts } from "./Card";
 import { DateField } from "./DateField";
 import { AskProvider, useAsk } from "./Dialog";
 import { dayWords, Today, timeText } from "./dates";
-import { CheckField, ChoiceField, Fields, NoteField, TextField } from "./Field";
+import { CheckField, ChoiceField, Fields, NoteField, SwitchField, TextField } from "./Field";
 import { useKeys } from "./keys";
 import { Meter } from "./Mark";
 import { MenuButton, SplitButton } from "./Menu";
@@ -365,4 +365,16 @@ test("a button in two parts: the words do the usual thing, the arrow has the oth
   expect(document.activeElement).toBe(button);
   fireEvent.click(screen.getByRole("button", { name: "More: New Claim" }));
   expect(screen.getByRole("menu", { name: "More: New Claim" })).toBeTruthy();
+});
+
+test("a switch counts at once, and says why it can't be changed", async () => {
+  const change = vi.fn();
+  const { rerender } = render(<SwitchField label="Show hints" hint="Below each title" checked onChange={change} />);
+  fireEvent.click(screen.getByRole("switch", { name: /^Show hints/ }));
+  expect(change).toHaveBeenCalledWith(false);
+  await expectNoAxeFaults();
+  rerender(<SwitchField label="Show hints" why="The practice has set it." checked onChange={change} />);
+  fireEvent.click(screen.getByRole("switch", { name: /^Show hints/ }));
+  expect(change).toHaveBeenCalledTimes(1);
+  expect(screen.getByText("The practice has set it.")).toBeTruthy();
 });

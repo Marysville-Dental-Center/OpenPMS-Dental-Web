@@ -2,6 +2,7 @@
 // What the modules have. A file at the right place is enough, so nobody changes anything here for it:
 //   modules/<module>/pages/<place>.tsx    the page of that place, at the address of docs/parity.md
 //   modules/<module>/panels/<place>.tsx   the panel of that place, which any module may open (panels.tsx)
+//   modules/<module>/over/<name>.tsx      what may come up over any page: a task's popup, a patient's popups
 // Each has one component as its default export and comes when it is needed.
 import { type ComponentType, type LazyExoticComponent, lazy } from "react";
 
@@ -67,4 +68,12 @@ export const panelParts = new Parts<AnyPanelProps>(
     string,
     Loader<AnyPanelProps>
   >,
+);
+
+/**
+ * These stand over every page, in a layer below the header that lets every click through but those on what is in it. Each places itself there
+ * (`position: absolute`), says what it is as a region or dialog, and draws nothing as long as there is nothing to say. It gets nothing.
+ */
+export const overParts = new Parts<object>(
+  import.meta.glob(["../modules/*/over/*.tsx", "!../modules/*/over/*.test.tsx"]) as Record<string, Loader<object>>,
 );

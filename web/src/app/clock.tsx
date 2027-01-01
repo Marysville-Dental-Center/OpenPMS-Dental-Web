@@ -60,6 +60,30 @@ export function useInPractice(): (at: number | string) => Now {
   return useCallback((at) => nowIn(zone, typeof at === "string" ? Date.parse(at) : at), [zone]);
 }
 
+/** What the clock in that zone is ahead of UTC at that moment, in minutes. */
+function aheadAt(moment: number, zone: string | undefined): number {
+  const now = nowIn(zone, moment);
+  return Math.round((Date.parse(`${now.day}T00:00:00Z`) - moment) / 60_000) + now.minutes;
+}
+
+const two = (number: number) => String(number).padStart(2, "0");
+
+/** A day and time of the practice as the API wants it, with the offset of that day: "2027-07-12T08:55:00-07:00". */
+export function timeAt(day: Day, minutes: number, zone: string | undefined): string {
+  const local = `${day}T${two(Math.floor(minutes / 60))}:${two(minutes % 60)}:00`;
+  const asUtc = Date.parse(`${local}Z`);
+  // Near the hours when summer time begins or ends the first guess is off by one, and the second is right.
+  const ahead = aheadAt(asUtc - aheadAt(asUtc, zone) * 60_000, zone);
+  const size = Math.abs(ahead);
+  return `${local}${ahead < 0 ? "-" : "+"}${two(Math.floor(size / 60))}:${two(size % 60)}`;
+}
+
+/** `timeAt` in the practice's zone. */
+export function useTimeAt(): (day: Day, minutes: number) => string {
+  const zone = use(Zone);
+  return useCallback((day, minutes) => timeAt(day, minutes, zone), [zone]);
+}
+
 /** Tells everything in it which day it is in the practice, also over midnight. */
 export function PracticeTime({ children }: { children: ReactNode }) {
   const zone = useApi("getCapabilities", {}).data?.data.TimeZone;

@@ -3,7 +3,9 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setSession } from "../api/client";
 import { expectNoAxeFaults, giveSizes } from "../ui/testing";
+import { useCount } from "./counts";
 import { Frame } from "./Frame";
+import { useHear } from "./hear";
 
 giveSizes();
 
@@ -266,4 +268,24 @@ test("nothing about anybody is kept in the browser or stands in an address or ti
   expect(localStorage.length + sessionStorage.length).toBe(0);
   expect(asked.every(({ name }) => !/samp/i.test(name))).toBe(true);
   expect(`${location.href} ${document.title} ${window.name}`).not.toMatch(/samp/i);
+});
+
+function Hears({ onHear }: { onHear: (type: string) => void }) {
+  useHear(["task.popup", "crm.*"], ({ Type }) => onHear(Type));
+  useCount("tasks", 4);
+  return null;
+}
+
+test("an event that is more than a change is heard, and a number stands beside its way in the header", async () => {
+  await start();
+  const heard: string[] = [];
+  const { unmount } = render(<Hears onHear={(type) => heard.push(type)} />);
+  await screen.findByRole("link", { name: /^Tasks\s*4$/ });
+  await expectNoAxeFaults();
+  Stream.last?.say("position", { Series: "a", EventNum: 1 });
+  for (const [index, Type] of ["task.popup", "task.updated", "crm.message.created"].entries())
+    Stream.last?.say("change", { EventNum: 2 + index, Type, ServerDateTime: "" });
+  expect(heard).toEqual(["task.popup", "crm.message.created"]);
+  unmount();
+  await screen.findByRole("link", { name: "Tasks" });
 });

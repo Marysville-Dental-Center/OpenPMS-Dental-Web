@@ -150,3 +150,53 @@ select.input:disabled {
   margin: 0;
   accent-color: var(--accent);
 }
+
+.switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: var(--control);
+}
+
+.switch .hint {
+  display: block;
+}
+
+.switch input {
+  position: relative;
+  flex: none;
+  width: 2.125rem;
+  height: 1.25rem;
+  margin: 0;
+  border-radius: var(--corner-round);
+  background: var(--stroke-strong);
+  appearance: none;
+  cursor: pointer;
+  transition: background var(--motion);
+}
+
+.switch input::after {
+  position: absolute;
+  top: 0.1875rem;
+  left: 0.1875rem;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  background: var(--surface-raised);
+  content: "";
+  transition: translate var(--motion);
+}
+
+.switch input:checked {
+  background: var(--accent);
+}
+
+.switch input:checked::after {
+  translate: 0.875rem 0;
+}
+
+.switch input[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What stands around every page: the header, the patient's header on a patient's pages, lines that say something, the panel.
 import { useQueryClient } from "@tanstack/react-query";
-import { Outlet, useBlocker, useLocation, useRouter } from "@tanstack/react-router";
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { CatchBoundary, Outlet, useBlocker, useLocation, useRouter } from "@tanstack/react-router";
+import { type RefObject, Suspense, useEffect, useRef, useState } from "react";
 import { readSession, stillActive } from "../api/client";
 import { openLive } from "../api/live";
 import { Bar } from "../ui/Bar";
@@ -10,8 +10,11 @@ import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { useKeys } from "../ui/keys";
 import { MenuButton } from "../ui/Menu";
+import { overParts } from "./built";
+import { useCounts } from "./counts";
 import { takeChange, takePosition } from "./data";
 import { NewMenu, PersonMenu } from "./HeaderMenus";
+import { tellHearers } from "./hear";
 import { KeysPanel } from "./KeysPanel";
 import { Link } from "./Link";
 import { PatientHeader } from "./PatientHeader";
@@ -59,7 +62,10 @@ function useLive() {
         if (isNew) takePosition(memory, now);
         isNew = false;
       },
-      change: (event) => takeChange(memory, event),
+      change: (event) => {
+        takeChange(memory, event);
+        tellHearers(event);
+      },
       reset: () => {
         isNew = true;
         void memory.invalidateQueries();
@@ -128,7 +134,9 @@ function Ways({
   const { PatNum, follows } = usePatient();
   const { rows } = usePatients(PatNum === null ? [] : [PatNum]);
   const patient = rows?.[0];
+  const counts = useCounts();
   const rest = few === undefined ? [] : destinations.slice(few);
+  const inRest = rest.reduce((sum, way) => sum + (counts.get(way.place) ?? 0), 0);
   return (
     <nav aria-label="Main" className={styles.ways}>
       {destinations.slice(0, few).map((way, at) => {
@@ -146,6 +154,7 @@ function Ways({
                 </small>
               )}
             </span>
+            {counts.has(way.place) && <span className={styles.count}>{counts.get(way.place)}</span>}
           </>
         );
         const shared = {
@@ -167,13 +176,13 @@ function Ways({
         <MenuButton
           kind="onHeader"
           entries={rest.map((way) => ({
-            text: way.name,
+            text: counts.has(way.place) ? `${way.name} (${counts.get(way.place)})` : way.name,
             icon: way.icon,
             keys: `Alt+${destinations.indexOf(way) + 1}`,
             onSelect: () => onGo(way),
           }))}
         >
-          {rest.find((way) => way.name === now)?.name ?? "More"}
+          {`${rest.find((way) => way.name === now)?.name ?? "More"}${inRest > 0 ? ` (${inRest})` : ""}`}
         </MenuButton>
       )}
     </nav>
@@ -311,6 +320,21 @@ export function Shell() {
         <Outlet />
       </main>
       {panel}
+      <div className={styles.over}>
+        {overParts.ids.map((id) => {
+          const Part = overParts.get(id);
+          return (
+            Part && (
+              // One that fails is not there; it must not take the page with it.
+              <CatchBoundary key={id} getResetKey={() => id} errorComponent={() => null}>
+                <Suspense>
+                  <Part />
+                </Suspense>
+              </CatchBoundary>
+            )
+          );
+        })}
+      </div>
     </div>
   );
 }
