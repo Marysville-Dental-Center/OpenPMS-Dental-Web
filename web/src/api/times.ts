@@ -36,6 +36,7 @@ export const TIMES: { readonly [Name in keyof Operations]?: readonly string[] } 
   importXChargeTransactions: ["Rows[].TransactionDateTime"],
   listAdjustments: ["?SecDateTEdit"],
   listAllergyDefs: ["?DateTStamp"],
+  listAppointments: ["?DateTStamp", "?SecDateTEntryFrom"],
   listBenefits: ["?SecDateTEdit"],
   listClaimPayments: ["?SecDateTEdit"],
   listClaimProcs: ["?SecDateTEdit"],

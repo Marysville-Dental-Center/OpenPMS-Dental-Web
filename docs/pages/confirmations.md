@@ -38,6 +38,7 @@ The Confirmation List of the Windows app: who comes in the next days, who has sa
 | For | Operation |
 |---|---|
 | The list | `listConfirmations`, in pages |
+| House Calls | `listConfirmations` with `Addresses`, `listAppointments` for who is new, `searchPatients` for the chart numbers if the link wants them |
 | Status, one or many | `confirmAppointments` (names those that are gone) |
 | E-mail | `checkEmailRecipients` with `Purpose` `Confirmation`, `sendEmailMessage` |
 | Text | `checkCommTextRecipient`, `sendCommText` |
@@ -61,6 +62,7 @@ Texts of the messages come from the practice's settings in `getReferenceData`. L
 | Skipped patients in a window of their own | In the same list, below, with the reason and a link to the patient |
 | Report (a query) | **Report** under `…` for all in the list, and in the menu of marked rows for those: [with columns that one chooses](report.md#rows-of-another-pages-list). **Print** has the columns shown |
 | Labels, Postcards | Under **Mail** |
+| House Calls, a button of the toolbar where that program link is turned on (`FormHouseCalls`) | Under `…`, where the link is turned on: From Date, To Date, All Future (here ten years), Next 7 Days. The browser saves the file `Appt.txt`, as a page can't write into the folder of another program; the dialog names that folder |
 | Select Patient, See Chart, Send to Pinboard | The name is a link; `…` has the others. The appointment opens in the panel, with the list still there |
 
 - After each message the row shows at once: sent, refused, in doubt. Going on after an error isn't asked; the others go on, and what failed stays ticked.

@@ -234,6 +234,13 @@ export function begin({ patients, change, screen }) {
       needs(session, "AppointmentsModule");
       return book.confirmations(Object.fromEntries(query), patients);
     },
+    "GET /appointments": ({ session, query }) => {
+      needs(session, "AppointmentsModule");
+      const Items = book
+        .confirmations({ DateFrom: query.get("DateStart"), DateTo: query.get("DateEnd") }, patients)
+        .Items.filter(({ AptNum }) => query.get("IsNewPatient") !== "true" || AptNum % 5 === 0);
+      return { Items, Next: null, ServerDateTime: new Date().toISOString() };
+    },
     "POST /appointments/ConfirmMany": ({ session, body: { AptNums, Confirmed } }) => {
       needs(session, "ApptConfirmStatusEdit");
       const done = AptNums.flatMap((AptNum) => book.confirm(AptNum, Confirmed) ?? []);

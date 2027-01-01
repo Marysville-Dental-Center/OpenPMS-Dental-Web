@@ -34,6 +34,8 @@ import { Segments } from "../../../ui/Segments";
 import { Empty, Loading } from "../../../ui/States";
 import { minutesOf } from "../book/answers";
 import { ConfirmFilters } from "../confirm/ConfirmFilters";
+import { HouseCalls } from "../confirm/HouseCalls";
+import { houseCalls } from "../confirm/house-calls";
 import {
   contactOf,
   doneStatuses,
@@ -68,6 +70,9 @@ export default function Confirmations() {
   const { missing } = useRights();
   const needed = missing("AppointmentsModule");
   const { lists, error: wrong, refetch } = useLists("Prefs", "Defs", "Clinics", "Providers", "EmailAddresses");
+  const links = useLists("Programs", "ProgramProperties").lists;
+  const calls = links ? houseCalls(links.Programs, links.ProgramProperties) : null;
+  const [isCalling, setCalling] = useState(false);
   const filter = useMemo(() => filterOf(address, lists?.Prefs ?? none, today), [address, lists, today]);
   const answer = useApi(
     "listConfirmations",
@@ -131,10 +136,21 @@ export default function Confirmations() {
                       AptNums: (filter.kind === "todo" ? todo : items).map(({ AptNum }) => AptNum),
                     }),
                 },
+                ...(calls
+                  ? [
+                      {
+                        text: "House Calls",
+                        note: "The appointments of some days as a file for it",
+                        ...needed,
+                        onSelect: () => setCalling(true),
+                      },
+                    ]
+                  : []),
               ]}
             >
               More for the confirmations
             </MenuButton>
+            {calls && isCalling && <HouseCalls {...calls} onClose={() => setCalling(false)} />}
           </>
         }
       >

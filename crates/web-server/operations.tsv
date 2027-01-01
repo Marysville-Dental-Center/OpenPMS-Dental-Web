@@ -807,6 +807,7 @@ GET	/adjustments	listAdjustments	read
 GET	/allergydefs	listAllergyDefs	read
 GET	/appointmentrules	listAppointmentRules	read
 GET	/appointments/Worklist	listAppointmentWorklist	read
+GET	/appointments	listAppointments	read
 GET	/auth/sessions	listAuthSessions	read
 GET	/automations/ToRun	listAutomationsToRun	read
 GET	/benefits	listBenefits	read
