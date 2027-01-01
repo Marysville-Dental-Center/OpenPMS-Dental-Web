@@ -110,7 +110,7 @@ Without `PatientEdit` the page and the window name that permission and ask for n
 ## Add family
 
 Three lines at first, each more with **Child**. Below each line open its other fields: e-mail address, SS#, status, and the billing that is usually everybody's. The second
-insurance has a card of its own. Nothing is made before Save, which then shows the family.
+insurance has a card of its own. Nothing is made before Save, which then says "The family was added." and shows the family.
 What was typed in Select Patient before **Add Many** stands in the first line: last name, first name and birth date. It is handed over in memory only.
 Where the patients come from another program (HL7, or eClinicalWorks in tight or full mode) the page says so and has no form, as Select Patient doesn't lead here in the Windows app.
 **Pick From List** puts the list of the practice's plans in the place of an insurance's card until one is chosen; its carrier, employer and group go into the fields. It is that plan as long as nobody types

@@ -131,7 +131,9 @@ export function AddFamily({
         cover: (Body) => cover.save({ Body }),
       });
       if (outcome.kind === "saved") {
+        // The notes say themselves that the family was added.
         if (outcome.notes.length > 0) tell({ kind: "danger", text: outcome.notes.join("\n") });
+        else tell({ kind: "done", text: "The family was added." });
         onSaved(outcome.guarantor, wantsComm);
         return;
       }

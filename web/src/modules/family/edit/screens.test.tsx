@@ -567,6 +567,7 @@ test("a family of two with its insurance is added in one save each, and its guar
   await expectNoAxeFaults();
   press("Save");
   await waitFor(() => expect(saved).toHaveBeenCalledWith(1301, false));
+  expect(await screen.findByText("The family was added.")).toBeTruthy();
   expect(sent("POST /patients/AddFamily")[0]?.body).toMatchObject({
     Members: [
       { LName: "test", FName: "Kim", Position: "Married" },
