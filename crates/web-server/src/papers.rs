@@ -31,7 +31,7 @@ use axum::{
 };
 use deposit::{Around, DepositWhole, LayoutWhole, built_in, day, fill};
 use eform::ByNumber;
-use filled::{ClaimForms, FilledSheet, Form, SignedBy, Typed};
+use filled::{ClaimForms, FilledSheet, Form, LABEL_CITY, SignedBy, Typed};
 use http_body_util::{BodyExt, Full, Limited};
 use hyper::body::Incoming;
 use measures::Measures;
@@ -112,14 +112,19 @@ impl Desk {
         drawn.map_err(|_| Refusal::from(Failure::Unreadable))?.map_err(|why| {
             let code = match &why {
                 PaperError::FontsMissing(_) | PaperError::CharactersMissing { .. } | PaperError::RightToLeft => "paper_font",
+                PaperError::NoRoom(fields) if fields.iter().any(|field| field == LABEL_CITY) => {
+                    let title = "The city line doesn't fit on this label. Shorten the address, or use a larger label.";
+                    return unable("paper_no_room", title).with("Fields", Some(fields.clone()));
+                }
                 PaperError::NoRoom(fields) => {
                     let title = format!(
-                        "The prescription isn't made, because a part of it would be missing. This text doesn't fit into its field: {}. Shorten the text, or \
+                        "Nothing is printed, because a part would be missing. This text doesn't fit into its field: {}. Shorten the text, or \
                          have the field made larger in Setup, Sheets.",
                         fields.join(", ")
                     );
                     return unable("paper_no_room", &title).with("Fields", Some(fields.clone()));
                 }
+                PaperError::Apart => "paper_apart",
                 PaperError::Cut(fields) => return unable("paper_cut", &format!("{why}.")).with("Fields", Some(fields.clone())),
                 _ => "paper_layout",
             };
@@ -338,7 +343,7 @@ async fn deposit_slip(State(app): Shared, Path(number): Path<i64>, RawQuery(quer
     };
     layout.fields.retain(|field| field.language.is_empty());
     let sheet = fill(&deposit, layout, &Around { today, practice, cash: cash.parse().unwrap_or(0) });
-    let LaidOut { layout, pictures, told } = laid_out(&app, &session, sheet, chosen, None).await?;
+    let LaidOut { layout, pictures, told, .. } = laid_out(&app, &session, sheet, chosen, None).await?;
     let about = format!("\0{practice}\0{cash}\0{today}");
     let mark = mark_of(&[&answer[..], own.as_deref().unwrap_or_default(), about.as_bytes(), &pictures, chosen.mark()].concat());
     if is_held(&headers, &mark) {
@@ -424,7 +429,7 @@ async fn check_paper(State(app): Shared, Path(transaction): Path<i64>, RawQuery(
     let clock = practice::clock(&app, &session, &said.server_date_time).await?;
     let sheet = check::fill(&transaction, account, &accounts, &payer, clock.get(..10).unwrap_or_default(), layout)
         .map_err(|(reason, title)| unable("check_not_printed", title).with("Reason", Some(reason)))?;
-    let LaidOut { layout, pictures, told } = laid_out(&app, &session, sheet, chosen, None).await?;
+    let LaidOut { layout, pictures, told, .. } = laid_out(&app, &session, sheet, chosen, None).await?;
     // All that decides how it looks is in it, but for the pictures.
     let mark = mark_of(&[format!("{layout:?}").as_bytes(), &pictures].concat());
     if is_held(&headers, &mark) {
@@ -738,7 +743,7 @@ async fn previewed(
     }
     let chosen = Chosen { without_pictures: are_left_out, may_cut: true };
     let fields = fields.into_iter().filter(|field| field.language == language).flat_map(filled::Filled::preview).collect();
-    let LaidOut { layout, pictures, told } = laid_out(app, session, FilledSheet::new(sheet_def, fields), chosen, None).await?;
+    let LaidOut { layout, pictures, told, .. } = laid_out(app, session, FilledSheet::new(sheet_def, fields), chosen, None).await?;
     let mark = mark_of(&[read, language.as_bytes(), &pictures, b"preview"].concat());
     if is_held(headers, &mark) {
         return Ok(telling(shown(None, mark, "sheet layout as PDF", session), told));
@@ -892,6 +897,8 @@ impl Chosen {
 
 /// A sheet with its pictures in their places.
 struct LaidOut {
+    sheet: FilledSheet,
+    found: Pictures,
     layout: Layout,
     /// Their bytes, for the paper's mark.
     pictures: Vec<u8>,
@@ -926,17 +933,18 @@ fn plain(words: &Value) -> Option<HeaderValue> {
     HeaderValue::try_from(words).ok()
 }
 
-/// Once somebody has agreed that texts are cut: of the patient's name the first and middle names give way then, so that the last one is never what is missing.
+/// Where a text has no room: of the patient's name titles and middle names give way then, so that the last one is never what is missing.
 async fn keep_last_name(app: &App, session: &Session, sheet: &mut FilledSheet, patient: Option<i64>) -> Result<(), Refusal> {
     #[derive(Deserialize)]
     #[serde(rename_all = "PascalCase")]
     struct Person {
         l_name: String,
     }
-    if let Some(patient) = patient {
-        let person: Person = api_client::read_json(pass_on::read(app, session, &format!("/patients/{patient}"), None).await?).await?;
-        sheet.keep_last_name(&person.l_name);
-    }
+    let last = match patient {
+        Some(patient) => api_client::read_json::<Person>(pass_on::read(app, session, &format!("/patients/{patient}"), None).await?).await?.l_name,
+        None => String::new(),
+    };
+    sheet.keep_last_name(&last);
     Ok(())
 }
 
@@ -956,9 +964,29 @@ async fn laid_out(app: &App, session: &Session, sheet: FilledSheet, chosen: Chos
         pictures::fetch(app, session, needed).await?
     };
     let missing = sheet.pictures().into_iter().filter(|one| pictures.lacks(Some(one.clone()))).count();
-    let layout = sheet.layout(&pictures, may_cut)?;
+    let layout = sheet.clone().layout(&pictures, may_cut)?;
     let fonts = app.papers.replaced(&layout.fonts());
-    Ok(LaidOut { layout, pictures: bytes, told: Told { missing, fonts } })
+    Ok(LaidOut { sheet, found: pictures, layout, pictures: bytes, told: Told { missing, fonts } })
+}
+
+/// Draws a sheet. Before somebody is asked about a text without room, the sheet is looked at once more with the patient's last name: it tells a name in the layout's own
+/// words from others, and whether there is a paper at all once somebody agrees.
+async fn draw_sheet(
+    app: &App,
+    session: &Session,
+    title: &'static str,
+    (mut sheet, found, layout): (FilledSheet, Pictures, Layout),
+    patient: Option<i64>,
+) -> Result<Vec<u8>, Refusal> {
+    let refused = match app.papers.draw(title, move |fonts| pages(&layout, fonts)).await {
+        Err(refusal) if refusal.is("paper_cut") => refusal,
+        other => return other,
+    };
+    if keep_last_name(app, session, &mut sheet, patient).await.is_err() {
+        return Err(refused);
+    }
+    let layout = sheet.layout(&found, false)?;
+    app.papers.draw(title, move |fonts| pages(&layout, fonts)).await
 }
 
 /// Of `getTreatPlan`.
@@ -1023,16 +1051,16 @@ async fn stored_sheet(State(app): Shared, Path(number): Path<i64>, RawQuery(quer
     if OF_OTHER_WINDOWS.contains(&sheet.kind()) {
         return Err(unable("paper_layout", "This kind of sheet is printed from its own page."));
     }
+    let patient = sheet.patient();
     if chosen.may_cut {
-        let patient = sheet.patient();
         keep_last_name(&app, &session, &mut sheet, patient).await?;
     }
-    let LaidOut { layout, pictures, told } = laid_out(&app, &session, sheet, chosen, None).await?;
+    let LaidOut { sheet, found, layout, pictures, told } = laid_out(&app, &session, sheet, chosen, None).await?;
     let mark = mark_of(&[&answer[..], &pictures, chosen.mark()].concat());
     if is_held(&headers, &mark) {
         return Ok(telling(shown(None, mark, "stored sheet as PDF", &session), told));
     }
-    let pdf = app.papers.draw("Sheet", move |fonts| pages(&layout, fonts)).await?;
+    let pdf = draw_sheet(&app, &session, "Sheet", (sheet, found, layout), patient).await?;
     Ok(telling(shown(Some(pdf.into()), mark, "stored sheet as PDF", &session), told))
 }
 
@@ -1124,21 +1152,25 @@ async fn sheet(
         is_not_signed(&app, &session, plan).await?;
     }
     let patient = wanted.get("PatNum").and_then(Value::as_i64).filter(|number| *number > 0);
+    let built_in = wanted.get("BuiltIn").and_then(Value::as_str).map(str::to_owned);
     let answer = filled(&app, &session, "/sheets/Fill", &wanted.into()).await?;
     let mut sheet: FilledSheet = serde_json::from_slice(&answer).map_err(|_| Failure::Unreadable)?;
+    if let Some(built_in) = built_in {
+        sheet.put_in_place(&built_in);
+    }
     if let Some(typed) = typed {
         let answer: Value = serde_json::from_slice(&answer).map_err(|_| Failure::Unreadable)?;
         let people = who_signed(&app, &session, &typed).await?;
         sheet.take(typed, &answer["Grids"], people)?;
     }
+    let patient = sheet.patient().or(patient);
     if chosen.may_cut {
-        let patient = sheet.patient().or(patient);
         keep_last_name(&app, &session, &mut sheet, patient).await?;
     }
     let has_chart = chart.is_some() && sheet.has_tooth_chart() && !chosen.without_pictures;
     let title = if has_chart { "Sheet with a tooth chart drawn by the page" } else { "Sheet" };
-    let LaidOut { layout, pictures, told } = laid_out(&app, &session, sheet, chosen, chart.as_deref()).await?;
-    let pdf = app.papers.draw(title, move |fonts| pages(&layout, fonts)).await?;
+    let LaidOut { sheet, found, layout, pictures, told } = laid_out(&app, &session, sheet, chosen, chart.as_deref()).await?;
+    let pdf = draw_sheet(&app, &session, title, (sheet, found, layout), patient).await?;
     let mark = mark_of(&[&answer[..], &pictures, about.as_bytes(), chosen.mark()].concat());
     Ok(telling(shown(Some(pdf.into()), mark, "sheet as PDF", &session), told))
 }

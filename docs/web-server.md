@@ -377,23 +377,29 @@ the places of the Windows app's print. Nothing is kept on the server.
   above these lines, as in the Windows app. Refused are a signature that the server doesn't give as it is drawn (before the version after 1.0.0, and a signature pad's at all times), 409 `sheet_deleted`, and 409 `sheet_filed` with the `DocNum` of the PDF that was made of it, which is then its paper.
 - **No layout is refused for its font.** In this order: the font itself; the free one with the same widths (`MATCHES` in `crates/paper/src/fonts.rs`); what somebody has said that stands in, as for Microsoft Sans Serif; the nearest one (`NEAREST`): with serifs
   Liberation Serif, of one width Liberation Mono, for every other name Liberation Sans. Only the last is told, in the header `Openpms-Other-Fonts` (`["Tahoma"]`), and the page says it above the paper: lines can end elsewhere than in the Windows app. The page has the same table.
-- **No text of a sheet ends without a word,** by the rule of the Windows app from 1.0.5 on. What becomes of a text that is too long for its field:
+- **No text of a sheet ends without a word,** by the rule that the Windows app has too: for prescriptions from 1.0.5 on, for all sheets from 1.1 on. A field that grows does so first. A text that then has no room of its own gets smaller by half a
+  point at a time; if that isn't enough, it returns to its own size:
 
-  | | On a prescription (`Rx`, `RxMulti`, `RxInstruction`) | On any other sheet, labels and deposit slips too |
+  | | Not smaller than | Without room even then |
   |---|---|---|
-  | A filled field whose name begins with `pat.`, `patient.`, `prov.`, `clinic.` or `practice.` | Set smaller by half a point at a time, not below 6 points. If it has no room even then it keeps its own size, and somebody is asked | Somebody is asked |
-  | Everything else: the drug, the directions, the quantity, refills, fixed and typed texts | The same, not below 8 points. If it has no room even then there is no paper: 422 `paper_no_room` | Somebody is asked |
+  | Names and addresses: on a prescription a filled field whose name begins with `pat.`, `patient.`, `prov.`, `clinic.` or `practice.`; on any other sheet those of the list `Addresses` in [`names.json`](../web/src/app/sheets/names.json), a fixed text in a field lower than three times its font that holds the patient's last name or a state with its ZIP ("Patient: Maria Muster"; the Windows app sees the layout's `[nameFL]`, which is gone once it is filled); on a label a fixed text of several lines | 6 points | Somebody is asked |
+  | The city line of a label to a patient, a carrier or a referral, and a fixed text with all lines of its address | 6 points | There is no label: it can't arrive |
+  | All other texts of a prescription: drug, directions, quantity, refills, fixed and typed ones | 8 points | There is no paper |
+  | All other texts of any other sheet | 8 points | Somebody is asked |
 
-  Asking: 422 `paper_cut`, until the page sends `Cut=true`, because a person has agreed. Then the text ends at the foot of its field. Both answers name the texts in `Fields`, as the staff know them: "Directions (Sig) 2" is that of the
-  second prescription on a page, others have their name in the layout, and a text without one is named by its first 40 letters. A font that is smaller already stays. A field that grows does so first, and nothing moves for a text that is
-  set smaller; what then lies below the end of a paper that is always one page counts as cut. A text that misses its room by no more than 2 percent of the field's width is set that much wider. On a prescription half of the tails of its
-  last line's letters have to be there, elsewhere its feet are enough.
+  - **No paper:** 422 `paper_no_room`. **Asking:** 422 `paper_cut`, until the page sends `Cut=true`, because a person has agreed. Then the text ends at the foot of its field. Both answers name the texts in `Fields` as the staff say it
+    (`Words` in `names.json`): "the patient's name", on a sheet for several prescriptions "the directions of" and the drug. A field that the table hasn't has its name in the layout, and a text without one its first 40 letters. That table is one file for both programs.
+  - **Small things:** a font that is smaller already stays. A text that misses its room by no more than 2 percent of the field's width is set that much wider. On a prescription half of the tails of its last line's letters have to be there, elsewhere its feet are enough.
+  - **On a paper that is always one page** (labels, deposit slips, checks) a long address can move what is below it over the end, which no field by itself shows. Then all names and addresses get smaller together, and the sheet is laid out anew each time, until
+    nothing ends below the page or they have 6 points. Amounts and dates keep their size.
+  - **A prescription and its signature are never on two papers,** and a long address moves nothing that is prescribed: it takes the free room above the drug and moves only other names and addresses there (`crates/paper/src/prescription.rs`, after `SheetPrescriptionRoom`
+    of the Windows app). Without that there is no paper: 422 `paper_apart`, whatever the page asks for. The page then offers to print several one by one. A place that is used neither by a prescription nor by the word VOID stays empty, without a line to sign on.
+  - **A built-in prescription** (`BuiltIn`: `Rx`, `RxMulti`, `RxInstruction`) has the API's texts in the places of the newest layout, `papers/filled/prescriptions.json`, as in the Windows app since 1.0.5: the API 1.0.0 has room for two lines of directions
+    only. If the API's has other fields, it stays as it came; so does a practice's own layout, and a sheet that is stored.
+  - **A person's first and last name are never what is missing** once somebody has agreed that a name is cut: first the preferred name goes, then titles and middle names, then the first name becomes its initial, never less. "Jr" stays with the last name. Who isn't the patient is known to be a person by a title behind a comma (`Titles` in `names.json`); any other name, as a practice's, isn't shortened. If "M. Muster" has no room either, there is no label and no lab
+    slip (`paper_no_room`); on any other sheet its end is missing (`papers/filled/shorter.json`).
 
-  **A patient's last name is never what is missing.** Where the name has no room and somebody has agreed, its first and middle names give way: the preferred name goes, then initials stand for the others, then the first
-  initial alone, then the last name alone (`papers/filled/names.json`). This is a knowing difference from the Windows app.
-
-  The browser's print has the same rule ([the sheet editor](pages/sheet-editor.md)); `crates/paper/tests/cases.json` and
-  `crates/web-server/src/papers/filled/whole.json` hold both together.
+  The browser's print has the same rule ([the sheet editor](pages/sheet-editor.md)). `crates/paper/tests/cases.json`, `crates/paper/tests/rx-multi.json` (128 cases, as the Windows app printed them) and `crates/web-server/src/papers/filled/whole.json` hold both together.
 - **A claim form** has boxes of a fixed size, and the claim has to go out. So a text that is too long for its box is cut there, as in the Windows app, and the answer says so in the header `Openpms-Cut`:
   `[{ "ClaimNum": 71, "Fields": ["Remarks"] }]`. The page shows it above the paper, before anybody prints.
 - **The box for a signature is never cut** by the end of a page: it goes to the next one with all that is below it, signed or not, as in the Windows app.
@@ -490,7 +496,7 @@ Who edits a layout sees where its lines break, and a paper has to break them the
 - **`File`** is for `GET /app/papers/Fonts/{File}`, the font itself. `null`: its maker doesn't let everybody install it, as with fonts that a practice has added, or the file holds several. The name stands for the content, so the page keeps a file as long as it is open.
 - Refused in a patient's hands, as all papers are. The page reads them before.
 
-**Not built yet:** the teeth of the chart on paper, the graphical perio chart, a blank claim form.
+**Not built yet:** the teeth of the chart on paper, the graphical perio chart.
 
 **One knowing difference from the Windows app's print:** a margin above the enamel (+2) isn't counted among the teeth with a large margin. The Windows app counts the number as it is
 stored, 102, in the line below the chart, though it doesn't show it in red. Here both follow what is shown, as on the page's chart.

@@ -665,7 +665,7 @@ async fn nothing_is_cut_off_without_a_word() {
     };
     trial.says("/patients/912", json!({ "PatNum": 912, "FName": "Maximiliana", "LName": "Papertrail-Longlastname" }));
     // What is prescribed: smaller if it has room then, otherwise no paper, also if somebody says so.
-    for (name, said) in [("Sig", "Directions (Sig)"), ("Drug2", "Drug 2"), ("Disp", "Quantity (Disp)"), ("DaysOfSupply", "DaysOfSupply")] {
+    for (name, said) in [("Sig", "the directions"), ("Drug2", "the drug"), ("Disp", "the quantity"), ("DaysOfSupply", "the days of supply")] {
         let rx = |count: usize| {
             sheet("Rx", [425, 550], false, &[fixed(name, &words(count), [50, 200, 300, 40]), fixed("prov.nameFL", "Dr. Example", [50, 500, 300, 20])])
         };
@@ -680,20 +680,71 @@ async fn nothing_is_cut_off_without_a_word() {
         }
     }
     // A name on it, and any text of another sheet: somebody is asked first.
-    for (kind, name) in [("Rx", "pat.nameFL"), ("LabelPatient", "nameFL"), ("Consent", "misc")] {
+    let long = "“word1 word2 word3 word4 word5 word6 word…”";
+    for (kind, name, named) in
+        [("Rx", "pat.address", "the patient's address"), ("LabelCarrier", "CarrierName", "the carrier's name"), ("Consent", "misc", long)]
+    {
         trial.says("/sheets/Fill", sheet(kind, [850, 1100], false, &[fixed(name, &words(60), [25, 10, 300, 19])]));
         let asked = content(trial.sheet(&wanted).await).await;
-        let named = if name == "misc" { "“word1 word2 word3 word4 word5 word6 word…”" } else { name };
         assert_eq!((&asked["code"], &asked["Fields"]), (&json!("paper_cut"), &json!([named])), "{kind}");
         let paper = text(trial.sheet_at("/app/papers/Sheets?Cut=true", &wanted).await).await;
         assert!(paper.contains("word1word2") && !paper.contains("word60"), "{paper}");
     }
-    // Of the patient's name the last one is never what is missing.
+    // Of the patient's name the initial and the last name are never what is missing.
     let name = "Dr. Maximiliana Wilhelmina Q Papertrail-Longlastname";
-    trial.says("/sheets/Fill", sheet("LabelPatient", [850, 1100], false, &[fixed("nameFL", name, [25, 10, 250, 19])]));
-    assert_eq!(content(trial.sheet(&wanted).await).await["Fields"], json!(["nameFL"]));
+    trial.says("/sheets/Fill", sheet("LabelPatient", [850, 1100], false, &[fixed("nameFL", name, [25, 10, 120, 15])]));
+    assert_eq!(content(trial.sheet(&wanted).await).await["Fields"], json!(["the patient's name"]));
     assert_eq!(text(trial.sheet_at("/app/papers/Sheets?Cut=true", &wanted).await).await, "M.Papertrail-Longlastname");
+    // Where these have no room either, and without the whole city line, there is no label, whatever somebody has agreed to.
+    for (field, said) in [
+        (fixed("nameFL", name, [25, 10, 40, 15]), "the patient's name"),
+        (fixed("cityStateZip", &words(60), [25, 10, 300, 19]), "the city line of the label"),
+    ] {
+        trial.says("/sheets/Fill", sheet("LabelPatient", [850, 1100], false, &[field]));
+        let refused = content(trial.sheet_at("/app/papers/Sheets?Cut=true", &wanted).await).await;
+        assert_eq!((&refused["code"], &refused["Fields"]), (&json!("paper_no_room"), &json!([said])));
+    }
+    // Directions that grow would bring the line to sign on to a second paper.
+    let mut sig = fixed("Sig", &words(300), [50, 500, 300, 40]);
+    sig["GrowthBehavior"] = json!("DownLocal");
+    let line = field("Line", "", "", [50, 800, 200, 0]);
+    trial.says("/sheets/Fill", sheet("RxMulti", [850, 1100], true, &[fixed("Drug", "Madeupcillin", [50, 450, 300, 20]), sig, line]));
+    for address in ["/app/papers/Sheets", "/app/papers/Sheets?Cut=true"] {
+        assert_eq!(code(trial.sheet_at(address, &wanted).await).await, is(422, "paper_apart"), "{address}");
+    }
     assert_eq!(trial.sheet_at("/app/papers/Sheets?Cut=yes", &wanted).await.status(), StatusCode::BAD_REQUEST);
+}
+
+/// The API 1.0.0 fills the built-in prescriptions with room for two lines of directions. They come on paper in the newest places, and a practice's own layout as it is.
+#[tokio::test]
+async fn a_built_in_prescription_of_an_older_server_has_room_for_its_directions() {
+    let trial = signed_in().await;
+    trial.says("/patients/912", json!({ "PatNum": 912, "FName": "Jane", "LName": "Sample" }));
+    let layouts: Value = serde_json::from_str(include_str!("filled/prescriptions-1.0.0.json")).expect("the layouts");
+    let address = "12345 North Sample Boulevard Extension, Building 12\r\nApartment 3456, care of Sampletown Family Services";
+    let sig = "Take one tablet by mouth every six hours with food as needed for pain. Do not take more than four tablets in one day. Do not drive while \
+               you take it. Call us if it does not help.";
+    for (kind, places) in [("Rx", 1), ("RxMulti", 4)] {
+        let mut fields = layouts[kind].as_array().expect("fields").clone();
+        for field in fields.iter_mut().filter(|field| field["FieldType"] == "OutputText") {
+            let name = field["FieldName"].as_str().unwrap_or_default().trim_end_matches(|c: char| c.is_ascii_digit()).to_owned();
+            field["FieldValue"] = json!(match name.as_str() {
+                "pat.address" | "clinic.address" => address,
+                "Sig" => sig,
+                "Drug" => "Synthetic 500 mg tab",
+                _ => "1",
+            });
+        }
+        let (width, height) = if kind == "Rx" { (425, 550) } else { (850, 1100) };
+        trial.says("/sheets/Fill", sheet(kind, [width, height], true, &fields));
+        let built_in = trial.sheet(&json!({ "BuiltIn": kind, "PatNum": 912, "RxNums": [3] })).await;
+        assert_eq!(built_in.status(), StatusCode::OK, "{kind}");
+        let pdf = Document::load_mem(&to_bytes(built_in.into_body(), usize::MAX).await.expect("a whole file")).expect("a PDF");
+        let text = pdf.extract_text(&[1]).expect("its text").split_whitespace().collect::<Vec<_>>().join(" ");
+        assert_eq!((pdf.get_pages().len(), text.matches("it does not help.").count()), (1, places), "{text}");
+        let refused = content(trial.sheet(&json!({ "SheetDefNum": 5, "PatNum": 912, "RxNums": [3] })).await).await;
+        assert_eq!(refused["code"], "paper_no_room", "{kind}");
+    }
 }
 
 #[tokio::test]
@@ -758,7 +809,7 @@ async fn a_check_is_printed_as_the_transaction_is_stored() {
     let refused = content(ask("2").await).await;
     assert_eq!((&refused["code"], &refused["Reason"]), (&json!("check_not_printed"), &json!("NotAnAsset")));
     trial.says("/transactions/7/Whole", payee(&"Made-up Supply Co. ".repeat(6)));
-    assert_eq!(content(ask("1").await).await["Fields"], json!(["payee"]), "nobody gets a check whose payee is cut without being asked");
+    assert_eq!(content(ask("1").await).await["Fields"], json!(["the payee"]), "nobody gets a check whose payee is cut without being asked");
     assert_eq!(ask("1&Cut=true").await.status(), StatusCode::OK);
     let two = json!([{ "SheetDefNum": 5, "Description": "One" }, { "SheetDefNum": 6, "Description": "Other" }]);
     trial.says("/sheetdefs?SheetType=Check", json!({ "Items": two, "ServerDateTime": "2026-01-05T20:00:00Z" }));

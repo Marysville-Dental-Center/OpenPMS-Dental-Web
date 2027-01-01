@@ -7,7 +7,9 @@
 //!
 //! The fonts: the folders of `OPENPMS_WEB_FONTS`, otherwise those of Ubuntu's packages `fonts-liberation` and `fonts-crosextra-carlito`.
 
-use paper::{Align, Color, Content, Field, Font, Fonts, Grid, Growth, Layout, MICROSOFT_SANS_SERIF, Mark, PaperError, StandIn, Whole, pages};
+use paper::{
+    Align, Color, Content, Field, Font, Fonts, Grid, Growth, Is, Layout, MICROSOFT_SANS_SERIF, Mark, PaperError, Prescribed, StandIn, Whole, pages,
+};
 use serde_json::{Value, json};
 use std::{env, fs, path::PathBuf};
 
@@ -57,8 +59,15 @@ fn field(given: &Value) -> Field {
                 name: words(&one["name"]).to_owned(),
                 smallest: one["smallest"].as_f64(),
                 refuses: one["refuses"] == true,
+                is: match words(&one["is"]) {
+                    "Address" => Is::Address,
+                    "Fixed" => Is::Fixed,
+                    "Typed" => Is::Typed,
+                    _ => Is::Filled,
+                },
                 tails: one["tails"] == true,
                 shorter: one["shorter"].as_array().into_iter().flatten().map(|one| words(one).to_owned()).collect(),
+                needs_shortest: one["needsShortest"] == true,
             }),
         },
         other => panic!("a field of an unknown kind: {other}"),
@@ -81,10 +90,19 @@ fn worked_out(case: &Value, fonts: &Fonts) -> (Vec<Vec<String>>, [Vec<String>; 2
         one_page: case["onePage"] == true,
         landscape: case["landscape"] == true,
         may_cut: false,
+        prescribed: match words(&case["prescribed"]) {
+            "One" => Prescribed::One,
+            "Several" => Prescribed::Several,
+            _ => Prescribed::No,
+        },
         fields,
     };
     let mut lacking = [Vec::new(), Vec::new()];
     let made = match pages(&layout, fonts) {
+        Err(PaperError::Apart) => {
+            lacking[0] = vec!["apart".to_owned()];
+            Ok(Vec::new())
+        }
         Err(PaperError::NoRoom(names)) => {
             lacking[0] = names;
             Ok(Vec::new())

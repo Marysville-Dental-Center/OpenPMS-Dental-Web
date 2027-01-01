@@ -65,7 +65,9 @@ export function usePrinting(PatNum: number, ClinicNum: number | null): Printing 
         continue;
       }
       // Each on a paper of its own, so that none has its signature on another paper than its drug.
-      isApart = true;
+      const text = "Their texts are too long for one sheet. Each can come on a paper of its own.";
+      isApart ||= await ask({ title: "Print them one by one?", text, yes: "Print one by one", no: "Cancel" });
+      if (!isApart) throw new NotPrinted("It was cancelled.");
       for (const RxNum of batch) sheets.push(await filled(layoutFor("Rx", lists, ClinicNum), [RxNum]));
     }
     await put(sheets);
@@ -109,7 +111,7 @@ export function usePrinting(PatNum: number, ClinicNum: number | null): Printing 
           text: (
             <>
               <p>{isOne ? "Only then it counts as printed." : "Only then they count as printed."}</p>
-              {isApart && <p>Their texts are too long for one sheet, so they came on papers of their own.</p>}
+              {isApart && <p>Each came on a paper of its own.</p>}
               {skipped.length > 0 && (
                 <p>
                   {`Not printed because they do not have a provider: ${skipped

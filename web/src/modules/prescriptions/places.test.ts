@@ -7,9 +7,14 @@ import { laidOut } from "../../app/sheets/measure";
 import { inOurPlaces } from "./places";
 import type { Kind } from "./sheet";
 
-const layouts: Record<Kind, Filled["Sheet"] & { Fields: SheetField[] }> = JSON.parse(
+const layouts: Record<Kind, SheetField[]> = JSON.parse(
   readFileSync("../crates/web-server/src/papers/filled/prescriptions.json", "utf8"),
 );
+const sizes = {
+  Rx: { Width: 425, Height: 550, IsLandscape: true },
+  RxMulti: { Width: 850, Height: 1100, IsLandscape: true },
+  RxInstruction: { Width: 850, Height: 1100, IsLandscape: false },
+} satisfies Record<Kind, Filled["Sheet"]>;
 const addresses = [
   "12345 Sample Road",
   "12345 Sample Road\r\nApartment 3456",
@@ -44,8 +49,8 @@ function filled(kind: Kind, { sigs, patient = "1 Sample Rd", practice = "2 Sampl
     DaysOfSupply: "10",
     "rxpat.PatientInstruction": sigs[0] ?? "",
   };
-  const { Fields: fields, ...size } = layouts[kind];
-  const Fields = (fields as SheetField[]).map((field): SheetField => {
+  const Fields = layouts[kind].map((usual): SheetField => {
+    const field: SheetField = { FieldName: "", FieldValue: "", FontIsBold: false, GrowthBehavior: "None", ...usual };
     if (field.FieldType !== "OutputText") return field;
     const [, known = "", number = ""] = /^(.*?)([2-4]?)$/.exec(field.FieldName ?? "") ?? [];
     const sig = sigs[Number(number || 1) - 1];
@@ -58,7 +63,7 @@ function filled(kind: Kind, { sigs, patient = "1 Sample Rd", practice = "2 Sampl
       FieldValue: known === "Sig" ? sig : known === "Drug" ? `Synthetic${number}` : (values[known] ?? ""),
     };
   });
-  return { Sheet: { SheetType: kind, ...size }, Fields };
+  return { Sheet: { SheetType: kind, ...sizes[kind] }, Fields };
 }
 
 /** What the older layouts have elsewhere. In another order, and with what is on no paper, as a server sends them. */

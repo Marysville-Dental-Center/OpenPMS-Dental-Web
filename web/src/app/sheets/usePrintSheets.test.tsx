@@ -57,9 +57,12 @@ const output = (FieldName: string, FieldValue: string, more: SheetField = {}) =>
   text(FieldValue, { FieldType: "OutputText", FieldName, ...more });
 
 test("a text that is longer than its place is named, and ends there once somebody has said so", async () => {
-  const { print, ended } = open(label(output("nameFL", long)), label(output("nameFL", long), text(long, { YPos: 50 })));
+  const { print, ended } = open(
+    label(output("nameFL", long)),
+    label(output("nameFL", long), output("address", long, { YPos: 50 })),
+  );
   const question = await screen.findByText(/will be missing on paper/);
-  expect(question.textContent).toContain("nameFL (2 sheets), “Made-up first line second line third lin…” (1 sheet).");
+  expect(question.textContent).toContain("the patient's name (2 sheets), the patient's address (1 sheet).");
   expect(print).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Print" }));
   await waitFor(() => expect(ended).toEqual(["printed"]));
@@ -69,7 +72,7 @@ test("a text that is longer than its place is named, and ends there once somebod
 test("a prescription that would lack a part of what is prescribed isn't printed, and nobody is asked", async () => {
   const { print, ended } = open(rx(output("Sig", long), output("pat.nameFL", long, { YPos: 50 })));
   await waitFor(() => expect(ended).toHaveLength(1));
-  expect(ended[0]).toMatch(/^The prescription isn't printed.*into its field: Directions \(Sig\)\. Shorten/);
+  expect(ended[0]).toMatch(/^Nothing is printed.*into its field: the directions\. Shorten/);
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(print).not.toHaveBeenCalled();
 });
@@ -78,16 +81,34 @@ test("of a long name on a prescription somebody is asked, and a text that fits w
   const { ended } = open(
     rx(output("pat.nameFL", long), output("Sig", "one\ntwo", { YPos: 50, FontSize: 11, Height: 27 })),
   );
-  expect((await screen.findByText(/will be missing on paper/)).textContent).toContain("field: pat.nameFL.");
+  expect((await screen.findByText(/will be missing on paper/)).textContent).toContain("field: the patient's name.");
   fireEvent.click(screen.getByRole("button", { name: "Print" }));
   await waitFor(() => expect(ended).toEqual(["printed"]));
 });
 
-test("of the patient's name the last one is never what is missing", async () => {
+test("a label without its city line isn't printed, and the person hears whose it is", async () => {
+  const many = output("cityStateZip", long, { YPos: 50 });
+  const { print, ended } = open(label(output("nameFL", "Maria Muster"), many), label(output("nameFL", "Max Muster")));
+  await waitFor(() => expect(ended).toHaveLength(1));
+  expect(ended[0]).toBe(
+    "The city line doesn't fit on the label of Maria Muster. Shorten the address, or use a larger label.",
+  );
+  expect(print).not.toHaveBeenCalled();
+});
+
+test("a label without room even for the initial and the last name isn't printed, and nobody is asked", async () => {
+  vi.stubGlobal("fetch", async () => Response.json({ PatNum: 912, LName: "Papertrail-Longlastname" }));
+  const one = label(output("nameFL", "Maximiliana Papertrail-Longlastname", { Width: 40 }));
+  const { ended } = open({ ...one, Sheet: { ...one.Sheet, PatNum: 912 } });
+  await waitFor(() => expect(ended).toHaveLength(1));
+  expect(ended[0]).toMatch(/^Nothing is printed.*the patient's name\./);
+});
+
+test("of the patient's name the initial and the last one are never what is missing", async () => {
   const fetched = vi.fn(async () => Response.json({ PatNum: 912, LName: "Papertrail-Longlastname" }));
   vi.stubGlobal("fetch", fetched);
   const name = "Dr. Maximiliana Wilhelmina Q Papertrail-Longlastname";
-  const one = label(output("nameFL", name, { Width: 165 }));
+  const one = label(output("nameFL", name, { Width: 120 }));
   const { ended } = open({ ...one, Sheet: { ...one.Sheet, PatNum: 912 } });
   const texts: (string | null)[] = [];
   vi.stubGlobal("print", () => {

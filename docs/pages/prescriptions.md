@@ -70,7 +70,7 @@ them; here one chooses the printer in the browser's window.
 
 The API fills the practice's layout (`fillSheet`), and the page draws it: texts, lines, frames, check marks and the practice's pictures. For one prescription it is the clinic's default, else the practice's
 (`SheetsDefaultRx`), else the one that is built in. For several, and for the patient's instructions, it is the first of its kind. A text that is too long for its place is set
-smaller. If the drug, the directions, the quantity or any other text has no room even then, the page names it and prints nothing; of a name or an address that has none it asks ([the rule](../web-server.md#papers)). What the page can't draw it names, and prints nothing then.
+smaller. If the drug, the directions, the quantity or any other text has no room even then, the page names it and prints nothing; of a name or an address that has none it asks ([the rule](../web-server.md#papers)). On a sheet for several nothing that is prescribed leaves its place; where a signature would come on another paper than its drug, the page offers to print them one by one. What the page can't draw it names, and prints nothing then.
 
 **A built-in layout has our places.** A server can have an older copy of it, with room for two lines of directions. Then the page puts each field where our own layout has it, with room for four lines; the texts
 stay the server's. So does the Windows app from 1.0.5 on, and both give the same paper. Where a field has no partner in our layout, the whole sheet stays as it came, and so does a practice's own layout.

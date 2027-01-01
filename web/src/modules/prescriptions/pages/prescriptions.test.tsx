@@ -243,7 +243,7 @@ test("several: on one layout, without the one that has no provider", async () =>
   expect(of("POST /rxpats/Print")).toHaveLength(0);
 });
 
-test("several on a layout whose texts grow over its sheet: each on a paper of its own, and the question says so", async () => {
+test("several on a layout whose texts grow over its sheet: each can come on a paper of its own", async () => {
   const { of } = open("/patients/912/prescriptions", {
     instead: ({ name, body }) => {
       if (name !== "POST /sheets/Fill") return undefined;
@@ -255,6 +255,7 @@ test("several on a layout whose texts grow over its sheet: each on a paper of it
       const SheetType = isOne ? "Rx" : "RxMulti";
       const [Width, Height] = isOne ? [425, 550] : [850, 1100];
       const Fields = [
+        { ...field(isOne ? 60 : 700, "Made-up rinse"), FieldName: "Drug" },
         {
           ...field(isOne ? 100 : 740, "Rinse with it in the morning and in the evening. ".repeat(9)),
           FieldName: "Sig",
@@ -276,8 +277,9 @@ test("several on a layout whose texts grow over its sheet: each on a paper of it
     await act(async () => void fireEvent.click(row?.querySelector("[data-check]") as HTMLElement, { detail: 1 }));
   }
   await press("Print Selected");
+  await press("Print one by one", await dialog("Print them one by one?"));
   const question = await dialog("Did all 2 prescriptions print?");
-  expect(question.getByText(/too long for one sheet, so they came on papers of their own/)).toBeTruthy();
+  expect(question.getByText("Each came on a paper of its own.")).toBeTruthy();
   expect(papers.map((text) => /Signature of (\d+)$/.exec(text)?.[1])).toEqual(["302", "301"]);
   expect(of("POST /sheets/Fill").map(({ body }) => [body?.BuiltIn, body?.RxNums])).toEqual([
     ["RxMulti", [302, 301]],
@@ -292,7 +294,7 @@ const olderServer = ({ name }: { name: string }) =>
   name === "POST /sheets/Fill"
     ? {
         Sheet: { SheetType: "Rx", Width: 425, Height: 550, IsLandscape: true },
-        Fields: layouts.Rx.Fields.map((field: { FieldName: string }) =>
+        Fields: layouts.Rx.map((field: { FieldName: string }) =>
           field.FieldName === "Sig"
             ? { ...field, Width: 325, Height: 28, FieldValue: "One in the morning\nOne at noon\nOne at night" }
             : field,

@@ -2,6 +2,7 @@
 //! What the API has filled in, as `crates/paper` takes it. What can't be drawn yet is refused by its name: a paper that lacks something without a word would be
 //! sent.
 
+mod own;
 mod typed;
 mod whole;
 
@@ -11,17 +12,18 @@ use super::{
     unable,
 };
 use crate::refusal::Refusal;
-use paper::{Align, Area, ClaimField, ClaimForm, Color, Column, Content, Field, Font, Grid, Growth, Layout, Row, Whole};
+use paper::{Align, Area, ClaimField, ClaimForm, Color, Column, Content, Field, Font, Grid, Growth, Layout, Prescribed, Row, Whole};
 use serde::Deserialize;
 pub use typed::{SignedBy, Typed};
-use whole::whole_of;
+pub use whole::LABEL_CITY;
+use whole::{drugs_of, rooms_of, used, whole_of};
 
 /// Pictures of forms that the Windows app doesn't draw either, as they are bought with the form printed on them (`ClaimFormItems.IsUnshippedBackground`).
 const PREPRINTED: [&str; 7] =
     ["ADA2006.gif", "ADA2012.gif", "ADA2012_J430D.gif", "ADA2018_J432.gif", "ADA2019_J430.gif", "ADA2024_J430.gif", "DC-217.gif"];
 
 /// One that is built into the Windows app, and that no server has.
-const BUILT_IN: &str = "1500_02_12.gif";
+const BUILT_IN_FORM: &str = "1500_02_12.gif";
 
 /// A form, and for each page a text for each of its fields.
 pub type FilledClaim = (ClaimForm, Vec<Vec<String>>);
@@ -133,7 +135,7 @@ impl Form {
     pub fn pictures(&self) -> Result<Vec<Wanted>, Refusal> {
         let wanted = |item: &Item| {
             let name = &item.image_file_name;
-            if name == BUILT_IN {
+            if name == BUILT_IN_FORM {
                 return Err(unable(
                     "paper_picture",
                     "The picture of this claim form is built into the Windows app, which can print it. The web app can't.",
@@ -201,7 +203,7 @@ fn size_on_form(item: &Item, (width, height): (u32, u32), per_inch: Option<[f32;
 }
 
 /// The answer of `fillSheet`.
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(rename_all = "PascalCase")]
 pub struct FilledSheet {
     sheet: Sheet,
@@ -289,20 +291,23 @@ pub struct Filled {
     /// Of a patient's name what may stand in its place where it has no room (`keep_last_name`).
     #[serde(skip)]
     pub shorter: Vec<String>,
+    /// The patient's last name stands in it (`keep_last_name`).
+    #[serde(skip)]
+    pub has_last_name: bool,
     /// It is drawn for who sets up the layout.
     #[serde(skip)]
     pub is_preview: bool,
 }
 
 /// A table of chosen or completed procedures.
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(rename_all = "PascalCase")]
 struct ProcedureGrid {
     field_name: String,
     rows: Vec<Procedure>,
 }
 
-#[derive(Default, Deserialize)]
+#[derive(Clone, Default, Deserialize)]
 #[serde(default, rename_all = "PascalCase")]
 struct Procedure {
     proc_date: Option<String>,
@@ -356,7 +361,7 @@ impl ProcedureGrid {
 }
 
 /// A table of a treatment plan, in words.
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(rename_all = "PascalCase")]
 struct PlanGrid {
     field_name: String,
@@ -365,7 +370,7 @@ struct PlanGrid {
     rows: Vec<PlanRow>,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(rename_all = "PascalCase")]
 struct PlanColumn {
     text: String,
@@ -373,7 +378,7 @@ struct PlanColumn {
     is_right: bool,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(rename_all = "PascalCase")]
 struct PlanRow {
     kind: String,
@@ -381,7 +386,7 @@ struct PlanRow {
     cells: Vec<String>,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(rename_all = "PascalCase")]
 struct Signature {
     /// Of a treatment plan.
@@ -455,11 +460,18 @@ impl FilledSheet {
         self.sheet.pat_num.filter(|number| *number > 0)
     }
 
-    /// Where the patient's name has no room, the first and middle names give way and never this one.
+    /// Where the patient's name has no room, titles and middle names give way, and never this one. Fixed words with it in them are seen to be a name.
     pub fn keep_last_name(&mut self, last: &str) {
-        for field in self.fields.iter_mut().filter(|field| whole::is_name(field)) {
-            field.shorter = whole::shorter(&field.field_value, last);
+        let last = last.trim();
+        for field in &mut self.fields {
+            field.has_last_name = !last.is_empty() && field.field_value.contains(last);
+            field.shorter = whole::shorter_of(field, last);
         }
+    }
+
+    /// A built-in prescription by its name: an older API has less room for the directions.
+    pub fn put_in_place(&mut self, built_in: &str) {
+        own::put_in_place(&mut self.fields, built_in);
     }
 
     pub fn kind(&self) -> &str {
@@ -495,8 +507,12 @@ impl FilledSheet {
         // Then what is on its page is what was signed.
         let is_signed =
             signatures.iter().any(|one| one.is_signed) || fields.iter().any(|field| field.field_type == "SigBox" && field.field_value.len() > 1);
+        let of = if fields.iter().any(|field| field.is_preview) { Vec::new() } else { rooms_of(&fields, &sheet.sheet_type) };
+        let used = used(&fields, &of, &sheet.sheet_type);
+        let drugs = drugs_of(&fields, &sheet.sheet_type);
+        let is_preview = fields.iter().any(|field| field.is_preview);
         let mut drawn = Vec::with_capacity(fields.len());
-        for field in fields {
+        for (place, field) in fields.into_iter().enumerate().filter(|(place, _)| used[*place]) {
             let content = match field.field_type.as_str() {
                 "Grid" => {
                     let name = &field.field_name;
@@ -528,11 +544,16 @@ impl FilledSheet {
                     None
                 }
                 "Image" | "PatImage" | "Special" => field.shown(pictures)?,
-                _ => field.paper(&sheet.font_name, &sheet.sheet_type)?,
+                _ => field.paper(&sheet.font_name, &sheet.sheet_type, drugs[place].as_deref())?,
             };
             drawn.extend(content.map(|content| field.at(content)));
         }
-        Ok(Layout { width, height, one_page, landscape: sheet.is_landscape, may_cut, fields: drawn })
+        let prescribed = match sheet.sheet_type.as_str() {
+            "Rx" if !is_preview => Prescribed::One,
+            "RxMulti" if !is_preview => Prescribed::Several,
+            _ => Prescribed::No,
+        };
+        Ok(Layout { width, height, one_page, landscape: sheet.is_landscape, may_cut, prescribed, fields: drawn })
     }
 }
 
@@ -600,7 +621,7 @@ impl Filled {
     }
 
     /// What it shows; None: nothing.
-    fn paper(&self, sheet_font: &str, kind: &str) -> Result<Option<Content>, Refusal> {
+    fn paper(&self, sheet_font: &str, kind: &str, drug: Option<&str>) -> Result<Option<Content>, Refusal> {
         let is_empty = self.field_value.is_empty();
         Ok(Some(match self.field_type.as_str() {
             "OutputText" | "StaticText" | "InputField" => Content::Text {
@@ -612,7 +633,7 @@ impl Filled {
                     _ => Align::Left,
                 },
                 color: color_of(self.item_color),
-                whole: self.whole(kind),
+                whole: self.whole(kind, drug),
             },
             "Line" => Content::Line(color_of(self.item_color)),
             "Rectangle" => Content::Rectangle(color_of(self.item_color)),
@@ -623,7 +644,7 @@ impl Filled {
                 font: Font::new(sheet_font, f64::from(self.height) * 0.58),
                 align: Align::Left,
                 color: Color::BLACK,
-                whole: self.whole(kind),
+                whole: self.whole(kind, drug),
             },
             // The points count from the page's corner (`DrawFieldDrawing`).
             "Drawing" if !is_empty => Content::Strokes { strokes: vec![self.points()?], thickness: 2.0 },
@@ -633,8 +654,8 @@ impl Filled {
     }
 
     /// What becomes of a text that has no room. None: it is a name that a preview shows.
-    fn whole(&self, kind: &str) -> Option<Whole> {
-        (!self.is_preview).then(|| whole_of(self, kind))
+    fn whole(&self, kind: &str, drug: Option<&str>) -> Option<Whole> {
+        (!self.is_preview).then(|| whole_of(self, kind, drug))
     }
 
     /// The picture it names, if it is one that can be fetched.

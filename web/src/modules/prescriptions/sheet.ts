@@ -3,7 +3,7 @@
 // drawn is the app's (app/sheets).
 import { type Lists, prefOf } from "../../app/lists";
 import { type Filled, layoutOf } from "../../app/sheets/drawing";
-import { pagesOf } from "../../app/sheets/measure";
+import { laidOut } from "../../app/sheets/measure";
 
 export type Kind = "Rx" | "RxMulti" | "RxInstruction";
 export type Layout = { BuiltIn: Kind } | { SheetDefNum: number };
@@ -39,9 +39,8 @@ export function placesIn(fields: readonly { FieldName?: string }[]): number {
 export const inBatches = <T>(all: readonly T[], size: number): T[][] =>
   Array.from({ length: Math.ceil(all.length / size) }, (_, at) => all.slice(at * size, (at + 1) * size));
 
-/** Whether its texts need more papers than the layout has: one of several prescriptions would have its signature on another paper than its drug. */
+/** Whether one of several prescriptions on a sheet has no room in its place. Then each gets a paper of its own, where it has more. */
 export function isTorn(sheet: Filled): boolean {
-  const Fields = sheet.Fields.map((field) => ({ ...field, GrowthBehavior: "None" as const }));
-  const pages = (one: Filled) => pagesOf(layoutOf(one)).length;
-  return pages(sheet) > pages({ ...sheet, Fields });
+  const { refused, isApart } = laidOut(layoutOf(sheet));
+  return isApart || refused.length > 0;
 }

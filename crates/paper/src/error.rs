@@ -26,6 +26,8 @@ pub enum PaperError {
     NoRoom(Vec<String>),
     /// Texts have no room, and nobody has said yet that they may be cut ([`Layout::may_cut`](crate::Layout::may_cut)). What they are.
     Cut(Vec<String>),
+    /// A prescription would stand on two papers, its signature on another one than its drug.
+    Apart,
     /// There is no page to print.
     NoPages,
     /// The library that draws refused. Its own words.
@@ -45,6 +47,10 @@ impl fmt::Display for PaperError {
             Self::Layout(what) => write!(f, "This can't be printed: {what}"),
             Self::NoRoom(what) => write!(f, "A part would be missing, because this text doesn't fit into its field: {}", what.join(", ")),
             Self::Cut(what) => write!(f, "A part of this text will be missing, because it doesn't fit into its field: {}", what.join(", ")),
+            Self::Apart => write!(
+                f,
+                "The signature of a prescription would stand on another paper than its drug. Print several one by one, or have the sheet laid out with more room in Setup, Sheets"
+            ),
             Self::NoPages => write!(f, "There is nothing to print"),
             Self::Drawing(why) => write!(f, "The PDF couldn't be drawn: {why}"),
         }

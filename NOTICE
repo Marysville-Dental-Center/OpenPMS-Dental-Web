@@ -45,6 +45,13 @@ version 2 or later, used here under version 3):
     1.0.5: SheetTextFit.cs and SheetTextDrawing.cs (MeasurePrinted, GetWidthToPrint) in
     OpenPmsDentalBusiness/SheetFramework, also for
     crates/web-server/src/papers/filled/whole.rs and web/src/app/sheets/whole.ts
+  - src/prescription.rs, and web/src/app/sheets/prescription.ts: SheetPrescriptionRoom.cs
+    in OpenPmsDentalBusiness/SheetFramework; tests/rx-multi.json: the cases of
+    RxOnePaperDbTests.cs; crates/web-server/src/papers/filled/own.rs:
+    OwnPrescriptionLayout.cs in OpenPmsDentalBusiness/Api/Images, and beside it
+    prescriptions.json: the layouts Rx.xml, RXMulti.xml and RxInstruction.xml, and
+    prescriptions-1.0.0.json: the same as the OpenPMS API 1.0.0 has them; all of
+    the fork, AGPL-3.0-or-later, as of release 1.0.5
   - src/grid.rs: GridOD.cs in OpenPmsDentalBusiness/UI, and SheetDrawingJob.cs
     (DrawFieldGridHelper) in OpenPmsDentalBusiness/SheetFramework
   - src/claim.rs: FormClaimPrint.cs in OpenPmsDental/Forms; and of the fork,

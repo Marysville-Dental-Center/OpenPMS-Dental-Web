@@ -223,6 +223,7 @@ test("several on a sheet: where texts that grow would reach over two papers, and
   const sheetOf = (Sig: string) => ({
     Sheet: { SheetType: "RxMulti", Width: 850, Height: 1100, IsLandscape: true } as const,
     Fields: [
+      field("Drug3", 629, "Made-up rinse"),
       field("Sig3", 677, Sig, { GrowthBehavior: "DownLocal" }),
       field("prov.nameFL3", 830, "Signature"),
       // As the API fills a place for which there is no prescription.

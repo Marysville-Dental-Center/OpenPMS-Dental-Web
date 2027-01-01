@@ -1,0 +1,23 @@
+{
+ "Width": 850, "Height": 1100,
+ "Addresses": [["12345 Sample Road"], ["12345 Sample Road", "Apartment 3456"], ["12345 North Sample Boulevard Extension, Building 12", "Apartment 3456"], ["12345 North Sample Boulevard Extension, Building 12", "Apartment 3456, care of Sampletown Family Services"]],
+ "Sigs": ["Take one tablet twice a day", "Take one tablet by mouth every six hours with food as needed for pain. Do not take more than four tablets in one day. Do not drive while you take it. Call us if it does not help."],
+ "Stands": {
+  "1-1": [["clinic.address", 51, 14, 8.0], ["clinic.cityStateZip", 65, 14, 8.0], ["pat.address", 147, 14, 8.0], ["pat.cityStateZip", 161, 14, 8.0], ["Drug", 205, 14, 8.0], ["Sig", 247, 50, 8.0]],
+  "1-2": [["clinic.address", 51, 25, 8.0], ["clinic.cityStateZip", 77, 14, 8.0], ["pat.address", 147, 14, 8.0], ["pat.cityStateZip", 161, 14, 8.0], ["Drug", 205, 14, 8.0], ["Sig", 247, 50, 8.0]],
+  "1-3": [["clinic.address", 51, 36, 8.0], ["clinic.cityStateZip", 87, 14, 8.0], ["pat.address", 147, 14, 8.0], ["pat.cityStateZip", 161, 14, 8.0], ["Drug", 205, 14, 8.0], ["Sig", 247, 50, 8.0]],
+  "1-4": [["clinic.address", 51, 36, 6.0], ["clinic.cityStateZip", 87, 14, 8.0], ["pat.address", 147, 14, 8.0], ["pat.cityStateZip", 161, 14, 8.0], ["Drug", 205, 14, 8.0], ["Sig", 247, 50, 8.0]],
+  "2-1": [["clinic.address", 51, 14, 8.0], ["clinic.cityStateZip", 65, 14, 8.0], ["pat.address", 147, 25, 8.0], ["pat.cityStateZip", 173, 14, 8.0], ["Drug", 205, 14, 8.0], ["Sig", 247, 50, 8.0]],
+  "2-2": [["clinic.address", 51, 25, 8.0], ["clinic.cityStateZip", 77, 14, 8.0], ["pat.address", 147, 25, 8.0], ["pat.cityStateZip", 173, 14, 8.0], ["Drug", 205, 14, 8.0], ["Sig", 247, 50, 8.0]],
+  "2-3": [["clinic.address", 51, 36, 8.0], ["clinic.cityStateZip", 87, 14, 8.0], ["pat.address", 147, 25, 8.0], ["pat.cityStateZip", 173, 14, 8.0], ["Drug", 205, 14, 8.0], ["Sig", 247, 50, 8.0]],
+  "2-4": [["clinic.address", 51, 36, 6.0], ["clinic.cityStateZip", 87, 14, 8.0], ["pat.address", 147, 25, 8.0], ["pat.cityStateZip", 173, 14, 8.0], ["Drug", 205, 14, 8.0], ["Sig", 247, 50, 8.0]],
+  "3-1": [["clinic.address", 51, 14, 8.0], ["clinic.cityStateZip", 65, 14, 8.0], ["pat.address", 147, 37, 8.0], ["pat.cityStateZip", 186, 14, 8.0], ["Drug", 205, 14, 8.0], ["Sig", 247, 50, 8.0]],
+  "3-2": [["clinic.address", 51, 25, 8.0], ["clinic.cityStateZip", 77, 14, 8.0], ["pat.address", 147, 37, 8.0], ["pat.cityStateZip", 186, 14, 8.0], ["Drug", 205, 14, 8.0], ["Sig", 247, 50, 8.0]],
+  "3-3": [["clinic.address", 51, 36, 8.0], ["clinic.cityStateZip", 87, 14, 8.0], ["pat.address", 147, 37, 8.0], ["pat.cityStateZip", 186, 14, 8.0], ["Drug", 205, 14, 8.0], ["Sig", 247, 50, 8.0]],
+  "3-4": [["clinic.address", 51, 36, 6.0], ["clinic.cityStateZip", 87, 14, 8.0], ["pat.address", 147, 37, 8.0], ["pat.cityStateZip", 186, 14, 8.0], ["Drug", 205, 14, 8.0], ["Sig", 247, 50, 8.0]],
+  "4-1": [["clinic.address", 51, 14, 8.0], ["clinic.cityStateZip", 65, 14, 8.0], ["pat.address", 147, 45, 7.5], ["pat.cityStateZip", 192, 14, 8.0], ["Drug", 205, 14, 8.0], ["Sig", 247, 50, 8.0]],
+  "4-2": [["clinic.address", 51, 25, 8.0], ["clinic.cityStateZip", 77, 14, 8.0], ["pat.address", 147, 45, 7.5], ["pat.cityStateZip", 192, 14, 8.0], ["Drug", 205, 14, 8.0], ["Sig", 247, 50, 8.0]],
+  "4-3": [["clinic.address", 51, 36, 8.0], ["clinic.cityStateZip", 87, 14, 8.0], ["pat.address", 147, 45, 7.5], ["pat.cityStateZip", 192, 14, 8.0], ["Drug", 205, 14, 8.0], ["Sig", 247, 50, 8.0]],
+  "4-4": [["clinic.address", 51, 36, 6.0], ["clinic.cityStateZip", 87, 14, 8.0], ["pat.address", 147, 45, 7.5], ["pat.cityStateZip", 192, 14, 8.0], ["Drug", 205, 14, 8.0], ["Sig", 247, 50, 8.0]]
+ }
+}

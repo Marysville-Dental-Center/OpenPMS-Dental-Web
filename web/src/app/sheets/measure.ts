@@ -2,7 +2,9 @@
 // A filled layout on its pages: what grows with its text and moves what is below, where a text goes on on the next page, and where each line
 // stands. As crates/paper/src/sheet.rs does it for the web server's PDFs, step for step; crates/paper/tests/cases.json holds both together. The
 // editor, the page that fills a sheet and the browser's print have all this from here, and no rule of their own.
+
 import { type Align, type Font, isKnown, Letters, type Piece, paperInch, screenInch } from "./letters";
+import { isApart, isLimited, makeRoom } from "./prescription";
 
 /** `FillDown`: it gets as high as its text and moves nothing, as the word in an empty place of a sheet for several prescriptions. */
 export type Growth = "None" | "DownLocal" | "DownGlobal" | "FillDown";
@@ -15,10 +17,17 @@ export interface Whole {
   smallest: number | null;
   /** Without room there is no paper. Otherwise somebody is asked whether it may be cut. */
   refuses: boolean;
+  /**
+   * `Address`: a name or an address. Where one that grows leaves others no room on a paper that is always one page, all of these get smaller together. On a
+   * prescription it only takes the room that is free. `Fixed`: words of the layout. `Filled` by the program, `Typed` or chosen by somebody.
+   */
+  is?: "Address" | "Fixed" | "Filled" | "Typed";
   /** Half of the tails of its last line's letters have to be there. Otherwise its feet are enough, as everybody can read that. */
   tails: boolean;
   /** What stands there instead where it has no room, the first of these that has: of a name, so that the last name is never what is missing. */
   shorter?: readonly string[];
+  /** Without room for the shortest of these there is no paper either. Otherwise its end is missing. */
+  needsShortest?: boolean;
 }
 
 /** What is drawn first lies lowest. */
@@ -50,6 +59,8 @@ export interface Layout<Key> {
   isOnePage: boolean;
   /** It lies on its side. Its width and height are given as one reads it all the same; only the place of a signature on a later page needs this. */
   isLandscape?: boolean;
+  /** A prescription, or a sheet for several. Names and addresses on it move nothing that is prescribed, and it is never on two papers. */
+  prescribed?: "One" | "Several" | undefined;
   fields: readonly Placed<Key>[];
 }
 
@@ -104,12 +115,14 @@ class Sheet<Key> {
   readonly #isOnePage: boolean;
   readonly #top: number;
   readonly #bottom: number;
+  readonly #prescribed: Layout<Key>["prescribed"];
   fields: Placed<Key>[];
 
   constructor(layout: Layout<Key>) {
     this.#height = layout.height;
     this.#edge = layout.isLandscape ? layout.width : layout.height;
     this.#isOnePage = layout.isOnePage;
+    this.#prescribed = layout.prescribed;
     const { top, bottom } = marginsOf(layout);
     this.#top = top;
     this.#bottom = bottom;
@@ -137,6 +150,10 @@ class Sheet<Key> {
       // What is below makes room for the field as it is printed, but the field keeps the height that was measured.
       const printed = Math.ceil(needed * printLarger);
       if (printed <= height && !(content.kind === "table" && content.mayVanish)) continue;
+      if (this.#prescribed && isLimited(field)) {
+        field.height = Math.min(needed, height + makeRoom(this.fields, field, printed - height, this.#height));
+        continue;
+      }
       field.height = needed;
       if (growth === "FillDown") continue;
       if (growth === "DownLocal") this.#moveTouched(at, printed - height);
@@ -248,7 +265,9 @@ class Sheet<Key> {
     const room = pageEnd - field.y;
     const needed = textHeight(content, field.width, room);
     const more = needed - field.height;
-    if (field.growth !== "None" && more > 0) {
+    // What takes only the free room has it all by now.
+    const isStill = this.#prescribed && isLimited(field);
+    if (field.growth !== "None" && more > 0 && !isStill) {
       field.height = needed;
       if (field.growth === "DownLocal") this.#moveTouched(at, more);
       else if (field.growth === "DownGlobal") this.#moveBelow(at, more);
@@ -315,11 +334,24 @@ class Sheet<Key> {
       if (content.kind !== "text" || !content.whole) return [];
       const { smallest, shorter = [] } = content.whole;
       if (this.#hasRoom(field, smallest)) return [];
+      let isShort = shorter.length === 0;
       for (const text of shorter) {
         field.content = { ...content, text };
-        if (this.#hasRoom(field, smallest)) break;
+        isShort = this.#hasRoom(field, smallest);
+        if (isShort) break;
       }
-      return [content.whole];
+      return [{ ...content.whole, refuses: content.whole.refuses || (!isShort && !!content.whole.needsShortest) }];
+    });
+  }
+
+  /** Whether a text goes on below the end of the page, in as much of it as its field shows. */
+  endsBelow(): boolean {
+    return this.fields.some(({ y, width, height, content }) => {
+      const text = content.kind === "text" && content.whole ? content.text.trimEnd() : "";
+      if (content.kind !== "text" || !text || width <= 2 || height <= 2) return false;
+      const letters = lettersOf(content.font, paperInch);
+      const { baseline } = letters.reach(text, widthToPrint(letters, text, width, height) * printLarger);
+      return Math.min(baseline, height * printLarger) > this.#height - y + nearly;
     });
   }
 
@@ -378,19 +410,50 @@ function linesOf(
   };
 }
 
+/** Sets a text a step smaller, if it may be. */
+function setSmaller(field: Placed<unknown>): boolean {
+  const { content } = field;
+  const smallest = content.kind === "text" ? content.whole?.smallest : null;
+  if (content.kind !== "text" || smallest == null || content.font.size - smallerBy < smallest) return false;
+  field.content = { ...content, font: { ...content.font, size: content.font.size - smallerBy } };
+  return true;
+}
+
+const wholeOf = ({ content }: Placed<unknown>): Whole | undefined =>
+  content.kind === "text" ? content.whole : undefined;
+
+/**
+ * A long address moves what is below it off a label, which no field by itself shows. So names and addresses get smaller, all by the same steps, and the sheet is
+ * laid out anew each time, until nothing ends below the page or they are as small as they may be.
+ */
+function smallerTogether<Key>(layout: Layout<Key>): Layout<Key> {
+  if (!layout.isOnePage || layout.prescribed) return layout;
+  const fields = layout.fields.map((field) => ({ ...field }));
+  for (;;) {
+    const sheet = new Sheet({ ...layout, fields });
+    sheet.grow();
+    const names = fields.filter((field) => wholeOf(field)?.is === "Address");
+    if (!sheet.endsBelow() || !names.map(setSmaller).includes(true)) return { ...layout, fields };
+  }
+}
+
 export interface LaidOut<Key> {
   /** What lies lowest first. */
   pages: readonly Page<Key>[];
   /** Texts that have no room and without which there is no paper, by their names, each once. */
   refused: readonly string[];
+  /** A prescription would stand on two papers, its signature on another one than its drug. Then there is no paper either. */
+  isApart: boolean;
   /** Texts that end at the foot of their place, so that their end is missing. Somebody is asked before. */
   cut: readonly string[];
 }
 
 /** A filled layout as it is printed. `spills`: a text that is too long for its field goes on below it, which no paper does. */
 export function laidOut<Key>(layout: Layout<Key>, { spills = false }: { spills?: boolean } = {}): LaidOut<Key> {
-  const sheet = new Sheet(layout);
+  const sheet = new Sheet(smallerTogether(layout));
+  const stood = new Map(sheet.fields.map((field) => [field, field.y]));
   sheet.grow();
+  if (isApart(layout, sheet, stood)) return { pages: [], refused: [], isApart: true, cut: [] };
   sheet.cut();
   sheet.fields.sort(byLayer);
   const count = sheet.pageCount();
@@ -401,6 +464,7 @@ export function laidOut<Key>(layout: Layout<Key>, { spills = false }: { spills?:
   return {
     pages: Array.from({ length: count }, (_, at) => sheet.page(at, count, spills)),
     refused: named(true),
+    isApart: false,
     cut: named(false),
   };
 }

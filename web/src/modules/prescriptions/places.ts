@@ -15,7 +15,7 @@ const hasOldPlaces = (fields: readonly SheetField[]): boolean => {
 
 /** A fixed text has no name: it is known by its words. */
 const keyOf = ({ FieldType, FieldName, FieldValue }: SheetField): string =>
-  [FieldType, FieldName, FieldType === "StaticText" && FieldValue?.replaceAll("\r\n", "\n")].join("|");
+  [FieldType, FieldName ?? "", FieldType === "StaticText" && FieldValue?.replaceAll("\r\n", "\n")].join("|");
 const byPlace = (one: SheetField, other: SheetField) =>
   (one.YPos ?? 0) - (other.YPos ?? 0) || (one.XPos ?? 0) - (other.XPos ?? 0);
 
@@ -41,25 +41,27 @@ function paired(
 const layouts = async () =>
   (await import("../../../../crates/web-server/src/papers/filled/prescriptions.json")).default as Record<
     Kind,
-    { Fields: readonly unknown[] }
+    readonly unknown[]
   >;
 
 export async function inOurPlaces(sheet: Filled, kind: Kind): Promise<Filled> {
   const fields = sheet.Fields.filter((one) => one.FieldType !== "Parameter");
   if (!hasOldPlaces(fields)) return sheet;
-  const pairs = paired(fields, (await layouts())[kind].Fields as readonly SheetField[]);
+  const pairs = paired(fields, (await layouts())[kind] as readonly SheetField[]);
   if (!pairs) return sheet;
   const Fields = sheet.Fields.map((field): SheetField => {
     const own = pairs.get(field);
     if (!own) return field;
-    const { FieldType: _, FieldName: __, FieldValue: ___, FontSize, GrowthBehavior, ...place } = own;
+    // What isn't said there is as usual: no name, not bold, no growing.
+    const { FieldType: _, FieldName: __, FieldValue: ___, FontSize, GrowthBehavior = "None", ...place } = own;
     // The large VOID of an unused place, which the filling makes, keeps its size.
     const isVoid = field.GrowthBehavior === "FillDown";
     return {
       ...field,
+      FontIsBold: false,
       ...place,
       ...(!isVoid && FontSize && { FontSize }),
-      ...(!isVoid && GrowthBehavior && { GrowthBehavior }),
+      ...(!isVoid && { GrowthBehavior }),
     };
   });
   return { ...sheet, Fields };

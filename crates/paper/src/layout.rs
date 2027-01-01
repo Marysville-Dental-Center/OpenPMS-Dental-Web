@@ -139,6 +139,32 @@ pub struct Grid {
     pub may_vanish: bool,
 }
 
+/// What kind of text a field has.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Is {
+    /// A name or an address. Where one that grows leaves others no room on a paper that is always one page, all of these get smaller together. On a prescription
+    /// it only takes the room that is free.
+    Address,
+    /// Words of the layout.
+    Fixed,
+    /// Any other that the program fills in.
+    Filled,
+    /// What somebody has typed or chosen.
+    Typed,
+}
+
+/// Whether a sheet is a prescription, which stays on one paper with its signature.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Prescribed {
+    /// Any other sheet, also the instructions for a patient.
+    #[default]
+    No,
+    /// One prescription.
+    One,
+    /// A sheet for several.
+    Several,
+}
+
 /// A text whose end is never missing without a word.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Whole {
@@ -148,11 +174,15 @@ pub struct Whole {
     pub smallest: Option<f64>,
     /// Without room there is no paper ([`PaperError::NoRoom`]). Otherwise somebody is asked whether it may be cut ([`PaperError::Cut`]).
     pub refuses: bool,
+    /// What kind of text it is.
+    pub is: Is,
     /// Half of the tails of its last line's letters have to be there. Otherwise its feet are enough, as everybody can read that.
     pub tails: bool,
     /// What stands there instead once somebody has agreed that it is cut, the first of these that has room: of a name, so that the last name is never what is
     /// missing. None: its end is missing.
     pub shorter: Vec<String>,
+    /// Without room for the shortest of these there is no paper either. Otherwise its end is missing.
+    pub needs_shortest: bool,
 }
 
 /// What a field shows.
@@ -240,6 +270,8 @@ pub struct Layout {
     pub landscape: bool,
     /// Somebody was asked and wants the paper also where texts end at the foot of their fields ([`PaperError::Cut`]).
     pub may_cut: bool,
+    /// Names and addresses of a prescription move nothing that is prescribed, and it is never on two papers ([`PaperError::Apart`]).
+    pub prescribed: Prescribed,
     /// The fields, filled.
     pub fields: Vec<Field>,
 }

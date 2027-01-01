@@ -11,8 +11,8 @@
 mod reader;
 
 use paper::{
-    Align, Area, ClaimField, ClaimForm, Color, Content, Drawer, Field, Font, Fonts, Grid, Growth, Layout, MICROSOFT_SANS_SERIF, Mark, Page,
-    PaperError, Picture, Row, StandIn, TypstDrawer, Whole, claim_pages, pages, samples,
+    Align, Area, ClaimField, ClaimForm, Color, Content, Drawer, Field, Font, Fonts, Grid, Growth, Is, Layout, MICROSOFT_SANS_SERIF, Mark, Page,
+    PaperError, Picture, Prescribed, Row, StandIn, TypstDrawer, Whole, claim_pages, pages, samples,
 };
 use reader::Text;
 use std::{env, path::PathBuf};
@@ -90,7 +90,7 @@ fn field(place: [i32; 4], font: Font, align: Align, text: &str) -> Field {
 }
 
 fn sheet(fields: Vec<Field>) -> Layout {
-    Layout { width: 850, height: 1100, one_page: false, landscape: false, may_cut: false, fields }
+    Layout { width: 850, height: 1100, one_page: false, landscape: false, may_cut: false, prescribed: Prescribed::No, fields }
 }
 
 fn print_claim(offset: (f64, f64), place: [f64; 4], text: &str) -> reader::Page {
@@ -492,6 +492,7 @@ fn sums_titles_boxes_and_drawings_stand_where_the_app_prints_them() {
         one_page: false,
         landscape: false,
         may_cut: false,
+        prescribed: Prescribed::No,
         fields: vec![
             field([100, 100, 400, 20], Growth::DownGlobal, Content::Grid(grid.clone())),
             field([100, 200, 300, 20], Growth::None, text),
@@ -540,7 +541,7 @@ fn prescription(directions: &str, size: f64, growth: Growth, sig: &Whole) -> Res
         *whole = Some(sig.clone());
     }
     let fields = vec![text, field([50, 225, 300, 16], arial(10.0), Align::Left, "Refills: 2")];
-    pages(&Layout { width: 425, height: 550, one_page: true, landscape: false, may_cut: false, fields }, &fonts())
+    pages(&Layout { width: 425, height: 550, one_page: true, landscape: false, may_cut: false, prescribed: Prescribed::No, fields }, &fonts())
 }
 
 fn said(pages: &[Page]) -> String {
@@ -558,7 +559,15 @@ fn size_of(pages: &[Page], words: &str) -> i32 {
 #[test]
 fn directions_are_never_cut_off_without_a_word() {
     let words = |count: usize| (1..=count).map(|at| format!("word{at}")).collect::<Vec<_>>().join(" ");
-    let sig = Whole { name: "Directions (Sig)".into(), smallest: Some(8.0), refuses: true, tails: true, shorter: Vec::new() };
+    let sig = Whole {
+        name: "Directions (Sig)".into(),
+        smallest: Some(8.0),
+        refuses: true,
+        is: Is::Filled,
+        tails: true,
+        shorter: Vec::new(),
+        needs_shortest: false,
+    };
     // Every length, so that one that just fills a line is among them.
     let (mut sizes, mut refused) = (Vec::new(), 0);
     for count in 1..30 {
@@ -587,12 +596,20 @@ fn directions_are_never_cut_off_without_a_word() {
     assert!(matches!(prescription(&words(900), 12.0, Growth::DownLocal, &sig), Err(PaperError::NoRoom(_))));
 
     // A name is asked about, and is then as large as the layout has it.
-    let name = Whole { name: "pat.nameFL".into(), smallest: Some(6.0), refuses: false, tails: true, shorter: Vec::new() };
+    let name = Whole {
+        name: "pat.nameFL".into(),
+        smallest: Some(6.0),
+        refuses: false,
+        is: Is::Address,
+        tails: true,
+        shorter: Vec::new(),
+        needs_shortest: false,
+    };
     let long = words(60);
     assert!(matches!(prescription(&long, 12.0, Growth::None, &name), Err(PaperError::Cut(what)) if what == ["pat.nameFL"]));
     let text = Content::Text { text: long, font: Font::new("Arial", 12.0), align: Align::Left, color: Color::BLACK, whole: Some(name) };
     let cut = Field { content: text, ..field([50, 200, 300, 20], Font::new("Arial", 12.0), Align::Left, "") };
-    let layout = Layout { width: 425, height: 550, one_page: true, landscape: false, may_cut: true, fields: vec![cut] };
+    let layout = Layout { width: 425, height: 550, one_page: true, landscape: false, may_cut: true, prescribed: Prescribed::No, fields: vec![cut] };
     let made = pages(&layout, &fonts()).expect("somebody has agreed");
     assert!(size_of(&made, "word1") == 120 && !said(&made).contains("word60"));
 }
@@ -608,7 +625,8 @@ fn signed_at(y: i32, high: i32, landscape: bool) -> [(usize, f64); 2] {
         Field { x: 50, y, width: 362, height: high, growth: Growth::None, content: Content::Signature(vec![part]) },
         field([50, y + 140, 300, 14], arial(), Align::Left, "Below"),
     ];
-    let made = pages(&Layout { width, height, one_page: false, landscape, may_cut: false, fields }, &fonts()).expect("pages");
+    let made =
+        pages(&Layout { width, height, one_page: false, landscape, may_cut: false, prescribed: Prescribed::No, fields }, &fonts()).expect("pages");
     // A box over two pages is drawn on both, on the second above its edge.
     let place = |wanted: &dyn Fn(&Mark) -> Option<f64>| {
         let all = made.iter().enumerate().flat_map(|(at, page)| page.marks.iter().filter_map(wanted).map(move |down| (at + 1, down)));

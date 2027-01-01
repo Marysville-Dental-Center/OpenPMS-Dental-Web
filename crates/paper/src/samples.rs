@@ -7,7 +7,7 @@
 
 use crate::{
     claim::{ClaimField, ClaimForm},
-    layout::{Align, Color, Column, Content, Field, Font, Grid, Growth, Layout, Row},
+    layout::{Align, Color, Column, Content, Field, Font, Grid, Growth, Layout, Prescribed, Row},
 };
 
 const DARK_RED: Color = Color(139, 0, 0);
@@ -64,6 +64,7 @@ pub fn label(name: &str, address: &str, city: &str) -> Layout {
         one_page: true,
         landscape: true,
         may_cut: false,
+        prescribed: Prescribed::No,
         fields: vec![
             text([25, 10, 300, 19], font(), Align::Left, name),
             growing(Growth::DownLocal, text([25, 29, 300, 19], font(), Align::Left, address)),
@@ -131,7 +132,7 @@ pub fn statement() -> Layout {
         line(458, 226, 308, Color::BLACK),
         plan(),
     ];
-    Layout { width: 850, height: 1100, one_page: false, landscape: false, may_cut: false, fields }
+    Layout { width: 850, height: 1100, one_page: false, landscape: false, may_cut: false, prescribed: Prescribed::No, fields }
 }
 
 fn enclosed() -> Grid {

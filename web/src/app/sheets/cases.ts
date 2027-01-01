@@ -26,10 +26,11 @@ export interface Case {
   height: number;
   onePage?: boolean;
   landscape?: boolean;
+  prescribed?: "One" | "Several";
   fields: readonly Given[];
   /** For each page its marks, each a line of words: "text X BASELINE SIZE whole: words", "line X Y X Y". */
   pages: readonly (readonly string[])[];
-  /** Texts without room: without these there is no paper, and no pages here. */
+  /** Texts without room: without these there is no paper, and no pages here. "apart": a prescription on two papers. */
   refused?: readonly string[];
   /** And these are cut. */
   cut?: readonly string[];
@@ -49,12 +50,14 @@ export const layoutOf = ({
   height,
   onePage = false,
   landscape = false,
+  prescribed,
   fields,
 }: Case): Layout<Given["kind"]> => ({
   width,
   height,
   isOnePage: onePage,
   isLandscape: landscape,
+  prescribed,
   fields: fields.map(
     (given): Placed<Given["kind"]> => ({
       key: given.kind,
@@ -79,6 +82,7 @@ const marksOf = ({ fields }: Page<Given["kind"]>): readonly string[] =>
     );
   });
 export function workedOut(one: Case): Required<Pick<Case, "pages" | "refused" | "cut">> {
-  const { pages, refused, cut } = laidOut(layoutOf(one));
+  const { pages, refused, isApart, cut } = laidOut(layoutOf(one));
+  if (isApart) return { pages: [], refused: ["apart"], cut: [] };
   return refused.length > 0 ? { pages: [], refused, cut: [] } : { pages: pages.map(marksOf), refused, cut };
 }

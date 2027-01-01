@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Turns a filled layout into pages, as the Windows app does when it prints: `SheetPrintingJob.TryPrint` with `SheetUtil.CalculateHeights`.
 //!
+//! 0. On a paper that is always one page names and addresses get smaller together until nothing ends below the page (`smaller_together`). Not on prescriptions: there
+//!    they only take the room that is free ([`prescription`]).
 //! 1. From top to bottom each field that may grow is measured and moves others down ([`grow`]). In the same round a box for a signature that the end of a page
 //!    would cut moves to the next page, with all that is below it.
 //! 2. Texts that reach over the end of a page are cut between two lines ([`cut`]).
@@ -17,7 +19,8 @@ use crate::{
     error::PaperError,
     fonts::Fonts,
     grid,
-    layout::{Align, Color, Content, Field, Font, Growth, Layout, MOST_PAGES, Whole, legend_font},
+    layout::{Align, Color, Content, Field, Font, Growth, Is, Layout, MOST_PAGES, Prescribed, Whole, legend_font},
+    prescription,
     text::{Letters, PAPER, SCREEN, TABS},
 };
 use std::{cmp::Ordering, collections::HashSet};
@@ -44,13 +47,24 @@ pub(crate) struct Margins {
 
 /// The pages of a layout.
 pub fn pages(layout: &Layout, fonts: &Fonts) -> Result<Vec<Page>, PaperError> {
+    let (sheet, count) = laid(layout, fonts)?;
+    let rows = sheet.rows()?;
+    (0..count).map(|at| sheet.page(at, count, &rows)).collect()
+}
+
+/// A layout whose fields stand where they are drawn, and on how many pages.
+fn laid<'a>(layout: &Layout, fonts: &'a Fonts) -> Result<(Sheet<'a>, i32), PaperError> {
     layout.check()?;
     let missing = fonts.missing(&layout.fonts());
     if !missing.is_empty() {
         return Err(PaperError::FontsMissing(missing));
     }
     let mut sheet = Sheet { layout: layout.clone(), fonts };
+    sheet.smaller_together()?;
+    sheet.layout.fields.sort_by_key(|field| (field.y, field.x));
+    let stood: Vec<i32> = sheet.layout.fields.iter().map(|field| field.y).collect();
     sheet.grow()?;
+    prescription::check(layout.prescribed, &sheet.layout.fields, &stood, sheet.page_count(), (layout.width, layout.height))?;
     sheet.check_pages()?;
     if !layout.one_page {
         sheet.cut()?;
@@ -58,8 +72,7 @@ pub fn pages(layout: &Layout, fonts: &Fonts) -> Result<Vec<Page>, PaperError> {
     sheet.layout.fields.sort_by(layers);
     let count = sheet.check_pages()?;
     sheet.make_fit()?;
-    let rows = sheet.rows()?;
-    (0..count).map(|at| sheet.page(at, count, &rows)).collect()
+    Ok((sheet, count))
 }
 
 /// What is drawn first lies lowest, each kind from top to bottom (`SheetFields.SortDrawingOrderLayers`).
@@ -75,6 +88,20 @@ fn layers(a: &Field, b: &Field) -> Ordering {
         Content::ToothChartLegend { .. } => 7,
     };
     layer(a).cmp(&layer(b)).then(a.y.cmp(&b.y))
+}
+
+fn whole_of(field: &Field) -> Option<&Whole> {
+    if let Content::Text { whole, .. } = &field.content { whole.as_ref() } else { None }
+}
+
+/// Sets a text a step smaller, if it may be.
+fn smaller(field: &mut Field) -> bool {
+    let Content::Text { font, whole: Some(Whole { smallest: Some(smallest), .. }), .. } = &mut field.content else { return false };
+    let may = font.size - SMALLER >= *smallest;
+    if may {
+        font.size -= SMALLER;
+    }
+    may
 }
 
 fn is_level_line(field: &Field) -> bool {
@@ -108,6 +135,39 @@ impl Sheet<'_> {
         grid::Spot { x: field.x, y: field.y, width: field.width, page_height: self.layout.height, margins: self.margins() }
     }
 
+    /// A long address moves what is below it off a label, which no field by itself shows. So names and addresses get smaller, all by the same steps, and the sheet
+    /// is laid out anew each time, until nothing ends below the page or they are as small as they may be.
+    fn smaller_together(&mut self) -> Result<(), PaperError> {
+        if !self.layout.one_page || self.layout.prescribed != Prescribed::No {
+            return Ok(());
+        }
+        loop {
+            let mut tried = Sheet { layout: self.layout.clone(), fonts: self.fonts };
+            tried.grow()?;
+            let mut is_below = false;
+            for at in 0..tried.layout.fields.len() {
+                is_below |= tried.ends_below(at)?;
+            }
+            let names = self.layout.fields.iter_mut().filter(|field| whole_of(field).is_some_and(|whole| whole.is == Is::Address));
+            if !is_below || !names.fold(false, |is, field| smaller(field) || is) {
+                return Ok(());
+            }
+        }
+    }
+
+    /// Whether a text goes on below the end of the page, in as much of it as its field shows.
+    fn ends_below(&self, at: usize) -> Result<bool, PaperError> {
+        let field = &self.layout.fields[at];
+        let Content::Text { text, font, whole: Some(_), .. } = &field.content else { return Ok(false) };
+        let text = text.trim_end();
+        if text.is_empty() || field.width <= 2 || field.height <= 2 {
+            return Ok(false);
+        }
+        let letters = Letters::new(self.fonts.find_for(font, text)?, font, PAPER);
+        let (baseline, _) = letters.reach(text, f64::from(width_to_print(&letters, text, field)) * PRINT_LARGER);
+        Ok(baseline.min(f64::from(field.height) * PRINT_LARGER) > f64::from(self.layout.height - field.y) + NEARLY)
+    }
+
     /// The first part of `SheetUtil.CalculateHeights`.
     fn grow(&mut self) -> Result<(), PaperError> {
         self.layout.fields.sort_by_key(|field| (field.y, field.x));
@@ -130,6 +190,11 @@ impl Sheet<'_> {
             let printed = (f64::from(needed) * PRINT_LARGER).ceil() as i32;
             let old = field.height;
             if printed <= old && !may_vanish {
+                continue;
+            }
+            if self.layout.prescribed != Prescribed::No && prescription::is_limited(field) {
+                let room = prescription::make_room(&mut self.layout.fields, at, printed - old, self.layout.height);
+                self.layout.fields[at].height = needed.min(old + room);
                 continue;
             }
             self.layout.fields[at].height = needed;
@@ -173,13 +238,16 @@ impl Sheet<'_> {
             if self.has_room(at, own, whole.smallest)? {
                 continue;
             }
+            let mut is_short = false;
             for words in &whole.shorter {
                 set_text(&mut self.layout.fields[at], words);
-                if self.has_room(at, own, whole.smallest)? {
+                is_short = self.has_room(at, own, whole.smallest)?;
+                if is_short {
                     break;
                 }
             }
-            let names = if whole.refuses { &mut refused } else { &mut asked };
+            let has_failed = whole.needs_shortest && !whole.shorter.is_empty() && !is_short;
+            let names = if whole.refuses || has_failed { &mut refused } else { &mut asked };
             if !names.contains(&whole.name) {
                 names.push(whole.name);
             }
@@ -367,10 +435,12 @@ impl Sheet<'_> {
         let page_end = self.page_end(self.layout.fields[at].y);
         let room = page_end - self.layout.fields[at].y;
         let needed = self.text_height(&text, &font, self.layout.fields[at].width, Some(room))?;
+        // What takes only the free room has it all by now.
+        let is_still = self.layout.prescribed != Prescribed::No && prescription::is_limited(&self.layout.fields[at]);
         let field = &mut self.layout.fields[at];
         let growth = field.growth;
         let more = needed - field.height;
-        if growth != Growth::None && more > 0 {
+        if growth != Growth::None && more > 0 && !is_still {
             field.height = needed;
             match growth {
                 Growth::DownLocal => self.move_touched(at, more),
@@ -524,5 +594,115 @@ impl Sheet<'_> {
 fn set_text(field: &mut Field, new: &str) {
     if let Content::Text { text, .. } = &mut field.content {
         *text = new.to_owned();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::fonts::{MICROSOFT_SANS_SERIF, StandIn};
+    use serde_json::Value;
+    use std::path::Path;
+
+    fn whole(value: &Value) -> i32 {
+        value.as_i64().and_then(|n| i32::try_from(n).ok()).expect("a whole number")
+    }
+
+    fn words(value: &Value) -> &str {
+        value.as_str().unwrap_or_default()
+    }
+
+    /// The name without the number of its place, and the place.
+    fn parts(name: &str) -> (&str, usize) {
+        let bare = name.trim_end_matches(|c| ('2'..='6').contains(&c));
+        (bare, name[bare.len()..].parse().unwrap_or(1))
+    }
+
+    fn field(given: &Value, [patient, practice]: [&str; 2], sig: &str, count: usize) -> Field {
+        let (name, place) = parts(words(&given["FieldName"]));
+        let is_void = name == "Drug" && place > count;
+        let text = match name {
+            _ if given["FieldType"] != "OutputText" => words(&given["FieldValue"]).into(),
+            "Drug" if is_void => "VOID".into(),
+            _ if place > count => String::new(),
+            "Drug" => format!("Synthetic{place} 500 mg tab"),
+            "pat.address" => patient.into(),
+            "clinic.address" => practice.into(),
+            "Sig" => sig.into(),
+            "pat.cityStateZip" | "clinic.cityStateZip" => "Sampletown, WA 98000".into(),
+            _ => "Jane Sample".into(),
+        };
+        let is_address = ["pat.", "prov.", "clinic."].iter().any(|prefix| name.starts_with(prefix));
+        let is = match words(&given["FieldType"]) {
+            "StaticText" => Is::Fixed,
+            _ if is_address => Is::Address,
+            _ => Is::Filled,
+        };
+        let what = Whole {
+            name: words(&given["FieldName"]).into(),
+            smallest: Some(if is_address { 6.0 } else { 8.0 }),
+            refuses: !is_address,
+            is,
+            tails: true,
+            shorter: Vec::new(),
+            needs_shortest: false,
+        };
+        let content = match words(&given["FieldType"]) {
+            "Line" => Content::Line(Color::BLACK),
+            "Rectangle" => Content::Rectangle(Color::BLACK),
+            _ => Content::Text {
+                text,
+                font: Font::new(words(&given["FontName"]), if is_void { 50.0 } else { given["FontSize"].as_f64().expect("a size") }),
+                align: Align::Left,
+                color: Color::BLACK,
+                whole: Some(what),
+            },
+        };
+        let growth = match words(&given["GrowthBehavior"]) {
+            _ if is_void => Growth::FillDown,
+            "DownLocal" => Growth::DownLocal,
+            _ => Growth::None,
+        };
+        let [x, y, width, height] = ["XPos", "YPos", "Width", "Height"].map(|one| whole(&given[one]));
+        Field { x, y, width, height, growth, content }
+    }
+
+    /// The cases of the Windows app: each address with one to four lines, one to four prescriptions, short and long directions. The page holds the same file
+    /// (`web/src/app/sheets/prescription.test.ts`).
+    #[test]
+    fn prescriptions_stand_where_the_windows_app_prints_them() {
+        let fonts = Fonts::read(&[Path::new("/usr/share/fonts/truetype/liberation")]).expect("the folder with the fonts").with_stand_in(StandIn {
+            named: "Microsoft Sans Serif".into(),
+            drawn: "Liberation Sans".into(),
+            heights: Some(MICROSOFT_SANS_SERIF),
+        });
+        let cases: Value = serde_json::from_str(include_str!("../tests/rx-multi.json")).expect("the cases");
+        let layouts: Value = serde_json::from_str(include_str!("../../web-server/src/papers/filled/prescriptions.json")).expect("the layouts");
+        let address = |lines: &str| {
+            let lines = &cases["Addresses"][lines.parse::<usize>().expect("a number") - 1];
+            lines.as_array().expect("lines").iter().map(words).collect::<Vec<_>>().join("\r\n")
+        };
+        // For "patient's lines-practice's lines" where the fields of the first place stand, as the Windows app printed them: name, top, height and points.
+        for (lines, expected) in cases["Stands"].as_object().expect("the places") {
+            let (patient, practice) = lines.split_once('-').expect("two numbers");
+            let (patient, practice) = (address(patient), address(practice));
+            for (sig, count) in cases["Sigs"].as_array().into_iter().flatten().flat_map(|sig| (1..=4).map(move |count| (words(sig), count))) {
+                let fields =
+                    layouts["RxMulti"].as_array().into_iter().flatten().map(|given| field(given, [&patient, &practice], sig, count)).collect();
+                let layout =
+                    Layout { width: 1100, height: 850, one_page: false, landscape: true, may_cut: false, prescribed: Prescribed::Several, fields };
+                let (sheet, pages) = laid(&layout, &fonts).unwrap_or_else(|why| panic!("{lines}, {count}: {why}"));
+                assert_eq!(pages, 1, "{lines}, {count}");
+                for (place, row) in (1..=count).flat_map(|place| expected.as_array().into_iter().flatten().map(move |row| (place, row))) {
+                    let down = if place > 2 { 424 } else { 0 };
+                    let named = if place == 1 { words(&row[0]).to_owned() } else { format!("{}{place}", words(&row[0])) };
+                    let found = sheet.layout.fields.iter().find(|field| whole_of(field).is_some_and(|whole| whole.name == named));
+                    let found = found.expect("the field");
+                    let Content::Text { font, .. } = &found.content else { panic!("no text") };
+                    let stands = (found.y - down, found.height, Some(font.size));
+                    assert_eq!(stands, (whole(&row[1]), whole(&row[2]), row[3].as_f64()), "{lines}, {count}: {named}");
+                }
+            }
+        }
     }
 }

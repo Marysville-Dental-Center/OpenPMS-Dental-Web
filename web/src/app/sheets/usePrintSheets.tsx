@@ -5,10 +5,10 @@ import { ask as read } from "../../api/client";
 import { useAsk } from "../../ui/Dialog";
 import { useTell } from "../notice";
 import { type Filled, layoutOf, undrawn } from "./drawing";
-import { laidOut, unknownFonts } from "./measure";
+import { type LaidOut, laidOut, unknownFonts } from "./measure";
 import { fontWords } from "./room";
 import { SheetPaper } from "./SheetPaper";
-import { isName } from "./whole";
+import { isName, labelCity } from "./whole";
 
 /** Why it can't be printed, for a person. */
 export class NotPrinted extends Error {}
@@ -25,11 +25,34 @@ function named(all: readonly (readonly string[])[]): string {
   return more > 0 ? `${names.slice(0, most).join(", ")} and ${more} more` : names.join(", ");
 }
 
+/** Of several labels one has to know which. */
+const whoseLabel = ({ Fields }: Filled): string =>
+  Fields.find(({ FieldType, FieldName }) => FieldType === "OutputText" && /name/i.test(FieldName ?? ""))?.FieldValue ||
+  "somebody without a name";
+
 /** So that the last name is never what is missing of the patient's name. */
 async function withLastName(sheet: Filled): Promise<Filled> {
   const PatNum = sheet.Sheet.PatNum ?? 0;
-  if (PatNum <= 0 || !sheet.Fields.some(isName)) return sheet;
+  if (PatNum <= 0 || !sheet.Fields.some(isName)) return { ...sheet, lastName: "" };
   return { ...sheet, lastName: (await read("getPatient", { Path: { PatNum } })).data.LName ?? "" };
+}
+
+/** Throws why there is no paper, if something would be missing on it that it can't do without. */
+function refuse(sheets: readonly Filled[], laid: readonly LaidOut<unknown>[]): void {
+  if (laid.some(({ isApart }) => isApart))
+    throw new NotPrinted(
+      "The signature of a prescription would stand on another paper than its drug. Print several one by one, or have the sheet laid out with more room in Setup, Sheets.",
+    );
+  const cityless = sheets.filter((_, at) => laid[at]?.refused.includes(labelCity));
+  if (cityless.length > 0)
+    throw new NotPrinted(
+      `The city line doesn't fit on ${cityless.length === 1 ? "the label" : "the labels"} of ${named(cityless.map((one) => [whoseLabel(one)]))}. Shorten the address, or use a larger label.`,
+    );
+  const refused = named(laid.map((one) => one.refused));
+  if (refused)
+    throw new NotPrinted(
+      `Nothing is printed, because a part would be missing. This text doesn't fit into its field: ${refused}. Shorten the text, or have the field made larger in Setup, Sheets.`,
+    );
 }
 
 interface Job {
@@ -59,16 +82,16 @@ export function usePrintSheets(ClinicNum: number | null = null): {
       const fonts = [...new Set(layouts.flatMap(({ fields }) => unknownFonts(fields)))];
       if (fonts.length > 0) tell({ kind: "info", text: fontWords(fonts) });
       const laid = layouts.map((one) => laidOut(one));
-      const refused = named(laid.map((one) => one.refused));
-      if (refused)
-        throw new NotPrinted(
-          `The prescription isn't printed, because a part of it would be missing. This text doesn't fit into its field: ${refused}. Shorten the text, or have the field made larger in Setup, Sheets.`,
-        );
-      const cut = named(laid.map((one) => one.cut));
+      refuse(sheets, laid);
+      // Once more with the patient's last name where a text has no room: it tells a name in the layout's own words, and nobody is asked for what there is no paper for
+      // either way, as a label without room even for the initial and the last name.
+      const ready = await Promise.all(sheets.map((one, at) => (laid[at]?.cut.length ? withLastName(one) : one)));
+      const again = ready.map((one, at) => (one === sheets[at] ? laid[at] : undefined) ?? laidOut(layoutOf(one)));
+      refuse(ready, again);
+      const cut = named(again.map((one) => one.cut));
       const text = `A part of this text will be missing on paper, because it doesn't fit into its field: ${cut}. It fits when the text is shorter, or when the field is made larger or its font smaller in Setup, Sheets.`;
       if (cut && !(await confirm({ title: "Print anyway?", text, yes: "Print", no: "Cancel" })))
         throw new NotPrinted("It was cancelled.");
-      const ready = await Promise.all(sheets.map((one, at) => (laid[at]?.cut.length ? withLastName(one) : one)));
       const pictures = new Map<string, string>();
       const names = new Set(fields.filter((one) => one.FieldType === "Image").map((one) => one.FieldName ?? ""));
       try {

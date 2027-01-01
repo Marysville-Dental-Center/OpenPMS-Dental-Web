@@ -120,7 +120,7 @@ fn area(x: f64, y: f64, width: f64, height: f64) -> Area {
 }
 
 /// Where the lines below the chart begin and end, and how far to the right they may go.
-const BELOW: (i32, i32) = (860, 1085);
+const BELOW: (i32, i32) = (860, 1070);
 const BELOW_RIGHT: i32 = 800;
 /// Further lines of one begin so much to the right.
 const INSIDE: f64 = 12.0;
@@ -360,11 +360,15 @@ mod tests {
                 .collect();
             let font = Font::new("Arial", lines[0].2 * 0.72);
             for (x, baseline, _, text) in &lines {
-                assert!(x + drawing.letters(text, &font).expect("Arial").wide(text) <= 801.0 && *baseline < 1085.0, "{text}");
+                assert!(x + drawing.letters(text, &font).expect("Arial").wide(text) <= 801.0 && *baseline < 1070.0, "{text}");
             }
             let of_list: Vec<_> = lines[4..].iter().map(|line| line.3.as_str()).collect();
             assert_eq!(of_list.concat(), long.repeat(count));
-            assert!(of_list.len() > count && of_list.iter().all(|line| line.ends_with(',') || line.ends_with("32")), "{of_list:?}");
+            // On a second line, or smaller so that one is enough.
+            assert!(
+                (of_list.len() > count || lines[0].2 * 0.72 < 8.9) && of_list.iter().all(|line| line.ends_with(',') || line.ends_with("32")),
+                "{of_list:?}"
+            );
             assert!(lines.windows(2).all(|two| two[1].1 - two[0].1 >= lines[0].2), "no line stands on another one");
         }
     }

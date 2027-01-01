@@ -2,10 +2,10 @@
 // A sheet that the API has filled, as it goes on paper: what can be drawn, and as what it is measured.
 import type { Schemas } from "../../api/types";
 import type { Content, Growth, Layout } from "./measure";
-import { isName, shorterNames, wholeOf } from "./whole";
+import { drugsOf, roomsOf, shorterOf, usedRooms, wholeOf } from "./whole";
 
 export type Filled = Pick<Schemas["SheetFilled"], "Sheet" | "Fields"> & {
-  /** The patient's, once somebody has agreed that texts are cut: then the first and middle names give way and never this one. */
+  /** The patient's, once somebody has agreed that texts are cut: then the first and middle names give way and never this one. Empty: there is no patient. */
   lastName?: string;
 };
 export type SheetField = Schemas["SheetField"];
@@ -59,6 +59,7 @@ export const isOnePageKind = (kind: string | undefined): boolean => onePage.incl
 const contentOf = (
   field: SheetField,
   { Sheet: { FontName, FontSize, SheetType }, lastName }: Filled,
+  drug: string | undefined,
 ): Content | null => {
   if (isText(field))
     return {
@@ -71,8 +72,8 @@ const contentOf = (
       },
       align: field.TextAlign ?? "Left",
       whole: {
-        ...wholeOf(field, SheetType),
-        ...(lastName && isName(field) && { shorter: shorterNames(field.FieldValue ?? "", lastName) }),
+        ...wholeOf(field, SheetType, drug, lastName),
+        ...(lastName !== undefined && { shorter: shorterOf(field, lastName) }),
       },
     };
   if (field.FieldType === "Line" || field.FieldType === "Rectangle") return { kind: "line" };
@@ -88,13 +89,19 @@ const growthOf = ({ GrowthBehavior }: SheetField): Growth =>
 export function layoutOf(filled: Filled): Layout<SheetField> {
   const { Sheet, Fields } = filled;
   const { SheetType, Width = 850, Height = 1100, IsLandscape } = Sheet;
+  const rooms = roomsOf(Fields, SheetType);
+  const drugs = drugsOf(Fields, SheetType);
+  const used = SheetType === "RxMulti" ? usedRooms(Fields, rooms) : null;
   return {
     width: IsLandscape ? Height : Width,
     height: IsLandscape ? Width : Height,
     isOnePage: isOnePageKind(SheetType),
     isLandscape: IsLandscape ?? false,
-    fields: Fields.flatMap((field) => {
-      const content = contentOf(field, filled);
+    prescribed: SheetType === "Rx" ? "One" : SheetType === "RxMulti" ? "Several" : undefined,
+    fields: Fields.flatMap((field, at) => {
+      const room = rooms[at];
+      const isUsed = !used || room === undefined || used.has(room);
+      const content = isUsed ? contentOf(field, filled, drugs[at]) : null;
       const { XPos: x = 0, YPos: y = 0, Width: width = 0, Height: height = 0 } = field;
       return content ? [{ key: field, x, y, width, height, growth: growthOf(field), content }] : [];
     }),
