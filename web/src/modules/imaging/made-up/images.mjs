@@ -306,6 +306,8 @@ const presets = new Map();
 /** Patients whose folder was looked through, and documents whose note a file was made of. */
 const adopted = new Set();
 const converted = new Set();
+/** What was filed as it was taken, by its key. */
+const captured = new Map();
 /** Documents whose findings were deleted: as if they had never been sent. */
 const unsent = new Set();
 /** The blank forms of the practice. */
@@ -322,6 +324,7 @@ export function forgetSaves() {
   files.clear();
   adopted.clear();
   converted.clear();
+  captured.clear();
   unsent.clear();
   smalls.clear();
   kept.clear();
@@ -930,6 +933,31 @@ export function savesOf({ patients, change }) {
       tellDocument(DocNum, "created");
       answer.setHeader("ETag", versionOf(DocNum));
       return documentOf(DocNum, patients).Document;
+    },
+    // As above, with the file by its key. With `Extra` it goes beside the slots.
+    "POST /documents/Captures": ({ session, answer, given }) => {
+      needs(session, "ImageCreate");
+      const before = captured.get(given.CaptureKey);
+      if (before) return { ...before, IsRepeated: true };
+      const { CaptureKey, Images, Extra, MountNum, LogText: _, ...fields } = given;
+      const [{ FileKey, DocCategory }] = Images;
+      const { FileName } = files.get(FileKey) ?? {};
+      if (!FileName) throw refuse(409, "file_missing", "The file isn't in the store");
+      const MountItemNum = Extra ? besideOf(MountNum) : fields.MountItemNum;
+      if (
+        MountItemNum &&
+        !Extra &&
+        mountDocuments(MountNum, patients).some((one) => one.Document.MountItemNum === MountItemNum)
+      )
+        throw refuse(409, "slot_taken", "There is an image in this slot already");
+      const DocNum = fields.PatNum * 1000 + 900 + brought.size;
+      const own = { ending: FileName.split(".").pop().toLowerCase(), width: 800, height: 600, Description: "" };
+      brought.set(DocNum, { ...own, FileName, DocCategory, ...fields, ...(MountItemNum && { MountItemNum }) });
+      tellDocument(DocNum, "created");
+      answer?.setHeader("ETag", versionOf(DocNum));
+      const body = { CaptureKey, Document: documentOf(DocNum, patients).Document, IsRepeated: false };
+      captured.set(CaptureKey, body);
+      return body;
     },
     // The made-up tasks are in their own module. One of them has the first X-ray attached.
     "GET /taskattachments": ({ query }) => ({

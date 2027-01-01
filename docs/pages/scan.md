@@ -2,8 +2,8 @@
 
 Two ways by which a new image comes without anybody choosing a file: **Scan**, from a scanner in the network, and **Import Automatically**, from a folder. Part of [new images](image-import.md), whose rules hold here too.
 
-**Status.** 2027-01-01. A proposal for both pages; neither is built. The Windows app was read at `87620d5e0d`, version 1.0.4 (`ControlImages.cs`, `ControlImages.Scan.cs`, `ControlImages.ImportFolder.cs`, `FolderImport.cs`).
-For **Scan** the web server's part is built ([web-server.md](../web-server.md#scanners-and-printers-in-the-network)) and was tried against a made-up scanner only. For **Import Automatically** nothing is built, and no browser was tried with a folder.
+**Status.** 2027-01-01. **Import Automatically** is built (`web/src/modules/imaging/watching`), **Scan** isn't. The Windows app was read at `87620d5e0d`, version 1.0.4 (`ControlImages.cs`, `ControlImages.Scan.cs`, `ControlImages.ImportFolder.cs`, `FolderImport.cs`).
+For **Scan** the web server's part is built ([web-server.md](../web-server.md#scanners-and-printers-in-the-network)) and was tried against a made-up scanner only. **Import Automatically** was tried in Chrome with a folder of the same computer.
 
 ## Scan
 
@@ -48,7 +48,15 @@ jammed, when its cover is open, when it wants a sign-in (then it isn't supported
 
 ## Import Automatically
 
-### What the window does
+### How it goes
+
+The arrow at **Import** > **Import Automatically...** opens a card above the images. **Choose folder...** opens the browser's own window; **Start** begins. From then on each new file goes to the patient who stands in the card: into the next empty slot of the mount that
+was open, beside its slots when none is left, or as a single image into the category that was chosen. In a slot it lies as the slot turns what is taken into it and gets its teeth. The image shows, unless somebody has chosen another one meanwhile. The card counts what was imported, says where the last one went, and lists what is still in the folder,
+with the reason. **Stop** ends it; another **Start** needs no new choice of the folder. Opening an image large leaves the page and ends it too.
+
+Each file is given with `uploadDocumentFile` and recorded with `fileCapture`, in the background: it is no use of the page. Each has its own `FileKey` and `CaptureKey`, which stay the same with every try, so that a file is stored once however often it is sent.
+
+### What the window in the Windows app does
 
 It shows a folder, filled in with the practice's (`AutoImportFolder`), with **Change**, **Go To**, **Start** and **Close**. After **Start** each file that is **new** in the folder becomes an image of the patient for whom it was pressed: in the
 next free slot of the open mount, then beside the mount, or as a single image. Those that lay there before are left alone. It waits until the other program has finished writing. The file is deleted from the folder once it is stored. It ends when
@@ -62,13 +70,13 @@ another patient is chosen, when one leaves Imaging or signs out, and after an er
 | The helper | Any browser; it runs already where there is a sensor | One more thing that reads files on a computer. It would need a list of folders that it may read |
 | The web server | Nothing on the computers | It would need a way into the practice's folders, and can't know for which patient a file is |
 
-Proposed: the page, as [design.md](../design.md#93-a-folder-that-is-watched) has it.
+It is the page, as [design.md](../design.md#93-a-folder-that-is-watched) has it.
 
 ### Which folder, and who may set it
 
 - **Only one that the person has chosen in the browser's own window,** for this time. A page can't open a folder by its path. So `AutoImportFolder` can't be used; it is shown as words beside the button: "The practice's folder: S:\Camera".
 - **Who may change those words:** who has `Setup`, in Setup. In the Windows app anybody may set it as long as it is empty, by answering "Set as default?". The page doesn't ask that.
-- **Nothing of it is kept in the browser.** It is chosen anew after each sign-in. That is one press a day more than in the Windows app.
+- **Chosen once after each sign-in,** and then it stays until one signs out, also for the next patient. Nothing of it is kept in the browser after that.
 - **Not a folder in which other things arrive,** such as Downloads or the desktop: every new file there would go to the patient. The panel says so before the choice, and after it names the folder and how many files lie in it already. Folders in it aren't looked at.
 - **Pictures, X-rays and PDFs only,** by their first bytes. Anything else stays in the folder and is named. The Windows app takes any file.
 
@@ -78,29 +86,35 @@ Proposed: the page, as [design.md](../design.md#93-a-folder-that-is-watched) has
 |---|---|
 | The image goes to the wrong patient | The patient is fixed at **Start** and stands in the panel all the time. Another patient ends it; it never goes on for the next one by itself |
 | The file is read while it is still being written | It is taken only when its size and time have stayed the same for a second, and it can be read whole |
-| It is deleted before it is stored | It is deleted only after the API has given the number of its document, and only if its size and time are still those that were read. If another image has been written under the same name meanwhile, that one is a new file |
-| Nobody knows whether it was stored | It stays in the folder, is never sent again by itself, and the panel says to look in the list |
+| It is deleted before it is stored | It is deleted only after the server has confirmed that it is stored: the API has given the number of its document. And only if its size and time are still those that were read. If another image has been written under the same name meanwhile, that one is a new file |
+| No answer comes | The same goes again by itself, with the same keys, until the server says yes or no, and the card says so. It can't be stored twice. Who stops it before that reads that the file may have been imported, or not |
+| The server says no | It ends, as in the Windows app, says why, and names the files that are still in the folder |
 | It is stored but can't be deleted | The panel says so with its name. It isn't taken again in this run; a later run leaves it alone, as it lay there before |
 | Two computers watch the same folder | Both would take the same image, perhaps for two patients. A page can't see the other one. In the Windows app it is the same. The panel says that each computer needs a folder of its own. **Open:** whether the web server should keep a list of who is watching, by the folder's name |
-| The page sleeps, as another program covers it | The browser may let a page that nobody sees look only once a minute. Files come later then, but none is lost. **To be tried** |
+| The page sleeps, as another program covers it | The browser tells the page of a new file at once all the same (`FileSystemObserver`). Where it doesn't, as perhaps with a folder on a server, the page looks by itself: every 2 seconds, and once a minute while it has been covered for longer |
 | The session ends because nobody uses the page | Files that come aren't use of the page. It ends, as it does for everybody; what comes after that stays in the folder. At the next sign-in nothing starts by itself |
 | The page is closed, or the computer fails | What wasn't stored is still in the folder. What was given and not recorded goes as [new images](image-import.md) says |
 
-### To be tried before it is built
+### What was tried
 
-1. Does Chrome or Edge let the page delete files in a folder that a person chose, and how often does it ask for that?
-2. Does it work with a folder on a server in the network, and not only on the computer itself?
-3. How soon does a page hear of a new file while another program covers it?
+In Chrome 161 on Linux, on 2027-01-01, with a folder of the same computer and invented files:
 
-If the answer to the first is no, the files stay, the panel counts them, and somebody empties the folder by hand.
+1. **Deleting:** the browser asked once, "Save changes to Camera?". After that files went without another question, also while the page was covered, and after the page was loaded anew and the folder given again.
+2. **How soon:** while another tab had covered the page for 7 minutes, it knew of a new file within a second. Its own clock ran once a minute by then.
+3. **The whole way:** a picture that came into the folder was in its slot and gone from the folder within seconds. A text file and what lay there before stayed.
+
+**Not tried:** a folder on a server in the network; Edge; Windows; the browser's window for choosing a folder, as the browser ran without a screen and got the folder another way.
 
 ## Decided by whom
 
-Nothing of this page is decided yet beyond what [new images](image-import.md#decided-so-that-no-image-gets-into-another-chart) and [design.md](../design.md#94-scanning-documents) say already. Asked of the owner:
+By the owner, on 2027-01-01:
 
-1. One **Scan** in place of four buttons, and everything filed as a document?
-2. Import Automatically in the page, with the folder chosen anew after each sign-in?
-3. May the page delete the files from the folder, as the Windows app does?
+1. **One button for scanning.** One page stays a picture, several become a PDF. It is filed as a document, unless staff choose another kind in the panel: document, radiograph or photo.
+   The Windows app is to get the same one button ([features.tsv](../inventory/features.tsv)).
+2. **Import Automatically: the folder is chosen once after each sign-in.**
+3. **A file is deleted from that folder only after the server has confirmed that it is stored.**
+
+Before that: no driver for scanners on USB (2026-12-31), and what [new images](image-import.md#decided-so-that-no-image-gets-into-another-chart) and [design.md](../design.md#94-scanning-documents) say.
 
 ## Related
 

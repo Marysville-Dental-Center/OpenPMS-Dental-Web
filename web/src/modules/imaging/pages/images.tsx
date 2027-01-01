@@ -56,6 +56,9 @@ import { useNew } from "../useNew";
 import { type Pasted, readPasted, usePasteKey } from "../usePaste";
 import { useWhole } from "../useWhole";
 import { WithLists } from "../WithLists";
+import { canWatch } from "../watching/folder";
+import { type Into, useWatch } from "../watching/useWatch";
+import { WatchCard } from "../watching/WatchCard";
 import { useWho } from "../who";
 import styles from "./images.module.css";
 
@@ -533,6 +536,33 @@ function ImagesOf({
         : "The browser doesn't let this page read the clipboard. Press Ctrl+V instead.";
     tell({ kind: "warning", text });
   };
+  // ---- A folder that is watched ------------------------------------------------------------------------------------------------------------
+
+  const [isWatching, setWatching] = useState(false);
+  /** What it chose last. Who has chosen something else since stays there. */
+  const followed = useRef<Chosen | null>(null);
+  const watching = useWatch(patNum, ({ docNum, mountItemNum }, into) => {
+    if (JSON.stringify(latest.current.chosen) !== JSON.stringify(followed.current)) return;
+    if ("mountNum" in into) {
+      if (mountItemNum) receiver.current?.choose(mountItemNum);
+      return;
+    }
+    flushSync(() => choose({ item: `document ${docNum}` }));
+    followed.current = latest.current.chosen;
+  });
+  const watchInto = (): Into | undefined => {
+    const mount = receiver.current?.free();
+    if (mount) {
+      const { mountNum, name, category, slots } = mount;
+      return { mountNum, name, category, from: slots[0]?.mountItemNum ?? null };
+    }
+    const into = categoryForNew(category?.number, lists);
+    return into && { category: into.DefNum, name: into.ItemName };
+  };
+  const startWatching: typeof watching.start = (folder, into) => {
+    followed.current = latest.current.chosen;
+    return watching.start(folder, into);
+  };
   const takesFiles = (goal: FileGoal) =>
     "slot" in goal
       ? receiver.current !== null
@@ -573,221 +603,244 @@ function ImagesOf({
   const all = categories.map((one) => one.number);
 
   return (
-    <div className={styles.parts} data-list={hasList ? "open" : "closed"} data-away={isAway}>
-      <nav
-        aria-label="Images of this patient"
-        className={styles.list}
-        id="images-list"
-        style={width === null ? undefined : ({ "--list": `${withinWidth(width)}px` } as CSSProperties)}
-      >
-        <div className={styles.bar}>
-          <Button kind="subtle" onPress={() => setOpened(all, true)}>
-            Expand All
-          </Button>
-          <Button kind="subtle" onPress={() => setOpened(all, false)}>
-            Collapse All
-          </Button>
-          <Button
-            kind="subtle"
-            pressed={isAdding}
-            onPress={() => {
-              if (isAdding) setSeveral(null);
-              setAdding(!isAdding);
-            }}
-          >
-            Choose several
-          </Button>
-          {sharing.list && (
-            <Button kind="subtle" onPress={sharing.list}>
-              Shared with patient
+    <>
+      {isWatching && (
+        <WatchCard
+          {...{ watching: { ...watching, start: startWatching }, who, blocked: mayCreate, into: watchInto }}
+          onClose={() => setWatching(false)}
+        />
+      )}
+      <div className={styles.parts} data-list={hasList ? "open" : "closed"} data-away={isAway}>
+        <nav
+          aria-label="Images of this patient"
+          className={styles.list}
+          id="images-list"
+          style={width === null ? undefined : ({ "--list": `${withinWidth(width)}px` } as CSSProperties)}
+        >
+          <div className={styles.bar}>
+            <Button kind="subtle" onPress={() => setOpened(all, true)}>
+              Expand All
             </Button>
+            <Button kind="subtle" onPress={() => setOpened(all, false)}>
+              Collapse All
+            </Button>
+            <Button
+              kind="subtle"
+              pressed={isAdding}
+              onPress={() => {
+                if (isAdding) setSeveral(null);
+                setAdding(!isAdding);
+              }}
+            >
+              Choose several
+            </Button>
+            {sharing.list && (
+              <Button kind="subtle" onPress={sharing.list}>
+                Shared with patient
+              </Button>
+            )}
+            <span className={styles.hide}>
+              <Button ref={hideButton} kind="subtle" icon="left" iconOnly onPress={() => putAway(true)}>
+                Hide the list
+              </Button>
+            </span>
+          </div>
+          <div className={styles.tree} data-takes-files="">
+            <Selector
+              categories={categories}
+              opened={inList}
+              onOpened={(number, isOpen) => setOpened([number], isOpen)}
+              chosen={chosen}
+              onChoose={choose}
+              others={others}
+              onSeveral={chooseMore}
+              isAdding={isAdding}
+              over={overCategory ?? overByFiles}
+              onOpen={open}
+              onMenu={onMenu}
+              onCategoryMenu={(category, at) => setCategoryMenu({ category, at })}
+              {...(!isSeveral && { dragOf: eventsOf })}
+              loadPicture={loadSmall}
+            />
+          </div>
+        </nav>
+        <ListEdge
+          list="images-list"
+          width={width}
+          onWidth={setWidth}
+          onDone={(now) => {
+            remember({ width: now });
+            keep([widthSetting(now)]);
+          }}
+        />
+        <div className={styles.show}>
+          <div className={styles.toggle}>
+            <Button
+              ref={listButton}
+              pressed={hasList && !isAway}
+              onPress={() => {
+                setHasList(isAway || !hasList);
+                if (isAway) putAway(false);
+              }}
+            >
+              List
+            </Button>
+          </div>
+          {acts.left && (
+            <Bar kind="danger" isFlat onClose={acts.forgetLeft}>
+              <div className={severalStyles.left}>
+                {acts.left.title}
+                <ul>
+                  {acts.left.lines.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              </div>
+            </Bar>
           )}
-          <span className={styles.hide}>
-            <Button ref={hideButton} kind="subtle" icon="left" iconOnly onPress={() => putAway(true)}>
-              Hide the list
-            </Button>
-          </span>
-        </div>
-        <div className={styles.tree} data-takes-files="">
-          <Selector
-            categories={categories}
-            opened={inList}
-            onOpened={(number, isOpen) => setOpened([number], isOpen)}
-            chosen={chosen}
-            onChoose={choose}
-            others={others}
-            onSeveral={chooseMore}
-            isAdding={isAdding}
-            over={overCategory ?? overByFiles}
-            onOpen={open}
-            onMenu={onMenu}
-            onCategoryMenu={(category, at) => setCategoryMenu({ category, at })}
-            {...(!isSeveral && { dragOf: eventsOf })}
-            loadPicture={loadSmall}
-          />
-        </div>
-      </nav>
-      <ListEdge
-        list="images-list"
-        width={width}
-        onWidth={setWidth}
-        onDone={(now) => {
-          remember({ width: now });
-          keep([widthSetting(now)]);
-        }}
-      />
-      <div className={styles.show}>
-        <div className={styles.toggle}>
-          <Button
-            ref={listButton}
-            pressed={hasList && !isAway}
-            onPress={() => {
-              setHasList(isAway || !hasList);
-              if (isAway) putAway(false);
-            }}
-          >
-            List
-          </Button>
-        </div>
-        {acts.left && (
-          <Bar kind="danger" isFlat onClose={acts.forgetLeft}>
-            <div className={severalStyles.left}>
-              {acts.left.title}
-              <ul>
-                {acts.left.lines.map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
-            </div>
-          </Bar>
-        )}
-        {isSeveral && (
-          <SeveralHead
-            rows={rowsOfAll}
-            {...ofAll}
-            more={sharing.ofSeveral(rowsOfAll)}
-            progress={acts.progress}
-            onOne={chooseOne}
-          />
-        )}
-        {row && !isSeveral && (
-          <ItemHead
-            row={row}
-            patNum={patNum}
-            toothNumbers={lists.toothNumbers}
-            entries={entries}
-            onOpen={open}
-            actions={setActions}
-          />
-        )}
-        {category && (
-          <PictureStrip
-            key={category.number}
-            patNum={patNum}
-            label={category.name}
-            rows={category.rows}
-            chosen={item}
-            others={others}
-            onChoose={(one) => choose({ item: keyOf(one) })}
-            onOpen={open}
-            onMenu={onMenu}
-            {...(!isSeveral && { dragOf: eventsOf })}
-            loadPicture={loadSmall}
-          />
-        )}
-        <div className={styles.item}>
-          {item === null ? (
-            <Empty title={rows.length === 0 ? "This patient has no images" : "Choose an image"}>
-              <p>To add one, press Import or Paste, or drop files on a category of the list.</p>
-              {chosen && category && category.rows.length > 0 && <PrintAllButton entry={printAllOf(category)} />}
-            </Empty>
-          ) : !row ? (
-            <NotHere />
-          ) : rested !== item ? (
-            <Loading />
-          ) : row.MountNum !== undefined ? (
-            <ChosenMount
-              key={item}
+          {isSeveral && (
+            <SeveralHead
+              rows={rowsOfAll}
+              {...ofAll}
+              more={sharing.ofSeveral(rowsOfAll)}
+              progress={acts.progress}
+              onOne={chooseOne}
+            />
+          )}
+          {row && !isSeveral && (
+            <ItemHead
+              row={row}
               patNum={patNum}
-              mountNum={row.MountNum}
               toothNumbers={lists.toothNumbers}
-              onOpen={openDocument}
-              onEnhance={openAtEnhance}
-              head={isSeveral ? null : actions}
-              entries={single}
-              isIdle={isSeveral}
-              hasTeeth={lists.hasTeeth}
-              receiver={receiver}
-              incoming={incoming}
-            />
-          ) : (
-            <ChosenDocument
-              key={item}
-              patNum={patNum}
-              docNum={row.DocNum ?? 0}
-              entries={single}
-              onOpen={() => open(row)}
+              entries={entries}
+              onOpen={open}
+              actions={setActions}
             />
           )}
+          {category && (
+            <PictureStrip
+              key={category.number}
+              patNum={patNum}
+              label={category.name}
+              rows={category.rows}
+              chosen={item}
+              others={others}
+              onChoose={(one) => choose({ item: keyOf(one) })}
+              onOpen={open}
+              onMenu={onMenu}
+              {...(!isSeveral && { dragOf: eventsOf })}
+              loadPicture={loadSmall}
+            />
+          )}
+          <div className={styles.item}>
+            {item === null ? (
+              <Empty title={rows.length === 0 ? "This patient has no images" : "Choose an image"}>
+                <p>To add one, press Import or Paste, or drop files on a category of the list.</p>
+                {chosen && category && category.rows.length > 0 && <PrintAllButton entry={printAllOf(category)} />}
+              </Empty>
+            ) : !row ? (
+              <NotHere />
+            ) : rested !== item ? (
+              <Loading />
+            ) : row.MountNum !== undefined ? (
+              <ChosenMount
+                key={item}
+                patNum={patNum}
+                mountNum={row.MountNum}
+                toothNumbers={lists.toothNumbers}
+                onOpen={openDocument}
+                onEnhance={openAtEnhance}
+                head={isSeveral ? null : actions}
+                entries={single}
+                isIdle={isSeveral}
+                hasTeeth={lists.hasTeeth}
+                receiver={receiver}
+                incoming={incoming}
+              />
+            ) : (
+              <ChosenDocument
+                key={item}
+                patNum={patNum}
+                docNum={row.DocNum ?? 0}
+                entries={single}
+                onOpen={() => open(row)}
+              />
+            )}
+          </div>
         </div>
-      </div>
-      {menu && row && (
-        <Menu
-          // Another row: made anew, at its own place.
-          key={`${item} ${menu.x} ${menu.y}`}
-          label="What to do with it"
-          head={isSeveral ? countOf(rowsOfAll) : nameOfRow(row)}
-          entries={entries}
-          at={menu}
-          onClose={() => setMenu(null)}
-        />
-      )}
-      {categoryMenu && (
-        <Menu
-          key={`${categoryMenu.category.number} ${categoryMenu.at.x} ${categoryMenu.at.y}`}
-          label="What to do with the category"
-          head={categoryMenu.category.name}
-          entries={[printAllOf(categoryMenu.category)]}
-          at={categoryMenu.at}
-          onClose={() => setCategoryMenu(null)}
-        />
-      )}
-      {ghost}
-      <input
-        ref={picker}
-        type="file"
-        multiple
-        hidden
-        aria-label="Files to import"
-        onChange={({ target }) => {
-          const given = [...(target.files ?? [])].map((file) => ({ file }));
-          // So that the same files can be chosen once more.
-          target.value = "";
-          const begun = pickedFor.current;
-          if (given.length > 0 && begun?.session === currentSession()) void bringIn(given, begun.into, false);
-        }}
-      />
-      {head &&
-        createPortal(
-          <>
-            <Camera patNum={patNum} onFiles={pickForMount} />
-            <Button {...mayCreate} onPress={() => pickFiles(where())}>
-              Import
-            </Button>
-            <Button {...mayCreate} aria={{ "aria-keyshortcuts": "Control+V" }} onPress={() => void pasteByButton()}>
-              Paste
-            </Button>
-            <Button {...mayCreate} onPress={openForms}>
-              Forms
-            </Button>
-            <Button icon="imaging" {...mayCreate} onPress={openCapture}>
-              Mount / Acquire
-            </Button>
-            <OtherPrograms patNum={patNum} />
-          </>,
-          head,
+        {menu && row && (
+          <Menu
+            // Another row: made anew, at its own place.
+            key={`${item} ${menu.x} ${menu.y}`}
+            label="What to do with it"
+            head={isSeveral ? countOf(rowsOfAll) : nameOfRow(row)}
+            entries={entries}
+            at={menu}
+            onClose={() => setMenu(null)}
+          />
         )}
-    </div>
+        {categoryMenu && (
+          <Menu
+            key={`${categoryMenu.category.number} ${categoryMenu.at.x} ${categoryMenu.at.y}`}
+            label="What to do with the category"
+            head={categoryMenu.category.name}
+            entries={[printAllOf(categoryMenu.category)]}
+            at={categoryMenu.at}
+            onClose={() => setCategoryMenu(null)}
+          />
+        )}
+        {ghost}
+        <input
+          ref={picker}
+          type="file"
+          multiple
+          hidden
+          aria-label="Files to import"
+          onChange={({ target }) => {
+            const given = [...(target.files ?? [])].map((file) => ({ file }));
+            // So that the same files can be chosen once more.
+            target.value = "";
+            const begun = pickedFor.current;
+            if (given.length > 0 && begun?.session === currentSession()) void bringIn(given, begun.into, false);
+          }}
+        />
+        {head &&
+          createPortal(
+            <>
+              <Camera patNum={patNum} onFiles={pickForMount} />
+              <Button {...mayCreate} onPress={() => pickFiles(where())}>
+                Import
+              </Button>
+              <MenuButton
+                icon="down"
+                iconOnly
+                entries={[
+                  {
+                    text: "Import Automatically...",
+                    note: "New files of a folder, by themselves",
+                    ...mayCreate,
+                    ...(canWatch() ? {} : { why: "Only in Chrome and Edge on a computer." }),
+                    onSelect: () => setWatching(true),
+                  },
+                ]}
+              >
+                More ways to import
+              </MenuButton>
+              <Button {...mayCreate} aria={{ "aria-keyshortcuts": "Control+V" }} onPress={() => void pasteByButton()}>
+                Paste
+              </Button>
+              <Button {...mayCreate} onPress={openForms}>
+                Forms
+              </Button>
+              <Button icon="imaging" {...mayCreate} onPress={openCapture}>
+                Mount / Acquire
+              </Button>
+              <OtherPrograms patNum={patNum} />
+            </>,
+            head,
+          )}
+      </div>
+    </>
   );
 }
 

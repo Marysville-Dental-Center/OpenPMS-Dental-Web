@@ -4,6 +4,7 @@
 import { currentSession } from "../../api/client";
 import { type AidsInUse, SPOT_RADIUS } from "../../ui/image-viewer/aids";
 import { AT_FIRST, type ShownLayers } from "./changes/layers";
+import type { FolderHandle } from "./watching/folder";
 
 interface Remembered {
   session: string | undefined;
@@ -22,6 +23,8 @@ interface Remembered {
   layers: ShownLayers;
   /** The practice's setting for it was looked at. After that it is as the person has it. */
   hasLayers: boolean;
+  /** The folder of Import Automatically. Not where it is: the browser doesn't say that. */
+  folder: FolderHandle | null;
 }
 
 const nothing: Omit<Remembered, "session"> = {
@@ -33,6 +36,7 @@ const nothing: Omit<Remembered, "session"> = {
   drawGround: null,
   layers: AT_FIRST,
   hasLayers: false,
+  folder: null,
 };
 let kept: Remembered = { session: undefined, ...nothing };
 

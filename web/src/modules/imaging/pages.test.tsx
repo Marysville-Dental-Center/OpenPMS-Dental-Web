@@ -18,6 +18,7 @@ import {
 } from "./made-up/images.mjs";
 import { remember } from "./remembered";
 import { giveRoom } from "./testing";
+import { madeUpFolder } from "./watching/testing";
 
 giveRoom();
 // There is no WebGL here, and an X-ray that can't show isn't turned either.
@@ -204,7 +205,7 @@ class Stream extends EventTarget {
 
 beforeEach(() => {
   // As after a new sign-in.
-  remember({ layers: AT_FIRST, hasLayers: false });
+  remember({ layers: AT_FIRST, hasLayers: false, folder: null });
   instead.clear();
   fileKeys.length = 0;
   deleted.clear();
@@ -3777,6 +3778,80 @@ test("Brightness on a mount is for the image in the chosen slot, and the mount t
   press("Undo");
   await waitFor(() => expect(looks()).toHaveLength(2));
 });
+
+const watchFolder = async (made: ReturnType<typeof madeUpFolder>, address: string) => {
+  vi.stubGlobal("showDirectoryPicker", async () => made.folder);
+  permissions = [...mayEdit, { PermType: "ImageCreate" }];
+  start(address);
+  await tree();
+  await waitFor(() => expect(screen.getByRole("button", { name: "Import" }).getAttribute("aria-disabled")).toBeNull());
+  press("More ways to import");
+  fireEvent.click(await screen.findByRole("menuitem", { name: /^Import Automatically/ }));
+  const card = within(await screen.findByRole("region", { name: "Import Automatically" }));
+  const button = (name: string) => card.getByRole("button", { name });
+  return { card, button };
+};
+const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xda, 0, 0]);
+const captures = () => saves.filter(({ what }) => what === "POST /documents/Captures").map(({ body }) => body);
+
+test("Import Automatically: a new file of the chosen folder becomes an image of this patient and leaves the folder", async () => {
+  const made = madeUpFolder();
+  made.put("before.jpg", JPEG);
+  const { card, button } = await watchFolder(made, "/patients/912/images?document=912001");
+  expect(button("Start").getAttribute("aria-disabled")).toBe("true");
+  await expectNoAxeFaults();
+  fireEvent.click(button("Choose folder..."));
+  await card.findByText(/with 1 file in it that stays/);
+  // Without the browser's leave no file could go out of the folder, so nothing begins.
+  made.now.leave = "denied";
+  fireEvent.click(button("Start"));
+  await card.findByText(/wasn't allowed to change files/);
+  made.now.leave = "granted";
+  fireEvent.click(button("Start"));
+  await card.findByText(/^New files in "Camera" go to Sample, P912, born/);
+  made.put("list.txt", "made up");
+  made.put("one.jpg", JPEG);
+  await card.findByText(/^1 file imported, the last one: "one.jpg"/, {}, { timeout: 10_000 });
+  expect([...made.files.keys()]).toEqual(["before.jpg", "list.txt"]);
+  expect(card.getByText("list.txt").closest("li")?.textContent).toContain("Only pictures, X-rays and PDFs");
+  expect(captures()).toMatchObject([{ PatNum: 912, ImgType: "Photo" }]);
+  // It shows, as nobody has chosen another one since.
+  await waitFor(() => expect(location.search).toMatch(/document=9129\d\d$/));
+  await expectNoAxeFaults();
+  fireEvent.click(button("Stop"));
+  await card.findByText("Import Automatically was stopped.");
+  fireEvent.click(button("Close Import Automatically"));
+  expect(screen.queryByRole("region", { name: "Import Automatically" })).toBeNull();
+  // The folder is known until one signs out.
+  press("More ways to import");
+  fireEvent.click(await screen.findByRole("menuitem", { name: /^Import Automatically/ }));
+  await screen.findByRole("button", { name: "Another folder..." });
+}, 30_000);
+
+test("Import Automatically into a mount: the next empty slot, and it ends when Imaging is left", async () => {
+  const made = madeUpFolder();
+  const { card, button } = await watchFolder(made, "/patients/912/images?mount=912");
+  await screen.findByRole("option", { name: /^Slot 17,/ });
+  fireEvent.click(button("Choose folder..."));
+  await card.findByText(/with 0 files/);
+  fireEvent.click(button("Start"));
+  await card.findByText(/into the empty slots of "Full mouth"/);
+  made.put("one.jpg", JPEG);
+  await card.findByText(/the last one: "one.jpg", slot 17 of "Full mouth"/, {}, { timeout: 10_000 });
+  expect(captures()).toMatchObject([{ MountNum: 912, MountItemNum: 17 }]);
+  expect(captures()[0]).not.toHaveProperty("DegreesRotated");
+  made.put("two.jpg", JPEG);
+  await card.findByText(/2 files imported, .*slot 18/, {}, { timeout: 10_000 });
+  made.put("three.jpg", JPEG);
+  await card.findByText(/3 files imported, .*beside its slots/, {}, { timeout: 10_000 });
+  expect(captures()[2]).toMatchObject({ MountNum: 912, Extra: true });
+  act(() => void window.history.pushState({}, "", "/images/912001"));
+  await act(async () => void window.dispatchEvent(new PopStateEvent("popstate")));
+  await screen.findByText(/^Import Automatically ended, because another patient was chosen or Imaging was left\./);
+  made.put("four.jpg", JPEG);
+  await new Promise((done) => setTimeout(done, 3_500));
+  expect(made.files.has("four.jpg")).toBe(true);
+}, 40_000);
 
 test("with an image analysis every text has the practice's size, and its own stays stored", () =>
   withLink({}, async () => {

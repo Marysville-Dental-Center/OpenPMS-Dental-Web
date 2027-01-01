@@ -348,6 +348,15 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       files) and OpenPmsDentalBusiness/Imaging/ImageStore.cs (Import,
       SetDicomImportFields, HasImageExtension) and ImageHelper.cs (IsDicomPath)
       (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
+  web/src/modules/imaging/watching
+    the files that come into a folder go to one patient, and leave it, written
+    anew
+      from OpenPmsDental/Main Modules/ControlImages.cs (ImportAutoFile,
+      butImportStart_Click)
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later, and
+      OpenPmsDental/Logic/FolderImport.cs, OpenPmsDental/Main Modules/
+      ControlImages.ImportFolder.cs and ControlImages.Routed.cs
+      (ImportIntoMountRouted), the fork's own part, AGPL-3.0-or-later
   web/src/modules/imaging/newMount.ts
     a new mount for photos by a layout of the practice, and the category of the
     camera's photos, written anew

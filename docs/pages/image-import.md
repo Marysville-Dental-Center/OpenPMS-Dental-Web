@@ -29,7 +29,7 @@ scanner on USB is taken over (owner, 2026-12-31). Built are **Import** with file
 | Paste (`Ctrl+V`) | `ImageCreate` | A picture, such as a part of the screen: a photo of this moment, kept as the browser gives it (PNG), and its details open as of one file. With a mount open it goes only into an empty slot that is chosen: "Choose an empty slot in the mount first." Files that were copied in Windows: as with Import, and only by `Ctrl+V`, as a browser shows them to no button. Not while one writes, or in a panel | The same |
 | Paste an item that was copied in this app | `ImageCreate` | A copy with everything but the signature. Not built: what **Copy** put on the clipboard comes back as a new photo of what was seen | `copyImages` |
 | Scan, one page or many | `ImageCreate` | The scanner in the network; many pages become one PDF. Then the details; Cancel there takes it back | The same |
-| Import Automatically | `ImageCreate` | A folder; Start; each new file goes into the next free slot, or in as a single image, and then leaves the folder. Files that were there before are left alone | The same |
+| [Import Automatically](scan.md#import-automatically), at the arrow beside Import, in Chrome and Edge on a computer | `ImageCreate` | A folder; Start; each new file goes into the next free slot, or in as a single image, and then leaves the folder. Files that were there before are left alone | `uploadDocumentFile`, `fileCapture` |
 | Forms | `ImageCreate`. The API asks only for `ImagingModule` | [Imaging](images.md) | The same, with `Origin` `ImagesForm` |
 
 **Each file by itself**, one after another: waiting, on its way, there, failed. It is "there" only with the number of its document. One that fails doesn't stop the others, and says why; **Try again** goes on where it ended, with the
@@ -79,7 +79,7 @@ Buttons in the toolbar of Imaging; a panel that names patient and category, with
 | Scan Document, Radiograph, Photo | **Scan**, with the type as a choice |
 | Scan Multi-Page Document | The same |
 | Import; files dropped from Windows | **Import**, or drop them on a category or on the open mount. Elsewhere on the page they do nothing. The window for choosing files opens where the browser was last, not in the folder of the practice's setting |
-| Import Automatically: Change, Start, Close | The same, in Chrome and Edge. The browser asks for the folder each time |
+| Import Automatically: Change, Start, Close | The arrow at **Import**, in Chrome and Edge. The folder is chosen once after each sign-in |
 | Go To | The folder's name shows; a browser can't open it in Windows |
 | Paste | **Paste**, Ctrl+V |
 | Screen Snipping Tool | Windows+Shift+S, then **Paste** |
@@ -91,7 +91,7 @@ Import, Paste and Forms are tried against made-up answers, in Chromium at 1280, 
 file whole into the browser's memory to work out its SHA-256, so a very long film may be too much for it; the line says so then. The Windows app can send new images of some categories to an image analysis by itself; the web app
 doesn't.
 
-**Scan** is not built; the web server's part of it is. What is proposed for it and for a folder that is watched: [scan.md](scan.md). **Import Automatically** isn't built either, nor deleting the chosen files of a folder after they were imported. Whether a browser may delete files of a folder that a person chose, and how often it asks, has to be tried.
+**Scan** is not built; the web server's part of it is. What is proposed for it: [scan.md](scan.md). **Import Automatically** wasn't tried with a folder on a server in the network, nor in Edge or on Windows ([what was tried](scan.md#what-was-tried)). Deleting the chosen files of a folder after an import is not built.
 
 ## Related
 
