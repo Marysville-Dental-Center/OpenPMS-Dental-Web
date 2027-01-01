@@ -266,6 +266,8 @@ export interface Schemas {
   CommlogItem: { PatNum?: number | null; ReferralNum?: number | null; CommDateTime?: string | null; TypeAuto?: "APPT" | "FIN" | "RECALL" | "MISC" | "TEXT" | "ODHQ" | "REACT" | "FHIR" | null; CommType?: number | null; Mode_: Schemas["CommItemMode"]; SentOrReceived: Schemas["CommSentOrReceived"]; Note: string; DateTimeEnd?: string | null; CommSource?: Schemas["CommItemSource"]; ProgramNum?: number | null; CommReferralBehavior?: Schemas["EnumCommReferralBehavior"] };
   CommlogList: { Items: Array<Schemas["Commlog"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   CommlogNew: (Schemas["CommlogCreate"]) & ({ Autosave?: boolean; Drawn?: Schemas["CommlogDrawn"] });
+  CommlogUndoCount: { Count: number };
+  CommlogUndoResult: { DeletedCount: number };
   CommlogUpdate: { PatNum?: number | null; CommDateTime?: string | null; CommType?: number | null; Note?: string; Mode_?: Schemas["CommItemMode"]; SentOrReceived?: Schemas["CommSentOrReceived"]; UserNum?: number | null; Signature?: string; SigIsTopaz?: boolean; DateTimeEnd?: string | null; CommSource?: Schemas["CommItemSource"]; ProgramNum?: number | null; ReferralNum?: number | null; CommReferralBehavior?: Schemas["EnumCommReferralBehavior"] };
   ConfirmationList: { Items: Array<Schemas["ConfirmationListRow"]>; Patients: Array<Schemas["ConfirmationListPatient"]>; Count: number; Next: Schemas["NextLink"]; Covers: Schemas["Covers"] };
   ConfirmationListPatient: { PatNum: number; Guarantor: number; LName: string; FName: string; MiddleI: string; Preferred: string; AgeYears?: number | null; ClinicNum: number | null; PriProv: number | null; HmPhone: string; WkPhone: string; WirelessPhone: string; TxtMsgOk: Schemas["YN"]; Email: string; PreferConfirmMethod: Schemas["ContactMethod"]; AddrNote?: string; Premed?: boolean; MedUrgNote?: string; Address?: string; Address2?: string; City?: string; State?: string; Zip?: string };
@@ -420,6 +422,7 @@ export interface Schemas {
   FamilyModuleInsurance: { PatNum: number; Items: Array<{ PatPlan: Schemas["PatPlan"]; InsSub: Schemas["InsSub"]; Subscriber?: Schemas["PatientSimple"]; InsPlan: Schemas["InsPlan"]; Carrier: Schemas["Carrier"]; Employer?: Schemas["Employer"] | null }> };
   FamilyModulePart: "PatientNote" | "Insurance" | "FamilyInsurance" | "Benefits" | "InsHistory" | "InsPendings" | "DiscountPlan" | "Recalls" | "PatFields" | "Referrals" | "Guardians" | "PatRestrictions" | "PayorType" | "ResponsParty" | "Discharge" | "Picture" | "SuperFamily" | "Clones" | "PopUps";
   FamilyPopups: { PatNum: number; Items: Array<(Schemas["Popup"]) & ({ ETag: string; LName: string; FName: string; MiddleI: string; Preferred: string; IsOver: boolean; IsForPatient: boolean })>; Covers: Schemas["Covers"]; ServerDateTime: Schemas["ServerDateTime"] };
+  FamilyRecallAppointments: { Items: Array<{ Appointment: Schemas["Appointment"]; RecallNum: number; DateDue: string | null }>; Skipped: Array<{ PatNum: number; Reason: "no_recall_due" | "recall_scheduled" | "patient_restricted" | "patient_status" | "failed" }> };
   FamilyRelationship: "Parent" | "Sibling" | "Offspring";
   Fee: { FeeNum?: number; Amount?: number; FeeSched?: number | null; UseDefaultFee?: boolean; UseDefaultCov?: boolean; CodeNum?: number | null; ClinicNum?: number | null; ProvNum?: number | null; SecUserNumEntry?: number | null; SecDateEntry?: string | null; SecDateTEdit?: string | null; DateEffective?: string | null };
   FeeList: { Items: Array<Schemas["Fee"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
@@ -740,8 +743,18 @@ export interface Schemas {
   ProviderUpdate: { Abbr?: string; ItemOrder?: number; LName?: string; FName?: string; MI?: string; Suffix?: string; FeeSched?: number | null; Specialty?: number | null; SSN?: string; IsSecondary?: boolean; ProvColor?: number; IsHidden?: boolean; UsingTIN?: boolean; SigOnFile?: boolean; MedicaidID?: string; OutlineColor?: number; SchoolClassNum?: number | null; NationalProvID?: string; CanadianOfficeNum?: string; AnesthProvType?: number | null; TaxonomyCodeOverride?: string; IsCDAnet?: boolean; IsNotPerson?: boolean; EmailAddressNum?: number | null; IsInstructor?: boolean; EhrMuStage?: number; ProvNumBillingOverride?: number | null; CustomID?: string; IsHiddenReport?: boolean; IsErxEnabled?: Schemas["ErxEnabledStatus"]; SchedNote?: string; Birthdate?: string | null; WebSchedDescript?: string; WebSchedImageLocation?: string; HourlyProdGoalAmt?: number; DateTerm?: string | null; PreferredName?: string; ClaimFormNum?: number | null };
   ProviderUsersCreated: { Items: Array<{ ProvNum: number; UserNum: number; UserName: string }> };
   ProviderWhole: { Provider: Schemas["Provider"]; Defaults: Schemas["ProviderNumbers"]; ProviderClinics: Array<Schemas["ProviderClinicNumbers"]>; IsAllClinics: boolean; IsNoClinic: boolean; ClinicNums: Array<number>; Idents: Array<Schemas["ProviderIdentItem"]>; User: null | { UserNum: number; UserName: string } };
+  Reactivation: { ReactivationNum?: number; PatNum?: number | null; ReactivationStatus?: number | null; ReactivationNote?: string; DoNotContact?: boolean };
+  ReactivationList: { Items: Array<Schemas["Reactivation"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  ReactivationListRow: { PatNum: number; LName: string; FName: string; MiddleI: string; Preferred: string; Birthdate?: string | null; AgeYears: number | null; PatStatus: Schemas["PatientStatus"]; Guarantor: number; GuarantorLName?: string; GuarantorFName?: string; GuarantorPreferred: string; GuarantorEmail?: string; DateLastSeen: string | null; PriProv?: number | null; ClinicNum?: number | null; SiteNum?: number | null; BillingType?: number | null; NumContacts: number; DateTimeLastContact: string | null; HmPhone?: string; WkPhone?: string; WirelessPhone?: string; Email?: string; PreferRecallMethod?: Schemas["ContactMethod"]; TxtMsgOk?: Schemas["YN"]; Language?: string; ReactivationNum: number | null; ReactivationStatus?: number | null; ReactivationNote?: string; DoNotContact?: boolean; ETag: string | null; PatientAddress?: Schemas["RecallListAddress"]; GuarantorAddress?: Schemas["RecallListAddress"] };
+  ReactivationListRowList: { Items: Array<Schemas["ReactivationListRow"]>; Next: Schemas["NextLink"]; Count: number; Covers: Schemas["Covers"]; ServerDateTime: Schemas["ServerDateTime"] };
   Recall: { RecallNum?: number; PatNum?: number | null; DateDueCalc?: string | null; DateDue?: string | null; DatePrevious?: string | null; RecallInterval?: Schemas["Interval"]; RecallStatus?: number | null; Note?: string; IsDisabled?: boolean; DateTStamp?: string | null; RecallTypeNum?: number | null; DisableUntilBalance?: number; DisableUntilDate?: string | null; DateScheduled?: string | null; Priority?: Schemas["RecallPriority"]; TimePatternOverride?: string };
+  RecallListAddress: { Address: string; Address2: string; City: string; State: string; Zip: string; ClinicNum: number | null; Language: string };
+  RecallListRow: { RecallNum: number; PatNum: number; Guarantor?: number; LName?: string; FName?: string; Preferred?: string; MiddleI?: string; Language?: string; Birthdate?: string | null; AgeYears?: number | null; BillingType?: number | null; GuarantorLName?: string; GuarantorFName?: string; GuarantorEmail?: string; FamilyDateDue?: string | null; CarrierNames?: Array<string>; RecallTypeNum: number; RecallInterval?: Schemas["Interval"]; DateDue: string | null; DatePrevious?: string | null; RecallStatus?: number | null; Note?: string; Priority?: Schemas["RecallPriority"]; NumReminders?: number; DateLastReminder?: string | null; HmPhone?: string; WkPhone?: string; WirelessPhone?: string; Email?: string; PreferRecallMethod?: Schemas["ContactMethod"]; TxtMsgOk?: Schemas["YN"]; ClinicNum?: number | null; DateScheduled?: string | null; ETag: string; PatientAddress?: Schemas["RecallListAddress"]; GuarantorAddress?: Schemas["RecallListAddress"] };
+  RecallListRowList: { Items: Array<Schemas["RecallListRow"]>; Next: Schemas["NextLink"]; Count: number; Covers: Schemas["Covers"]; ServerDateTime: Schemas["ServerDateTime"] };
   RecallPriority: "Normal" | "ASAP";
+  RecallReminder: { CommlogNum?: number; WebSchedRecallNum?: number; DateTimeSent: string; PatNum: number; LName: string; FName: string; MiddleI: string; Preferred: string; Birthdate?: string | null; AgeYears: number | null; Way: "Commlog" | "OnlineByHand" | "OnlineByItself"; Mode_?: Schemas["CommItemMode"]; CommSource: Schemas["CommItemSource"]; ClinicNum: number | null; RecallNum?: number | null; RecallTypeNum?: number | null; DateDue?: string | null; RecallStatus?: number | null };
+  RecallReminderList: { Items: Array<Schemas["RecallReminder"]>; Next: Schemas["NextLink"]; Count: number; Covers: Schemas["Covers"]; ServerDateTime: Schemas["ServerDateTime"] };
+  RecallStatusResult: { Set: Array<number>; Unchanged: Array<number>; NotSet: Array<{ RecallNum: number; Reason: string }> };
   RecallSynchProgress: { JobNum?: number | null; RunNum?: number | null; State: "None" | "Queued" | "Running" | "Succeeded" | "PartlySucceeded" | "Failed" | "Cancelled"; DateTimeStart?: string | null; DateTimeEnd?: string | null; PatientsTotal: number; PatientsDone: number; RecallsAdded: number; RecallsChanged: number; PatientsFailed: number };
   RecallTrigger: { RecallTriggerNum?: number; RecallTypeNum?: number | null; CodeNum?: number | null };
   RecallTriggerList: { Items: Array<Schemas["RecallTrigger"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
@@ -1090,6 +1103,7 @@ export interface Operations {
   createFamilyHealth: { Body: Schemas["FamilyHealthCreate"]; Answer: Schemas["FamilyHealth"] };
   createFeeSched: { Body: Schemas["FeeSchedCreate"]; Answer: Schemas["FeeSched"] };
   createFeeSchedNote: { Body: Schemas["FeeSchedNoteCreate"]; Answer: Schemas["FeeSchedNote"] };
+  createFamilyRecallAppointments: { Body: { PatNum: number }; Answer: Schemas["FamilyRecallAppointments"] };
   createImageAdjustPreset: { Body: Schemas["ImageAdjustPresetCreate"]; Answer: Schemas["ImageAdjustPreset"] };
   createImageDraw: { Body: Schemas["ImageDrawCreate"]; Answer: Schemas["ImageDraw"] };
   createIntervention: { Body: Schemas["InterventionCreate"]; Answer: Schemas["Intervention"] };
@@ -1108,6 +1122,7 @@ export interface Operations {
   createProcedureGroupNote: { Body: Schemas["ProcedureGroupNoteNew"]; Answer: Schemas["ProcedureGroupNote"] };
   createProcedures: { Body: { PatNum: number; Source?: "Chart" | "TreatmentPlan" | "Dictation" | "QuickCharge" | "SalesTax" | "Screening" | "RepeatingCharge" | "Hl7" | "OrthoAuto" | "Appointment"; AptDate?: string | null; SalesTaxProcNums?: Array<number>; TreatPlanNums?: Array<number>; TeethSelected?: Array<string>; MultiVisitGroups?: Array<Array<number>>; IsDraft?: boolean; Entries: Array<Schemas["ProcedureEntry"]>; Edited?: Schemas["ProcedureEntryEdited"]; EditedEntries?: Array<Schemas["ProcedureEntryEdited"]> }; Answer: Schemas["ProceduresWritten"] };
   createProviderUsers: { Body: { UserGroupNums: Array<number>; Items: Array<{ ProvNum: number; PasswordHash?: Schemas["UserodPasswordHash"]; IsStrong?: boolean }> }; Answer: Schemas["ProviderUsersCreated"] };
+  createRecallAppointment: { Body: { PatNum: number; RecallNum?: number | null; AptDateTime?: string | null; Op?: number | null; FitPlace?: boolean; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["AppointmentPlaced"] };
   createRecallType: { Body: Schemas["RecallTypeCreate"]; Answer: Schemas["RecallType"] };
   createRxPat: { Body: Schemas["RxPatNew"]; Answer: Schemas["RxPat"] };
   createSheets: { Body: { Sheets: Array<{ Sheet: Schemas["SheetUpdate"]; Fields: Array<Schemas["SheetFieldSave"]>; ToKiosk?: boolean }> }; Answer: { SheetNums: Array<number> } };
@@ -1283,6 +1298,7 @@ export interface Operations {
   getRecallType: { Path: { RecallTypeNum: number }; Answer: Schemas["RecallType"] };
   getRecordAuditTrail: { Query: { Kind: "Appointment" | "Prescription" | "ChartLetter" | "OrthoChart" | "Document" | "ProcedureCode" | "EhrMeasureEvent"; PatNum?: number; Key?: number; After?: string; Limit?: number }; Answer: Schemas["AuditTrailLines"] };
   getRecordsForSheet: { Path: { PatNum: number }; Query?: { Parts?: Array<"Procedures" | "Appointments"> }; Answer: Schemas["RecordsForSheet"] };
+  getRecallUndoCount: { Query: { Date: string }; Answer: Schemas["CommlogUndoCount"] };
   getReferenceData: { Query?: { Lists?: Array<Schemas["ReferenceListName"]>; Have?: Array<string> }; Answer: Schemas["ReferenceLists"] };
   getReportRun: { Path: { RunId: string }; Query?: { Wait?: number }; Answer: Schemas["ReportRun"] };
   getRxPat: { Path: { RxNum: number }; Answer: Schemas["RxPat"] };
@@ -1382,6 +1398,9 @@ export interface Operations {
   listProceduresReferred: { Query: { DateFrom: string; DateTo: string; WithCompleted?: boolean; Offset?: number; Limit?: number; Opened?: boolean }; Answer: Schemas["ProceduresReferred"] };
   listProviderClinics: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; ProvNum?: number; ClinicNums?: Array<number>; ProvNums?: Array<number> }; Answer: Schemas["ProviderClinicList"] };
   listProviderOpenClaims: { Path: { ProvNum: number }; Query?: { Offset?: number; Limit?: number }; Answer: Schemas["ProviderOpenClaims"] };
+  listReactivationList: { Query?: { DateLastSeenFrom?: string; DateLastSeenBefore?: string; ProvNum?: number; ClinicNum?: number; SiteNum?: number; BillingType?: number; NumContacts?: number; IncludeInactive?: boolean; IncludeDoNotContact?: boolean; GroupByFamily?: boolean; Order?: "LastSeen" | "Name" | "BillingType" | "LastContact"; PatNums?: Array<number>; Parts?: Array<"Addresses">; Offset?: number; Limit?: number }; Answer: Schemas["ReactivationListRowList"] };
+  listRecallList: { Query?: { DateStart?: string; DateEnd?: string; ProvNum?: number; ClinicNum?: number; SiteNum?: number; RecallTypeNums?: Array<number>; Priority?: Schemas["RecallPriority"]; NumReminders?: number; CodeFrom?: string; CodeTo?: string; IncludeReminded?: boolean; IncludeScheduled?: boolean; ConflictingTypesOnly?: boolean; GroupByFamily?: boolean; Order?: "DueDate" | "Name" | "BillingType"; RecallNums?: Array<number>; Parts?: Array<"Addresses">; Offset?: number; Limit?: number }; Answer: Schemas["RecallListRowList"] };
+  listRecallReminders: { Query?: { DateFrom?: string; DateTo?: string; ClinicNums?: Array<number>; Offset?: number; Limit?: number }; Answer: Schemas["RecallReminderList"] };
   listRecallTypes: { Query?: { Offset?: number; Limit?: number }; Answer: Schemas["RecallTypeList"] };
   listReceivableAccounts: { Query?: { ClinicNums?: Array<number>; Offset?: number; Limit?: number }; Answer: Schemas["ReceivableAccounts"] };
   listRecordUses: { Query: { Kind: "Medication" | "Carrier" | "Employer" | "Referral" | "FeeSched" | "RecallType" | "OrthoChartField" | "Operatory"; Num?: number; FieldName?: string; Use?: Schemas["RecordUseKind"]; Offset?: number; Limit?: number }; Answer: Schemas["RecordUses"] };
@@ -1521,6 +1540,8 @@ export interface Operations {
   setPatientStatus: { Path: { PatNum: number }; Body: { PatStatus: Schemas["PatientStatus"]; Reason: "OtherAppointments" | "NewAppointment" | "AppointmentMoved" | "Automation" | "AppointmentForDeleted"; DeleteFutureAppointments?: boolean }; Answer: Schemas["Patient"] };
   setPerioExamSkippedTeeth: { Path: { PerioExamNum: number }; Body: { ToothNums: Array<number> }; Answer: Schemas["PerioExamWhole"] };
   setPlannedAppointmentsDone: { Body: { PatNum: number; IsDone: boolean }; Answer: { AptNums: Array<number> } };
+  setReactivationStatus: { Body: { PatNums: Array<number>; ReactivationStatus: number | null }; Answer: Schemas["ReactivationList"] };
+  setRecallStatuses: { Body: { RecallNums: Array<number>; RecallStatus: number | null }; Answer: Schemas["RecallStatusResult"] };
   setRecallTypeTriggers: { Path: { RecallTypeNum: number }; Body: { CodeNums: Array<number> }; Answer: Schemas["RecallTriggerList"] };
   setToothMarks: { Body: { PatNum: number; IsDictated?: boolean; ClearTypes?: Array<Schemas["ToothMarkType"]>; Changes?: Array<{ ToothNum: string; InitialType: Schemas["ToothMarkType"]; Do: "Set" | "Add" | "Clear"; Movement?: number }> }; Answer: Schemas["ToothMarks"] };
   setTreatPlanPriorities: { Body: { PatNum: number; Priority?: number | null; Plans: Array<{ TreatPlanNum: number; ProcNums: Array<number> }> }; Answer: Schemas["TreatPlansInStep"] };
@@ -1547,6 +1568,7 @@ export interface Operations {
   undoClaimSends: { Body: { EtransNums: Array<number> }; Answer: { ClaimNums: Array<number> } };
   undoFinanceCharges: { Body: { Kind: "Finance" | "Billing"; ChargeDate: string }; Answer: Schemas["WorkflowBillingChargeRun"] };
   undoLateCharges: { Body: { ChargeDate: string }; Answer: Schemas["WorkflowBillingChargeRun"] };
+  undoRecallCommlogs: { Body: { Date: string; ExpectedCount: number }; Answer: Schemas["CommlogUndoResult"] };
   ungroupProcMultiVisits: { Body: Schemas["ProcMultiVisitProcs"]; Answer: Schemas["ProcMultiVisitGroup"] };
   unlinkCommContactPatient: { Path: { ContactNum: number }; Answer: Schemas["CommContact"] };
   unlockUserod: { Path: { UserNum: number }; Body: {  }; Answer: Schemas["Userod"] };
@@ -1682,6 +1704,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createFamilyHealth: ["POST", "/familyhealths"],
   createFeeSched: ["POST", "/feescheds"],
   createFeeSchedNote: ["POST", "/feeschednotes"],
+  createFamilyRecallAppointments: ["POST", "/appointments/RecallFamily"],
   createImageAdjustPreset: ["POST", "/imageadjustpresets"],
   createImageDraw: ["POST", "/imagedraws"],
   createIntervention: ["POST", "/interventions"],
@@ -1700,6 +1723,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createProcedureGroupNote: ["POST", "/procedurelogs/GroupNote"],
   createProcedures: ["POST", "/procedurelogs/Batch"],
   createProviderUsers: ["POST", "/userods/CreateForProviders"],
+  createRecallAppointment: ["POST", "/appointments/Recall"],
   createRecallType: ["POST", "/recalltypes"],
   createRxPat: ["POST", "/rxpats"],
   createSheets: ["POST", "/sheets/SaveNew"],
@@ -1875,6 +1899,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getRecallType: ["GET", "/recalltypes/{RecallTypeNum}"],
   getRecordAuditTrail: ["GET", "/audit/trail/Record"],
   getRecordsForSheet: ["GET", "/patients/{PatNum}/RecordsForSheet"],
+  getRecallUndoCount: ["GET", "/commlogs/RecallUndoCount"],
   getReferenceData: ["GET", "/referencedata"],
   getReportRun: ["GET", "/reportruns/{RunId}"],
   getRxPat: ["GET", "/rxpats/{RxNum}"],
@@ -1974,6 +1999,9 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listProceduresReferred: ["GET", "/refattaches/ProcTrack"],
   listProviderClinics: ["GET", "/providerclinics"],
   listProviderOpenClaims: ["GET", "/providers/{ProvNum}/OpenClaims"],
+  listReactivationList: ["GET", "/reactivations/List"],
+  listRecallList: ["GET", "/recalls/List"],
+  listRecallReminders: ["GET", "/recalls/Reminders"],
   listRecallTypes: ["GET", "/recalltypes"],
   listReceivableAccounts: ["GET", "/accountmodules/Receivables"],
   listRecordUses: ["GET", "/patients/RecordUses"],
@@ -2113,6 +2141,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   setPatientStatus: ["POST", "/patients/{PatNum}/SetStatus"],
   setPerioExamSkippedTeeth: ["PUT", "/perioexams/{PerioExamNum}/SkippedTeeth"],
   setPlannedAppointmentsDone: ["POST", "/appointments/Planned/Done"],
+  setReactivationStatus: ["POST", "/reactivations/SetStatus"],
+  setRecallStatuses: ["POST", "/recalls/SetStatus"],
   setRecallTypeTriggers: ["POST", "/recalltypes/{RecallTypeNum}/Triggers"],
   setToothMarks: ["POST", "/toothinitials/SetMarks"],
   setTreatPlanPriorities: ["POST", "/treatplans/Priorities"],
@@ -2139,6 +2169,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   undoClaimSends: ["POST", "/etranss/UndoClaimSend"],
   undoFinanceCharges: ["POST", "/workflow/billingcharges/FinanceCharges/Undo"],
   undoLateCharges: ["POST", "/workflow/billingcharges/LateCharges/Undo"],
+  undoRecallCommlogs: ["POST", "/commlogs/UndoRecall"],
   ungroupProcMultiVisits: ["POST", "/procmultivisits/Ungroup"],
   unlinkCommContactPatient: ["POST", "/comm/contacts/{ContactNum}/UnlinkPatient"],
   unlockUserod: ["POST", "/userods/{UserNum}/Unlock"],

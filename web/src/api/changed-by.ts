@@ -63,4 +63,7 @@ export const CHANGED_BY: { readonly [name: string]: readonly { readonly Types: r
   listProviderOpenClaims: [{"Types": ["provider.*", "claim.*", "insplan.*", "carrier.*", "clinic.*"], "By": "All"}, {"Types": ["patient.updated", "patient.deleted", "system.screens_changed"], "By": "PatNum"}],
   listRecurringChargeHistory: [{"Types": ["recurringcharge.*"], "By": "All"}, {"Types": ["payment.*", "patient.updated", "patient.deleted"], "By": "PatNum"}],
   listTransworldHistory: [{"Types": ["patient.updated", "patient.deleted"], "By": "PatNum"}, {"Types": ["system.screens_changed"], "By": "PatNum"}],
+  listReactivationList: [{"Types": ["reactivation.*", "commlog.*", "appointment.*", "procedure.*", "patient.updated", "patient.deleted", "patient.family_changed"], "By": "PatNum"}, {"Types": ["definition.*", "clinic.*", "procedurecode.*"], "By": "All"}],
+  listRecallList: [{"Types": ["recall.*", "commlog.*", "patient.updated", "patient.deleted", "patient.family_changed", "patient.balances_updated", "patplan.*", "inssub.*", "insplan.*", "carrier.*", "system.screens_changed"], "By": "PatNum"}, {"Types": ["recalltype.*", "recalltrigger.*", "definition.*", "clinic.*"], "By": "All"}, {"Types": ["appointment.*"], "By": "PatNum"}, {"Types": ["procedure.*"], "By": "PatNum"}, {"Types": ["procedurecode.*"], "By": "All"}],
+  listRecallReminders: [{"Types": ["commlog.*", "recall.*", "patient.updated", "patient.deleted"], "By": "PatNum"}, {"Types": ["clinic.*", "definition.*"], "By": "All"}],
 };

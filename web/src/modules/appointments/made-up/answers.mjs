@@ -14,6 +14,7 @@ export const rights = [
   "ProcComplCreate",
   "TextMessageSend",
   "EmailSend",
+  "CommlogCreate",
 ];
 export const lists = book.lists;
 export const owns = Object.keys(book.lists);
@@ -23,6 +24,9 @@ export const looks = [
   "/appointments/book?show=list",
   "/appointments/worklist",
   "/appointments/confirmations",
+  "/appointments/recall",
+  "/appointments/recall?list=reminded",
+  "/appointments/recall?list=reactivation",
 ];
 const page = "/appointments/book";
 /** One of a quarter to ten and later, as what opens at it needs room below. */
@@ -166,6 +170,32 @@ export function begin({ patients, change, screen }) {
         Reason: one.PatNum % 10 === 4 ? "OptedOut" : "None",
       })),
     }),
+    "GET /recalls/List": ({ query }) => book.recalls(Object.fromEntries(query), patients),
+    "GET /recalls/Reminders": () => book.reminders(patients),
+    "GET /reactivations/List": () => book.lost(patients),
+    "POST /recalls/SetStatus": ({ body: { RecallNums, RecallStatus } }) => book.setRecalls(RecallNums, RecallStatus),
+    "POST /reactivations/SetStatus": () => ({ Items: [], Next: null, ServerDateTime: new Date().toISOString() }),
+    "POST /appointments/Recall": ({ session, body: { PatNum } }) => {
+      needs(session, "AppointmentCreate");
+      return {
+        Appointment: book.plain(book.makeRecall(PatNum, patients)),
+        Placement: "Unscheduled",
+        PlacementReason: null,
+        DeletedAptNums: [],
+        ProcNumsCompleted: [],
+        ProcNumsScheduled: [],
+        ProcNumsElsewhere: [],
+        Warnings: [],
+      };
+    },
+    "POST /appointments/RecallFamily": ({ session, body: { PatNum } }) => {
+      needs(session, "AppointmentCreate");
+      const Appointment = book.plain(book.makeRecall(PatNum, patients));
+      return {
+        Items: [{ Appointment, RecallNum: 1, DateDue: null }],
+        Skipped: [{ PatNum: PatNum + 1, Reason: "patient_restricted" }],
+      };
+    },
     "GET /appointments/Worklist": ({ session, query }) => {
       needs(session, "AppointmentsModule");
       return book.worklist(Object.fromEntries(query), patients);

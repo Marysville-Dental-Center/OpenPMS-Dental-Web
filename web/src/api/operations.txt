@@ -68,6 +68,7 @@ createEmployer
 createFamilyHealth
 createFeeSched
 createFeeSchedNote
+createFamilyRecallAppointments
 createImageAdjustPreset
 createImageDraw
 createIntervention
@@ -86,6 +87,7 @@ createProcedureCode
 createProcedureGroupNote
 createProcedures
 createProviderUsers
+createRecallAppointment
 createRecallType
 createRxPat
 createSheets
@@ -261,6 +263,7 @@ getRecallSynchProgress
 getRecallType
 getRecordAuditTrail
 getRecordsForSheet
+getRecallUndoCount
 getReferenceData
 getReportRun
 getRxPat
@@ -360,6 +363,9 @@ listProcButtonQuicks
 listProceduresReferred
 listProviderClinics
 listProviderOpenClaims
+listReactivationList
+listRecallList
+listRecallReminders
 listRecallTypes
 listReceivableAccounts
 listRecordUses
@@ -499,6 +505,8 @@ setLanguagePat
 setPatientStatus
 setPerioExamSkippedTeeth
 setPlannedAppointmentsDone
+setReactivationStatus
+setRecallStatuses
 setRecallTypeTriggers
 setToothMarks
 setTreatPlanPriorities
@@ -525,6 +533,7 @@ unarchiveTaskList
 undoClaimSends
 undoFinanceCharges
 undoLateCharges
+undoRecallCommlogs
 ungroupProcMultiVisits
 unlinkCommContactPatient
 unlockUserod

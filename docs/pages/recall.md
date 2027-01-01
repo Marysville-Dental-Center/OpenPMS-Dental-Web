@@ -61,6 +61,10 @@ With one row selected, the same family turns red (`FormRecallList:393–418`). W
 
 **Tablet:** due, patient, reach by, status. **Phone:** for calling, one card a patient; no sending to many.
 
+**Built:** the three lists with their filters, a patient or a family scheduled over the pinboard, the status and the commlog for several in one panel. The columns are those that the practice
+has chosen; the others can be shown by the menu of a head. A double click opens the family's page, where the recalls and their edit stand. **Not yet:** the emails, labels, postcards, the
+report, **Undo**, the edit of a reactivation, scheduling from the reactivations, and **Print**.
+
 **Missing:** nothing.
 
 ## Related

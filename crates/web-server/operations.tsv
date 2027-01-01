@@ -68,6 +68,7 @@ POST	/employers	createEmployer	save
 POST	/familyhealths	createFamilyHealth	save
 POST	/feescheds	createFeeSched	save
 POST	/feeschednotes	createFeeSchedNote	save
+POST	/appointments/RecallFamily	createFamilyRecallAppointments	save
 POST	/imageadjustpresets	createImageAdjustPreset	save
 POST	/imagedraws	createImageDraw	save
 POST	/interventions	createIntervention	save
@@ -86,6 +87,7 @@ POST	/procedurecodes	createProcedureCode	save
 POST	/procedurelogs/GroupNote	createProcedureGroupNote	save
 POST	/procedurelogs/Batch	createProcedures	save
 POST	/userods/CreateForProviders	createProviderUsers	save
+POST	/appointments/Recall	createRecallAppointment	save
 POST	/recalltypes	createRecallType	save
 POST	/rxpats	createRxPat	save
 POST	/sheets/SaveNew	createSheets	save
@@ -261,6 +263,7 @@ GET	/recalls/SynchAll	getRecallSynchProgress	read
 GET	/recalltypes/{RecallTypeNum}	getRecallType	read
 GET	/audit/trail/Record	getRecordAuditTrail	read
 GET	/patients/{PatNum}/RecordsForSheet	getRecordsForSheet	read
+GET	/commlogs/RecallUndoCount	getRecallUndoCount	read
 GET	/referencedata	getReferenceData	read
 GET	/reportruns/{RunId}	getReportRun	read
 GET	/rxpats/{RxNum}	getRxPat	read
@@ -360,6 +363,9 @@ GET	/procbuttonquicks	listProcButtonQuicks	read
 GET	/refattaches/ProcTrack	listProceduresReferred	read
 GET	/providerclinics	listProviderClinics	read
 GET	/providers/{ProvNum}/OpenClaims	listProviderOpenClaims	read
+GET	/reactivations/List	listReactivationList	read
+GET	/recalls/List	listRecallList	read
+GET	/recalls/Reminders	listRecallReminders	read
 GET	/recalltypes	listRecallTypes	read
 GET	/accountmodules/Receivables	listReceivableAccounts	read
 GET	/patients/RecordUses	listRecordUses	read
@@ -499,6 +505,8 @@ POST	/languagepats/Set	setLanguagePat	save
 POST	/patients/{PatNum}/SetStatus	setPatientStatus	save
 PUT	/perioexams/{PerioExamNum}/SkippedTeeth	setPerioExamSkippedTeeth	save
 POST	/appointments/Planned/Done	setPlannedAppointmentsDone	save
+POST	/reactivations/SetStatus	setReactivationStatus	save
+POST	/recalls/SetStatus	setRecallStatuses	save
 POST	/recalltypes/{RecallTypeNum}/Triggers	setRecallTypeTriggers	save
 POST	/toothinitials/SetMarks	setToothMarks	save
 POST	/treatplans/Priorities	setTreatPlanPriorities	save
@@ -525,6 +533,7 @@ POST	/tasklists/{TaskListNum}/Unarchive	unarchiveTaskList	save
 POST	/etranss/UndoClaimSend	undoClaimSends	save
 POST	/workflow/billingcharges/FinanceCharges/Undo	undoFinanceCharges	save
 POST	/workflow/billingcharges/LateCharges/Undo	undoLateCharges	save
+POST	/commlogs/UndoRecall	undoRecallCommlogs	save
 POST	/procmultivisits/Ungroup	ungroupProcMultiVisits	save
 POST	/comm/contacts/{ContactNum}/UnlinkPatient	unlinkCommContactPatient	save
 POST	/userods/{UserNum}/Unlock	unlockUserod	save

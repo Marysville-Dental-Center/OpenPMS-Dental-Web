@@ -131,6 +131,11 @@ export const lists = {
     operatory(6, "Consult", null),
   ],
   Employees: [{ EmployeeNum: 1, FName: "Fran", LName: "Dummy", IsHidden: false }],
+  RecallTypes: [
+    { RecallTypeNum: 1, Description: "Prophy" },
+    { RecallTypeNum: 2, Description: "Pictures" },
+    { RecallTypeNum: 3, Description: "Perio" },
+  ],
   EmailAddresses: [{ EmailAddressNum: 1, EmailUsername: "office@example.com", SenderAddress: "", UserNum: null }],
   Carriers: [
     { CarrierNum: 1, CarrierName: "Example Dental", ApptTextBackColor: argb("fff2b3") },
@@ -226,6 +231,12 @@ export const lists = {
     ConfirmEmailMessage: "Hello [NameF],\n\nwe expect you on [date] at [time].\n\n[PracticeTitle]",
     ConfirmPostcardFamMessage: "Your family has these appointments:\n[FamilyApptList]",
     PatientCommunicationDateFormat: "dddd, MMMM d",
+    RecallDaysPast: "45",
+    RecallDaysFuture: "30",
+    RecallTypeSpecialProphy: "1",
+    RecallTypeSpecialPerio: "3",
+    ShowFeatureReactivations: "1",
+    ReactivationDaysPast: "1095",
     PracticeTitle: "Sample Dental",
     PracticePhone: "5035550100",
     EmailDefaultAddressNum: "1",
@@ -732,6 +743,141 @@ export function confirmations({ DateFrom, DateTo, Kind, ProvNum, Confirmed, AptN
     Next: null,
     Covers: { PatNums },
   };
+}
+
+// ---- Who is due ----
+
+const plus = (day, count) => new Date(Date.parse(`${day}T00:00:00Z`) + count * 86_400_000).toISOString().slice(0, 10);
+const due = new Map();
+function dueRows(patients) {
+  if (due.size > 0) return [...due.values()];
+  const today = now().day;
+  for (let index = 0; index < 30; index++) {
+    const who = patients[(index * 11 + 5) % patients.length];
+    const reminders = index % 4 === 3 ? 2 : index % 5 === 2 ? 1 : 0;
+    due.set(8000 + index, {
+      RecallNum: 8000 + index,
+      PatNum: who.PatNum,
+      // Two and two are a family.
+      Guarantor: patients[(Math.floor(index / 2) * 22 + 5) % patients.length].PatNum,
+      LName: who.LName,
+      FName: who.FName,
+      MiddleI: who.MiddleI,
+      Preferred: who.Preferred,
+      Language: "",
+      Birthdate: null,
+      AgeYears: who.Age,
+      BillingType: null,
+      GuarantorLName: who.LName,
+      GuarantorFName: "Kim",
+      GuarantorEmail: "family@example.com",
+      FamilyDateDue: null,
+      CarrierNames: index % 3 === 0 ? ["Example Dental"] : [],
+      RecallTypeNum: (index % 3) + 1,
+      RecallInterval: { Years: 0, Months: index % 3 === 2 ? 3 : 6, Weeks: 0, Days: 1 },
+      DateDue: plus(today, index * 2 - 30),
+      DatePrevious: plus(today, index * 2 - 220),
+      RecallStatus: reminders > 0 ? 602 : null,
+      Note: index % 6 === 1 ? "Mornings are best." : "",
+      Priority: "Normal",
+      NumReminders: reminders,
+      DateLastReminder: reminders > 0 ? plus(today, -12) : null,
+      HmPhone: who.HmPhone,
+      WkPhone: "",
+      WirelessPhone: who.WirelessPhone,
+      Email: who.Email ?? "",
+      PreferRecallMethod: methods[index % methods.length],
+      TxtMsgOk: "Yes",
+      ClinicNum: null,
+      DateScheduled: null,
+      ETag: `"r${index}"`,
+    });
+  }
+  return [...due.values()];
+}
+const pages = (Items, PatNums = Items.map((one) => one.PatNum)) => ({
+  Items,
+  Next: null,
+  Count: Items.length,
+  Covers: { PatNums: [...new Set(PatNums)] },
+  ServerDateTime: new Date().toISOString(),
+});
+export const recalls = ({ DateStart = "", DateEnd = "9999", NumReminders, RecallTypeNums }, patients) =>
+  pages(
+    dueRows(patients).filter(
+      (one) =>
+        one.DateDue >= DateStart &&
+        one.DateDue <= DateEnd &&
+        (NumReminders === undefined || one.NumReminders === Number(NumReminders)) &&
+        (!RecallTypeNums || RecallTypeNums.split(",").includes(String(one.RecallTypeNum))),
+    ),
+  );
+export const reminders = (patients) =>
+  pages(
+    dueRows(patients)
+      .filter((one) => one.NumReminders > 0)
+      .map((one, index) => ({
+        CommlogNum: 400 + index,
+        WebSchedRecallNum: 0,
+        DateTimeSent: at(one.DateLastReminder, 600 + index * 7),
+        PatNum: one.PatNum,
+        LName: one.LName,
+        FName: one.FName,
+        MiddleI: "",
+        Preferred: "",
+        Birthdate: null,
+        AgeYears: one.AgeYears,
+        Way: "Commlog",
+        Mode_: index % 2 ? "Email" : "Phone",
+        CommSource: "User",
+        ClinicNum: null,
+        RecallNum: one.RecallNum,
+        RecallTypeNum: one.RecallTypeNum,
+        DateDue: one.DateDue,
+        RecallStatus: one.RecallStatus,
+      })),
+  );
+export const lost = (patients) =>
+  pages(
+    dueRows(patients)
+      .slice(0, 12)
+      .map((one, index) => ({
+        ...one,
+        PatStatus: "Patient",
+        GuarantorPreferred: "",
+        DateLastSeen: plus(now().day, -1100 - index * 9),
+        PriProv: 1,
+        SiteNum: null,
+        NumContacts: index % 3,
+        DateTimeLastContact: index % 3 ? at(plus(now().day, -90), 600) : null,
+        ReactivationNum: null,
+        ReactivationStatus: null,
+        ReactivationNote: "",
+        DoNotContact: index === 4,
+      })),
+  );
+export function setRecalls(RecallNums, RecallStatus) {
+  const there = RecallNums.filter((number) => due.has(number));
+  for (const number of there) due.get(number).RecallStatus = RecallStatus;
+  const NotSet = RecallNums.filter((number) => !due.has(number));
+  return { Set: there, Unchanged: [], NotSet: NotSet.map((RecallNum) => ({ RecallNum, Reason: "not_found" })) };
+}
+/** On the pinboard: it has no day yet. */
+export function makeRecall(PatNum, patients) {
+  const found = dayOf(now().day, patients)[0];
+  const AptNum = 9_000_000 + byNumber.size;
+  const one = {
+    ...found,
+    AptNum,
+    PatNum,
+    AptDateTime: null,
+    AptStatus: "UnschedList",
+    Op: null,
+    Note: "",
+    ETag: '"1"',
+  };
+  byNumber.set(AptNum, { one, day: null });
+  return one;
 }
 
 // ---- Who waits for a time ----
