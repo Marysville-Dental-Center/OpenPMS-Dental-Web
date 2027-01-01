@@ -648,7 +648,13 @@ describe("the audit trail", () => {
     fireEvent.click(within(panel).getByRole("button", { name: "Show older entries" }));
     await within(panel).findByText("Brackets entered");
     expect(within(panel).queryByRole("button", { name: "Show older entries" })).toBeNull();
-    fireEvent.change(within(panel).getByRole("combobox", { name: "Visit" }), { target: { value: "3" } });
+    fireEvent.click(within(panel).getByRole("button", { name: "03/12/2026 (1)" }));
+    expect(within(panel).queryByText("Wire changed")).toBeNull();
+    // Several at once, and one of them away again.
+    fireEvent.click(within(panel).getByRole("button", { name: "12/10/2026 (1)" }));
+    expect(within(panel).getByText("Wire changed")).toBeTruthy();
+    expect(within(panel).getByText("Brackets entered")).toBeTruthy();
+    fireEvent.click(within(panel).getByRole("button", { name: "12/10/2026 (1)" }));
     expect(within(panel).queryByText("Wire changed")).toBeNull();
     expect(within(panel).getByText("Retainer")).toBeTruthy();
     await expectNoAxeFaults(panel);

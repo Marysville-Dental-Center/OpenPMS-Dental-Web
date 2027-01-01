@@ -73,7 +73,7 @@ somebody takes control. A page gives back only what it holds by all it knows: on
 
 ## Audit Trail
 
-Under "…", beside the page. The newest entries first, of all visits or of one, each with its time, user, permission and text. What was changed in the patient's own fields belongs to no
+Under "…", beside the page. The newest entries first, of all visits or of those that one chooses, each with its time, user, permission and text. What was changed in the patient's own fields belongs to no
 visit and stands by itself below. 1,000 entries come at once, older ones when one asks for them. Who may read the whole Audit Trail has a link to that of the patient.
 
 ## The hardware

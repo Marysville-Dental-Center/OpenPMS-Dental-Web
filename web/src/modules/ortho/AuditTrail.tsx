@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Who changed the ortho chart and when, the newest first: of all visits or of one, and by itself what was changed in the patient's own fields,
+// Who changed the ortho chart and when, the newest first: of all visits or of some, and by itself what was changed in the patient's own fields,
 // which belong to no visit (FormAuditOrtho in the Windows app).
 import { useState } from "react";
 import { ask } from "../../api/client";
@@ -12,7 +12,6 @@ import { troubleOf } from "../../app/problems";
 import { permissionName, useRights } from "../../app/rights";
 import { Button } from "../../ui/Button";
 import { type Day, shortDate, timeText } from "../../ui/dates";
-import { ChoiceField } from "../../ui/Field";
 import { Panel, Section } from "../../ui/Panel";
 import { Failed, Loading, Nothing, Unread } from "../../ui/States";
 import styles from "./Ortho.module.css";
@@ -23,6 +22,7 @@ const dayOf = (line: Line): Day => line.DateService?.slice(0, 10) ?? "";
 /** So many come in one answer. */
 const most = 1000;
 const nothing: readonly Line[] = [];
+const without = (days: ReadonlySet<Day>, day: Day): ReadonlySet<Day> => new Set([...days].filter((one) => one !== day));
 
 function Lines({ lines, label }: { lines: readonly Line[]; label: string }) {
   const inPractice = useInPractice();
@@ -49,7 +49,8 @@ function Lines({ lines, label }: { lines: readonly Line[]; label: string }) {
 /** `days`: of the visits that are there. One without an entry can be chosen too, so that one sees that there is none. */
 export function AuditTrail({ PatNum, days, onClose }: { PatNum: number; days: readonly Day[]; onClose: () => void }) {
   const { may } = useRights();
-  const [day, setDay] = useState("");
+  /** None: all. */
+  const [chosen, setChosen] = useState<ReadonlySet<Day>>(new Set());
   const [older, setOlder] = useState<{ lines: readonly Line[]; next: string | null } | null>(null);
   const [is, setIs] = useState<"still" | "reading" | "failed">("still");
   const answer = useApi(
@@ -81,24 +82,31 @@ export function AuditTrail({ PatNum, days, onClose }: { PatNum: number; days: re
   const rows = all.filter((line) => !isOfField(line));
   const fields = all.filter(isOfField);
   const allDays = [...new Set([...days, ...rows.map(dayOf).filter(Boolean)])].toSorted().reverse();
-  const shown = rows.filter((line) => !day || dayOf(line) === day);
+  const shown = rows.filter((line) => chosen.size === 0 || chosen.has(dayOf(line)));
   const trouble = answer.error ? troubleOf(answer.error) : null;
   const countOf = (one: Day) => rows.filter((line) => dayOf(line) === one).length;
   return (
     <Panel title="Ortho Audit" buttons={<Button onPress={onClose}>Close</Button>} onClose={onClose}>
       {first ? (
         <>
-          <ChoiceField
-            label="Visit"
-            value={day}
-            onChange={setDay}
-            choices={[
-              { value: "", text: `All Dates (${rows.length})` },
-              ...allDays.map((one) => ({ value: one, text: `${shortDate(one)} (${countOf(one)})` })),
-            ]}
-          />
+          {/* biome-ignore lint/a11y/useSemanticElements: buttons that belong together, no fields of a form */}
+          <div role="group" aria-label="Visits" className={styles.trailDays}>
+            <Button kind="subtle" pressed={chosen.size === 0} onPress={() => setChosen(new Set())}>
+              {`All Dates (${rows.length})`}
+            </Button>
+            {allDays.map((one) => (
+              <Button
+                key={one}
+                kind="subtle"
+                pressed={chosen.has(one)}
+                onPress={() => setChosen((now) => (now.has(one) ? without(now, one) : new Set([...now, one])))}
+              >
+                {`${shortDate(one)} (${countOf(one)})`}
+              </Button>
+            ))}
+          </div>
           {shown.length === 0 ? (
-            <Nothing>{day ? "Nothing was entered for this visit." : "There is no entry yet."}</Nothing>
+            <Nothing>{chosen.size > 0 ? "Nothing was entered for this visit." : "There is no entry yet."}</Nothing>
           ) : (
             <Lines lines={shown} label="Audit Trail of the visits" />
           )}
