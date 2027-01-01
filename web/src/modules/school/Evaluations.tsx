@@ -408,9 +408,9 @@ function EvaluationPanel({
                 ? "Please fix the grades first."
                 : null,
             })}
-            send={(mine, changes, etag) => {
+            send={(mine, changes, etag, before) => {
               const grade = gradeOf(mine, fixed.GradingScaleNum, scales);
-              const old = gradeOf(stored.fields, fixed.GradingScaleNum, scales);
+              const old = gradeOf(before, fixed.GradingScaleNum, scales);
               const { DateEval, StudentNum, Notes } = mine;
               const own = { DateEval, StudentNum, Notes };
               const { InstructNum: _, ...copied } = fixed;
@@ -427,7 +427,7 @@ function EvaluationPanel({
                             Object.entries(grade).filter(([name, value]) => value !== old[name as keyof typeof old]),
                           ),
                         }),
-                    Criterions: sentRows(stored.fields.Criterions, mine.Criterions),
+                    Criterions: sentRows(before.Criterions, mine.Criterions),
                   },
                 },
                 num === null ? {} : { etag },

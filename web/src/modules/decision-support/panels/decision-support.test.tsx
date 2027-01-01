@@ -53,9 +53,10 @@ function show({ ShowCDS = true, has = [] as readonly string[], isChanged = false
       given = [...given, { ...body, EhrMeasureEventNum: 6 }];
       return body;
     },
-    "GET /ehrmeasureevents/5": () => ({ ...given[0], ...(isChanged && { MoreInfo: "https://example.com/theirs" }) }),
+    "GET /ehrmeasureevents/5": () => given[0],
     "DELETE /ehrmeasureevents/5": ({ headers }: Asked) => {
       if (!headers.get("If-Match")) throw new Refusal(400, "if_match_required", "If-Match is needed");
+      if (isChanged) throw new Refusal(412, "changed_meanwhile", "It has changed since.");
       given = given.filter((one) => one.EhrMeasureEventNum !== 5);
       return undefined;
     },
@@ -116,13 +117,18 @@ test("an entry is deleted after a question, with the permission only", async () 
   expect((await other.findByRole("button", { name: /^Delete/ })).getAttribute("aria-disabled")).toBe("true");
 });
 
-test("an entry that somebody changed since isn't deleted", async () => {
+test("an entry that somebody changes while one is asked isn't deleted: the version is that of the question", async () => {
   const { of } = show({ has: ["EhrMeasureEventEdit"], isChanged: true });
   await panel();
   fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
-  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete" }));
-  await screen.findByText(/Someone else has changed this just now/);
-  expect(of("DELETE /ehrmeasureevents/5")).toHaveLength(0);
+  const question = within(await screen.findByRole("dialog"));
+  question.getByText(/https:\/\/example.com\/old/);
+  fireEvent.click(question.getByRole("button", { name: "Delete" }));
+  await waitFor(() => expect(of("DELETE /ehrmeasureevents/5")).toHaveLength(1));
+  expect(of("GET /ehrmeasureevents/5")).toHaveLength(1);
+  expect(of("DELETE /ehrmeasureevents/5")[0]?.headers.get("If-Match")).toBe('"0"');
+  await screen.findByText(/changed/i, { selector: "[role=alert] *, [role=status] *" });
+  await screen.findByText("https://example.com/old");
 });
 
 test("who isn't to see rules isn't shown any, and nobody asks for them", async () => {

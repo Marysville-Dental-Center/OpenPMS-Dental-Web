@@ -106,8 +106,8 @@ function ScalePanel({ num, onClose }: { num: number | null; onClose: () => void 
                 ? "Each grade needs a number."
                 : null,
           })}
-          send={(mine, { isInUse: _, Items, ...changes }, etag) => {
-            const rows = mine.ScaleType === "PickList" ? sentRows(stored.fields.Items, mine.Items) : [];
+          send={(mine, { isInUse: _, Items, ...changes }, etag, before) => {
+            const rows = mine.ScaleType === "PickList" ? sentRows(before.Items, mine.Items) : [];
             return saving.save(
               {
                 Body:

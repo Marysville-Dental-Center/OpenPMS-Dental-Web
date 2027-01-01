@@ -224,22 +224,18 @@ function Given({ PatNum }: { PatNum: number }) {
     const { day, minutes } = inPractice(time);
     return `${shortDate(day)} ${timeText(minutes)}`;
   };
-  const erase = async (one: (typeof rows)[number]) => {
-    const isSure = await ask({
-      title: "Delete this entry?",
-      text: `${when(one.DateTEvent)}: ${one.MoreInfo ?? ""}`,
-      yes: "Delete",
-      isDanger: true,
-    });
-    if (!isSure) return;
-    const Path = { EhrMeasureEventNum: one.EhrMeasureEventNum ?? 0 };
+  const erase = async ({ EhrMeasureEventNum = 0 }: (typeof rows)[number]) => {
+    const Path = { EhrMeasureEventNum };
     try {
-      const { data: now, etag } = await readNow("getEhrMeasureEvent", { Path });
-      // Only what stood in the question is deleted.
-      if (now.MoreInfo !== one.MoreInfo || now.DateTEvent !== one.DateTEvent) {
-        tell({ kind: "danger", text: "Someone else has changed this just now. Look at it, and delete it again." });
-        return void memory.invalidateQueries({ queryKey: ["listEhrMeasureEvents"] });
-      }
+      // It is read before the question, and deleted with that version: what was asked about, and nothing that somebody has made of it since.
+      const { data: one, etag } = await readNow("getEhrMeasureEvent", { Path });
+      const isSure = await ask({
+        title: "Delete this entry?",
+        text: `${when(one.DateTEvent)}: ${one.MoreInfo ?? ""}`,
+        yes: "Delete",
+        isDanger: true,
+      });
+      if (!isSure) return;
       const saved = await save({ Path }, { etag: etag ?? undefined });
       if (!saved.ok) throw saved.error;
     } catch (error) {

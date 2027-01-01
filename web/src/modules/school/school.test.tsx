@@ -86,6 +86,26 @@ test("a class needs its year, and a colleague's description isn't written over",
   ]);
 });
 
+test("a class that a colleague changes while one is asked isn't deleted: the version is that of the question", async () => {
+  const { of, colleague } = open("/school?part=classes");
+  await show("Hygiene", "Dental School Classes");
+  await screen.findByLabelText(/^Graduation Year/);
+  const one = await panel("Dental School Class");
+  press("Delete", one);
+  const question = within(await screen.findByRole("dialog"));
+  colleague("PUT /schoolclasses/2", { Descript: "Theirs" });
+  press("Delete", question);
+  await one.findByText(/Someone else changed this just now/);
+  expect(of("DELETE /schoolclasses/2")[0]?.headers.get("If-Match")).toBe('"1"');
+  // What they made of it stands there now, and can be looked at before one asks again.
+  await waitFor(() => expect((one.getByLabelText(/^Description/) as HTMLInputElement).value).toBe("Theirs"));
+  press("Delete", one);
+  press("Delete", within(await screen.findByRole("dialog")));
+  await waitFor(() => expect(of("DELETE /schoolclasses/2")).toHaveLength(2));
+  expect(of("DELETE /schoolclasses/2")[1]?.headers.get("If-Match")).toBe('"2"');
+  await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+});
+
 test("requirements are copied beside what is there, never twice, with the version of the list", async () => {
   const { of, colleague } = open("/school?part=needed");
   await screen.findByText("Two crowns");

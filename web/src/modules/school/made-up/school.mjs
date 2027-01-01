@@ -194,7 +194,10 @@ export function makeSchool({ today, refuse }) {
       guard(ifMatch);
       return change(kind, key, num, body);
     },
-    [`DELETE /${path}/{}`]: ({ num }) => drop(kind, key, num),
+    [`DELETE /${path}/{}`]: ({ num, ifMatch }) => {
+      guard(ifMatch);
+      return drop(kind, key, num);
+    },
   });
   const studentOf = (num) => lists.Providers.find((one) => one.ProvNum === num);
   const routes = {

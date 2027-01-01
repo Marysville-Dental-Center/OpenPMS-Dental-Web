@@ -179,13 +179,13 @@ function FormPanel({ num, onClose }: { num: number | null; onClose: () => void }
               yes: "Change",
             }))
           }
-          send={(mine, { Criterions: _, ...changes }, etag) => {
+          send={(mine, { Criterions: _, ...changes }, etag, before) => {
             const { Criterions, ...rest } = mine;
             return saving.save(
               {
                 Body: {
                   ...(num === null ? rest : { ...changes, EvaluationDefNum: num }),
-                  Criterions: sentRows(stored.fields.Criterions, Criterions),
+                  Criterions: sentRows(before.Criterions, Criterions),
                 },
               },
               num === null ? {} : { etag },

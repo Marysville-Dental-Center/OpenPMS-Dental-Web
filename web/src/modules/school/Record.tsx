@@ -39,7 +39,8 @@ export function Record<Draft extends object>({
   /** Why it is only to read. */
   blocked: Blocked;
   check: (mine: Draft, before: Draft) => Faults<Draft>;
-  send: (mine: Draft, changes: Partial<Draft>, etag: string | undefined) => Promise<AnySaved | null>;
+  /** `before`: as it was read last, for rows of which only what was changed goes. */
+  send: (mine: Draft, changes: Partial<Draft>, etag: string | undefined, before: Draft) => Promise<AnySaved | null>;
   /** Throws when it can't be read. */
   readAgain: () => Promise<Stored<Draft>>;
   erase?: { title: string; text: string; send: (etag: string | undefined) => Promise<AnySaved> };
@@ -54,15 +55,19 @@ export function Record<Draft extends object>({
   const tell = useTell();
   const ask = useAsk();
   const isReadOnly = Boolean(blocked.needs || blocked.why);
+  // As it was opened, and after a refusal as it was read for that: what a form without changes goes back to.
+  const [latest, setLatest] = useState(stored);
   const form = useForm<Draft>({
-    stored,
+    stored: latest,
     isNew: num === null,
     check,
-    send,
+    send: (mine, changes, etag) => send(mine, changes, etag, latest.fields),
     readAgain: async () => {
       if (num === null) return undefined;
       try {
-        return await readAgain();
+        const now = await readAgain();
+        setLatest(now);
+        return now;
       } catch (error) {
         return error instanceof ApiError && error.status === 404 ? null : undefined;
       }
