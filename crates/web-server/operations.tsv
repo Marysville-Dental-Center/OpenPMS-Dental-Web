@@ -26,6 +26,8 @@ POST	/etranss/{EtransNum}/DetachClaim	detachEraClaim	save
 POST	/claimpayments/{ClaimPaymentNum}/FinalizeDates	finalizeClaimPaymentDates	save
 POST	/etranss/{EtransNum}/Finalize	finalizeEraPayment	save
 POST	/tasks/{TaskNum}/Done	finishTask	save
+GET	/accountmodules/{PatNum}	getAccountModule	read
+GET	/appointments/{AptNum}	getAppointment	read
 GET	/appointments/{AptNum}/Edit	getAppointmentEdit	read
 GET	/appointments/Period	getAppointmentPeriod	read
 GET	/auth/me	getAuthMe	read
@@ -44,7 +46,10 @@ GET	/etranss/{EtransNum}/Era	getEraEdit	read
 GET	/etrans835s/List	getEraList	read
 GET	/etranss/{EtransNum}/Edit	getEtransEdit	read
 GET	/etransmessagetexts/{EtransMessageTextNum}	getEtransMessageText	read
+GET	/familymodules/{PatNum}	getFamilyModule	read
 GET	/tasks/Mine	getMyTasks	read
+GET	/patients/{PatNum}/AppointmentsShown	getPatientAppointments	read
+GET	/patplans/Summary	getPatientInsuranceSummary	read
 GET	/referencedata	getReferenceData	read
 GET	/taskattachments/{TaskAttachmentNum}	getTaskAttachment	read
 GET	/tasks/{TaskNum}/Edit	getTaskEdit	read
@@ -62,12 +67,16 @@ GET	/clearinghouse/deliveries	listClearinghouseDeliveries	read
 GET	/clearinghouse/interventions	listClearinghouseInterventions	read
 GET	/clearinghouse/mailings	listClearinghouseMailings	read
 GET	/clearinghouse/payers	listClearinghousePayers	read
+GET	/commlogs	listCommlogs	read
 GET	/popups/ByFamily	listFamilyPopups	read
+GET	/forms/due	listFormsDue	read
 GET	/claimpayments/List	listInsurancePayments	read
+GET	/labcases	listLabCases	read
 GET	/claims/Outstanding	listOutstandingClaims	read
 GET	/popups	listPopups	read
 GET	/tasklists/Counts	listTaskListCounts	read
 GET	/tasksubscriptions	listTaskSubscriptions	read
+GET	/tasks	listTasks	read
 GET	/userodprefs	listUserOdPrefs	read
 GET	/userodapptviews	listUserodApptViews	read
 GET	/workflow/predeterminations	listWorkflowPredeterminations	read
@@ -84,6 +93,7 @@ GET	/clearinghouse/mailings/Print	printClearinghouseMailings	read
 POST	/etranss/{EtransNum}/ReceiveClaim	receiveEraClaim	save
 POST	/tasks/RefreshDated	refreshDatedTasks	save
 POST	/claims/{ClaimNum}/ReleaseSeatHold	releaseClaimSeatHold	save
+POST	/tasks/{TaskNum}/Reopen	reopenTask	save
 POST	/appointments/{AptNum}/Resize	resizeAppointment	save
 POST	/clearinghouse/interventions/{InterventionNum}/Respond	respondClearinghouseIntervention	save
 POST	/claims/{ClaimNum}/Retry	retryClaim	save

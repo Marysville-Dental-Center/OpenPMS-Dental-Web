@@ -26,6 +26,8 @@ detachEraClaim
 finalizeClaimPaymentDates
 finalizeEraPayment
 finishTask
+getAccountModule
+getAppointment
 getAppointmentEdit
 getAppointmentPeriod
 getAuthMe
@@ -44,7 +46,10 @@ getEraEdit
 getEraList
 getEtransEdit
 getEtransMessageText
+getFamilyModule
 getMyTasks
+getPatientAppointments
+getPatientInsuranceSummary
 getReferenceData
 getTaskAttachment
 getTaskEdit
@@ -62,12 +67,16 @@ listClearinghouseDeliveries
 listClearinghouseInterventions
 listClearinghouseMailings
 listClearinghousePayers
+listCommlogs
 listFamilyPopups
+listFormsDue
 listInsurancePayments
+listLabCases
 listOutstandingClaims
 listPopups
 listTaskListCounts
 listTaskSubscriptions
+listTasks
 listUserOdPrefs
 listUserodApptViews
 listWorkflowPredeterminations
@@ -84,6 +93,7 @@ printClearinghouseMailings
 receiveEraClaim
 refreshDatedTasks
 releaseClaimSeatHold
+reopenTask
 resizeAppointment
 respondClearinghouseIntervention
 retryClaim
