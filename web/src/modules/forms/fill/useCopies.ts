@@ -25,6 +25,10 @@ interface Work {
   record?: Operations["createDocument"]["Body"];
 }
 
+/** Title and text of a trouble, each of which may end with its own period. */
+const sentences = ({ title, text }: { title: string; text: string }): string =>
+  [title, text].flatMap((one) => (one ? [`${one.replace(/\.$/, "")}.`] : [])).join(" ");
+
 /** The server was away, or its answer was: the same can still go through. Anything else was looked at and refused. */
 const isLost = (error: unknown): boolean =>
   isInDoubt(error) ||
@@ -39,7 +43,9 @@ export function useCopies() {
   const waiting = useRef<Work[]>([]);
   const isGoing = useRef(false);
   const then = useRef<(() => void) | null>(null);
-  const [state, setState] = useState<"none" | "going" | "open">("none");
+  const [state, setState] = useState<"none" | "going" | { why: string }>("none");
+  /** Something was sent and nobody knows what became of it. */
+  const isInQuestion = useRef(false);
 
   const fileOne = async (work: Work): Promise<void> => {
     const { PatNum, SheetNum, copy, paper } = work;
@@ -68,6 +74,7 @@ export function useCopies() {
   const go = async () => {
     if (isGoing.current) return;
     isGoing.current = true;
+    isInQuestion.current = false;
     try {
       for (let work = waiting.current[0]; work; work = waiting.current[0]) {
         setState("going");
@@ -75,13 +82,17 @@ export function useCopies() {
           await fileOne(work);
         } catch (error) {
           if (isLost(error)) {
-            setState("open");
+            isInQuestion.current = work.form !== undefined && isInDoubt(error);
+            setState({
+              why: isInQuestion.current
+                ? "The sheet is saved, but there was no answer about its copy for the patient's images. Retry files it once."
+                : `The sheet is saved, but its copy isn't in the patient's images yet. ${sentences(troubleOf(error))}`,
+            });
             return;
           }
           // A file that nobody records or takes back would become a document after a day.
           if (work.record) void discard({ Body: { FileKey: work.FileKey } });
-          const { title, text } = troubleOf(error);
-          const words = `The sheet is saved, but its copy isn't in the patient's images. ${title}. ${text}`;
+          const words = `The sheet is saved, but its copy isn't in the patient's images. ${sentences(troubleOf(error))}`;
           tell({ kind: "danger", text: words });
         }
         waiting.current.shift();
@@ -96,19 +107,28 @@ export function useCopies() {
     /** Files them, and then does what comes after. */
     add: ({ SheetNum, head: { PatNum } }: Opened, copies: readonly Copy[], next?: () => void) => {
       if (SheetNum !== null && PatNum !== null) {
+        // One that waits without its paper would now be drawn from what this save has stored, and there would be two alike.
+        const isReplaced = (one: Work) =>
+          one.SheetNum === SheetNum &&
+          one.paper.file === null &&
+          copies.some(({ name, DocCategory }) => name === one.copy.name && DocCategory === one.copy.DocCategory);
+        // What goes now is the first.
+        waiting.current = waiting.current.filter((one, at) => (isGoing.current && at === 0) || !isReplaced(one));
         const same = { SheetNum, PatNum, session: currentSession(), paper: { file: null } };
         waiting.current.push(...copies.map((copy): Work => ({ ...same, copy, FileKey: crypto.randomUUID() })));
       }
       if (next) then.current = next;
-      void go();
+      // The one in question goes again only when somebody says so, and the others after it.
+      if (!isInQuestion.current) void go();
     },
     isGoing: state === "going",
-    /** Nobody knows whether one is there, or the server was away. */
-    isOpen: state === "open",
+    /** Why one waits for somebody's Retry: nobody knows whether it is there, or the server couldn't take it. */
+    open: typeof state === "object" ? state.why : null,
     retry: () => void go(),
     /** Somebody goes on without them. */
     leave: () => {
       waiting.current = [];
+      isInQuestion.current = false;
       finish();
     },
   };

@@ -119,12 +119,12 @@ export function SheetFill({
   const whyNot = blockedText(missing);
   const isBusy = saves.isSaving || remove.isSaving || (isClosing && copies.isGoing);
   /** Retry is first: for the save, or for a copy before the page goes. */
-  const isDoubt = saves.isOpen || (isClosing && copies.isOpen);
+  const isDoubt = saves.isOpen || (isClosing && copies.open !== null);
   const isShut = whyNot !== undefined || isBusy || isDoubt;
   const isPaperLocked = isShut || isLocked(opened, draft);
   const isExam = sheet.SheetType === "ExamSheet";
   const unsaved = isChanged(opened, draft);
-  useUnsaved(unsaved || isDoubt || copies.isGoing || copies.isOpen);
+  useUnsaved(unsaved || isDoubt || copies.isGoing || copies.open !== null);
   /** For what comes back from a panel, which was opened when it may have been another way. */
   const isShutNow = useRef(isPaperLocked);
   isShutNow.current = isPaperLocked;
@@ -257,7 +257,7 @@ export function SheetFill({
     return null;
   };
   // It goes once nothing of this page is unsaved any more. What a panel beside it has is still asked about.
-  const isReady = isLeaving && !unsaved && !isDoubt && !copies.isGoing && !copies.isOpen;
+  const isReady = isLeaving && !unsaved && !isDoubt && !copies.isGoing && copies.open === null;
   useEffect(() => {
     if (!isReady) return;
     setLeaving(false);
@@ -582,9 +582,9 @@ export function SheetFill({
               {saves.message.text}
             </Bar>
           )}
-          {copies.isOpen && (
+          {copies.open !== null && (
             <Bar kind="danger" onClose={copies.leave} actions={<Button onPress={copies.retry}>Retry</Button>}>
-              The sheet is saved, but there was no answer about its copy for the patient's images. Retry files it once.
+              {copies.open}
             </Bar>
           )}
           {opened.head.IsDeleted && (

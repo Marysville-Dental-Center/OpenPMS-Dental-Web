@@ -693,7 +693,10 @@ test("who goes on without the copy closes the bar", async () => {
   await open();
   await type("City", "Salem");
   await press("Save");
-  const bar = (await screen.findByText(/no answer about its copy/)).closest("[role=alert]") as HTMLElement;
+  // It was refused before it began, so nothing is in question.
+  const bar = (await screen.findByText(/its copy isn't in the patient's images yet\. It went wrong/)).closest(
+    "[role=alert]",
+  ) as HTMLElement;
   // What is in the copy doesn't change any more.
   expect(text("City").readOnly).toBe(true);
   await act(async () => void fireEvent.click(within(bar).getByRole("button", { name: /Close|Dismiss/ })));
@@ -714,6 +717,40 @@ test("what a patient has given in is filed when somebody of the staff is back", 
   localStorage.clear();
   await act(async () => void window.dispatchEvent(new StorageEvent("storage", { key: null })));
   await waitFor(() => expect(filed()).toHaveLength(1));
+});
+
+test("a second save takes the place of a copy that was never sent, so there aren't two alike", async () => {
+  layoutWith(copied);
+  troubles = { "/app/papers/Sheets/7": [...Array(4)].map(() => [503, "no_fonts"]) };
+  await open();
+  await type("City", "Salem");
+  await press("Print");
+  await screen.findByText(/its copy isn't in the patient's images yet/);
+  troubles = {};
+  await type("City", "Bend");
+  await press("Print");
+  await waitFor(() => expect(filed()).toHaveLength(1));
+  await waitFor(() => expect(screen.queryByText(/isn't in the patient's images yet/)).toBeNull());
+  expect(filed()).toHaveLength(1);
+});
+
+test("another save doesn't send a copy in question again: that is for Retry", async () => {
+  layoutWith(copied);
+  troubles = { "/documents": ["lost"] };
+  await open();
+  await type("City", "Salem");
+  await press("Print");
+  await screen.findByText(/no answer about its copy/);
+  await type("City", "Bend");
+  await press("Print");
+  await waitFor(() => expect(saves()).toHaveLength(2));
+  await paper();
+  expect(filed()).toHaveLength(1);
+  await press("Retry");
+  await waitFor(() => expect(filed()).toHaveLength(3));
+  const [first, second, third] = filed();
+  expect(second).toEqual(first);
+  expect(third?.key).not.toBe(first?.key);
 });
 
 test("a copy that is refused is told, and the page goes on", async () => {
