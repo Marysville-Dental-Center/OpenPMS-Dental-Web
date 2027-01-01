@@ -10,6 +10,7 @@ import { begin as beginBilling, lists as billingLists, Refusal } from "../src/mo
 import * as taskLists from "../src/modules/tasks/made-up/tasks.mjs";
 import { overviewAnswers, lists as overviewLists } from "./overview.mjs";
 import { chartAnswers, chartLists } from "./chart.mjs";
+import { overviewAnswers, lists as overviewLists } from "./overview.mjs";
 import { withPeople } from "./people.mjs";
 import { perioLists, perioRoutes } from "./perio.mjs";
 import { displayReports } from "./reports.mjs";
@@ -448,10 +449,10 @@ class File {
 
 /** Addresses with a number in them, or with a query. */
 const refuse = (status, code, title, more) => new Problem(status, code, title, more);
-const patterns = [...treatmentPlanAnswers(patients, refuse), ...overviewAnswers(patients, refuse)];
 const patterns = [
   [/^GET \/api\/v1\/referencedata$/, (_, query) => practiceLists(query.get("Lists")?.split(","))],
   ...treatmentPlanAnswers(patients, refuse),
+  ...overviewAnswers(patients, refuse),
   ...chartAnswers(patients, refuse, (type, text) => new File(type, text), change),
 ];
 const billing = beginBilling(today);
@@ -491,10 +492,12 @@ const server = createServer(async (request, answer) => {
       routes[number ? name.replace(`/${number}`, "/{}") : name] ??
       (answers &&
         ((from, given) =>
-          // What a save has besides comes last, for those that want it.
-          answers(from, url.searchParams, ...name.match(pattern).slice(1), { given, answer, request })));
-        ((from, body) =>
-          answers(from, request.method === "GET" ? url.searchParams : body, ...name.match(pattern).slice(1))));
+          // A read gets its query, a save its body; what a save has besides comes last, for those that want it.
+          answers(from, request.method === "GET" ? url.searchParams : given, ...name.match(pattern).slice(1), {
+            given,
+            answer,
+            request,
+          })));
     let text = "";
     for await (const part of request) text += part;
     const given = text ? JSON.parse(text) : Object.fromEntries(url.searchParams);
