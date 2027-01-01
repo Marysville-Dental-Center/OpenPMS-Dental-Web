@@ -304,7 +304,7 @@ export function Book(props: BookProps) {
             view.providers.map((one) => (
               <Bar key={one.ProvNum} provider={one} load={loads.get(one.ProvNum)} step={step} />
             ))}
-          {days.includes(now.day) && <NowLine minutes={now.minutes} color={lineColor} hasDot />}
+          {days.includes(now.day) && <NowLine minutes={now.minutes} color={lineColor} />}
         </div>
         {places.map(({ key, day, operatory }) => {
           const here = columns.get(key) ?? nobody;
@@ -365,11 +365,8 @@ const placeText = (
     ? `${length} minutes, until ${timeText(start + length)}`
     : `${isWeek ? `${weekDay(day)}, ` : ""}${timeText(start)}, ${operatories.find((one) => one.OperatoryNum === operatory)?.OpName ?? ""}`;
 
-const NowLine = ({ minutes, color, hasDot }: { minutes: number; color: string; hasDot?: boolean }) => (
-  <div
-    className={`${styles.now} ${hasDot ? styles.dot : ""}`}
-    style={{ "--from": minutes, background: color } as CSSProperties}
-  />
+const NowLine = ({ minutes, color }: { minutes: number; color: string }) => (
+  <div className={styles.now} style={{ "--from": minutes, background: color } as CSSProperties} />
 );
 
 /** Who works in an operatory on this day, the first one first. */

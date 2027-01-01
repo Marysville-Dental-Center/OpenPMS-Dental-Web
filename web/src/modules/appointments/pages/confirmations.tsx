@@ -237,12 +237,12 @@ function Rows({
       {
         id: "patient",
         head: "Patient",
-        width: 140,
+        width: 130,
         grow: 1,
         text: of((_, who) => (who ? nameOf(who) : "")),
         look: () => ({ isBold: true }),
       },
-      { id: "age", head: "Age", width: 40, ...less, text: of((_, who) => String(who?.AgeYears ?? "")) },
+      { id: "age", head: "Age", width: 34, ...less, text: of((_, who) => String(who?.AgeYears ?? "")) },
       {
         id: "contact",
         head: "Reach by",
@@ -272,18 +272,19 @@ function Rows({
       {
         id: "status",
         head: "Status",
-        width: 120,
+        width: 112,
+        isWrapped: true,
         text: of((row) => status(row)?.ItemName ?? ""),
         show: (line) => {
           const one = isHead(line) ? undefined : status(line);
           return one && <Status color={fromArgb(one.ItemColor) ?? undefined}>{one.ItemName}</Status>;
         },
       },
-      { id: "procedures", head: "Procedures", width: 130, grow: 1, ...least, text: of((row) => row.ProcDescript) },
+      { id: "procedures", head: "Procedures", width: 92, grow: 1, ...least, text: of((row) => row.ProcDescript) },
       {
         id: "medical",
         head: "Medical",
-        width: 110,
+        width: 100,
         grow: 1,
         // An alert is never cut off.
         isWrapped: true,
@@ -295,7 +296,7 @@ function Rows({
           return text && <span className={styles.alert}>{text}</span>;
         },
       },
-      { id: "note", head: "Note", width: 130, grow: 1, isWrapped: true, ...least, text: of((row) => row.Note) },
+      { id: "note", head: "Note", width: 90, grow: 1, isWrapped: true, ...least, text: of((row) => row.Note) },
       {
         id: "made",
         head: "Made on",
