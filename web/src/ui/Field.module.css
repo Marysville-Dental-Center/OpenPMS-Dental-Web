@@ -145,6 +145,7 @@ select.input:disabled {
 }
 
 .check input {
+  flex: none;
   width: var(--icon);
   height: var(--icon);
   margin: 0;

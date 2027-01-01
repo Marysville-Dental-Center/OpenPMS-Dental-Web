@@ -198,6 +198,21 @@
   outline-offset: -1px;
 }
 
+.group {
+  display: flex;
+  align-items: center;
+  min-width: var(--all);
+  padding-inline: calc(var(--start) + 0.375rem);
+  background-color: var(--surface-subtle);
+  font-weight: 650;
+}
+
+/* As far to the left as one sees, also when the list is scrolled sideways */
+.group > div {
+  position: sticky;
+  left: calc(var(--start) + 0.375rem);
+}
+
 .strip {
   position: absolute;
   z-index: 2;

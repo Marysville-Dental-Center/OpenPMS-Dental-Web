@@ -62,6 +62,10 @@
   --dot-attention: #e0a100;
   --dot-quiet: #8492aa;
 
+  /* The appointment book: a time when nobody works, and an appointment, whoever's it is */
+  --closed: #eef1f7;
+  --block: #edf3fd;
+
   /* Above a word that stays for ten seconds */
   --notice: #14213d;
   --text-on-notice: #ffffff;

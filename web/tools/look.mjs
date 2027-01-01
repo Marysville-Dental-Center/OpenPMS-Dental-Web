@@ -223,6 +223,14 @@ try {
         for (const promise of promises[address] ?? [])
           if (!(await page.run(promise))) faults.push(`${address}, ${size}: not as promised: ${promise}`);
     }
+    await page.send("Page.navigate", { url: `${site}/appointments/book` });
+    await page.until(`(() => {
+      const one = document.querySelectorAll("[data-appointment]")[6];
+      one?.click();
+      return one !== undefined;
+    })()`);
+    await page.until(`document.querySelector("[data-panel] dl")`);
+    await check(page, `One appointment, ${size}`);
     await page.send("Page.navigate", { url: `${site}/patients/912/account` });
     await page.until(press("Select Patient"));
     await page.until(`document.querySelector("aside input")`);
@@ -255,5 +263,5 @@ try {
   await end();
 }
 for (const fault of faults) console.error(`FAULT: ${fault}`);
-console.log(`${widths.length} sizes, ${addresses.length + 1} pages, ${faults.length} faults`);
+console.log(`${widths.length} sizes, ${addresses.length + 2} pages, ${faults.length} faults`);
 process.exit(faults.length > 0 ? 1 : 0);

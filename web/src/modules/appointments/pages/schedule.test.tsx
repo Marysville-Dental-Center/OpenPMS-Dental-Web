@@ -150,7 +150,7 @@ test("the day shows, one appointment opens beside it, and its patient is the sel
   const all = boxes(book);
   expect(all.length).toBe(made.period({ DateFrom: day, DateTo: day }, patients).Appointments.length);
   expect(all[0]?.getAttribute("aria-label")).toMatch(
-    /^8:\d\d AM to \d+:\d\d AM; Sample\d+, Anna; (Not Called|Confirmed); /,
+    /^8:\d\d AM to \d+:\d\d AM; Sample\d+, Anna; (Unconfirmed|Confirmed); /,
   );
   expect(
     within(book)
@@ -159,7 +159,7 @@ test("the day shows, one appointment opens beside it, and its patient is the sel
   ).toEqual(["Op 1", "Op 2", "Op 3", "Hygiene 1", "Hygiene 2", "Consult"]);
   await expectNoAxeFaults();
   if (all[0]) fireEvent.click(all[0]);
-  await screen.findByRole("heading", { name: /^Sample\d+, Anna · 40$/ });
+  await screen.findByRole("heading", { name: /^Sample\d+, Anna$/ });
   expect(box(numberOf(all[0]))?.getAttribute("aria-pressed")).toBe("true");
   await screen.findByRole("link", { name: /^Patients\s*Sample\d+, Anna$/ });
   await expectNoAxeFaults();
@@ -173,8 +173,10 @@ test("Arrived with one click, in the panel and in the book, and the way back", a
   const before = box(AptNum)?.getAttribute("aria-label");
   const element = box(AptNum);
   if (element) fireEvent.click(element);
-  fireEvent.click(await screen.findByRole("button", { name: "Arrived" }));
-  await screen.findByRole("button", { name: /^Arrived \d+:\d\d$/, pressed: true });
+  fireEvent.click(await screen.findByRole("button", { name: "Mark as arrived" }));
+  // What comes next has the button now, and the time stands at the step.
+  await screen.findByRole("button", { name: /^Seat in / });
+  await screen.findByText(/^\d+:\d\d [AP]M$/, { selector: "li span" });
   expect(box(AptNum)?.getAttribute("aria-label")).toContain("; Arrived; ");
   // The same element, with other words: nothing was drawn anew.
   expect(box(AptNum)).toBe(element);
@@ -187,7 +189,7 @@ test("Arrived with one click, in the panel and in the book, and the way back", a
 
   fireEvent.click(screen.getByRole("button", { name: "Undo" }));
   await waitFor(() => expect(box(AptNum)?.getAttribute("aria-label")).toBe(before));
-  await screen.findByRole("button", { name: "Arrived", pressed: false });
+  await screen.findByRole("button", { name: "Mark as arrived" });
   // The time had been filled in, so it takes the appointment's own save to empty it.
   expect(asked.find((one) => one.name.endsWith("/SaveEdit"))?.body).toMatchObject({
     AptNum,
@@ -200,7 +202,7 @@ test("nothing is taken back that somebody else has changed since", async () => {
   const AptNum = numberOf(boxes(book)[2]);
   const element = box(AptNum);
   if (element) fireEvent.click(element);
-  fireEvent.click(await screen.findByRole("button", { name: "Arrived" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Mark as arrived" }));
   const undo = await screen.findByRole("button", { name: "Undo" });
   made.confirm(AptNum, 504);
   fireEvent.click(undo);
@@ -230,7 +232,7 @@ test("a right click has the statuses, and without the right each says which one 
   fireEvent.click(entry);
   fireEvent.keyDown(entry, { key: "Escape" });
   fireEvent.click(element);
-  const arrived = await screen.findByRole("button", { name: "Arrived" });
+  const arrived = await screen.findByRole("button", { name: "Mark as arrived" });
   expect(arrived.getAttribute("aria-disabled")).toBe("true");
   fireEvent.click(arrived);
   expect(names().some((one) => one.endsWith("/Confirm"))).toBe(false);
@@ -252,10 +254,38 @@ test("days and views by key, and the day as a list", async () => {
   await act(async () => void fireEvent.keyDown(document.body, { key: "F2" }));
   await waitFor(() => expect(within(next).queryByRole("heading", { name: "Op 1" })).toBeNull());
   expect(location.search).toBe("?date=2027-01-13&view=2");
-  fireEvent.click(screen.getByRole("button", { name: "As a list" }));
+  fireEvent.click(screen.getByRole("radio", { name: "List" }));
   const list = await screen.findByRole("grid", { name: "Appointments on Wednesday, January 13, 2027" });
   expect(within(list).getAllByText("Hygiene 1").length).toBeGreaterThan(0);
+  expect(within(list).getByText(/^To come · \d+$/)).toBeTruthy();
   await expectNoAxeFaults();
+});
+
+test("who has arrived stands in the waiting room, and opens from there", async () => {
+  const today = made.now().day;
+  const one = made.period({ DateFrom: today, DateTo: today }, patients).Appointments[0];
+  // On a weekend the made-up practice is closed.
+  if (!one) return;
+  made.confirm(one.AptNum, 503);
+  await start();
+  // The window of the tests is narrow: the cards come when one asks for them.
+  fireEvent.click(await screen.findByRole("button", { name: "Waiting: 1" }));
+  const room = await screen.findByRole("region", { name: "Waiting room" });
+  expect(room.textContent).toContain("1 waiting");
+  fireEvent.click(within(room).getByRole("button", { name: /^Sample/ }));
+  await screen.findByRole("button", { name: /^Seat in / });
+  // The appointment takes the place of the cards, or stands beside the page where there is no room for them.
+  expect(screen.getByRole("heading", { name: /^Sample\d+, Anna$/ })).toBeTruthy();
+});
+
+test("another day from the title: the calendar, and months ahead", async () => {
+  await start();
+  fireEvent.click(screen.getByRole("button", { name: /^Tuesday, January 12/ }));
+  const box = await screen.findByRole("dialog", { name: "Another day" });
+  await expectNoAxeFaults();
+  fireEvent.click(within(box).getByRole("button", { name: "3 months" }));
+  await screen.findByRole("region", { name: "Appointments on Monday, April 12, 2027" });
+  expect(location.search).toBe("?date=2027-04-12");
 });
 
 test("up and down go from one appointment to the next", async () => {
@@ -288,7 +318,7 @@ test("the book opens with the view that the person had last, and keeps the next 
 test('a chosen "none" comes back, and is named to the API', async () => {
   mine = [{ UserNum: 1, ClinicNum: null, ApptViewNum: null }];
   await start();
-  expect((await viewButton()).textContent).toBe("View: none");
+  expect((await viewButton()).textContent).toBe("none");
   expect(viewAsked()).toEqual(["0"]);
 });
 
@@ -310,7 +340,7 @@ test("without a version there is no way back", async () => {
   const AptNum = numberOf(boxes(book)[4]);
   const element = box(AptNum);
   if (element) fireEvent.click(element);
-  fireEvent.click(await screen.findByRole("button", { name: "Arrived" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Mark as arrived" }));
   await screen.findByText(/: Arrived$/);
   expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   // The day is read again instead.
@@ -371,7 +401,10 @@ test("another operatory brings its provider and the length for them, all asked i
   const before = placeNow(AptNum);
   await key("m", ...Array.from({ length: 30 }, () => "ArrowDown"), "ArrowRight", "ArrowRight", "Enter");
   const dialog = await screen.findByRole("dialog", { name: "Move Appointment?" });
-  expect(within(dialog).getByRole("checkbox", { name: "Change provider to LAKE" })).toHaveProperty("checked", true);
+  expect(within(dialog).getByRole("checkbox", { name: "Change provider to Dr. Sample" })).toHaveProperty(
+    "checked",
+    true,
+  );
   if (one?.CodeNums.includes(4))
     await within(dialog).findByRole("checkbox", {
       name: /^Change length for new provider: \d+ instead of \d+ minutes$/,

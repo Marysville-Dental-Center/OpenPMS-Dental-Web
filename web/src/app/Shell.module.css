@@ -190,6 +190,8 @@
 }
 
 .page {
+  /* What is only read out lies within it, and doesn't make the window longer */
+  position: relative;
   grid-area: page;
   min-width: 0;
   overflow: auto;

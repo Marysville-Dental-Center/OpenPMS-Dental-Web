@@ -28,6 +28,7 @@ rows: `/dev/grid`.
 - `columns`, `rowKey`, `rowLook` and `note` must stay the same from one drawing to the next (outside the component, or `useMemo`), or all rows are drawn anew.
 - `text` is what is shown, copied and measured; `sortBy` gives the date, cents or number behind it.
 - `isSum` names the rows that are no records: a subtotal below its group, a total. They need a key of their own from `rowKey`.
+- `heading` names the rows that are the heading of a group: one text over the whole width.
 - `hint` of a column is what has no room in the cell. It shows on resting, on a tap, and from the row's menu.
 - `menu` is for the right click and for the button **...** that a row shows; `actions` for several marked rows, in a bar at the foot.
 - Rows are 44 pixels high, or 32 in compact. A long list begins with the small ones (`startsCompact`); each person can change it at a column's head.

@@ -1,25 +1,20 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 /* --from and --length are minutes, --lines is how many lines of text stand in one minute. */
 .book {
-  --line-height: calc(var(--letters) * 1.3);
+  --letters: calc(var(--text-body) * 0.95 * var(--scale));
+  --line-height: calc(var(--letters) * 1.27);
   --minute: calc(var(--line-height) * var(--lines));
+  --strip-width: 5px;
   position: relative;
   flex: 1;
   min-height: 0;
   overflow: auto;
-  border-top: 1px solid var(--stroke-strong);
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-card);
   background: var(--surface-raised);
   font-size: var(--letters);
   line-height: var(--line-height);
-  scroll-padding: 2rem 0 0 6rem;
-}
-
-:root[data-density="comfortable"] .book {
-  --line-height: calc(var(--letters) * 1.5);
-}
-
-:root[data-density="touch"] .book {
-  --line-height: calc(var(--letters) * 1.8);
+  scroll-padding: 3.5rem 0 0 5rem;
 }
 
 .sheet {
@@ -34,41 +29,59 @@
   position: sticky;
   z-index: 3;
   top: 0;
-  overflow: hidden;
-  height: 1.5rem;
-  padding: 0 2px;
-  border-right: 1px solid var(--stroke-strong);
-  border-bottom: 1px solid var(--stroke-strong);
-  background: var(--surface-subtle);
-  font-size: var(--text-body);
-  line-height: 1.5rem;
-  text-align: center;
-  text-overflow: ellipsis;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  column-gap: 0.4375rem;
+  height: 2.875rem;
+  padding: 0 0.625rem;
+  border-bottom: 1px solid var(--stroke);
+  border-left: 1px solid var(--stroke);
+  background: var(--surface-raised);
+  line-height: 1.25;
   white-space: nowrap;
 }
 
+.head i {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+}
+
+.head h2,
+.head small {
+  overflow: hidden;
+  grid-column: 2;
+  text-overflow: ellipsis;
+}
+
+.head h2 {
+  font-size: var(--text-body);
+  font-weight: 650;
+}
+
+.head small {
+  color: var(--text-secondary);
+  font-size: 0.71875rem;
+}
+
 .corner_ {
-  display: flex;
   z-index: 4;
   left: 0;
-  justify-content: flex-end;
-  padding: 0;
+  display: flex;
+  padding: 0 var(--space-2);
+  border-left: 0;
 }
 
 .notes {
-  flex: 1;
+  overflow: hidden;
+  padding: 0 0.375rem;
+  border-radius: var(--corner-round);
   background: var(--warning-subtle);
-  font-size: var(--text-small);
-}
-
-.barHeads {
-  display: flex;
-  height: 100%;
-}
-
-.barHead {
-  width: var(--bar);
-  border-left: 1px solid var(--stroke-strong);
+  color: var(--warning-text);
+  font-size: 0.71875rem;
+  font-weight: var(--bold);
 }
 
 /* ---- Time and providers, which stay at the left ---- */
@@ -78,45 +91,44 @@
   z-index: 2;
   left: 0;
   display: flex;
-  border-right: 1px solid var(--stroke-strong);
-  background: var(--surface-subtle);
+  gap: 2px;
+  padding-right: 3px;
+  background: var(--surface-raised);
 }
 
 .hours {
   position: relative;
-  width: 3.5em;
-}
-
-.hour,
-.minutes {
-  position: absolute;
-  top: calc(var(--from) * var(--minute));
-  right: 2px;
-  color: var(--text-secondary);
+  width: 2.875rem;
 }
 
 .hour {
-  color: var(--text);
-  font-weight: var(--bold);
+  position: absolute;
+  top: calc(var(--from) * var(--minute) - 0.5rem);
+  right: 0.25rem;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  white-space: nowrap;
 }
 
 .bar {
   position: relative;
-  width: var(--bar);
-  border-left: 1px solid var(--stroke-strong);
+  width: 5px;
 }
 
 .load {
   position: absolute;
-  top: calc(var(--from) * var(--minute) + 1px);
+  top: calc(var(--from) * var(--minute));
   right: 0;
   left: 0;
-  height: calc(var(--length) * var(--minute) - 1px);
+  height: calc(var(--length) * var(--minute));
   background: var(--ground);
+  opacity: 0.55;
 }
 
 .twice {
-  background: repeating-linear-gradient(135deg, var(--ground) 0 2px, var(--drawn-line) 2px 4px);
+  background: repeating-linear-gradient(135deg, var(--ground) 0 2px, var(--surface-raised) 2px 4px);
+  opacity: 1;
 }
 
 /* ---- Columns ---- */
@@ -124,21 +136,22 @@
 .column {
   position: relative;
   height: calc(1440 * var(--minute));
-  border-right: 1px solid var(--stroke-strong);
+  border-left: 1px solid var(--stroke);
 }
 
 .behind {
   position: absolute;
-  inset: 0;
   overflow: hidden;
+  background: var(--closed);
+  inset: 0;
 }
 
-/* A line for each step, a dark one for each hour. Over the ground, below the appointments. */
+/* A line for each hour and a fainter one for each half. Over the ground, below the appointments. */
 .lines::after {
   position: absolute;
   background:
-    repeating-linear-gradient(to bottom, var(--stroke-strong-hover) 0 1px, transparent 1px calc(60 * var(--minute))),
-    repeating-linear-gradient(to bottom, var(--stroke) 0 1px, transparent 1px calc(var(--step) * var(--minute)));
+    repeating-linear-gradient(to bottom, var(--stroke) 0 1px, transparent 1px calc(60 * var(--minute))),
+    repeating-linear-gradient(to bottom, var(--gridline) 0 1px, transparent 1px calc(30 * var(--minute)));
   content: "";
   inset: 0;
   pointer-events: none;
@@ -152,24 +165,39 @@
   height: calc(var(--length) * var(--minute));
 }
 
+.open {
+  background: var(--surface-raised);
+}
+
 .assigned {
-  width: var(--bar);
+  width: 3px;
 }
 
 .second {
-  left: var(--bar);
+  left: 4px;
 }
 
 .blockout {
   overflow: hidden;
-  outline-offset: -2px;
-  padding: 0 3px;
+  padding: 0.1875rem 0.625rem;
+  background: var(--closed);
+  box-shadow: inset 3px 0 0 var(--strip);
+  color: var(--text-secondary);
+  font-size: 0.9em;
   white-space: pre-line;
 }
 
-.notShown {
+.outline {
+  background: none;
+  outline: 2px solid var(--strip);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+
+.notShown,
+.holiday {
   position: sticky;
-  top: 3rem;
+  top: 3.5rem;
   padding: var(--space-2);
   color: var(--text-secondary);
   text-align: center;
@@ -177,41 +205,72 @@
 
 .now {
   position: absolute;
-  z-index: 1;
-  top: calc(var(--from) * var(--minute));
+  z-index: 0;
+  top: calc(var(--from) * var(--minute) - 1px);
   right: 0;
   left: 0;
-  height: 1px;
+  height: 2px;
   pointer-events: none;
+}
+
+.side .now {
+  right: -1px;
+  left: auto;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  transform: translateY(-0.25rem);
 }
 
 /* ---- One appointment ---- */
 
 .box {
   position: absolute;
-  top: calc(var(--from) * var(--minute));
+  z-index: 1;
+  top: calc(var(--from) * var(--minute) + 1px);
   /* At the right a little is left free, to click on the time behind it. */
-  left: calc((100% - 0.5rem) * var(--at));
+  left: calc(4px + (100% - 0.625rem) * var(--at));
   display: flex;
   container-type: inline-size;
   overflow: hidden;
-  width: calc((100% - 0.5rem) * var(--of));
-  height: calc(var(--length) * var(--minute));
+  width: calc((100% - 0.625rem) * var(--of) - 1px);
+  height: calc(var(--length) * var(--minute) - 2px);
   min-height: 3px;
   padding: 0;
-  border: 1px solid var(--drawn-line);
-  border-radius: 4px;
-  background: var(--ground);
+  border: 0;
+  border-radius: 8px;
+  background: var(--block);
+  color: var(--text);
   font: inherit;
   line-height: inherit;
   text-align: left;
   cursor: pointer;
 }
 
-.selected {
-  z-index: 1;
-  outline: 3px solid var(--accent);
-  outline-offset: -1px;
+.box:hover {
+  box-shadow: 0 0 0 1px var(--stroke-strong);
+}
+
+.selected,
+.selected:hover {
+  z-index: 2;
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.box:focus-visible {
+  z-index: 2;
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+.broken strong {
+  text-decoration: line-through;
+}
+
+.pale {
+  opacity: 0.55;
+  outline: 2px dashed var(--stroke-strong);
+  outline-offset: -2px;
 }
 
 /* The lower edge, where one takes it to make it longer or shorter. */
@@ -224,22 +283,19 @@
   cursor: ns-resize;
 }
 
-.pale {
-  opacity: 0.45;
-}
-
 /* What is held: where it would be. */
 .held {
   position: absolute;
-  z-index: 2;
+  z-index: 4;
   top: calc(var(--from) * var(--minute));
-  right: 0.5rem;
-  left: 0;
+  right: 6px;
+  left: 4px;
   height: calc(var(--length) * var(--minute));
-  padding: 0 3px;
+  padding: 0.1875rem 0.625rem;
   border: 2px solid var(--accent);
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--surface-raised) 75%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface-raised) 88%, transparent);
+  box-shadow: var(--shadow);
   color: var(--text);
   font-weight: var(--bold);
   pointer-events: none;
@@ -255,22 +311,12 @@
   cursor: ns-resize;
 }
 
-.box:focus-visible {
-  z-index: 1;
-  outline: 3px solid var(--text);
-  outline-offset: 0;
-}
-
+/* The provider's time in full color, the time in which nobody needs them pale */
 .timeBar {
   position: relative;
   flex: none;
-  width: var(--bar);
-  border-right: 1px solid var(--drawn-line);
-  background: repeating-linear-gradient(
-    to bottom,
-    var(--drawn-paper) 0 calc(var(--step) * var(--minute) - 1px),
-    var(--stroke-strong) 0 calc(var(--step) * var(--minute))
-  );
+  width: var(--strip-width);
+  background: color-mix(in srgb, var(--strip) 35%, var(--surface-raised));
 }
 
 .stretch {
@@ -279,11 +325,7 @@
   left: 0;
   width: 100%;
   height: calc(var(--length) * var(--minute));
-  background: repeating-linear-gradient(
-    to bottom,
-    var(--ground) 0 calc(var(--step) * var(--minute) - 1px),
-    var(--stroke-strong) 0 calc(var(--step) * var(--minute))
-  );
+  background: var(--ground);
 }
 
 .half {
@@ -291,12 +333,18 @@
   width: 50%;
 }
 
+/* Where somebody has typed letters into the bar, it is wide enough for them */
+.typed {
+  width: 0.875rem;
+}
+
 .letter {
   position: absolute;
   top: calc(var(--from) * var(--minute));
-  left: 1px;
+  left: 2px;
   color: var(--drawn-line);
   font-family: var(--font-mono);
+  font-size: 0.75em;
 }
 
 .words {
@@ -304,79 +352,143 @@
   flex: 1;
   overflow: hidden;
   min-width: 0;
-  padding: 0 1px;
+  /* Only whole lines: half a one can't be read */
+  height: calc(round(down, 100% - 0.125rem, var(--line-height)) + 0.125rem);
+  padding: 0.125rem 0.4375rem 0 0.5rem;
+}
+
+.first,
+.what {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.first strong {
+  overflow: hidden;
+  flex: 1;
+  font-weight: 650;
+  text-overflow: ellipsis;
+}
+
+.time {
+  color: var(--text-secondary);
+}
+
+.what {
+  flex-wrap: wrap;
+  row-gap: 0.125rem;
+}
+
+.does {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  overflow: hidden;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.names {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* On its own line, unless the appointment is short */
+.what .does {
+  flex: 1 0 100%;
+}
+
+.what > :last-child:not(.does) {
+  overflow: hidden;
+  max-width: 100%;
+  font-size: 0.86em;
+  line-height: 1.3;
+}
+
+.short .what {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+}
+
+.short .what .does {
+  flex: 1 1 0;
+}
+
+.short .what > :last-child:not(.does) {
+  flex: none;
 }
 
 .line {
   display: block;
+  font-size: 0.93em;
   overflow-wrap: anywhere;
   white-space: pre-line;
+}
+
+.strong {
+  font-weight: var(--bold);
 }
 
 .corner {
   position: absolute;
   right: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  max-width: 100%;
-}
-
-.UR {
-  top: 0;
-}
-
-/* From the bottom up, and from the right to the left: the last of the list is in the corner. */
-.LR {
   bottom: 0;
-}
-
-.inRow {
-  flex-direction: row-reverse;
-  gap: 3px;
-}
-
-.LR.inRow {
-  flex-direction: row;
+  display: flex;
+  gap: 0.25rem;
+  max-width: 100%;
+  padding-right: 0.375rem;
+  background: var(--block);
 }
 
 .mark {
   overflow: hidden;
   max-width: 100%;
-  height: var(--line-height);
-  padding: 0 1px;
-  border: 1px solid var(--drawn-line);
-  background: var(--drawn-paper);
-  line-height: calc(var(--line-height) - 2px);
+  padding: 0 0.3125rem;
+  border-radius: 6px;
+  background: var(--surface-raised);
+  font-size: 0.82em;
+  font-weight: var(--bold);
+  line-height: 1.35;
   white-space: nowrap;
 }
 
-.circle {
-  display: block;
-  flex: none;
-  width: calc(var(--line-height) - 2px);
-  height: calc(var(--line-height) - 2px);
-  margin: 1px;
-  border: 1px solid var(--drawn-line);
-  border-radius: 50%;
+.corner .mark {
+  background: none;
 }
 
-.cross {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  inset: 0;
-  fill: none;
-  stroke: var(--drawn-line);
+/* Done with. It stays to be read, and the eye goes on to the others. */
+.gone .words,
+.gone .timeBar {
+  opacity: 0.68;
 }
 
-.cross path {
-  vector-effect: non-scaling-stroke;
+/* Little width: the time goes first, then the word of the status; both are in what is read out */
+@container (max-width: 9.25rem) {
+  .short .what > :last-child:not(.does) {
+    gap: 0;
+    padding: 0.25rem;
+    font-size: 0;
+  }
 }
 
-/* Too narrow for words: a plain box. */
-@container (max-width: 14px) {
-  .timeBar,
+@container (max-width: 7.75rem) {
+  .time {
+    display: none;
+  }
+
+  .what > :last-child:not(.does) {
+    padding-right: 0.25rem;
+    padding-left: 0.25rem;
+    font-size: 0.8em;
+  }
+}
+
+/* Too narrow for words: a strip on light blue. */
+@container (max-width: 1.25rem) {
   .words {
     display: none;
   }

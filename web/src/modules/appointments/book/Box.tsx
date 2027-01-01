@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// One appointment in the book. It is drawn anew only when something on it has changed.
+// One appointment in the book. It is drawn anew only when something on it has changed. All have the same light blue; the provider's color is
+// the strip at the left, the status a word with its dot, and what else the practice's view shows stands below in its order.
 import { type CSSProperties, memo } from "react";
-import { fromArgb, textOn } from "../../../ui/colors";
+import { fromArgb, readableInk, textOn, token } from "../../../ui/colors";
 import { timeText } from "../../../ui/dates";
-import { type Appointment, type BookLists, lengthOf, minutesOf, type Patient } from "./answers";
+import { Status } from "../../../ui/Mark";
+import { type Appointment, type BookLists, isNote, lengthOf, minutesOf, type Patient } from "./answers";
 import styles from "./Book.module.css";
 import { coloredProcedures, insuranceOf, nameIn, textOf } from "./facts";
-import { type BookColors, groundOf, timeBar } from "./look";
+import { type BookColors, colorOf, stripOf, timeBar } from "./look";
 import type { Fact, View } from "./view";
 
 export interface BoxProps {
@@ -27,14 +29,20 @@ export interface BoxProps {
   isHeld: boolean;
 }
 
+/** These name the patient: the first of them is the title. */
+const names = new Set(["PatientName", "PatientNameF", "PatientNamePref", "ChartNumAndName", "PatNumAndName"]);
+const procedures = new Set(["Procs", "ProcsColored"]);
 /** These stand on their color, the other letters in it. */
 const onColor = new Set(["MedOrPremed_plus", "HasIns_I", "InsToSend_excl", "RecallPastDue_R", "ProphyPerioPastDue_P"]);
 
-const black = (color: number) => fromArgb(color) ?? "#000000";
-
-function statusOf({ Confirmed }: Appointment, { Defs }: BookLists) {
-  return Defs.find((one) => one.DefNum === Confirmed && one.Category === "ApptConfirmed");
+/** The practice's color for letters. Black is what has none, and white can't be read. */
+function inkOf(color: number): string | undefined {
+  const own = fromArgb(color);
+  return own && own !== "#000000" ? readableInk(own, token("--block")) : undefined;
 }
+
+export const statusOf = ({ Confirmed }: Pick<Appointment, "Confirmed">, { Defs }: Pick<BookLists, "Defs">) =>
+  Defs.find((one) => one.DefNum === Confirmed && one.Category === "ApptConfirmed");
 
 const words: Partial<Record<Appointment["AptStatus"], string>> = {
   Complete: "complete",
@@ -60,34 +68,53 @@ export function sentence({ appointment, patient, lists }: Pick<BoxProps, "appoin
 export const Box = memo(function Box(props: BoxProps) {
   const { appointment, patient, lists, view, colors, step, at, of, isSelected, isTabStop, isHeld } = props;
   const length = lengthOf(appointment);
+  const start = minutesOf(appointment.AptDateTime);
   const about = { appointment, patient, lists, isLate: props.isLate };
-  const ground = groundOf(appointment, { colors, lists, view, late: props.isLate });
-  const at_ = (corner: Fact["at"]) => view.facts.filter((one) => one.at === corner);
-  const marks = (corner: "UR" | "LR") => {
-    const all = at_(corner).map((fact) => <Mark key={fact.key} fact={fact} {...about} />);
-    return (
-      <span className={`${styles.corner} ${styles[corner]} ${view.isInRow[corner] ? styles.inRow : ""}`}>{all}</span>
-    );
-  };
+  const { AptStatus } = appointment;
+  const isPlain = isNote(appointment);
+  const color = colorOf(appointment, { colors, lists, view, late: props.isLate });
+  const strip = isPlain ? color : stripOf(appointment, lists);
+  const status = isPlain ? undefined : statusOf(appointment, lists);
+  // Another color than the provider's says something: late, or a color chosen for this one.
+  const isOther = !isPlain && AptStatus !== "Complete" && color !== strip;
+  // No room for a line of its own for the status, nor for what the view has in the corners. All of it is in the panel.
+  const isShort = (length / step) * view.linesPerStep < 4;
+  const main = view.facts.filter((one) => one.at === "Main" && one.name !== "ConfirmedColor");
+  const title = main.find((one) => names.has(one.name)) ?? main[0];
+  const does = main.find((one) => procedures.has(one.name));
+  const rest = main.filter((one) => one !== title && one !== does);
+  const marks = (corner: "UR" | "LR") =>
+    view.facts
+      .filter((one) => one.at === corner && one.name !== "ConfirmedColor")
+      .map((fact) => <Mark key={fact.key} fact={fact} {...about} />);
   return (
     <button
       type="button"
       data-appointment={appointment.AptNum}
-      className={`${styles.box} ${isSelected ? styles.selected : ""} ${isHeld ? styles.pale : ""}`}
+      className={[
+        styles.box,
+        isSelected && styles.selected,
+        isHeld && styles.pale,
+        AptStatus === "Broken" && styles.broken,
+        (AptStatus === "Complete" || AptStatus === "PtNoteCompleted") && styles.gone,
+        isShort && styles.short,
+      ]
+        .filter(Boolean)
+        .join(" ")}
       aria-label={sentence(props)}
       aria-pressed={isSelected}
       tabIndex={isTabStop ? 0 : -1}
       style={
         {
-          "--from": minutesOf(appointment.AptDateTime),
+          "--from": start,
           "--length": length,
           "--at": at / of,
           "--of": 1 / of,
-          "--ground": ground,
+          "--strip": strip,
         } as CSSProperties
       }
     >
-      <span className={styles.timeBar}>
+      <span className={`${styles.timeBar} ${appointment.ProvBarText ? styles.typed : ""}`}>
         {timeBar(appointment, lists, step).map((one) => (
           <span
             key={`${one.from} ${one.isHalf}`}
@@ -103,12 +130,33 @@ export const Box = memo(function Box(props: BoxProps) {
         ))}
       </span>
       <span className={styles.words}>
-        {at_("Main").map((fact) => (
+        <span className={styles.first}>
+          <strong style={{ color: title && inkOf(title.color) }}>{title && textOf(title, about)}</strong>
+          <span className={styles.time}>{timeText(start, { isShort: true })}</span>
+        </span>
+        {(does || status) && (
+          <span className={styles.what}>
+            <span className={styles.does}>
+              {does && <Procedures fact={does} {...about} />}
+              {!isShort && marks("UR")}
+            </span>
+            {status && (
+              <Status isMark color={fromArgb(status.ItemColor)}>
+                {status.ItemName}
+              </Status>
+            )}
+          </span>
+        )}
+        {isOther && (
+          <span className={styles.line}>
+            <Status color={color}>{props.isLate ? "Late" : "Own color"}</Status>
+          </span>
+        )}
+        {AptStatus === "Broken" && <span className={styles.line}>Broken</span>}
+        {rest.map((fact) => (
           <Line key={fact.key} fact={fact} {...about} />
         ))}
-        {marks("UR")}
-        {marks("LR")}
-        {appointment.AptStatus === "Broken" && <Cross />}
+        {!isShort && <span className={styles.corner}>{marks("LR")}</span>}
       </span>
       <span className={styles.edge} data-edge />
     </button>
@@ -117,44 +165,49 @@ export const Box = memo(function Box(props: BoxProps) {
 
 type Shown = Pick<BoxProps, "appointment" | "patient" | "lists" | "isLate"> & { fact: Fact };
 
-function Line({ fact, ...about }: Shown) {
-  const color = black(fact.color);
-  if (fact.name === "ConfirmedColor") return <Circle {...about} />;
-  if (fact.name === "ProcsColored") {
-    const all = coloredProcedures(about.appointment);
-    if (all.length === 0) return null;
+function Procedures({ fact, ...about }: Shown) {
+  const ink = inkOf(fact.color);
+  if (fact.name === "Procs")
     return (
-      <span className={styles.line}>
-        {all.map((one, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: the same procedure may be there twice, and nothing in it is kept
-          <span key={index} style={{ color: one.color === null ? color : black(one.color) }}>
-            {one.text}{" "}
-          </span>
-        ))}
+      <span className={styles.names} style={{ color: ink }}>
+        {textOf(fact, about)}
       </span>
     );
-  }
+  return (
+    <span className={styles.names}>
+      {coloredProcedures(about.appointment).map((one, index) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: the same procedure may be there twice, and nothing in it is kept
+        <span key={index} style={{ color: one.color === null ? ink : inkOf(one.color) }}>
+          {one.text}{" "}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function Line({ fact, ...about }: Shown) {
+  if (procedures.has(fact.name)) return <Procedures fact={fact} {...about} />;
   if (fact.name === "InsuranceColor")
-    return insuranceOf(about).map((one) => {
-      const own = fromArgb(one.color);
-      // Black is what a carrier without a color of its own has.
-      const ground = own && own !== "#000000" ? own : undefined;
+    return insuranceOf(about).map(({ text, color }) => {
+      const own = fromArgb(color);
       return (
-        <span key={one.text} className={styles.line} style={{ color }}>
-          <span style={ground ? { background: ground } : {}}>{one.text}</span>
+        <span key={text} className={styles.line}>
+          {/* Black is what a carrier without a color of its own has. */}
+          {own && own !== "#000000" ? <Status color={own}>{text}</Status> : text}
         </span>
       );
     });
   const text = textOf(fact, about);
+  const ink = inkOf(fact.color);
   return text ? (
-    <span className={styles.line} style={{ color }}>
+    <span className={`${styles.line} ${ink ? styles.strong : ""}`} style={{ color: ink }}>
       {text}
     </span>
   ) : null;
 }
 
+/** One letter or a few, in a corner. */
 function Mark({ fact, ...about }: Shown) {
-  if (fact.name === "ConfirmedColor") return <Circle {...about} />;
   const text =
     fact.name === "InsuranceColor"
       ? insuranceOf(about)
@@ -162,24 +215,13 @@ function Mark({ fact, ...about }: Shown) {
           .join("\n")
       : textOf(fact, about);
   if (!text) return null;
-  const color = black(fact.color);
+  const own = fromArgb(fact.color) ?? "#000000";
   return (
     <span
       className={styles.mark}
-      style={onColor.has(fact.name) ? { background: color, color: textOn(color) } : { color }}
+      style={onColor.has(fact.name) ? { background: own, color: textOn(own) } : { color: inkOf(fact.color) }}
     >
       {text}
     </span>
   );
 }
-
-function Circle({ appointment, lists }: Pick<Shown, "appointment" | "lists">) {
-  const color = fromArgb(statusOf(appointment, lists)?.ItemColor ?? 0) ?? "#ffffff";
-  return <span className={styles.circle} style={{ background: color }} />;
-}
-
-const Cross = () => (
-  <svg className={styles.cross} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-    <path d="M0 0L100 100M0 100L100 0" />
-  </svg>
-);

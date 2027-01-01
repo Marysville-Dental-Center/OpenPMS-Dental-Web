@@ -27,6 +27,8 @@ test.each([
   ["accent", ["surface", "surface-raised", "subtle-hover", "accent-subtle"]],
   ["accent-strong", ["surface-raised", "accent-subtle"]],
   ["text-secondary", ["quiet-subtle", "danger-subtle", "warning-subtle", "success-subtle"]],
+  ["text", ["block", "closed"]],
+  ["text-secondary", ["block", "closed"]],
   ["text-on-notice", ["notice"]],
   ["link-on-notice", ["notice"]],
 ])("%s can be read on %s (4.5 to 1)", (text, grounds) => {

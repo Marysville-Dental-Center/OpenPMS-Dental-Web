@@ -13,7 +13,7 @@ import {
 } from "react";
 import { useNow } from "../../../app/clock";
 import { defsOf, isPrefOn, prefOf } from "../../../app/lists";
-import { fromArgb, mixWithWhite, textOn } from "../../../ui/colors";
+import { fromArgb, mixWithWhite } from "../../../ui/colors";
 import type { Day } from "../../../ui/dates";
 import { timeText } from "../../../ui/dates";
 import { useKeys } from "../../../ui/keys";
@@ -97,9 +97,10 @@ export function Book(props: BookProps) {
   const first = useRef(firstOf(view, blocks, appointments, unassigned));
   useLayoutEffect(() => {
     const element = scroller.current;
-    const row = element?.querySelector<HTMLElement>(`[data-time="${Math.floor(first.current / step) * step}"]`);
-    if (element && row) element.scrollTop = row.offsetTop;
-  }, [step, scroller]);
+    const column = element?.querySelector<HTMLElement>("[data-operatory]");
+    // A little of what comes before shows that there is more.
+    if (element && column) element.scrollTop = Math.max(0, (first.current / (24 * 60)) * column.offsetHeight - 4);
+  }, [scroller]);
 
   /** From the first hour to the last, and from left to right: the order of the arrow keys. */
   const order = useMemo(
@@ -166,9 +167,10 @@ export function Book(props: BookProps) {
     [view.providers, appointments, step],
   );
   const notes = notesOf(blocks);
-  const letters = Number.parseFloat(prefOf(lists.Prefs, "ApptFontSize")) || 8;
+  // The practice's size in points, beside the 8 that the program begins with.
+  const letters = (Number.parseFloat(prefOf(lists.Prefs, "ApptFontSize")) || 8) / 8;
   const needsNow = view.facts.some((one) => one.name === "LateColor" || one.name === "IsLate_L");
-  const lineColor = fromArgb(Number(prefOf(lists.Prefs, "AppointmentTimeLineColor"))) ?? "#ff0000";
+  const lineColor = fromArgb(Number(prefOf(lists.Prefs, "AppointmentTimeLineColor"))) ?? "#c0262d";
   const isClosed = isHoliday(blocks);
   return (
     <section
@@ -191,13 +193,10 @@ export function Book(props: BookProps) {
       onKeyDown={onKeyDown}
       style={
         {
-          // The practice's size in points, but nothing that one can't read.
-          "--letters": `max(0.6875rem, ${letters / 12}rem)`,
+          "--scale": Math.max(0.85, letters),
           "--lines": view.linesPerStep / step,
           "--step": step,
-          "--bar": `${Number.parseFloat(prefOf(lists.Prefs, "ApptProvbarWidth")) || 11}px`,
-          "--narrowest": view.narrowestOperatory > 0 ? `${view.narrowestOperatory}px` : "5.5rem",
-          "--bars": view.providers.length,
+          "--narrowest": view.narrowestOperatory > 0 ? `${view.narrowestOperatory}px` : "7rem",
           "--operatories": view.operatories.length,
         } as CSSProperties
       }
@@ -209,33 +208,21 @@ export function Book(props: BookProps) {
               Notes<span className="only-read">: {notes.join("; ")}</span>
             </span>
           )}
-          <div className={styles.barHeads}>
-            {view.providers.map((one) => (
-              <span
-                key={one.ProvNum}
-                className={styles.barHead}
-                title={one.Abbr}
-                style={{ background: fromArgb(one.ProvColor) ?? "#ffffff" }}
-              />
-            ))}
-          </div>
         </div>
         {view.operatories.map((one) => (
-          <OperatoryHead key={one.OperatoryNum} operatory={one} providers={lists.Providers} />
+          <OperatoryHead
+            key={one.OperatoryNum}
+            operatory={one}
+            providers={lists.Providers}
+            works={worksIn(one, blocks, unassigned)}
+          />
         ))}
         <div className={styles.side}>
-          <Hours step={step} />
+          <Hours />
           {view.providers.map((one) => (
-            <Bar
-              key={one.ProvNum}
-              provider={one}
-              blocks={blocks}
-              load={loads.get(one.ProvNum)}
-              colors={colors}
-              step={step}
-            />
+            <Bar key={one.ProvNum} provider={one} load={loads.get(one.ProvNum)} step={step} />
           ))}
-          {now.day === day && <NowLine minutes={now.minutes} color={lineColor} />}
+          {now.day === day && <NowLine minutes={now.minutes} color={lineColor} hasDot />}
         </div>
         {view.operatories.map((one) => (
           <Column
@@ -276,63 +263,72 @@ const placeText = ({ kind, start, length, operatory }: Held, operatories: readon
     ? `${length} minutes, until ${timeText(start + length)}`
     : `${timeText(start)}, ${operatories.find((one) => one.OperatoryNum === operatory)?.OpName ?? ""}`;
 
-const NowLine = ({ minutes, color }: { minutes: number; color: string }) => (
-  <div className={styles.now} style={{ "--from": minutes, background: color } as CSSProperties} />
+const NowLine = ({ minutes, color, hasDot }: { minutes: number; color: string; hasDot?: boolean }) => (
+  <div
+    className={`${styles.now} ${hasDot ? styles.dot : ""}`}
+    style={{ "--from": minutes, background: color } as CSSProperties}
+  />
 );
 
-/** An operatory's head has the color of the provider it belongs to. */
-function OperatoryHead({ operatory, providers }: { operatory: Operatory; providers: BookLists["Providers"] }) {
+/** Who works in an operatory on this day, the first one first. */
+function worksIn(operatory: Operatory, blocks: readonly Block[], unassigned: number): string {
+  const hours = hoursIn(operatory, blocks, unassigned).toSorted(
+    (one, other) => minutesOf(one.StartTime) - minutesOf(other.StartTime),
+  );
+  return [...new Set(hours.map((one) => one.ProvNum ?? 0))].filter(Boolean).join();
+}
+
+/** The dot has the color of the provider it belongs to. */
+function OperatoryHead({
+  operatory,
+  providers,
+  works,
+}: {
+  operatory: Operatory;
+  providers: BookLists["Providers"];
+  /** The numbers of those who work in it on this day. */
+  works: string;
+}) {
   const { IsHygiene, ProvDentist, ProvHygienist, OpName } = operatory;
   const color = fromArgb(colorOfProvider(providers, IsHygiene ? ProvHygienist : ProvDentist));
+  const names = works
+    .split(",")
+    .flatMap((number) => providers.find((one) => one.ProvNum === Number(number))?.Abbr ?? [])
+    .join(", ");
   return (
-    <h2 className={styles.head} title={OpName} style={color ? { background: color, color: textOn(color) } : {}}>
-      {OpName}
-    </h2>
+    <div className={styles.head} data-head="" title={[OpName, names].filter(Boolean).join(": ")}>
+      <i style={color ? { background: color } : {}} />
+      <h2>{OpName}</h2>
+      <small>{names}</small>
+    </div>
   );
 }
 
-const Hours = memo(function Hours({ step }: { step: number }) {
+const Hours = memo(function Hours() {
   return (
-    <div className={`${styles.hours} ${styles.lines}`}>
-      {Array.from({ length: (24 * 60) / step }, (_, index) => index * step).map((time) => (
-        <span
-          key={time}
-          data-time={time}
-          className={time % 60 === 0 ? styles.hour : styles.minutes}
-          style={{ "--from": time } as CSSProperties}
-        >
-          {time % 60 === 0 ? timeText(time).replace(":00", "") : `:${time % 60}`}
+    <div className={styles.hours}>
+      {Array.from({ length: 24 }, (_, hour) => hour * 60).map((time) => (
+        <span key={time} className={styles.hour} style={{ "--from": time } as CSSProperties}>
+          {timeText(time).replace(":00", "")}
         </span>
       ))}
     </div>
   );
 });
 
-/** When a provider works, and when somebody needs them: once in their color, twice hatched, more often black. */
+/** When somebody needs a provider: once in their color, twice hatched, more often dark. */
 const Bar = memo(function Bar({
   provider,
-  blocks,
   load = nobody,
-  colors,
   step,
 }: {
   provider: Provider;
-  blocks: readonly Block[];
   load: readonly number[] | undefined;
-  colors: BookColors;
   step: number;
 }) {
-  const hours = blocks.filter((one) => one.SchedType === "Provider" && one.ProvNum === provider.ProvNum);
   const color = fromArgb(provider.ProvColor) ?? "#ffffff";
   return (
-    <div className={`${styles.bar} ${styles.lines}`} style={{ background: colors.closed }} aria-hidden="true">
-      {hours.map((one) => (
-        <div
-          key={one.ScheduleNum}
-          className={styles.ground}
-          style={{ ...ofTime(minutesOf(one.StartTime), minutesOf(one.StopTime)), background: colors.open }}
-        />
-      ))}
+    <div className={styles.bar} title={provider.Abbr} aria-hidden="true">
       {load.map((count, index) =>
         count === 0 ? null : (
           <div
@@ -342,7 +338,7 @@ const Bar = memo(function Bar({
             style={
               {
                 ...ofTime(index * step, (index + 1) * step),
-                "--ground": count > 2 ? "#000000" : color,
+                "--ground": count > 2 ? "var(--text)" : color,
               } as CSSProperties
             }
           />
@@ -380,37 +376,36 @@ function Column(props: ColumnProps) {
   return (
     <div className={styles.column} data-operatory={operatory.OperatoryNum}>
       {isHidden ? <p className={styles.notShown}>Not shown to you</p> : <Ground {...props} />}
+      {line !== null && <NowLine minutes={line} color={lineColor} />}
       {!isHidden && <Boxes {...props} />}
       {held?.operatory === operatory.OperatoryNum && (
         <div className={styles.held} style={ofTime(held.start, held.start + held.length)} aria-hidden="true">
           {held.kind === "length" ? `${held.length} min` : timeText(held.start)}
         </div>
       )}
-      {line !== null && <NowLine minutes={line} color={lineColor} key={operatory.OperatoryNum} />}
     </div>
   );
 }
 
-/** What stays the same as long as only appointments change. */
+/** What stays the same as long as only appointments change. The practice's colors stand as strips and dots, never as the ground. */
 const Ground = memo(
-  function Ground({ operatory, blocks, lists, colors, unassigned, isClosed }: ColumnProps) {
+  function Ground({ operatory, blocks, lists, unassigned, isClosed }: ColumnProps) {
     const hours = hoursIn(operatory, blocks, unassigned);
     const isTinted = isPrefOn(lists.Prefs, "ApptProvbarShowOnOps");
     const types = defsOf(lists.Defs, "BlockoutTypes", { withHidden: true });
     const isSolid = isPrefOn(lists.Prefs, "SolidBlockouts");
-    const colorOf = (provider: number | null) => fromArgb(colorOfProvider(lists.Providers, provider)) ?? "#ffffff";
+    const colorOf = (provider: number | null) => fromArgb(colorOfProvider(lists.Providers, provider)) ?? "#8492aa";
     return (
-      <div
-        className={`${styles.behind} ${styles.lines}`}
-        style={{ background: isClosed ? colors.holiday : colors.closed }}
-      >
-        {hours.map((one) => (
-          <div
-            key={one.ScheduleNum}
-            className={styles.ground}
-            style={{ ...ofTime(minutesOf(one.StartTime), minutesOf(one.StopTime)), background: colors.open }}
-          />
-        ))}
+      <div className={`${styles.behind} ${styles.lines}`}>
+        {isClosed && <p className={styles.holiday}>Holiday</p>}
+        {!isClosed &&
+          hours.map((one) => (
+            <div
+              key={one.ScheduleNum}
+              className={`${styles.ground} ${styles.open}`}
+              style={ofTime(minutesOf(one.StartTime), minutesOf(one.StopTime))}
+            />
+          ))}
         {isTinted &&
           tintsOf(hours).map((one) => (
             <div
@@ -420,7 +415,7 @@ const Ground = memo(
                 ...ofTime(one.start, one.stop),
                 left: `${(one.at / one.of) * 100}%`,
                 width: `${100 / one.of}%`,
-                background: mixWithWhite(colorOf(one.provider), 0.7),
+                background: mixWithWhite(colorOf(one.provider), 0.9),
               }}
             />
           ))}
@@ -441,18 +436,16 @@ const Ground = memo(
           })}
         {blockoutsIn(operatory, blocks).map((one) => {
           const type = types.find(({ DefNum }) => DefNum === one.BlockoutType);
-          const color = fromArgb(type?.ItemColor ?? 0) ?? "#ffffff";
           return (
             <div
               key={one.ScheduleNum}
-              className={`${styles.ground} ${styles.blockout}`}
-              style={{
-                ...ofTime(minutesOf(one.StartTime), minutesOf(one.StopTime)),
-                color: colors.blockoutText,
-                ...(isSolid
-                  ? { background: color, borderTop: "1px solid #000000" }
-                  : { outline: `2px solid ${color}` }),
-              }}
+              className={`${styles.ground} ${styles.blockout} ${isSolid ? "" : styles.outline}`}
+              style={
+                {
+                  ...ofTime(minutesOf(one.StartTime), minutesOf(one.StopTime)),
+                  "--strip": fromArgb(type?.ItemColor ?? 0) ?? "#8492aa",
+                } as CSSProperties
+              }
             >
               {[type?.ItemName, one.Note].filter(Boolean).join("\n")}
             </div>
@@ -462,9 +455,7 @@ const Ground = memo(
     );
   },
   (one, other) =>
-    (["operatory", "blocks", "lists", "colors", "unassigned", "isClosed"] as const).every(
-      (name) => one[name] === other[name],
-    ),
+    (["operatory", "blocks", "lists", "unassigned", "isClosed"] as const).every((name) => one[name] === other[name]),
 );
 
 const Boxes = memo(

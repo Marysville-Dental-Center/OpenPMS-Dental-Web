@@ -88,6 +88,8 @@ export interface GridProps<Row> {
    * them where they are: it sorts within a group. `rowKey` must give them a key too.
    */
   isSum?: (row: Row) => boolean;
+  /** Rows that are the heading of a group: this text over the whole width. They are no records either, and need a key too. */
+  heading?: (row: Row) => string | undefined;
   /** Text below the row, over its whole width. */
   note?: (row: Row) => string | undefined;
   /**
@@ -136,10 +138,15 @@ export function Grid<Row>(props: GridProps<Row>) {
     rowLook,
     note,
     details,
-    isSum,
+    heading,
     actions,
     empty,
   } = props;
+  const { isSum: isGivenSum } = props;
+  const isSum = useMemo(
+    () => (heading ? (row: Row) => heading(row) !== undefined || (isGivenSum?.(row) ?? false) : isGivenSum),
+    [heading, isGivenSum],
+  );
   const id = useId();
   const scroller = useRef<HTMLDivElement>(null);
   const head = useRef<HTMLDivElement>(null);
@@ -504,6 +511,7 @@ export function Grid<Row>(props: GridProps<Row>) {
                   look={rowLook}
                   note={note}
                   details={details}
+                  heading={heading}
                   isOpen={opened.has(keys[item.index] ?? "")}
                   hasCheck={hasChecks}
                   isSelected={now.selected.has(keys[item.index] ?? "")}
@@ -613,6 +621,7 @@ interface RowProps<Row> {
   note: ((row: Row) => string | undefined) | undefined;
   details: ((row: Row) => (() => ReactNode) | undefined) | undefined;
   isOpen: boolean;
+  heading: ((row: Row) => string | undefined) | undefined;
   hasCheck: boolean;
   isSum: boolean;
   isSelected: boolean;
@@ -644,6 +653,26 @@ function PlainRow<Row>(props: RowProps<Row>) {
   const note = props.note?.(row);
   const details = isSum ? undefined : props.details?.(row);
   const first = hasCheck ? 2 : 1;
+  const heading = props.heading?.(row);
+  if (heading !== undefined)
+    return (
+      // biome-ignore lint/a11y/useSemanticElements lint/a11y/useFocusableInteractive: as the grid itself, which has the focus for its rows
+      <div
+        id={id}
+        ref={measure}
+        role="row"
+        data-row={index}
+        data-index={index}
+        aria-rowindex={index + 2}
+        className={`${styles.row} ${styles.group} ${height === undefined ? styles.varied : ""}`}
+        style={{ transform: `translateY(${top}px)`, height }}
+      >
+        {/* biome-ignore lint/a11y/useSemanticElements lint/a11y/useFocusableInteractive: as above */}
+        <div role="gridcell" aria-colindex={1} aria-colspan={columns.length + first - 1}>
+          {heading}
+        </div>
+      </div>
+    );
   return (
     // biome-ignore lint/a11y/useSemanticElements lint/a11y/useFocusableInteractive: as the grid itself, which has the focus for its rows
     <div

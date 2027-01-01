@@ -92,6 +92,41 @@
   justify-content: space-between;
 }
 
+/* ---- Few words, in a column of the page ---- */
+
+.narrow {
+  width: 19rem;
+}
+
+.place {
+  display: contents;
+}
+
+.card {
+  width: auto;
+  height: 100%;
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-card);
+}
+
+.narrow .head {
+  padding: var(--space-4) var(--space-3) 0 1.125rem;
+  border-bottom: 0;
+}
+
+.narrow .head h2 {
+  font-size: 1.0625rem;
+}
+
+.narrow .body {
+  padding: var(--space-3) 1.125rem;
+}
+
+.narrow .foot {
+  padding: 0 1.125rem 1rem;
+  border-top: 0;
+}
+
 /* Little room: it covers the page's right side, and the page keeps its width */
 @media (min-width: 52.01rem) and (max-width: 68.75rem) {
   .panel {

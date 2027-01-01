@@ -151,14 +151,23 @@ Following works among the windows of one browser on one computer. The Windows ap
 
 ## The appointment book
 
-What stays: columns by operatory or provider, time down the side, the practice's views, colors and lines on an appointment, blockouts,
-production, the pinboard, the waiting room, the day's notes.
+What stays: columns by operatory, time down the side, the practice's views and what they show on an appointment, blockouts, production, the pinboard, the
+waiting room, the day's notes. What is new is the look: all appointments have the same light blue, and a color says one thing.
+
+- **The strip at the left** has the provider's color: full where the appointment needs them, pale where it doesn't. The same color is a dot at the head of the
+  operatory and the narrow bar beside the hours, hatched where a provider is needed twice.
+- **The status** is a word with the dot of the practice's color. Where there is no room for the word, as on half an hour in a narrow column, only the dot stands.
+- **What the view shows** stands below in the view's order and in its letters' colors. A view that colors by something else, such as being late or a color chosen for one
+  appointment, shows that as a dot with a word.
+- What nobody needs any more (dismissed, complete) is paler. Closed time and blockouts are gray, a blockout with the strip of its type's color.
+- **Beside the book**: the waiting room, the day in figures, who works. One appointment opens in their place. Where there is no room, a button with the number of those
+  who wait brings them over the book.
 
 | To do | How | In the Windows app |
 |---|---|---|
-| Look at another day | The buttons for day, week and month, the small calendar, arrow keys, `T` for today | The same buttons |
-| Look at an appointment | Click: the panel opens with procedures, balance, insurance, forms, alerts | Click selects; the rest is in other modules |
-| Change a status | Click in the panel, or right-click | The list at the right |
+| Look at another day | The arrows beside the title; a click on the title opens the calendar with the steps of a week, a month, 3, 4 and 6 months; arrow keys, `T` for today | Buttons for each step |
+| Look at an appointment | Click: it opens beside the book with the steps of the visit, procedures, balance, insurance, alerts | Click selects; the rest is in other modules |
+| Change a status | The one blue button for the next step, the field **Status** for any other, or right-click | The list at the right |
 | Move | Drag. The box shows time and operatory while moving. Or `M`, arrow keys, Enter | Drag |
 | Longer, shorter | Drag the lower edge, or `+` and `-` | Drag |
 | Move to another week | Drag onto **Pinboard**, or `P`; go there; drop | The same |
@@ -171,13 +180,13 @@ production, the pinboard, the waiting room, the day's notes.
 **No right to move?** The cursor says so before one drags, not after.
 
 **With keys:** arrow left and right change the day, `T` is today, `F1` to `F12` the first twelve views. Up and down go from one appointment to the
-next, Enter opens it, the menu key has its statuses. **As a list** shows the same day in words.
+next, Enter opens it, the menu key has its statuses. **List** shows the same day in words: who is waiting, who is seated, who comes later, who is done.
 
 **Arrived with one click**, in the panel or by a right click. The API stamps the time where the practice has tied it to the status. **Undo** shows for ten
 seconds; it does nothing if somebody else has changed the appointment since. Where the time was filled in, it needs the right to edit appointments.
 
-**Here now:** one day as the practice's views show it, the status, moving within the day and lengths, by mouse and by key, with Undo. **Not yet:** the week, blockouts to change, the pinboard, the side column
-(waiting room, production, staff, lab), the card when the mouse rests, second copies for the other provider, the marks of preauthorizations and of the payer's
+**Here now:** one day as the practice's views show it, the cards beside it, the list, the status, moving within the day and lengths, by mouse and by key, with Undo. **Not yet:** the week, blockouts to change, the pinboard,
+the reminders, the card when the mouse rests, second copies for the other provider, the marks of preauthorizations and of the payer's
 history, and the choice of a clinic. The book opens with the view that the person used last, on any computer.
 
 ## The chart

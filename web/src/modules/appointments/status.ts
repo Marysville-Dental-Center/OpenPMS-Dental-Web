@@ -17,6 +17,8 @@ export interface Status {
   number: number;
   name: string;
   color: string;
+  /** The practice doesn't use it any more. */
+  isHidden: boolean;
 }
 
 type Before = Pick<
@@ -34,17 +36,22 @@ const bare = (etag: string): string => etag.replace(/^W\/|"/g, "");
 export function useStatuses(): {
   of: (number: number | null | undefined) => Status | undefined;
   all: readonly Status[];
+  /** With the hidden ones. */
+  every: readonly Status[];
 } {
   const { lists } = useLists("Defs");
   return useMemo(() => {
-    const read = (withHidden: boolean) =>
-      defsOf(lists?.Defs ?? [], "ApptConfirmed", { withHidden }).map((one) => ({
-        number: one.DefNum,
-        name: one.ItemName,
-        color: fromArgb(one.ItemColor) ?? "#ffffff",
-      }));
-    const every = read(true);
-    return { all: read(false), of: (number) => every.find((one) => one.number === number) };
+    const every = defsOf(lists?.Defs ?? [], "ApptConfirmed", { withHidden: true }).map((one) => ({
+      number: one.DefNum,
+      name: one.ItemName,
+      color: fromArgb(one.ItemColor) ?? "#ffffff",
+      isHidden: one.IsHidden,
+    }));
+    return {
+      every,
+      all: every.filter((one) => !one.isHidden),
+      of: (number) => every.find((one) => one.number === number),
+    };
   }, [lists]);
 }
 

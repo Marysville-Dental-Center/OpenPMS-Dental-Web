@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Which appointment the panel shows, so that the book can mark it.
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 
 let shown: number | null = null;
 const listeners = new Set<() => void>();
@@ -16,6 +16,25 @@ const listen = (listener: () => void) => {
 };
 
 export const useShownAppointment = (): number | null => useSyncExternalStore(listen, () => shown);
+
+let mover: ((AptNum: number) => void) | null = null;
+
+/** For the book: what the button Move of the panel does. */
+export function useMoves(move: (AptNum: number) => void): void {
+  const last = useRef(move);
+  last.current = move;
+  useEffect(() => {
+    mover = (AptNum) => last.current(AptNum);
+    set(shown);
+    return () => {
+      mover = null;
+      set(shown);
+    };
+  }, []);
+}
+
+/** Nothing where the panel stands beside another page than the book. */
+export const useMove = (): ((AptNum: number) => void) | null => useSyncExternalStore(listen, () => mover);
 
 /** For the panel: this appointment is open, as long as the panel is there. */
 export function useShows(number: number): void {

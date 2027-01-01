@@ -105,19 +105,19 @@ const statuses = {
   dismissed: 505,
 };
 const codes = [
-  ["X001", "Cleaning", 110],
-  ["X002", "Exam", 65],
-  ["X003", "Pictures", 80],
-  ["X004", "Filling", 210],
-  ["X005", "Crown", 1240],
+  ["EX004", "Cleaning", 110],
+  ["EX012", "Exam", 65],
+  ["EX013", "Pictures", 80],
+  ["EX001", "Filling", 210],
+  ["EX002", "Crown", 1240],
 ];
 
 export const lists = {
   Providers: [
-    provider(1, "GRAY", "Gray", "b7d7f0", { PreferredName: "" }),
-    provider(2, "LAKE", "Lake", "f3d9a4"),
-    provider(3, "HYG1", "Reed", "c8e6c0", { IsSecondary: true }),
-    provider(4, "HYG2", "Stone", "e5c9e8", { IsSecondary: true }),
+    provider(1, "Dr. Example", "Example", "2f74e0", { PreferredName: "" }),
+    provider(2, "Dr. Sample", "Sample", "d9822b"),
+    provider(3, "R. Muster", "Muster", "2a9d67", { IsSecondary: true }),
+    provider(4, "K. Pattern", "Pattern", "8a5cc9", { IsSecondary: true }),
   ],
   Operatories: [
     operatory(1, "Op 1", 1),
@@ -127,7 +127,7 @@ export const lists = {
     operatory(5, "Hygiene 2", 2, 4),
     operatory(6, "Consult", null),
   ],
-  Employees: [{ EmployeeNum: 1, FName: "Robin", LName: "Sample", IsHidden: false }],
+  Employees: [{ EmployeeNum: 1, FName: "Fran", LName: "Dummy", IsHidden: false }],
   Carriers: [
     { CarrierNum: 1, CarrierName: "Example Dental", ApptTextBackColor: argb("fff2b3") },
     { CarrierNum: 2, CarrierName: "Sample Mutual", ApptTextBackColor: argb("000000") },
@@ -145,15 +145,15 @@ export const lists = {
       ["Patient note completed", "e6e0c2"],
     ]),
     ...defs("BlockoutTypes", 451, [
-      ["Lunch", "cfd8dc"],
-      ["Emergencies", "ffcdd2"],
+      ["Lunch", "8492aa"],
+      ["Emergencies", "c0262d"],
     ]),
     ...defs("ApptConfirmed", statuses.unconfirmed, [
-      ["Not Called", "ffffff"],
-      ["Confirmed", "90caf9"],
-      ["Arrived", "ffee58"],
-      ["Seated", "81c784"],
-      ["Dismissed", "b0bec5"],
+      ["Unconfirmed", "c0262d"],
+      ["Confirmed", "1d5bdb"],
+      ["Arrived", "e0a100"],
+      ["Seated", "1a7a45"],
+      ["Dismissed", "8492aa"],
     ]),
   ],
   ApptViews: [
@@ -192,7 +192,7 @@ export const lists = {
   ],
   Prefs: Object.entries({
     AppointmentTimeIncrement: "10",
-    AppointmentTimeLineColor: String(argb("d50000")),
+    AppointmentTimeLineColor: String(argb("c0262d")),
     AppointmentTimeArrivedTrigger: String(statuses.arrived),
     AppointmentTimeSeatedTrigger: String(statuses.seated),
     AppointmentTimeDismissedTrigger: String(statuses.dismissed),
@@ -200,6 +200,7 @@ export const lists = {
     ApptProvbarWidth: "11",
     ScheduleProvUnassigned: "1",
     SolidBlockouts: "1",
+    WaitingRoomAlertTime: "15",
     ApptProvbarShowOnOps: "0",
   }).map(([PrefName, ValueString]) => ({ PrefName, ValueString })),
   ProcedureCodes: codes.map(([ProcCode, Descript], index) => ({
@@ -254,7 +255,7 @@ function makeDay(day, patients) {
       AptStatus: "Scheduled",
       Pattern: IsHygiene ? "X".repeat(units) : `//${"X".repeat(Math.max(0, units - 4))}//`,
       PatternSecondary: IsHygiene ? `${"/".repeat(units - 2)}XX` : "",
-      Confirmed: [statuses.unconfirmed, statuses.confirmed][roll(2)],
+      Confirmed: roll(5) === 0 ? statuses.unconfirmed : statuses.confirmed,
       TimeLocked: false,
       Op,
       Note: roll(6) === 0 ? "Wants to be called an hour before." : "",
@@ -429,6 +430,17 @@ const patientIn = (one) => ({
   PatFields: one.PatNum % 4 === 0 ? [{ FieldName: "Likes", FieldValue: "Mornings" }] : [],
 });
 
+/** Who has arrived today and isn't seated. */
+function waitingNow(patients) {
+  return dayOf(now().day, patients)
+    .filter((one) => one.DateTimeArrived && !one.DateTimeSeated)
+    .map((one) => {
+      const { LName, FName, Preferred } = patients.find(({ PatNum }) => PatNum === one.PatNum);
+      const { AptNum, PatNum, Op, AptDateTime, DateTimeArrived } = one;
+      return { AptNum, PatNum, LName, FName, Preferred, Op, AptDateTime, DateTimeArrived };
+    });
+}
+
 export function period({ DateFrom, DateTo }, patients) {
   const Appointments = dayOf(DateFrom, patients);
   const PatNums = [...new Set(Appointments.map((one) => one.PatNum))].sort((one, other) => one - other);
@@ -438,6 +450,21 @@ export function period({ DateFrom, DateTo }, patients) {
     Appointments,
     Patients: PatNums.map((number) => patientIn(patients.find((one) => one.PatNum === number))),
     Schedules: blocksOf(DateFrom),
+    WaitingRoom: waitingNow(patients),
+    LabCases: [{ OperatoryNum: 1, NotReceived: Appointments.filter((one) => one.LabCases.length > 0).length }],
+    Providers: blocksOf(DateFrom).filter((one) => one.SchedType === "Provider"),
+    Employees: [
+      {
+        ScheduleNum: 95,
+        SchedDate: DateFrom,
+        ProvNum: null,
+        EmployeeNum: 1,
+        StartTime: "07:45:00",
+        StopTime: "16:30:00",
+        Note: "",
+      },
+    ],
+    ProductionGoal: 22000,
     Covers: { PatNums },
   };
 }

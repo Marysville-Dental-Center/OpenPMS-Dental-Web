@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import type { Appointment, Block, BookLists, Operatory, Patient } from "./answers";
 import { ageOf, coloredProcedures, labOf, textOf } from "./facts";
 import { firstOf, hoursIn, loadsOf, steps, tintsOf } from "./hours";
-import { bookColors, groundOf, isLate, timeBar } from "./look";
+import { bookColors, colorOf, isLate, timeBar } from "./look";
 import { place } from "./place";
 import { type Fact, viewFor } from "./view";
 
@@ -287,7 +287,7 @@ test("an appointment has its provider's color, and another one where something m
   const all = lists();
   const shown = viewFor(7, all, []);
   const ground = (more: Partial<Appointment>, late = false, withLate = false) =>
-    groundOf(appointment(more), {
+    colorOf(appointment(more), {
       colors: bookColors(all),
       lists: all,
       view: withLate ? { ...shown, facts: [{ key: 1, name: "LateColor", color: argb("ff0000"), at: "Main" }] } : shown,

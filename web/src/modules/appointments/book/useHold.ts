@@ -147,7 +147,7 @@ export function useHold(options: HoldOptions) {
     const element = scroller.current;
     if (!element || !pressed.current?.isHeld) return;
     const box = element.getBoundingClientRect();
-    const head = element.querySelector<HTMLElement>("h2")?.offsetHeight ?? 0;
+    const head = element.querySelector<HTMLElement>("[data-head]")?.offsetHeight ?? 0;
     const { x, y } = pointer.current;
     const beyond = (at: number, from: number, to: number) =>
       at < from + edge ? Math.max(at - from - edge, -edge) : at > to - edge ? Math.min(at - to + edge, edge) : 0;

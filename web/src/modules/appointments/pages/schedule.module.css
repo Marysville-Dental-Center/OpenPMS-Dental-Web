@@ -14,3 +14,42 @@
 .day[aria-busy="true"] {
   opacity: 0.55;
 }
+
+.main {
+  position: relative;
+  display: flex;
+  flex: 1;
+  gap: var(--space-4);
+  min-height: 0;
+  padding: 0 var(--page-side) var(--space-3);
+}
+
+.side {
+  flex: none;
+  width: 16.75rem;
+  min-height: 0;
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8125rem;
+  height: 100%;
+  overflow-y: auto;
+}
+
+/* An opened appointment stands in the place of the cards */
+.side:has([data-panel]) .cards {
+  display: none;
+}
+
+.over {
+  position: absolute;
+  z-index: var(--above-panel);
+  inset: 0 var(--page-side) var(--space-3) auto;
+  padding: var(--space-2);
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-card);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}

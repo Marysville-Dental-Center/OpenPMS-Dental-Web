@@ -10,7 +10,7 @@ import { Tabs } from "../ui/Tabs";
 import styles from "./PatientHeader.module.css";
 import { useOpenPanel } from "./panels";
 import { lettersOf, nameOf, usePatient, usePatients } from "./patient";
-import { addressFor, patientTabs, placeAt } from "./places";
+import { addressFor, patientTabs, placeAt, tabAt } from "./places";
 import { narrow, useMedia } from "./useMedia";
 
 /** These need the height for themselves. */
@@ -31,6 +31,7 @@ export function PatientHeader({
   const { follows, setFollows } = usePatient();
   const address = useLocation({ select: (location) => location.href });
   const place = useLocation({ select: (location) => placeAt(location.pathname)?.place });
+  const tab = useLocation({ select: (location) => tabAt(location.pathname) });
   const { rows, isError } = usePatients([PatNum]);
   const row = rows?.[0];
   const isNarrow = useMedia(narrow);
@@ -133,7 +134,7 @@ export function PatientHeader({
           icon,
           address: addressFor(id, "", PatNum) ?? "/",
         }))}
-        now={address.split("?", 1)[0]}
+        now={addressFor(tab ?? "", "", PatNum) ?? undefined}
         onGo={(to) => router.history.push(to)}
       />
     </section>

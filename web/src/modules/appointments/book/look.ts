@@ -36,7 +36,8 @@ export function isLate({ AptDateTime, DateTimeArrived }: Appointment, now: { day
   return now.day > day || (now.day === day && now.minutes > minutesOf(AptDateTime));
 }
 
-export function groundOf(
+/** The color that the practice's view gives it: whose it is, or that it is late, complete, a note, or has one of its own. */
+export function colorOf(
   appointment: Appointment,
   { colors, lists, view, late }: { colors: BookColors; lists: BookLists; view: View; late: boolean },
 ): string {
@@ -51,6 +52,10 @@ export function groundOf(
   const first = providersIn(appointment)?.[0];
   return (first && fromArgb(colorOfProvider(lists.Providers, first))) || "#ffffff";
 }
+
+/** The first provider's color: the strip at the left. */
+export const stripOf = (appointment: Appointment, lists: BookLists): string =>
+  fromArgb(colorOfProvider(lists.Providers, providersIn(appointment)?.[0] ?? 0)) ?? "#8492aa";
 
 export interface Stretch {
   /** In minutes from the beginning of the appointment. */

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
 import { menu } from "./pages.data";
-import { addressFor, allPlaces, menuOf, menus, modules, nameOfPage, placeAt, placeOf, recordAt } from "./places";
+import { addressFor, allPlaces, menuOf, menus, modules, nameOfPage, placeAt, placeOf, recordAt, tabAt } from "./places";
 
 test("every entry of the old main menu is in one of the menus, or is a part of the frame", () => {
   const shown = menus.flatMap((name) => {
@@ -69,4 +69,18 @@ test("an address is known again, the nearest place first", () => {
 test("each module has its place", () => {
   for (const module of modules) expect(placeOf(module.place)?.area).toBe(module.name);
   expect([...allPlaces()].length).toBeGreaterThan(150);
+});
+
+test("a patient's page that is no tab stands under the tab of its area", () => {
+  const tabs = ["chart", "perio", "medical", "cards", "insurance", "forms", "overview", "appointments"];
+  expect(tabs.map((name) => tabAt(`/patients/912/${name}`))).toEqual([
+    "chart",
+    "chart",
+    "chart",
+    "account",
+    "family",
+    "patient-forms",
+    "overview",
+    undefined,
+  ]);
 });

@@ -1,9 +1,28 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { type ReactNode, useEffect, useId, useRef } from "react";
+import { type ReactNode, useEffect, useId, useRef, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "./Button";
 import { useAsk } from "./Dialog";
 import { useKeys } from "./keys";
 import styles from "./Panel.module.css";
+
+let place: HTMLElement | null = null;
+const listeners = new Set<() => void>();
+const putPlace = (element: HTMLElement | null) => {
+  place = element;
+  for (const listener of listeners) listener();
+};
+const usePlace = () =>
+  useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    () => place,
+  );
+
+/** A page with a column at its side can give it to a narrow panel: then that stands there as a card, in the place of what was there. */
+export const PanelPlace = () => <div ref={putPlace} className={styles.place} />;
 
 /**
  * A short task beside the page, which stays in view and alive. There is one at most; what is large opens as a page. Save stands at the
@@ -19,10 +38,11 @@ export function Panel({
   isSaving,
   isUnsaved,
   isWide,
+  isNarrow,
   onOpenAsPage,
   onClose,
 }: {
-  title: string;
+  title: ReactNode;
   /** The line below the title: when, where, with whom. */
   about?: ReactNode;
   children: ReactNode;
@@ -36,17 +56,21 @@ export function Panel({
   isUnsaved?: boolean;
   /** For a list with many columns. */
   isWide?: boolean;
+  /** Few words, as about one appointment. It takes the page's own place for it (`PanelPlace`), where there is one. */
+  isNarrow?: boolean;
   onOpenAsPage?: () => void;
   onClose: () => void;
 }) {
   const ask = useAsk();
+  const own = usePlace();
+  const isCard = isNarrow && own !== null;
   const id = useId();
   const heading = useRef<HTMLHeadingElement>(null);
 
   // One goes to the panel when it opens and back to where one was when it closes.
   useEffect(() => {
     const before = document.activeElement;
-    const panel = heading.current?.closest("aside");
+    const panel = heading.current?.closest("[data-panel]");
     if (!panel?.contains(before)) heading.current?.focus();
     return () => {
       const isHere = document.activeElement === document.body || panel?.contains(document.activeElement);
@@ -80,8 +104,14 @@ export function Panel({
       : []),
   ]);
 
-  return (
-    <aside className={`${styles.panel} ${isWide ? styles.wide : ""}`} aria-labelledby={id}>
+  // Within the page it is a part of it, and beside the page a landmark of its own.
+  const Tag = isCard ? "section" : "aside";
+  const panel = (
+    <Tag
+      data-panel=""
+      className={`${styles.panel} ${isWide ? styles.wide : ""} ${isNarrow ? styles.narrow : ""} ${isCard ? styles.card : ""}`}
+      aria-labelledby={id}
+    >
       <header className={styles.head}>
         <div className={styles.title}>
           <h2 id={id} ref={heading} tabIndex={-1}>
@@ -111,8 +141,9 @@ export function Panel({
           )}
         </footer>
       )}
-    </aside>
+    </Tag>
   );
+  return isCard ? createPortal(panel, own) : panel;
 }
 
 /** A part of a panel or page with its own heading. */

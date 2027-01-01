@@ -128,11 +128,14 @@ export function Menu({
 export function MenuButton({
   entries,
   head,
+  label,
   children,
   ...button
 }: Omit<ButtonProps, "onPress" | "ref" | "aria" | "children"> & {
   entries: MenuEntries;
   head?: string | undefined;
+  /** What one hears instead of the words, where these alone don't say what is chosen: "View: Everybody". */
+  label?: string | undefined;
   children: string;
 }) {
   const [isOpen, setOpen] = useState(false);
@@ -143,12 +146,14 @@ export function MenuButton({
         iconAfter="down"
         {...button}
         ref={at}
-        aria={{ "aria-haspopup": "menu", "aria-expanded": isOpen }}
+        aria={{ "aria-haspopup": "menu", "aria-expanded": isOpen, "aria-label": label }}
         onPress={() => setOpen(!isOpen)}
       >
         {children}
       </Button>
-      {isOpen && <Menu label={children} head={head} entries={entries} at={at} onClose={() => setOpen(false)} />}
+      {isOpen && (
+        <Menu label={label ?? children} head={head} entries={entries} at={at} onClose={() => setOpen(false)} />
+      )}
     </>
   );
 }

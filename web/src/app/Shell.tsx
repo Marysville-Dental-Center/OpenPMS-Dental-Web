@@ -221,7 +221,7 @@ export function Shell() {
     document.title = titleAt(path);
     // Who uses the keyboard goes on in the new page, unless it has put the cursor somewhere itself.
     const now = document.activeElement;
-    if (!main.current?.contains(now) && !now?.closest("aside")) main.current?.focus({ preventScroll: true });
+    if (!main.current?.contains(now) && !now?.closest("[data-panel]")) main.current?.focus({ preventScroll: true });
   }, [path]);
 
   /** Where one was last under each way: one comes back to the same day of the book, and to the same tab of the patient. */

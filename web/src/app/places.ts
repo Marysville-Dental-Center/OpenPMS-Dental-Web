@@ -172,6 +172,13 @@ export const patientTabs: readonly { name: string; place: string; icon: IconName
   { name: "Forms", place: "patient-forms", icon: "forms" },
 ];
 
+/** Under which tab a page of a patient stands: itself, or the tab of its area, as Chart for the perio chart. */
+export function tabAt(path: string): string | undefined {
+  const place = placeAt(path)?.place;
+  const own = patientTabs.find((tab) => tab.place === place?.id);
+  return (own ?? patientTabs.slice(1, -1).find((tab) => placeOf(tab.place)?.area === place?.area))?.place;
+}
+
 /** Where a patient opens: Overview, and until that is here the first tab that is. */
 export const openingOf = (patNum: number): string =>
   addressFor((patientTabs.find(({ place }) => isBuilt(place)) ?? { place: "overview" }).place, "", patNum) ?? "/";

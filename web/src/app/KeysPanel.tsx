@@ -9,6 +9,9 @@ import { useSidePanel } from "./panel";
 import { placeAt } from "./places";
 import styles from "./Shell.module.css";
 
+const arrows: Record<string, string> = { ArrowLeft: "←", ArrowRight: "→", ArrowUp: "↑", ArrowDown: "↓" };
+const written = (keys: string) => keys.replace(/Arrow\w+/, (name) => arrows[name] ?? name);
+
 /** The ? of each page: its keys, and what it was in the Windows app. */
 export function KeysPanel() {
   const { close } = useSidePanel();
@@ -29,7 +32,7 @@ export function KeysPanel() {
           {own.map((binding) => (
             <div key={binding.keys}>
               <dt>
-                <kbd>{binding.keys.replace("ArrowLeft", "←").replace("ArrowRight", "→")}</kbd>
+                <kbd>{written(binding.keys)}</kbd>
               </dt>
               <dd>{binding.does}</dd>
             </div>

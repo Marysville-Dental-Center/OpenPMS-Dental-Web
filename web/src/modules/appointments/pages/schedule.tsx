@@ -8,9 +8,11 @@ import { useOpenPanel } from "../../../app/panels";
 import { usePatient } from "../../../app/patient";
 import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
-import { blockedText } from "../../../ui/Button";
+import { narrow, useMedia } from "../../../app/useMedia";
+import { Button, blockedText } from "../../../ui/Button";
 import { longDate, useToday } from "../../../ui/dates";
 import { Menu, type MenuEntries } from "../../../ui/Menu";
+import { PanelPlace } from "../../../ui/Panel";
 import type { Point } from "../../../ui/popover";
 import { Empty, Failed, Loading } from "../../../ui/States";
 import { type Appointment, type Block, bookLists, type Patient, type Period } from "../book/answers";
@@ -18,16 +20,28 @@ import { Book, stepOf, useInView } from "../book/Book";
 import { DateBar } from "../book/DateBar";
 import { DayList } from "../book/DayList";
 import { nameIn } from "../book/facts";
-import { useShownAppointment } from "../book/selected";
+import { useMoves, useShownAppointment } from "../book/selected";
 import { type Kind, useHold } from "../book/useHold";
 import { viewFor, viewsOf } from "../book/view";
 import { useMover } from "../move/useMover";
+import { DaySide } from "../side/DaySide";
 import { useSetStatus, useStatuses } from "../status";
 import { hasNone, none, useView } from "../useView";
 import styles from "./schedule.module.css";
 
 const isDay = (text: string | undefined): text is string => /^\d{4}-\d\d-\d\d$/.test(text ?? "");
 const nothing: readonly never[] = [];
+/** One read for all that the page shows. */
+const parts = [
+  "Appointments",
+  "Schedules",
+  "VerifyInsurance",
+  "WaitingRoom",
+  "LabCases",
+  "Providers",
+  "Employees",
+  "ProductionGoal",
+] as const;
 
 export default function Schedule() {
   const today = useToday();
@@ -48,7 +62,7 @@ export default function Schedule() {
         DateTo: day,
         // Always named, also the view "none": without operatories the API has no appointments.
         ApptViewNum: number ?? none,
-        Parts: ["Appointments", "Schedules", "VerifyInsurance"],
+        Parts: [...parts],
       },
     },
     { shown: { Days: [day, day] }, isOn: number !== undefined && isAllowed, keepsLast: true },
@@ -57,6 +71,9 @@ export default function Schedule() {
   // While the next day is on its way, the old one stays, paler. It is never shown as if it were the new one.
   const isOld = answer.isPlaceholderData;
   const wrong = error ?? (period && !isOld ? null : answer.error);
+
+  const isNarrow = useMedia(narrow);
+  const [isSide, setSide] = useState(false);
 
   const bar = (
     <DateBar
@@ -69,9 +86,15 @@ export default function Schedule() {
         setAddress({ view: String(next) });
         keep(next);
       }}
-      isList={list === "1"}
-      onList={(is) => setAddress({ list: is ? "1" : undefined }, { replace: true })}
-    />
+      shape={list === "1" ? "list" : "day"}
+      onShape={(next) => setAddress({ list: next === "list" ? "1" : undefined }, { replace: true })}
+    >
+      {isNarrow && period && isAllowed && (
+        <Button icon="clock" pressed={isSide} onPress={() => setSide(!isSide)}>
+          {`Waiting: ${period.WaitingRoom?.length ?? 0}`}
+        </Button>
+      )}
+    </DateBar>
   );
   return (
     <div className={styles.page}>
@@ -96,6 +119,8 @@ export default function Schedule() {
             lists={lists}
             period={period}
             isList={list === "1"}
+            hasSide={!isNarrow || isSide}
+            isNarrow={isNarrow}
           />
         </div>
       ) : (
@@ -120,12 +145,17 @@ function OneDay({
   lists,
   period,
   isList,
+  hasSide,
+  isNarrow,
 }: {
   day: string;
   number: number;
   lists: Parameters<typeof viewFor>[1];
   period: Period;
   isList: boolean;
+  /** Without room for it, it lies over the book as soon as somebody asks for it. */
+  hasSide: boolean;
+  isNarrow: boolean;
 }) {
   const blocks = (period.Schedules ?? nothing) as readonly Block[];
   const appointments = (period.Appointments ?? nothing) as readonly Appointment[];
@@ -158,6 +188,10 @@ function OneDay({
   };
   const [menu, setMenu] = useState<{ appointment: Appointment; at: Point } | null>(null);
   useInView(selected);
+  useMoves((AptNum) => {
+    const one = appointments.find((other) => other.AptNum === AptNum);
+    if (one) hold.begin(one, "move");
+  });
 
   const open = async (appointment: Appointment) => {
     // First the patient: from there on everything on the screen is about them.
@@ -178,7 +212,7 @@ function OneDay({
       </Empty>
     );
   return (
-    <>
+    <div className={styles.main}>
       {question}
       {isList ? (
         <DayList
@@ -215,7 +249,15 @@ function OneDay({
           onClose={() => setMenu(null)}
         />
       )}
-    </>
+      {hasSide && (
+        <div className={`${styles.side} ${isNarrow ? styles.over : ""}`}>
+          {!isNarrow && <PanelPlace />}
+          <div className={styles.cards}>
+            <DaySide day={day} period={period} view={view} lists={lists} />
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 

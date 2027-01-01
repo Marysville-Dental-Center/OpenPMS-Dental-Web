@@ -38,7 +38,10 @@ export interface ButtonProps extends Blocked {
   busy?: boolean;
   type?: "button" | "submit";
   ref?: Ref<HTMLButtonElement>;
-  aria?: Pick<ComponentProps<"button">, "aria-expanded" | "aria-haspopup" | "aria-controls" | "aria-keyshortcuts">;
+  aria?: Pick<
+    ComponentProps<"button">,
+    "aria-expanded" | "aria-haspopup" | "aria-controls" | "aria-keyshortcuts" | "aria-label"
+  >;
   tabIndex?: number;
   /** In a question: the keyboard begins here. */
   isFirst?: boolean;
