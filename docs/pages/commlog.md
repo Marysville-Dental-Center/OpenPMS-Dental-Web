@@ -41,6 +41,7 @@ Only a **new** entry, and only where the practice wants it (`CommLogAutoSave`): 
   The server hasn't answered. It is sent again by itself."
 - **No answer came to that one either, or to what somebody pressed:** nothing goes out by itself any more. What one wrote stays, and the panel says "Not saved yet. The server hasn't
   answered." with **Retry**. Retry and Save send the very same request with its key, and after it what was written since. Then it saves by itself again.
+- **A new entry that got no answer stays open until one comes.** A refusal of the next try alone (the sign-in has ended, the server is away) says nothing of the first one, so nothing is entered beside it.
 - **Who leaves after the first lost answer** is asked as always. If the entry itself was under way, the very same goes once more, as only its answer says which entry it is, and that one
   is deleted.
 - **Who leaves while it waits for a person** is asked too. Nothing is sent, also no deletion, and a message says that the entry may still be in the chart. The same message comes when

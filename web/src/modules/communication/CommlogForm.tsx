@@ -10,7 +10,7 @@ import { useUnsaved } from "../../app/panel";
 import { nameOf, usePatients } from "../../app/patient";
 import { troubleOf } from "../../app/problems";
 import { useRights } from "../../app/rights";
-import { useSave } from "../../app/saving";
+import { isForThisTry, mayBeDone, type Saved, useSave } from "../../app/saving";
 import { Bar } from "../../ui/Bar";
 import { Button, blockedText } from "../../ui/Button";
 import { Facts } from "../../ui/Card";
@@ -66,8 +66,16 @@ function useWire(): Wire {
   const { save: create } = useSave("createCommlog", { hasOwnRule: true });
   const { save: update } = useSave("updateCommlog");
   const { save: remove } = useSave("deleteCommlog");
+  /** The entry that got no answer. */
+  const lost = useRef<Saved<"createCommlog"> | null>(null);
   return {
-    create: (Body) => create({ Body }),
+    create: async (Body) => {
+      const answer = await create({ Body });
+      // The sign-in has ended, or the server is away: of the one before it that says nothing. It stays open, or another text would be entered beside it.
+      if (lost.current && !answer.ok && isForThisTry(answer.error)) return lost.current;
+      lost.current = !answer.ok && mayBeDone(answer.error) ? answer : null;
+      return answer;
+    },
     update: (CommlogNum, Body, etag) => update({ Path: { CommlogNum }, Body }, { etag }),
     remove: (CommlogNum, Reason, etag) =>
       remove({ Path: { CommlogNum }, ...(Reason !== "Deleted" && { Query: { Reason } }) }, { etag }),

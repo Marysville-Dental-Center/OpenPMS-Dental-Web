@@ -385,6 +385,27 @@ test("no answer to Save: it stays open with what one wrote, and Retry ends as Sa
   expect(others).toEqual([]);
 });
 
+test("no answer to Save, and the next try is refused for itself: what is written then goes after the first, not beside it", async () => {
+  const { panel, note } = await open("New");
+  lost = 1;
+  write(note, "Asked");
+  press("Save");
+  await within(panel).findByText(/The server hasn't answered/);
+  refusal = { status: 503, code: "api_unreachable" };
+  press("Retry");
+  await waitFor(() => expect(saves().length).toBeGreaterThan(1));
+  await within(panel).findByText(/The entry may be in the chart already/);
+  refusal = null;
+  write(note, "Asked to move.");
+  await waitFor(() => expect(screen.getByRole("button", { name: "Save" }).getAttribute("aria-busy")).not.toBe("true"));
+  press("Save");
+  await isGone();
+  const entered = saves().filter(({ method }) => method === "POST");
+  expect(new Set(entered.map(({ key }) => key)).size).toBe(1);
+  expect(entered.every(({ body }) => body?.Note === "Asked")).toBe(true);
+  expect(saves().at(-1)).toMatchObject({ method: "PUT", body: { Note: "Asked to move." } });
+});
+
 test("left after one lost answer: it asks, finds the entry by sending the same again, and deletes it", async () => {
   const { panel, note } = await open("New");
   lost = 1;
