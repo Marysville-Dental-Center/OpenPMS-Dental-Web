@@ -264,7 +264,12 @@ test("Premedicate, documenting the medications, and the notes", async () => {
   await press("Edit", within(screen.getByRole("region", { name: "Medical Info" })));
   const edit = await panel("Medical Info");
   type(edit.getByLabelText("Service Notes"), "Likes the evening.");
+  known.history = structuredClone(known.history);
   known.history.PatientNote.Service = "Somebody else's.";
+  await press("Save", edit);
+  // Theirs is found though nobody told the page of it, and nothing goes out before a person has seen it.
+  await edit.findByText(/Someone else changed the same note just now/);
+  expect(saves().some(({ body }) => "Service" in body)).toBe(false);
   await press("Save", edit);
   await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
   expect(saves().at(-1)?.body).toEqual({ Service: "Likes the evening." });
@@ -381,6 +386,21 @@ test("without the codes, or with an older server, Yes stays and it says why", as
   await click(screen.getByRole("radio", { name: "No" }));
   expect(await screen.findByText(/is recorded in the Windows app; until then Yes stays/)).toBeTruthy();
   expect(saves()).toHaveLength(0);
+});
+
+test("a smoking status that a colleague has chosen meanwhile is said before it is written over", async () => {
+  await open();
+  await press("Assessment");
+  const add = await panel("Tobacco Use Assessment");
+  const status = add.getByLabelText("Current Smoking Status") as HTMLSelectElement;
+  type(status, [...status.options].find((one) => one.text === "Smokes every day")?.value ?? "");
+  known.history = structuredClone(known.history);
+  known.history.Patient.SmokingSnoMed = "8517006";
+  await press("Save", add);
+  await add.findByText(/Someone else changed the smoking status just now/);
+  expect(saves()).toHaveLength(0);
+  await press("Save", add);
+  await waitFor(() => expect(saves()[0]?.body).toEqual({ SmokingSnoMed: "449868002" }));
 });
 
 test("the notes of a medication, for all patients, that a colleague writes meanwhile aren't written over unseen", async () => {

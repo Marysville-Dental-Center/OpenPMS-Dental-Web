@@ -108,6 +108,15 @@ function NewAssessment({ PatNum, medical }: { PatNum: number; medical: Ready }) 
     send: async ({ smoking, day, time, type, status }) => {
       const isOther = smoking !== stored.current;
       if (isOther) {
+        // The operation knows no version, so what somebody else has chosen meanwhile is looked for first.
+        const now = ((await readAgain()) ?? history).Patient.SmokingSnoMed;
+        if (now !== stored.current && now !== smoking) {
+          stored.current = now;
+          form.say(
+            "Someone else changed the smoking status just now; it stands in the card beside. Saving again puts yours in place of theirs.",
+          );
+          return null;
+        }
         const saved = await info.save({ SmokingSnoMed: smoking });
         if (!saved.ok) return saved;
         stored.current = smoking;

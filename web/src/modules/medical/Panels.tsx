@@ -1086,7 +1086,7 @@ function OfInfo({ medical }: { medical: Ready }) {
     isNew: false,
     check: nothing,
     send: async (_, changes) => {
-      const now = infoFields(medical.history);
+      const now = infoFields((await readAgain()) ?? medical.history);
       const clash = (Object.keys(changes) as (keyof typeof now)[]).some(
         (field) => now[field] !== seen[field] && now[field] !== changes[field],
       );
