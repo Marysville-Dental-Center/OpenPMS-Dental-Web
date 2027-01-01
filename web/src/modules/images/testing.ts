@@ -2,6 +2,7 @@
 // For tests only: pictures that come when the test says so. There is no view here, so nothing ever comes near it by itself.
 import { act } from "@testing-library/react";
 import { vi } from "vitest";
+import type { MountAnswer } from "./answers";
 
 let watchers: { tell: () => void }[] = [];
 
@@ -72,3 +73,42 @@ export function watchPictures(): Asked {
     },
   };
 }
+
+/** Four slots, two above two, with a text and an image beside them. Slot 3 holds two images, slot 4 none. */
+export const madeUpMount: MountAnswer = {
+  Mount: {
+    MountNum: 7,
+    PatNum: 912,
+    Description: "Bitewings",
+    Width: 1000,
+    Height: 800,
+    ColorBack: -16777216,
+    ColorFore: -1,
+    ColorTextBack: 16777215,
+  },
+  Items: [
+    { MountItemNum: 30, ItemOrder: -1, Xpos: 0, Ypos: 0, Width: 400, Height: 300 },
+    {
+      MountItemNum: 31,
+      ItemOrder: 0,
+      Xpos: 0,
+      Ypos: 700,
+      Width: 1000,
+      Height: 100,
+      TextShowing: "Right side",
+      FontSize: 40,
+    },
+    { MountItemNum: 22, ItemOrder: 2, Xpos: 500, Ypos: 0, Width: 400, Height: 300 },
+    { MountItemNum: 21, ItemOrder: 1, Xpos: 0, Ypos: 0, Width: 400, Height: 300 },
+    { MountItemNum: 23, ItemOrder: 3, Xpos: 0, Ypos: 350, Width: 400, Height: 300 },
+    { MountItemNum: 24, ItemOrder: 4, Xpos: 500, Ypos: 350, Width: 400, Height: 300 },
+  ],
+  Guides: [{ MountItemNum: 24, GuideLabel: "Lower left", IsMirror: false }],
+  Documents: [
+    { ETag: "a", Document: { DocNum: 61, PatNum: 912, MountItemNum: 21, ToothNumbers: "1,2,3" } },
+    { ETag: "b", Document: { DocNum: 62, PatNum: 912, MountItemNum: 22, IsFlipped: true, DegreesRotated: 90 } },
+    { ETag: "c", Document: { DocNum: 64, PatNum: 912, MountItemNum: 23 } },
+    { ETag: "d", Document: { DocNum: 63, PatNum: 912, MountItemNum: 23 } },
+    { ETag: "e", Document: { DocNum: 65, PatNum: 912, MountItemNum: 30, Description: "Retake: slot 2" } },
+  ],
+};

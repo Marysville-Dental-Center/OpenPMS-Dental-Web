@@ -15,3 +15,49 @@ export interface ImageRow {
   HasSmallPicture?: boolean;
   SmallPictureVersion?: string;
 }
+
+/** getMountView, as far as the layout goes. */
+export interface MountAnswer {
+  Mount: {
+    MountNum?: number;
+    PatNum?: number | null;
+    Description?: string;
+    Width?: number;
+    Height?: number;
+    ColorBack?: number;
+    ColorFore?: number;
+    ColorTextBack?: number;
+  };
+  Items: readonly MountSlot[];
+  Guides: readonly { MountItemNum?: number | null; GuideLabel?: string; IsMirror?: boolean }[];
+  Documents: readonly { Document: MountedDocument; ETag: string; Adjustments?: object | null }[];
+}
+
+export interface MountSlot {
+  MountItemNum?: number;
+  Xpos?: number;
+  Ypos?: number;
+  /** From 1: a place for a picture. 0: a text. -1: a picture that is beside the mount. */
+  ItemOrder?: number;
+  Width?: number;
+  Height?: number;
+  ToothNumbers?: string;
+  TextShowing?: string;
+  FontSize?: number;
+}
+
+export interface MountedDocument {
+  DocNum?: number;
+  PatNum?: number | null;
+  Description?: string;
+  MountItemNum?: number | null;
+  ToothNumbers?: string;
+  IsFlipped?: boolean;
+  DegreesRotated?: number;
+  CropX?: number;
+  CropY?: number;
+  CropW?: number;
+  CropH?: number;
+  /** The crop is measured the old way; prepareDocumentImage turns it into the new one. */
+  IsCropOld?: boolean;
+}

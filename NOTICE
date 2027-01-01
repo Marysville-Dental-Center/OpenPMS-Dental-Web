@@ -122,6 +122,12 @@ Translated from C# of Open PMS - Dental, to show images as it does:
   web/src/ui/image-viewer/ImageViewer.tsx (draggedLevels)
       from OpenPmsDental/User Controls/ControlImageDisplay.cs (RightDrag), the
       fork's own part, AGPL-3.0-or-later
+  web/src/modules/images/layout.ts
+    where a picture lies in its slot, written anew
+      from OpenPmsDentalBusiness/Imaging/ImageHelper.cs (CalcSizeFit,
+      ConvertCropIfNeeded), WpfControlsOD/Misc/ImageTools.cs (CalcScaleFit) and
+      OpenPmsDental/User Controls/ControlImageDisplay.cs (DrawMountOne)
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
 
 When more code, tooth models or other files are taken over from Open PMS - Dental,
 they are named here, with their place and their license: Open Dental's part is

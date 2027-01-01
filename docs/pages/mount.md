@@ -2,8 +2,8 @@
 
 Part of [the viewer](viewer.md) and of [Imaging](images.md): a mount as it lies there, and, from phase 4 on, filling, rearranging and regrouping it.
 
-**Status.** 2026-12-31. The Windows app's windows are read (at `08423b383`). Nothing is built
-yet.
+**Status.** 2026-12-31. The Windows app's windows are read (at `08423b383`). Built: how a mount is shown (`MountLayout.tsx` and `layout.ts` in `web/src/modules/images`). Not built:
+everything that changes one.
 
 **Read for it:** `User Controls/ControlImageDisplay*.cs` (seven files), `UnmountedBar.xaml.cs`, `Imaging/MountHelper.cs`, `MountRegroup.cs`, `MountSlotPlaces.cs`, `ImageTeeth.cs`,
 `FrmMountGroup`, `FrmMountItemEdit`, `FrmMountLayoutEdit`, `FrmDocumentSizeMount`, `ControlImages.MountDrop.cs`, `ControlImages.Regroup.cs`.
@@ -18,19 +18,19 @@ yet.
 | 0 | A text: `TextShowing` in `ColorFore` on `ColorTextBack` (may be clear), `FontSize` in points of the mount, never turned. It can't be chosen |
 | -1 | An image that belongs to the mount and is in no slot. It isn't on the sheet but beside it, under **Unmounted** |
 
-**A picture in its slot**, in this order: it is flipped left to right, turned clockwise, moved by its crop, made larger or smaller, and cut off at the slot's edge.
+**A picture in its slot** (`placeInSlot`), in this order: it is flipped left to right, turned clockwise, moved by its crop, made larger or smaller, and cut off at the slot's edge.
 
 | | |
 |---|---|
 | Without a crop | All of it fits after its turn, in the middle. The size is rounded to whole pixels, a half to the even one |
 | With a crop | `CropX`, `CropY` is the crop's center from the picture's center, **to the right and up**, in pixels of the image itself. The crop's width fills the slot; its height isn't looked at |
-| An old crop (`IsCropOld`) | Measured from the corner of the picture before it was turned. It is worked out anew for showing. `prepareDocumentImage` stores the new one |
+| An old crop (`IsCropOld`) | Measured from the corner of the picture before it was turned. It is worked out anew for showing (`cropOf`). `prepareDocumentImage` stores the new one |
 
 **An empty slot** shows its number, gray, as large as in the Windows app. Each slot has a thin gray line, the chosen one a yellow one.
 
 **Images beside the mount** stand in a row, all of each picture, the right way around and without its crop.
 
-**Drawings** on a mount are in the mount's pixels. An image's own drawings don't show in the mount; findings of the image analysis do, inside their slot.
+**Drawings** on a mount are in the mount's pixels. An image's own drawings don't show in the mount; findings of the image analysis do, inside their slot. Not built yet.
 
 **Moving around.** Arrow left and right go by number, up and down to the slot above or below, `Home` and `End` to the ends. `Enter` or a double click opens the image in the viewer. An empty
 slot can be chosen, as that is where a new image goes.
@@ -100,12 +100,13 @@ the page shows the names of the fields as they are stored.
 | Mount Information > Edit Layout; Edit Mount Layout; Edit Mount Item | **Edit Layout** in the mount's menu: the sheet itself, with a panel for the chosen slot. One **Save** for all |
 | Reorder All | The same: one clicks the slots in their order |
 | Double click on a text | The same, in the layout |
-| "Adjusted" on an image with filters | The same word in the slot, with the filters. |
+| "Adjusted" on an image with filters | The same word in the slot, with the filters. Not built |
 | Right click on a slot | The same menu, also at **...** and with the menu key |
 
 ## Not done, not tried
 
-- Nothing is built.
+- Nothing that changes a mount is built, no drawings, no "Adjusted", no zoom of the whole mount.
+- Shown in Chromium with made-up pictures, looked at, and checked with axe. Not beside the Windows app on the same mount, not on a tablet, not in another browser.
 - Text: the letters of another font break their lines elsewhere.
 
 ## Related
