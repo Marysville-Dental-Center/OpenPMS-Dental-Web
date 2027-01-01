@@ -14,6 +14,7 @@ import { useRights } from "../../../app/rights";
 import { Bar } from "../../../ui/Bar";
 import { type Blocked, Button } from "../../../ui/Button";
 import { PageHead } from "../../../ui/Card";
+import { useToday } from "../../../ui/dates";
 import { ChoiceField } from "../../../ui/Field";
 import { useKeys } from "../../../ui/keys";
 import { MenuButton, type MenuEntries } from "../../../ui/Menu";
@@ -23,6 +24,7 @@ import { menuOf } from "../act/menu";
 import { subjectOf } from "../act/rules";
 import { TasksPanel } from "../act/TasksPanel";
 import { useActs } from "../act/useActs";
+import { useVisitEntries } from "../act/useVisit";
 import { ConfirmText } from "../confirm/ConfirmText";
 import { type Draft, type EditLists, editLists, isNote, numbersIn, type Window } from "../edit/draft";
 import { EditAppointment } from "../edit/Edit";
@@ -112,6 +114,17 @@ function Stored({ window, lists }: { window: Window; lists: EditLists }) {
   const unsaved: Blocked = form.isUnsaved ? { why: "Save first what you changed." } : {};
   const first = (one: Blocked): Blocked => (form.isUnsaved ? unsaved : one);
   const isOnlyNote = isNote(status);
+  const today = useToday();
+  const ofVisit = useVisitEntries(
+    {
+      AptNum,
+      PatNum,
+      AppointmentTypeNum: stored?.AppointmentTypeNum ?? null,
+      AptStatus: status,
+      isToday: stored?.AptDateTime?.slice(0, 10) === today,
+    },
+    [patient.LName, patient.FName].filter(Boolean).join(", "),
+  );
   const entries: MenuEntries = menuOf(subject, acts, {
     onAppointments: () => void select(PatNum).then(() => router.history.push(`/patients/${PatNum}/appointments`)),
     onTasks: () => void open(<TasksPanel one={subject} />, { name: `tasks ${AptNum}`, keepsPage: true }),
@@ -129,12 +142,13 @@ function Stored({ window, lists }: { window: Window; lists: EditLists }) {
         ...missing("ViewAppointmentAuditTrail"),
         onSelect: () => void openPanel("audit", { Kind: "Appointment", PatNum, Key: AptNum }, { keepsPage: true }),
       },
+      ...(isOnlyNote ? [] : ofVisit),
     ])
     .map((entry) =>
       typeof entry === "object" &&
       "text" in entry &&
       form.isUnsaved &&
-      !/^(Patient App|Appointment T|Send T|Audit)/.test(entry.text)
+      !/^(Patient App|Appointment T|Send T|Audit|Visit S)/.test(entry.text)
         ? { ...entry, ...unsaved }
         : entry,
     );

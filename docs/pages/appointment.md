@@ -183,7 +183,9 @@ released, the patient books online from options or at any time, or staff schedul
 patient to staff is one save; the other way the release is withdrawn and a new one made. Soon and ASAP are the appointment's ASAP: where the one is changed, the other follows.
 Operations: `listSchedulingReleases`, `getSchedulingRelease`, `createSchedulingRelease`, `updateSchedulingRelease`, `withdrawSchedulingRelease`, `previewSchedulingReleaseSlots`.
 
-**Not yet:** Visit Summary and Record Visit, and picking a lab case that is there.
+**Record Visit** stands under **...** of an appointment of today, where its type is recorded; what was changed is saved first, as the recording goes by the stored appointment.
+
+**Not yet:** Visit Summary, and picking a lab case that is there.
 
 ## Used daily, and hardly
 
