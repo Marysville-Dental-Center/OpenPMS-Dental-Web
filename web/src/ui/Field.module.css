@@ -153,6 +153,12 @@ select.input:disabled {
   font-size: var(--text-small);
 }
 
+/* A long path or address in it goes on in the next line */
+.hint,
+.fault {
+  overflow-wrap: anywhere;
+}
+
 .fault {
   color: var(--danger);
 }
