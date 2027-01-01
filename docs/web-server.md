@@ -3,7 +3,7 @@
 **What this is.** The contract between the page in the browser and the web server: addresses, session, errors, live changes, and what the page is given at
 the start. Both sides are built against this page. Why it is so: [design.md](design.md#2-architecture).
 
-**Status.** 2026-12-31, first version. Built so far: everything but the ways in of a practice (Windows, form), `version`, workstations with a name, and HTTPS. Who changes something here tells the other side first. What the page gets from the API itself stands in the
+**Status.** 2026-12-31, first version. Built so far: everything but `version` and workstations with a name. Who changes something here tells the other side first. What the page gets from the API itself stands in the
 [API's specification](https://github.com/Marysville-Dental-Center/OpenPMS-Dental-API); its names and shapes are used as they are, and types are generated from it.
 
 ## Addresses
@@ -24,9 +24,9 @@ which makes the types of the page and the web server's list. What isn't on it is
 | Request | Body | Answer |
 |---|---|---|
 | `GET /app/session` | | 200 `Session`, or 401 `not_signed_in` |
-| `GET /app/signin` | | 200: which ways in there are, `{ "Ways": ["Windows", "Form", "Trial"], "IsNameTyped": false, "Users": [{ "UserNum": 3, "UserName": "Front Desk" }] }`. `Trial` exists only in test builds |
-| `GET /app/signin/windows` | | 200 `Session`, or 401 when the browser has no Windows account to show. The page asks once and then shows the form |
-| `POST /app/signin` | `{ "UserName": "...", "Password": "..." }` | 200 `Session`; 401 `sign_in_failed`; 423 `locked_out` with `Retry-After` |
+| `GET /app/signin` | | 200: which ways in there are, `{ "Ways": ["Windows", "Form", "Trial"], "IsNameTyped": true, "Users": [] }`. `Trial` exists only in test builds, and only there are there `Users` until shared computers are built |
+| `GET /app/signin/windows` | | 200 `Session`, or 401 when the browser has no Windows account to show; then the page shows the form. `?UserNum=3` after `several_users`. When to ask: below |
+| `POST /app/signin` | `{ "UserName": "...", "Password": "..." }`, and `UserNum` after `several_users` | 200 `Session`, or why not: the table below |
 | `POST /app/signin/trial` | `{ "UserNum": 3 }` | 200 `Session`. Test builds only |
 | `POST /app/signout` | | 204 |
 | `POST /app/active` | | 204. Somebody typed, clicked or touched. At most once a minute |
@@ -48,7 +48,11 @@ which makes the types of the page and the web server's list. What isn't on it is
 Then the page asks the API, through the web server: `getAuthMe` (rights), `getCapabilities` (time zone, what this API can do), `getReferenceData` (lists).
 
 - **The password** of `POST /app/signin` is the one of the Windows account. The web server gives it to the practice's directory to be checked and to nobody else: never to the API, never
-  into a log, an error text or a file. It is wiped from memory after the check.
+  into a log, an error text or a file. The server keeps it nowhere after the check.
+- **When the page asks for the Windows account by itself:** only in a browser where that has worked before. The page keeps that as a mark in the browser; it says nothing about anybody.
+  Otherwise it waits for a click on "Use this computer's Windows account". On a Windows computer that isn't set up for it, Chrome and Edge answer the question with a window of their
+  own for name and password, which would stand before our form each time.
+- A page on another site can't sign anybody in here: both ways need the header `Openpms-Csrf: signin`, as all others.
 - The cookie is the browser's and the server's matter. Scripts can't read it, and the page never sees a token of the API.
 - `SessionId` is a number for this sign-in, not a secret. `CsrfToken` is a secret and stays in memory.
 
@@ -63,6 +67,22 @@ Then the page asks the API, through the web server: `getAuthMe` (rights), `getCa
 | `Openpms-Background: true` | When the page asks by itself, not because somebody did something |
 
 Other headers are not passed on. Signing in needs `Openpms-Csrf: signin` and the browser's own `Sec-Fetch-Site: same-origin`.
+
+**Why nobody is signed in**
+
+| Status | `code` | What it means |
+|---|---|---|
+| 401 | `sign_in_failed` | Wrong name, wrong password, or an account that is linked to no user. It doesn't say which. Only a wrong password counts as an attempt |
+| 401 | `no_windows_account` | The browser showed no Windows account, or one that is none of this practice |
+| 401 | `clock_differs` | The ticket was refused because the clocks of computer and server differ by more than five minutes |
+| 403 | `not_linked` | The Windows account is good, and no user of Open PMS belongs to it |
+| 403 | `account_off`, `password_expired`, `account_locked` | The Windows account is switched off; its password must be changed in Windows first; Windows has locked it |
+| 409 | `several_users`, with `Users` | The account has several users. The page lets one choose and asks again with `UserNum` |
+| 423 | `locked_out`, with `Until` | Too many wrong passwords for this user, in any program of the practice |
+| 429 | `too_many_tries`, with `Retry-After` | 20 wrong passwords from this computer, or 100 from all, within 5 minutes |
+| 502 | `directory_unreachable` | The practice's directory gave no answer |
+
+The API's own codes come through too: `directory_sign_in_off`, `service_account`.
 
 ## Errors
 
@@ -109,8 +129,13 @@ Everything is given in the environment. There is no settings file yet.
 | `OPENPMS_API_ADDRESS` | The API: `https://name:port` |
 | `OPENPMS_API_AUTHORITY` | File (PEM) of the authority that the API's certificate comes from |
 | `OPENPMS_API_CERTIFICATE`, `OPENPMS_API_KEY` | Files (PEM) of this program's own certificate and its key. The API knows it as a client that signs its users in itself and as the practice's own program (`AuthenticatesUsers`, `IsOpenPmsProgram`) |
-| `OPENPMS_WEB_LISTEN` | Where it listens, `127.0.0.1:8080` if nothing is said. Other computers can't reach this version, as it has no HTTPS yet |
-| `OPENPMS_WEB_NAMES` | The names, with port, that browsers may use, with commas between them. If nothing is said, `127.0.0.1` and `localhost` with the port |
+| `OPENPMS_WEB_LISTEN` | Where it listens, `127.0.0.1:8080` if nothing is said. Another address than this computer's own needs HTTPS |
+| `OPENPMS_WEB_CERTIFICATE`, `OPENPMS_WEB_KEY` | Files (PEM) of the certificate for the browsers, with those between it and its authority, and its key. Changed files are taken within a minute, without a restart |
+| `OPENPMS_WEB_NAMES` | The names that browsers may use, with the port if it isn't the usual one, with commas between them. Needed with HTTPS; otherwise `127.0.0.1` and `localhost` with the port |
+| `OPENPMS_DIRECTORY_ADDRESS` | For name and password: the practice's directory, `ldaps://dc.example.com`; several with commas, the next is asked when one is away. Without it there is no form |
+| `OPENPMS_DIRECTORY_DOMAIN` | The domain's short name, as before the `\` in `EXAMPLE\anna` |
+| `OPENPMS_DIRECTORY_AUTHORITY` | File (PEM) of the authority that the directory's certificate comes from |
+| `OPENPMS_KERBEROS_REALM` | For the Windows account without typing: the domain as Kerberos writes it, `EXAMPLE.COM`. `KRB5_KTNAME` names the key table with the key of `HTTP/<first of OPENPMS_WEB_NAMES>`. Only in a program built with `--features kerberos` |
 
 **Against the API's trial server:** build the page (`npm run build` in `web`), then `cargo run -p web-server --features trial`. Only with `trial` can one sign in, by choosing one of the
 made-up users, without a password. Such a program says so when it starts, and is never given to anybody.

@@ -2,7 +2,9 @@
 //! The web server of Open PMS - Dental for the web: serves the page, keeps the sessions, passes requests and live changes on between the page and the OpenPMS API.
 
 mod guard;
+mod listen;
 mod live;
+mod log;
 mod operations;
 mod own;
 mod page;
@@ -10,8 +12,10 @@ mod pass_on;
 mod refusal;
 mod sessions;
 mod settings;
+mod sign_in;
 #[cfg(test)]
 mod tests;
+mod tries;
 
 use api_client::Api;
 use axum::{
@@ -21,7 +25,8 @@ use axum::{
 use operations::Operations;
 use sessions::Sessions;
 use settings::Settings;
-use std::{error::Error, net::SocketAddr, sync::Arc, time::Duration};
+use sign_in::Ways;
+use std::{error::Error, sync::Arc, time::Duration};
 use tokio::{net::TcpListener, signal, time::timeout};
 
 /// What all requests share.
@@ -31,11 +36,13 @@ struct App {
     operations: Operations,
     /// The names under which browsers may ask.
     names: Vec<String>,
+    ways: Ways,
+    is_https: bool,
 }
 
 impl App {
-    fn new(api: Api, names: Vec<String>) -> Arc<Self> {
-        Arc::new(Self { api, sessions: Arc::default(), operations: Operations::listed(), names })
+    fn new(api: Api, names: Vec<String>, ways: Ways, is_https: bool) -> Arc<Self> {
+        Arc::new(Self { api, sessions: Arc::default(), operations: Operations::listed(), names, ways, is_https })
     }
 }
 
@@ -52,14 +59,14 @@ fn routes(app: &Arc<App>) -> Router {
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
     let settings = Settings::read()?;
-    let app = App::new(Api::new(&settings.api, &settings.authority, &settings.certificate, &settings.key)?, settings.names);
+    let api = Api::new(&settings.api, &settings.authority, &settings.certificate, &settings.key)?;
+    let app = App::new(api, settings.names, settings.ways, settings.https.is_some());
     let listener = TcpListener::bind(settings.listen).await?;
-    println!("Listening on http://{}", listener.local_addr()?);
+    println!("Listening on {}://{}", if app.is_https { "https" } else { "http" }, listener.local_addr()?);
     if cfg!(feature = "trial") {
         println!("TEST BUILD: whoever opens the page can sign in as anybody. Only for the API's trial server.");
     }
-    let service = routes(&app).into_make_service_with_connect_info::<SocketAddr>();
-    axum::serve(listener, service).with_graceful_shutdown(stop(app)).await?;
+    listen::serve(listener, routes(&app), settings.https, stop(app)).await;
     Ok(())
 }
 

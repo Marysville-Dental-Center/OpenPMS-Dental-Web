@@ -34,7 +34,13 @@ export class ApiError extends Error {
   readonly request: string | null;
 
   constructor(
-    readonly problem: Schemas["Problem"] & { EndedReason?: string | null },
+    readonly problem: Schemas["Problem"] & {
+      EndedReason?: string | null;
+      /** With `locked_out`: when one can try again. */
+      Until?: string | null;
+      /** With `several_users`: whom to choose from. */
+      Users?: { UserNum: number; UserName: string }[];
+    },
     request: string | null,
   ) {
     super(problem.detail ?? problem.title);
@@ -99,7 +105,8 @@ async function send(method: string, address: string, body: unknown, options: Opt
   const headers = new Headers({ Accept: "application/json" });
   const asked = session;
   if (asked) headers.set("Openpms-Session", asked.SessionId);
-  if (method !== "GET" && csrf) headers.set("Openpms-Csrf", csrf);
+  // A read carries no secret; only the sign-in by ticket is a read that needs the header.
+  if (csrf && (method !== "GET" || csrf === "signin")) headers.set("Openpms-Csrf", csrf);
   if (options.idempotencyKey) headers.set("Idempotency-Key", options.idempotencyKey);
   if (options.ifMatch) headers.set("If-Match", options.ifMatch);
   if (options.ifNoneMatch) headers.set("If-None-Match", options.ifNoneMatch);
@@ -151,15 +158,22 @@ export async function readSession(): Promise<Session | null> {
 
 export const signInWays = (): Promise<SignInWays> => own("GET", "signin");
 
-/** With the Windows account of this computer; an `ApiError` with status 401 when the browser shows none. */
-export async function signInWithWindows(): Promise<Session> {
-  const now = await own<Session>("GET", "signin/windows");
+/**
+ * With the Windows account of this computer; an `ApiError` with status 401 when the browser shows none. `userNum` is the one chosen after `several_users`.
+ * By itself the page asks only in a browser where it has worked before (docs/web-server.md, "Session").
+ */
+export async function signInWithWindows(userNum?: number): Promise<Session> {
+  const query = userNum === undefined ? "" : `?UserNum=${userNum}`;
+  const now = await own<Session>("GET", `signin/windows${query}`, undefined, "signin");
   setSession(now);
   return now;
 }
 
-export async function signIn(how: { UserName: string; Password: string } | { UserNum: number }): Promise<Session> {
-  const now = await own<Session>("POST", "UserNum" in how ? "signin/trial" : "signin", how, "signin");
+/** With name and password, `UserNum` after `several_users`; or as a user of the trial. */
+export async function signIn(
+  how: { UserName: string; Password: string; UserNum?: number } | { UserNum: number },
+): Promise<Session> {
+  const now = await own<Session>("POST", "Password" in how ? "signin" : "signin/trial", how, "signin");
   setSession(now);
   return now;
 }

@@ -69,7 +69,6 @@ impl Tokens {
 }
 
 impl Session {
-    #[cfg_attr(not(feature = "trial"), allow(dead_code, reason = "the ways in of a practice come next"))]
     pub fn new(user: SignInUser, computer: String, issued: &Issued) -> Self {
         let now = Instant::now();
         Self {
@@ -243,7 +242,6 @@ impl Sessions {
     }
 
     /// Keeps the session, and looks after it until some time after its end.
-    #[cfg_attr(not(feature = "trial"), allow(dead_code, reason = "the ways in of a practice come next"))]
     pub fn add(self: &Arc<Self>, session: Session, api: &Api) -> Arc<Session> {
         let session = Arc::new(session);
         self.0.write().unwrap_or_else(PoisonError::into_inner).insert(session.cookie.clone(), Arc::clone(&session));

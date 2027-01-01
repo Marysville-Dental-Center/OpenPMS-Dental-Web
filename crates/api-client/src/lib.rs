@@ -7,7 +7,7 @@ mod problem;
 mod sessions;
 
 pub use problem::{Failure, Problem};
-pub use sessions::{DirectoryUser, How, Issued, NewSession, SignInScreen, SignInUser};
+pub use sessions::{DirectoryAttempt, DirectoryUser, DirectoryUsers, How, Issued, NewSession, SignInScreen, SignInUser};
 
 use bytes::Bytes;
 use http::{HeaderValue, Method, Request, Response, StatusCode, header};
@@ -132,11 +132,12 @@ impl Api {
 }
 
 /// ring, the library for the mathematics in all parts of the app (docs/decisions.md, "Building blocks").
+#[must_use]
 #[expect(
     deprecated,
-    reason = "ring has no key exchange that withstands quantum computers; both ends of this connection stand in the practice's own network"
+    reason = "ring has no key exchange that withstands quantum computers; the app is for the practice's own network and its VPN (docs/obstacles.md, 4)"
 )]
-fn provider() -> Arc<CryptoProvider> {
+pub fn provider() -> Arc<CryptoProvider> {
     Arc::new(rustls::crypto::ring::default_provider())
 }
 

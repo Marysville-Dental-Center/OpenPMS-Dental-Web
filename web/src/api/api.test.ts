@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { afterEach, expect, test, vi } from "vitest";
-import { ApiError, addressOf, api, ask, currentSession, type Session, setSession } from "./client";
+import { ApiError, addressOf, api, ask, currentSession, type Session, setSession, signInWithWindows } from "./client";
 import { makesOld, openLive } from "./live";
 
 const SESSION: Session = {
@@ -63,6 +63,14 @@ test("a read carries no secret", async () => {
   const sent = answers(Response.json({}));
   await api("getAuthMe");
   expect(sent().headers).not.toHaveProperty("openpms-csrf");
+});
+
+test("the sign-in by ticket shows that our own page asks, and names the chosen user", async () => {
+  setSession(null);
+  const sent = answers(Response.json(SESSION));
+  await signInWithWindows(6);
+  expect(sent().address).toBe("/app/signin/windows?UserNum=6");
+  expect(sent().headers).toMatchObject({ "openpms-csrf": "signin" });
 });
 
 test("an error has its code, and the end of the session is known everywhere", async () => {

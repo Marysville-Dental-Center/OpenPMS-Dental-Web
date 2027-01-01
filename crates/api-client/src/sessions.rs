@@ -11,8 +11,10 @@ use std::{fmt, time::Duration};
 /// How this program made sure who somebody is, for the API's audit log.
 #[derive(Clone, Copy, Debug, Serialize)]
 pub enum How {
-    /// The practice's directory checked the account.
+    /// The practice's directory checked name and password of the Windows account.
     Directory,
+    /// The person had signed in to the computer, whose Kerberos ticket shows the Windows account.
+    OperatingSystem,
     /// None of the ways of a practice: the trial's list of users.
     Other,
 }
@@ -90,6 +92,31 @@ pub struct DirectoryUser {
     pub user_num: i64,
     /// The user's name.
     pub user_name: String,
+    /// Too many wrong passwords, in this or another program of the practice.
+    pub is_locked_out: bool,
+    /// Until when.
+    #[serde(default)]
+    pub locked_until: Option<String>,
+}
+
+/// The users of a Windows account.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+pub struct DirectoryUsers {
+    /// The account's name without its domain, as the API read it from what was typed.
+    pub account: String,
+    /// None: the account is linked to nobody.
+    pub items: Vec<DirectoryUser>,
+}
+
+/// What the API made of an attempt.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+pub struct DirectoryAttempt {
+    /// `Recorded`, `LockedOut` (nothing was recorded) or `NoLinkedUser`.
+    pub outcome: String,
+    /// The users it was recorded on, as they are after it.
+    pub items: Vec<DirectoryUser>,
 }
 
 #[derive(Serialize)]
@@ -100,6 +127,14 @@ struct Create<'a> {
     auth_method: How,
     session_name: &'a str,
     log_sign_in: bool,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "PascalCase")]
+struct Account<'a> {
+    account: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    succeeded: Option<bool>,
 }
 
 #[derive(Serialize)]
@@ -115,6 +150,22 @@ impl Api {
     /// When the API can't be asked or says no.
     pub async fn sign_in_screen(&self) -> Result<SignInScreen, Failure> {
         self.json(Request::new(Full::default()), "/auth/signinscreen", None).await
+    }
+
+    /// The users that a Windows account belongs to. `account` is what was typed.
+    ///
+    /// # Errors
+    /// When the API can't be asked or says no: `directory_sign_in_off`, `service_account`.
+    pub async fn find_directory_users(&self, account: &str) -> Result<DirectoryUsers, Failure> {
+        self.json(post(&Account { account, succeeded: None })?, "/auth/directory/Users", None).await
+    }
+
+    /// Tells whether the directory took the password, for the lock that all programs of the practice share.
+    ///
+    /// # Errors
+    /// When the API can't be asked or says no.
+    pub async fn record_directory_attempt(&self, account: &str, succeeded: bool) -> Result<DirectoryAttempt, Failure> {
+        self.json(post(&Account { account, succeeded: Some(succeeded) })?, "/auth/directory/Attempts", None).await
     }
 
     /// Opens a session for somebody whom this program has checked. The API writes the sign-in to the security log.

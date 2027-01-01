@@ -2,7 +2,7 @@
 //! Who may ask: the cookie, the tab's own session, and the proof that a request comes from our page. And the headers of every answer.
 
 use crate::{
-    App,
+    App, log,
     refusal::Refusal,
     sessions::{Session, random},
 };
@@ -13,7 +13,7 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use serde_json::json;
-use std::{io::Write, sync::Arc, time::Instant};
+use std::{sync::Arc, time::Instant};
 use subtle::ConstantTimeEq;
 
 pub const COOKIE: &str = "__Host-session";
@@ -40,12 +40,16 @@ pub struct Done {
 }
 
 /// Around every request: the name asked for, the headers of the answer, one line in the log.
-pub async fn around(State(app): State<Arc<App>>, request: Request, next: Next) -> Response {
+pub async fn around(State(app): State<Arc<App>>, mut request: Request, next: Next) -> Response {
     let began = Instant::now();
     let number = random::<8>();
     let method = request.method().clone();
-    let path = request.uri().path();
+    let path = request.uri().path().to_owned();
     let data = path.starts_with("/app/") || path.starts_with("/api/");
+    // HTTP/2 has the name in the address. From here on it stands in one place.
+    if let Some(host) = request.uri().authority().and_then(|name| HeaderValue::from_str(name.as_str()).ok()) {
+        request.headers_mut().insert(header::HOST, host);
+    }
     // Behind a foreign name that leads to this address, a foreign page would count as our own.
     let known = text(request.headers(), "host").is_some_and(|host| app.names.iter().any(|name| name.eq_ignore_ascii_case(host)));
     let mut answer = if known || path == "/healthz" {
@@ -57,6 +61,10 @@ pub async fn around(State(app): State<Arc<App>>, request: Request, next: Next) -
     let headers = answer.headers_mut();
     for (name, value) in ALWAYS {
         headers.insert(name, HeaderValue::from_static(value));
+    }
+    if app.is_https {
+        // A month: long enough to matter, short enough to get out of a mistake with the certificate.
+        headers.insert(header::STRICT_TRANSPORT_SECURITY, HeaderValue::from_static("max-age=2592000"));
     }
     if data {
         headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
@@ -73,8 +81,7 @@ pub async fn around(State(app): State<Arc<App>>, request: Request, next: Next) -
             "status": answer.status().as_u16(),
             "ms": u64::try_from(began.elapsed().as_millis()).unwrap_or(u64::MAX),
         });
-        // A log that can't be written stops nobody's work.
-        let _ = writeln!(std::io::stdout(), "{line}");
+        log::line(&line);
     }
     answer
 }

@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! The whole server against a made-up API.
 
-use crate::{App, routes};
+use crate::{
+    App, routes,
+    sign_in::{Shown, Tickets, Ways},
+};
 use api_client::{Api, Issued, Limits, SignInUser};
 use axum::{
     Json, Router,
     body::{Body, to_bytes},
-    extract::State,
+    extract::{ConnectInfo, State},
     http::{HeaderMap, Method, Request, StatusCode, Uri, header},
     response::{IntoResponse, Response},
     routing::{any, get, post},
@@ -14,11 +17,13 @@ use axum::{
 use futures_util::StreamExt;
 use serde_json::{Value, json};
 use std::{
+    net::SocketAddr,
     sync::{Arc, Mutex},
     time::Duration,
 };
 use tokio::{io::AsyncReadExt, net::TcpListener, time::timeout};
 use tower::ServiceExt;
+use windows_sign_in::{Account, Answer, Refused};
 
 /// What the made-up API was asked, and what it does.
 #[derive(Default)]
@@ -31,6 +36,10 @@ struct Asked {
     stale: bool,
     /// Once set, the session is over.
     ended: Option<&'static str>,
+    /// What was told of passwords: account, right or wrong.
+    attempts: Vec<(String, bool)>,
+    /// Sessions that were opened: the user, and how they were checked.
+    opened: Vec<(i64, String)>,
 }
 
 type Made = Arc<Mutex<Asked>>;
@@ -71,6 +80,63 @@ async fn anything(State(made): State<Made>, method: Method, uri: Uri, headers: H
     ([("etag", "\"2\""), ("openpms-as-of", "a-5"), ("x-of-the-api", "1"), ("set-cookie", "a=b")], Json(json!({ "AptNum": 7 }))).into_response()
 }
 
+/// The users of an account, as the API tells them: anna is one, twin two, old one that is locked out.
+fn linked(account: &str, wrong: usize) -> Value {
+    let user = |number: i64, name: &str, is_locked: bool| json!({ "UserNum": number, "UserName": name, "DisplayName": name, "IsLockedOut": is_locked, "FailedAttempts": wrong, "LockedUntil": is_locked.then_some("2027-01-01T08:05:00-08:00") });
+    match account {
+        "anna" => json!([user(4, "Anna", wrong >= 5)]),
+        "twin" => json!([user(5, "Twin Desk", false), user(6, "Twin Office", false)]),
+        "old" => json!([user(7, "Old", true)]),
+        _ => json!([]),
+    }
+}
+
+async fn directory_users(Json(body): Json<Value>) -> Json<Value> {
+    let typed = body["Account"].as_str().expect("an account");
+    let account = typed.rsplit('\\').next().unwrap_or_default();
+    Json(json!({ "Account": account, "Items": linked(account, 0) }))
+}
+
+async fn directory_attempt(State(made): State<Made>, Json(body): Json<Value>) -> Json<Value> {
+    let mut asked = made.lock().expect("no test panics while it holds this");
+    let account = body["Account"].as_str().expect("an account").to_owned();
+    asked.attempts.push((account.clone(), body["Succeeded"] == true));
+    let wrong = asked.attempts.iter().filter(|(_, was_right)| !was_right).count();
+    Json(json!({ "Outcome": "Recorded", "Items": linked(&account, wrong) }))
+}
+
+async fn open_session(State(made): State<Made>, Json(body): Json<Value>) -> Json<Value> {
+    let mut asked = made.lock().expect("no test panics while it holds this");
+    asked.opened.push((body["UserNum"].as_i64().expect("a number"), body["AuthMethod"].as_str().unwrap_or_default().to_owned()));
+    Json(tokens(0))
+}
+
+/// A directory and tickets without a domain: the password is "right", or says what is wrong with it; the ticket is the account's name.
+fn ways() -> Ways {
+    let tickets = Tickets {
+        realm: "EXAMPLE.TEST".into(),
+        check: Box::new(|ticket| {
+            let principal = std::str::from_utf8(ticket).map_err(|_| Refused::Unreadable)?;
+            let account = Account::read(principal).ok_or(Refused::Nobody)?;
+            Ok(Shown { account, proof: Some(b"proof".to_vec()) })
+        }),
+    };
+    Ways {
+        directory: Some(Box::new(|_, password| {
+            Box::pin(async move {
+                match password.as_str() {
+                    "right" => Answer::Right,
+                    "expired" => Answer::PasswordExpired,
+                    "away" => Answer::NoAnswer("nobody there".into()),
+                    _ => Answer::Wrong,
+                }
+            })
+        })),
+        tickets: Some(tickets),
+        ..Ways::default()
+    }
+}
+
 struct Trial {
     app: Arc<App>,
     made: Made,
@@ -85,6 +151,9 @@ async fn signed_in() -> Trial {
     let api = Router::new()
         .route("/api/v1/auth/sessions/Refresh", post(refresh))
         .route("/api/v1/auth/sessions/SignOut", post(|| async { StatusCode::NO_CONTENT }))
+        .route("/api/v1/auth/directory/Users", post(directory_users))
+        .route("/api/v1/auth/directory/Attempts", post(directory_attempt))
+        .route("/api/v1/auth/sessions", post(open_session))
         .route("/api/v1/events", get(|| async { ([(header::CONTENT_TYPE, "text/event-stream")], EVENTS) }))
         .fallback(any(anything))
         .with_state(Arc::clone(&made));
@@ -92,7 +161,7 @@ async fn signed_in() -> Trial {
     let address = format!("http://{}", listener.local_addr().expect("an address"));
     tokio::spawn(async move { axum::serve(listener, api).await });
 
-    let app = App::new(Api::plain(&address, SHORT), vec!["pms.example.com".into()]);
+    let app = App::new(Api::plain(&address, SHORT), vec!["pms.example.com".into()], ways(), true);
     let issued: Issued = serde_json::from_value(tokens(0)).expect("as the API writes it");
     let user = SignInUser { user_num: 3, user_name: "Front Desk".into() };
     let session = app.sessions.add(crate::sessions::Session::new(user, "192.0.2.7".into(), &issued), &app.api);
@@ -113,6 +182,7 @@ impl Trial {
             .body(Body::from("{}"))
             .expect("a valid request");
         change(request.headers_mut());
+        request.extensions_mut().insert(ConnectInfo(SocketAddr::from(([192, 0, 2, 9], 5000))));
         routes(&self.app).oneshot(request).await.expect("an answer")
     }
 
@@ -272,6 +342,8 @@ async fn before(address: &str) -> Trial {
         sessions: Arc::clone(&trial.app.sessions),
         operations: crate::Operations::listed(),
         names: trial.app.names.clone(),
+        ways: ways(),
+        is_https: true,
     };
     Trial { app: Arc::new(app), ..trial }
 }
@@ -342,4 +414,149 @@ async fn a_stream_that_falls_silent_is_begun_again_where_it_stopped() {
     };
     timeout(Duration::from_secs(10), twice).await.expect("the stream is opened again");
     assert_eq!(asked.lock().expect("no test panics while it holds this")[..2], [None, Some("6".to_owned())]);
+}
+
+impl Trial {
+    /// Somebody fills in the form, in a browser in which nobody is signed in.
+    async fn sign_in(&self, typed: Value) -> Response {
+        let request = Request::post("/app/signin")
+            .header("host", "pms.example.com")
+            .header("sec-fetch-site", "same-origin")
+            .header("openpms-csrf", "signin")
+            .header("content-type", "application/json")
+            .extension(ConnectInfo(SocketAddr::from(([192, 0, 2, 9], 5000))))
+            .body(Body::from(typed.to_string()))
+            .expect("a valid request");
+        routes(&self.app).oneshot(request).await.expect("an answer")
+    }
+
+    /// The browser asks for a sign-in with the Windows account, and shows this.
+    async fn show(&self, address: &str, authorization: Option<&str>) -> Response {
+        self.ask(Method::GET, address, |headers| {
+            headers.insert("openpms-csrf", "signin".parse().expect("a value"));
+            if let Some(value) = authorization {
+                headers.insert("authorization", value.parse().expect("a value"));
+            }
+        })
+        .await
+    }
+
+    fn told(&self) -> (Vec<(String, bool)>, Vec<(i64, String)>) {
+        let asked = self.made.lock().expect("no test panics while it holds this");
+        (asked.attempts.clone(), asked.opened.clone())
+    }
+}
+
+#[tokio::test]
+async fn name_and_password_open_a_session() {
+    let trial = signed_in().await;
+    let answer = trial.sign_in(json!({ "UserName": "EXAMPLE\\anna", "Password": "right" })).await;
+    assert_eq!(answer.status(), StatusCode::OK);
+    let cookie = answer.headers()["set-cookie"].to_str().expect("text").to_owned();
+    assert!(cookie.starts_with("__Host-session=") && cookie.contains("Secure; HttpOnly; SameSite=Strict"), "{cookie}");
+    assert!(answer.headers().contains_key("strict-transport-security"));
+    assert_eq!(content(answer).await["User"], json!({ "UserNum": 4, "UserName": "Anna" }));
+    assert_eq!(trial.told(), (vec![("EXAMPLE\\anna".into(), true)], vec![(4, "Directory".into())]));
+}
+
+#[tokio::test]
+async fn only_a_wrong_password_counts_and_the_fifth_locks() {
+    let trial = signed_in().await;
+    for (password, status, name) in [("expired", 403, "password_expired"), ("away", 502, "directory_unreachable"), ("", 401, "sign_in_failed")] {
+        assert_eq!(code(trial.sign_in(json!({ "UserName": "anna", "Password": password })).await).await, is(status, name));
+    }
+    assert_eq!(trial.told().0, [], "nothing was told of these");
+    for _ in 0..4 {
+        assert_eq!(code(trial.sign_in(json!({ "UserName": "anna", "Password": "wrong" })).await).await, is(401, "sign_in_failed"));
+    }
+    let locked = content(trial.sign_in(json!({ "UserName": "anna", "Password": "wrong" })).await).await;
+    assert_eq!((&locked["code"], &locked["Until"]), (&json!("locked_out"), &json!("2027-01-01T08:05:00-08:00")));
+    assert_eq!(trial.told().1, [], "no session was opened");
+}
+
+#[tokio::test]
+async fn a_name_that_belongs_to_nobody_sounds_like_a_wrong_password() {
+    let trial = signed_in().await;
+    let nobody = content(trial.sign_in(json!({ "UserName": "nobody", "Password": "right" })).await).await;
+    let wrong = content(trial.sign_in(json!({ "UserName": "anna", "Password": "wrong" })).await).await;
+    assert_eq!(nobody, wrong);
+    assert_eq!(code(trial.sign_in(json!({ "UserName": "old", "Password": "right" })).await).await, is(423, "locked_out"));
+    assert_eq!(trial.told().1, []);
+}
+
+#[tokio::test]
+async fn an_account_with_two_users_lets_one_choose() {
+    let trial = signed_in().await;
+    let problem = content(trial.sign_in(json!({ "UserName": "twin", "Password": "right" })).await).await;
+    assert_eq!(problem["code"], "several_users");
+    assert_eq!(problem["Users"].as_array().map(Vec::len), Some(2));
+    let other = trial.sign_in(json!({ "UserName": "twin", "Password": "right", "UserNum": 4 })).await;
+    assert_eq!(code(other).await, is(401, "sign_in_failed"), "a user of another account can't be chosen");
+    let answer = trial.sign_in(json!({ "UserName": "twin", "Password": "right", "UserNum": 6 })).await;
+    assert_eq!(content(answer).await["User"]["UserName"], "Twin Office");
+    assert_eq!(trial.told().1, [(6, "Directory".into())]);
+}
+
+#[tokio::test]
+async fn one_computer_cannot_try_on_and_on() {
+    let trial = signed_in().await;
+    for _ in 0..20 {
+        let _ = trial.sign_in(json!({ "UserName": "nobody", "Password": "guess" })).await;
+    }
+    let answer = trial.sign_in(json!({ "UserName": "anna", "Password": "right" })).await;
+    assert!(answer.headers().contains_key("retry-after"));
+    assert_eq!(code(answer).await, is(429, "too_many_tries"));
+}
+
+#[tokio::test]
+async fn a_ticket_opens_a_session_and_the_browser_is_asked_only_once() {
+    let trial = signed_in().await;
+    let asked = trial.show("/app/signin/windows", None).await;
+    assert_eq!(asked.headers()["www-authenticate"], "Negotiate");
+    assert_eq!(code(asked).await, is(401, "no_windows_account"));
+
+    let ntlm = trial.show("/app/signin/windows", Some("Negotiate TlRMTVNTUAABAAAA")).await;
+    assert!(!ntlm.headers().contains_key("www-authenticate"), "or some browsers open a window for name and password");
+    assert_eq!(code(ntlm).await, is(401, "no_windows_account"));
+    // anna@OTHER.TEST
+    let foreign = trial.show("/app/signin/windows", Some("Negotiate YW5uYUBPVEhFUi5URVNU")).await;
+    assert_eq!(code(foreign).await, is(401, "no_windows_account"));
+    // nobody@EXAMPLE.TEST
+    let nobody = trial.show("/app/signin/windows", Some("Negotiate bm9ib2R5QEVYQU1QTEUuVEVTVA==")).await;
+    assert_eq!(code(nobody).await, is(403, "not_linked"));
+    assert_eq!(trial.told().1, []);
+
+    // anna@EXAMPLE.TEST
+    let answer = trial.show("/app/signin/windows", Some("Negotiate YW5uYUBFWEFNUExFLlRFU1Q=")).await;
+    assert_eq!(answer.headers()["www-authenticate"], "Negotiate cHJvb2Y=");
+    assert_eq!(content(answer).await["User"]["UserName"], "Anna");
+    assert_eq!(trial.told().1, [(4, "OperatingSystem".into())]);
+}
+
+#[tokio::test]
+async fn a_foreign_page_signs_nobody_in() {
+    let trial = signed_in().await;
+    let ticket = "Negotiate YW5uYUBFWEFNUExFLlRFU1Q=";
+    let from_elsewhere = trial
+        .ask(Method::GET, "/app/signin/windows", |headers| {
+            headers.insert("openpms-csrf", "signin".parse().expect("a value"));
+            headers.insert("sec-fetch-site", "cross-site".parse().expect("a value"));
+            headers.insert("authorization", ticket.parse().expect("a value"));
+        })
+        .await;
+    assert_eq!(code(from_elsewhere).await, is(403, "csrf_failed"));
+    let a_link =
+        trial.ask(Method::GET, "/app/signin/windows", |headers| drop(headers.insert("authorization", ticket.parse().expect("a value")))).await;
+    assert_eq!(code(a_link).await, is(403, "csrf_failed"));
+    assert_eq!(trial.told().1, []);
+}
+
+#[tokio::test]
+async fn over_http_2_the_name_stands_in_the_address() {
+    let trial = signed_in().await;
+    for (name, status) in [("pms.example.com", StatusCode::OK), ("evil.example.net", StatusCode::MISDIRECTED_REQUEST)] {
+        let request =
+            Request::get(format!("https://{name}/app/session")).header("cookie", &trial.cookie).body(Body::empty()).expect("a valid request");
+        assert_eq!(routes(&trial.app).oneshot(request).await.expect("an answer").status(), status, "{name}");
+    }
 }

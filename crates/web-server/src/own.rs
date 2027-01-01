@@ -6,6 +6,7 @@ use crate::{
     guard::{self, COOKIE, Done},
     refusal::Refusal,
     sessions::Session,
+    sign_in,
 };
 use axum::{
     Json, Router,
@@ -23,7 +24,8 @@ type Shared = State<Arc<App>>;
 pub fn routes() -> Router<Arc<App>> {
     let routes = Router::new()
         .route("/app/session", get(session))
-        .route("/app/signin", get(ways))
+        .route("/app/signin", get(ways).post(sign_in::with_password))
+        .route("/app/signin/windows", get(sign_in::with_ticket))
         .route("/app/signout", post(sign_out))
         .route("/app/active", post(active))
         .route("/app/events", get(events));
@@ -46,14 +48,20 @@ async fn session(State(app): Shared, headers: HeaderMap) -> Response {
 }
 
 async fn ways(State(app): Shared) -> Result<Response, Refusal> {
-    let screen = app.api.sign_in_screen().await?;
-    let ways: &[&str] = if cfg!(feature = "trial") { &["Trial"] } else { &[] };
-    Ok(noted(Json(json!({ "Ways": ways, "IsNameTyped": screen.is_name_typed, "Users": screen.users })), "ways to sign in", None))
+    let there = [(app.ways.tickets.is_some(), "Windows"), (app.ways.directory.is_some(), "Form"), (cfg!(feature = "trial"), "Trial")];
+    let ways: Vec<_> = there.into_iter().filter_map(|(is_there, way)| is_there.then_some(way)).collect();
+    // Names to pick from come with shared computers (docs/plan.md); until then a practice's people type theirs.
+    let (is_typed, users) = if cfg!(feature = "trial") {
+        let screen = app.api.sign_in_screen().await?;
+        (screen.is_name_typed, screen.users)
+    } else {
+        (true, Vec::new())
+    };
+    Ok(noted(Json(json!({ "Ways": ways, "IsNameTyped": is_typed, "Users": users })), "ways to sign in", None))
 }
 
 /// Keeps a new session and gives its cookie. Whoever was signed in in this browser before is signed out.
-#[cfg_attr(not(feature = "trial"), allow(dead_code, reason = "the ways in of a practice come next"))]
-async fn begin(app: &App, headers: &HeaderMap, new: Session) -> Response {
+pub async fn begin(app: &App, headers: &HeaderMap, new: Session) -> Response {
     if let Some(before) = guard::by_cookie(app, headers) {
         // When the API can't be asked, it ends the old session itself after its time without use.
         let _ = before.sign_out(&app.api, "SignedOut").await;
