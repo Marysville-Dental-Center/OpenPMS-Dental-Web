@@ -80,6 +80,7 @@ export interface Schemas {
   Carrier: { CarrierNum?: number; CarrierName?: string; Address?: string; Address2?: string; City?: string; State?: string; Zip?: string; Phone?: string; ElectID?: string; NoSendElect?: Schemas["NoSendElectType"]; IsCDA?: boolean; CDAnetVersion?: string; CanadianNetworkNum?: number | null; IsHidden?: boolean; CanadianEncryptionMethod?: number; CanadianSupportedTypes?: Array<Schemas["CanSupTransTypes"]>; SecUserNumEntry?: number | null; SecDateEntry?: string | null; SecDateTEdit?: string | null; TIN?: string; CarrierGroupName?: number | null; ApptTextBackColor?: number; IsCoinsuranceInverted?: boolean; TrustedEtransFlags?: Array<Schemas["TrustedEtransTypes"]>; CobInsPaidBehaviorOverride?: Schemas["EclaimCobInsPaidBehavior"]; EraAutomationOverride?: Schemas["EraAutomationMode"]; OrthoInsPayConsolidate?: Schemas["EnumOrthoInsPayConsolidate"]; PaySuiteTransSup?: Schemas["EnumPaySuiteTransTypes"]; PreAuthCodes?: string };
   Cdcrec: { CdcrecNum?: number; CdcrecCode?: string; HeirarchicalCode?: string; Description?: string };
   CdcrecList: { Items: Array<Schemas["Cdcrec"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  ChartLetter: { DocNum: number; PatNum: number; DateCreated: string; Description: string; ProvNum: number | null; UserNum: number | null; FileName: string; Status: Schemas["ChartLetterStatus"]; ChartLetterHash: string; IsSigned: boolean; ETag: string };
   ChartLetterStatus: "Current" | "Superseded" | "Deleted";
   ChartModule: { PatNum: number; Family: Schemas["PatientFamily"]; MemberFacts: Array<Schemas["PatientMemberFacts"]>; OtherPatients: Array<Schemas["PatientNames"]>; ProgressNotes?: Array<Schemas["ChartModuleRow"]>; NotesNext?: string | null; ProcNotes?: Array<{ ProcNum: number; Notes: Array<Schemas["ChartModuleProcNote"]> }>; ToothInitials?: Array<Schemas["ToothInitial"]>; PlannedAppts?: Array<Schemas["ChartModulePlanned"]>; Appointments?: Array<Schemas["Appointment"]>; OrthoHardwares?: Array<Schemas["OrthoHardware"]>; OrthoChartRows?: Array<(Schemas["OrthoChartRow"]) & ({ Cells: Array<Schemas["OrthoChart"]> })>; PatientNote?: Schemas["PatientNote"]; Insurance?: Array<Schemas["FamilyModuleInsurance"]>; HasInvalidPatPlans?: boolean; InvalidPatPlans?: Array<Schemas["PatPlanInvalid"]>; Benefits?: Array<Schemas["Benefit"]>; PatFields?: Array<Schemas["PatField"]>; PatRestrictions?: Array<Schemas["PatRestriction"]>; RefAttaches?: Array<Schemas["RefAttach"]>; PayorType?: Schemas["PayorType"] | null; DischargeDate?: string | null; PopUps?: Array<Schemas["Popup"]>; Specialty?: number | null; TobaccoUses?: Array<{ EhrMeasureEventNum: number; DateTEvent: string | null; Description: string; MoreInfo: string }>; BrokenAppts?: number; Allergies?: Array<{ AllergyNum: number; AllergyDefNum: number | null; Description: string | null; Reaction: string }>; Problems?: Array<{ DiseaseNum: number; DiseaseDefNum: number | null; PatNote: string }>; Medications?: Array<{ MedicationPatNum: number; MedicationNum: number | null; PatNote: string; MedDescript: string; DateStop: string | null }>; TreatPlans?: Array<(Schemas["TreatPlanBrief"]) & ({ Rows: Array<Schemas["TreatPlanRowBrief"]> })>; Images?: Array<{ DocNum?: number; MountNum?: number; MountItemNum?: number; DocCategory: number | null; Description: string; DateCreated: string | null; ImgType?: Schemas["ImageType"]; FileName?: string; IsFlipped?: boolean; DegreesRotated?: number; HasSmallPicture?: boolean; SmallPictureVersion?: string }>; ProcButtonQuicks?: Array<Schemas["ProcButtonQuick"]>; ETags: Array<{ Resource: "patients" | "patientnotes" | "patfields"; Key: number; ETag: string }>; Covers: Schemas["Covers"] };
   ChartModulePart: "ProgressNotes" | "ToothChart" | "PlannedAppts" | "Appointments" | "Ortho" | "OrthoChart" | "PatientNote" | "Insurance" | "Benefits" | "PatFields" | "PatRestrictions" | "Referrals" | "PayorType" | "Discharge" | "PopUps" | "Specialty" | "Tobacco" | "BrokenAppts" | "Allergies" | "Problems" | "Medications" | "TreatPlans" | "Images" | "Buttons";
@@ -174,6 +175,7 @@ export interface Schemas {
   CommContact: { ContactNum: number; ETag?: string; Phone: string | null; OtherPhones?: Array<string>; IsNoCallerId: boolean; DisplayName?: string; FName?: string | null; LName?: string | null; Preferred?: string | null; Email?: string | null; Birthdate?: string | null; Gender?: "Female" | "Male" | "Unknown" | null; Address?: string | null; Address2?: string | null; City?: string | null; State?: string | null; Zip?: string | null; ReferralSource?: string | null; IsReferralSourceListed?: boolean | null; Category: Schemas["CommContactCategory"]; CategorySource?: "Staff" | "Automatic" | null; ProspectStatus?: Schemas["CommProspectStatus"] | null; ProspectSince?: string | null; LostReason?: Schemas["CommLostReason"] | null; Stage: Schemas["CommContactStage"]; PatNum?: number | null; LinkedHow?: Schemas["CommLinkedHow"] | null; PatientName?: string | null; MatchReason?: Schemas["CommMatchReason"] | null; CallerName?: string | null; DismissedPatNums?: Array<number>; AssignedUserNum?: number | null; FollowUpAt?: string | null; IsOptedOut?: boolean | null; OpenInboxReasons?: Array<Schemas["CommInboxReason"]>; DateTimeLastInbound?: string | null; DateTimeLastActivity?: string | null; DateTimeCreated: string; CreatedFrom?: "Call" | "Text" | "Staff" | "Import"; Contacted?: Schemas["CommContacted"]; Booking?: Schemas["CommBooking"]; DateTStamp?: string };
   CommContactCategory: "Unreviewed" | "Prospect" | "Patient" | "Business" | "Spam";
   CommContactCreate: { Phone: string; FName?: string; LName?: string };
+  CommContactList: { Items: Array<Schemas["CommContact"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   CommContactSearch: { Q?: string | null; Phone?: string | null; Stage?: Schemas["CommContactStage"] | null; Category?: Schemas["CommContactCategory"] | null; ProspectStatus?: Schemas["CommProspectStatus"] | null; AssignedUserNum?: number | null; FollowUpDue?: boolean | null; Contacted?: Schemas["CommContactedState"] | null; Booking?: Schemas["CommBookingState"] | null; ReferralSource?: string | null; PatNum?: number | null; Sort?: "Heard" | "Name" | "Added" | "FollowUp" | "Status" | "Source" | null; DateTStamp?: string | null; Offset?: number | null; Limit?: number | null };
   CommContactSearchResult: { Items: Array<Schemas["CommContact"]>; HasMore: boolean; ServerDateTime: Schemas["ServerDateTime"] };
   CommContactStage: "New" | "Lead" | "Patient" | "NewPatient" | "ExistingPatient" | "Lost" | "Spam" | "Business";
@@ -181,6 +183,9 @@ export interface Schemas {
   CommContacted: { State: Schemas["CommContactedState"]; DateTime: string | null };
   CommContactedState: "NotYet" | "Tried" | "Reached";
   CommDirection: "Inbound" | "Outbound";
+  CommFax: { FaxNum: number; Direction: Schemas["CommDirection"]; FaxNumber: string; LineNum?: number | null; PatNum?: number | null; ClaimNum?: number | null; Resource?: string | null; Recipient?: string | null; Pages?: number | null; State: Schemas["CommFaxState"]; Attempts?: number; FailReason?: string | null; RemoteId?: string | null; ProviderReference?: string | null; IsFiled?: boolean; DocNum?: number | null; Note?: string | null; SentByUserNum?: number | null; DateTimeCreated: string; DateTimeConfirmed?: string | null; DateTStamp?: string };
+  CommFaxList: { Items: Array<Schemas["CommFax"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  CommFaxState: "Queued" | "Sending" | "Sent" | "Failed" | "Received";
   CommInboxItem: { InboxItemNum: number; ContactNum: number; Reason: Schemas["CommInboxReason"]; IsOpen: boolean; DateTimeOpened: string; DateTimeLastEvent: string; EventResources?: Array<string>; NoteNum?: number | null; Resolution?: Schemas["CommInboxResolution"] | null; ResolvedByUserNum?: number | null; ResolutionNote?: string | null; ClosedByResource?: string | null; DateTimeResolved?: string | null };
   CommInboxItemList: { Items: Array<Schemas["CommInboxItem"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   CommInboxList: { Items: Array<Schemas["CommInboxRow"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
@@ -198,6 +203,7 @@ export interface Schemas {
   CommMatchReason: "PracticeLine" | "Business" | "ActiveChart" | "UpcomingAppointment" | "OnlineRegistration" | "Booked" | "CameBack" | "ChartGone";
   CommNote: { NoteNum: number; ETag?: string; ContactNum: number; CallNum?: number | null; TextNum?: number | null; AuthorUserNum: number; Body: string; RevisionCount?: number; DateTimeCreated: string; DateTimeModified?: string | null };
   CommNoteCreate: { ContactNum: number; CallNum?: number | null; TextNum?: number | null; Body: string; PutInInbox?: boolean };
+  CommNoteList: { Items: Array<Schemas["CommNote"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   CommNoteRevision: { NoteNum: number; Body: string; DateTimeReplaced: string; ReplacedByUserNum: number };
   CommOptOut: { OptOutNum: number; Channel: Schemas["CommOptOutChannel"]; Address: string; State: "OptedOut" | "OptedIn"; Source: "Keyword" | "UnsubscribeLink" | "Staff" | "Provider" | "Bounce" | "Patient"; Keyword?: string | null; TextNum?: number | null; PatNums?: Array<number>; UserNum?: number | null; Note?: string | null; DateTimeChanged: string };
   CommOptOutChannel: "Text" | "Email";
@@ -295,6 +301,9 @@ export interface Schemas {
   EhrMeasureEventUpdate: { DateTEvent?: string | null; EventType?: Schemas["EhrMeasureEventType"]; PatNum?: number | null; MoreInfo?: string; CodeValueEvent?: string; CodeSystemEvent?: string; CodeValueResult?: string; CodeSystemResult?: string; FKey?: number; DateStartTobacco?: string | null; TobaccoCessationDesire?: number };
   EhrTrigger: { EhrTriggerNum?: number; Description?: string; ProblemSnomedList?: string; ProblemIcd9List?: string; ProblemIcd10List?: string; ProblemDefNumList?: string; MedicationNumList?: string; RxCuiList?: string; CvxList?: string; AllergyDefNumList?: string; DemographicsList?: string; LabLoincList?: string; VitalLoincList?: string; Instructions?: string; Bibliography?: string; Cardinality?: Schemas["MatchCardinality"] };
   ElectronicClaimFormat: "None" | "x837D_4010" | "Renaissance" | "Canadian" | "Dutch" | "x837D_5010_dental" | "x837_5010_med_inst" | "Ramq";
+  EmailMessage: { EmailMessageNum?: number; PatNum?: number | null; ToAddress?: string; FromAddress?: string; Subject?: string; BodyText?: string; MsgDateTime?: string | null; SentOrReceived?: Schemas["EmailSentOrReceived"]; RecipientAddress?: string; RawEmailIn?: string; PatNumSubj?: number | null; CcAddress?: string; BccAddress?: string; HideIn?: Array<Schemas["HideInFlags"]>; AptNum?: number | null; UserNum?: number | null; HtmlType?: Schemas["EmailType"]; SecDateTEntry?: string | null; SecDateTEdit?: string | null; MsgType?: Schemas["EmailMessageSource"]; FailReason?: string; IsSendInDoubt?: boolean };
+  EmailMessageList: { Items: Array<Schemas["EmailMessage"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  EmailMessageSource: "Undefined" | "Legacy" | "Confirmation" | "Cryo" | "EConfirmation" | "EHR" | "EReminder" | "Forward" | "Hosting" | "JobManager" | "Manual" | "PatPortalInvite" | "PatPortalReset" | "PaymentReceipt" | "Promotion" | "Recall" | "Reply" | "Sheet" | "Statement" | "ThankYou" | "TreatmentPlan" | "Verification" | "WebMail" | "WebSchedASAP" | "WebSchedRecall" | "GeneralMessage" | "NewPatThankYou" | "MsgToPay" | "EClipboardWeb";
   EmailSentOrReceived: "Neither" | "Sent" | "Received" | "Read" | "WebMailReceived" | "WebMailRecdRead" | "WebMailSent" | "WebMailSentRead" | "SentDirect" | "ReceivedEncrypted" | "ReceivedDirect" | "ReadDirect" | "AckDirectProcessed" | "AckDirectNotSent" | "SecureEmailSent" | "SecureEmailReceivedUnread" | "SecureEmailReceivedRead" | "SendFailed";
   EmailType: "Regular" | "Html" | "RawHtml";
   Employer: { EmployerNum?: number; EmpName?: string; Address?: string; Address2?: string; City?: string; State?: string; Zip?: string; Phone?: string };
@@ -958,11 +967,13 @@ export interface Operations {
   getClearinghouseDelivery: { Path: { DeliveryNum: number }; Answer: Schemas["ClearinghouseDelivery"] };
   getClearinghouseIntervention: { Path: { InterventionNum: number }; Answer: Schemas["ClearinghouseIntervention"] };
   getClearinghouseMailingDocument: { Path: { MailingNum: number }; Query?: { Part?: "Packet" | "ClaimForm" | "Attachments" | "Label" }; Answer: Blob };
+  getCommCallRecording: { Path: { CallNum: number }; Answer: Blob };
   getCommContact: { Path: { ContactNum: number }; Answer: Schemas["CommContact"] };
   getCommNote: { Path: { NoteNum: number }; Answer: Schemas["CommNote"] };
   getCommSettings: { Answer: Schemas["CommSettings"] };
   getCommStatus: { Answer: { Sources: Array<Schemas["CommSourceStatus"]>; ServerDateTime: Schemas["ServerDateTime"] } };
   getCommTextMedia: { Path: { TextNum: number; MediaIndex: number }; Answer: Blob };
+  getCommVoicemailAudio: { Path: { VoicemailNum: number }; Answer: Blob };
   getCommlog: { Path: { CommlogNum: number }; Answer: Schemas["Commlog"] };
   getDefinition: { Path: { DefNum: number }; Answer: Schemas["Def"] };
   getDepositList: { Query?: { ClinicNums?: Array<number>; Unattached?: boolean; ItemsBefore?: string }; Answer: Schemas["DepositListData"] };
@@ -1039,6 +1050,7 @@ export interface Operations {
   listAutomationsToRun: { Query: { PatNum: number; Trigger: Schemas["EnumAutomationTrigger"]; ProcCodes?: Array<string>; RxNums?: Array<number>; HasControlledWithoutRx?: boolean; ClaimNum?: number }; Answer: Schemas["AutomationsToRun"] };
   listCDSPermissions: { Query?: { Offset?: number; Limit?: number; UserNum?: number }; Answer: Schemas["CDSPermissionList"] };
   listCdcrecs: { Query?: { Offset?: number; Limit?: number; CdcrecCode?: string }; Answer: Schemas["CdcrecList"] };
+  listChartLetters: { Query: { PatNum: number; History?: boolean }; Answer: { Items: Array<Schemas["ChartLetter"]> } };
   listClaimProcs: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; PatNum?: number; ProcNum?: number; ClaimNum?: number; ClaimPaymentNum?: number; PlanNum?: number; InsSubNum?: number; Status?: Schemas["ClaimProcStatus"]; PayPlanNum?: number; SecDateTEdit?: string; ProcDateFrom?: string; ProcDateTo?: string; PatNums?: Array<number>; ProcNums?: Array<number>; ClaimNums?: Array<number>; PayPlanNums?: Array<number>; Statuses?: Array<Schemas["ClaimProcStatus"]> }; Answer: Schemas["ClaimProcList"] };
   listClaimSeatHolds: { Query?: { State?: "Waiting" | "Released"; PatNum?: number; ClinicNum?: number }; Answer: Schemas["ClaimSeatHoldList"] };
   listClearinghouseDeliveries: { Query?: { ClaimIdentifier?: string; ClaimNum?: number; BatchNum?: number; PayerNum?: number; Channel?: Schemas["ClearinghouseChannel"]; State?: Schemas["ClearinghouseDeliveryState"]; Latest?: boolean; WaitingFor?: "Person" | "Attachments" | "Site" | "WorkflowFix" | "WorkerRestart" | "RecentClaimsCheck"; DateTStamp?: string; Offset?: number; Limit?: number }; Answer: Schemas["ClearinghouseDeliveryList"] };
@@ -1048,16 +1060,20 @@ export interface Operations {
   listCommCalls: { Query?: { ContactNum?: number; PatNum?: number; Direction?: Schemas["CommDirection"]; Outcome?: Schemas["CommCallOutcome"]; State?: Schemas["CommCallState"]; LineNum?: number; AnsweredByUserNum?: number; From?: string; To?: string; DateTStamp?: string; Offset?: number; Limit?: number }; Answer: Schemas["CommCallList"] };
   listCommContactPatientMatches: { Path: { ContactNum: number }; Answer: { Items: Array<Schemas["CommPatientCandidate"]> } };
   listCommContactTimeline: { Path: { ContactNum: number }; Query?: { Kinds?: Array<Schemas["CommTimelineKind"]>; Before?: string; Offset?: number; Limit?: number }; Answer: Schemas["CommTimelineList"] };
+  listCommContacts: { Query?: { Q?: string; Phone?: string; Stage?: Schemas["CommContactStage"]; Category?: Schemas["CommContactCategory"]; ProspectStatus?: Schemas["CommProspectStatus"]; AssignedUserNum?: number; FollowUpDue?: boolean; Contacted?: Schemas["CommContactedState"]; Booking?: Schemas["CommBookingState"]; ReferralSource?: string; PatNum?: number; Sort?: "Heard" | "Name" | "Added" | "FollowUp" | "Status" | "Source"; DateTStamp?: string; Offset?: number; Limit?: number }; Answer: Schemas["CommContactList"] };
+  listCommFaxes: { Query?: { Direction?: Schemas["CommDirection"]; State?: Schemas["CommFaxState"]; PatNum?: number; IsFiled?: boolean; ClaimNum?: number; From?: string; DateTStamp?: string; Offset?: number; Limit?: number }; Answer: Schemas["CommFaxList"] };
   listCommInbox: { Query?: { State?: "Open" | "Closed"; ClosedDays?: number; Reason?: Schemas["CommInboxReason"]; AssignedUserNum?: number; Sort?: "Waiting" | "Newest"; Offset?: number; Limit?: number }; Answer: Schemas["CommInboxList"] };
   listCommLines: { Query?: { ClinicNum?: number }; Answer: Schemas["CommLineList"] };
   listCommLiveCalls: { Query?: { LineNum?: number }; Answer: Schemas["CommLiveCallList"] };
   listCommNoteRevisions: { Path: { NoteNum: number }; Answer: { Items: Array<Schemas["CommNoteRevision"]> } };
+  listCommNotes: { Query?: { ContactNum?: number; CallNum?: number; TextNum?: number; AuthorUserNum?: number; DateTStamp?: string; Offset?: number; Limit?: number }; Answer: Schemas["CommNoteList"] };
   listCommTexts: { Query?: { ContactNum?: number; PatNum?: number; Direction?: Schemas["CommDirection"]; State?: Schemas["CommTextState"]; SentBy?: Schemas["CommSentBy"]; LineNum?: number; From?: string; To?: string; ClinicNum?: number; DateTStamp?: string; Offset?: number; Limit?: number }; Answer: Schemas["CommTextList"] };
   listCommVoicemails: { Query?: { ContactNum?: number; PatNum?: number; LineNum?: number; From?: string; To?: string; Offset?: number; Limit?: number }; Answer: Schemas["CommVoicemailList"] };
   listCommlogHists: { Query?: { Offset?: number; Limit?: number; DateTStamp?: string; PatNum?: number; CommlogNum?: number; HistSource?: Schemas["CommlogHistSource"] }; Answer: Schemas["CommlogHistList"] };
   listCommlogs: { Query?: { Offset?: number; Limit?: number; DateTStamp?: string; PatNum?: number; CommType?: number; Mode_?: Schemas["CommItemMode"]; SentOrReceived?: Schemas["CommSentOrReceived"]; UserNum?: number; ReferralNum?: number; CommSource?: Schemas["CommItemSource"]; DateStart?: string; DateEnd?: string; PatNums?: Array<number> }; Answer: Schemas["CommlogList"] };
   listDefLinks: { Query?: { Offset?: number; Limit?: number; DefNum?: number; FKey?: number; LinkType?: Schemas["DefLinkType"]; FKeys?: Array<number> }; Answer: Schemas["DefLinkList"] };
   listDunnings: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; BillingType?: number; AgeAccount?: number }; Answer: Schemas["DunningList"] };
+  listEmailMessages: { Query?: { Offset?: number; Limit?: number; PatNum?: number; SentOrReceived?: Schemas["EmailSentOrReceived"]; RecipientAddress?: string; FromAddress?: string; AptNum?: number; UserNum?: number; MsgType?: Schemas["EmailMessageSource"]; DateStart?: string; DateEnd?: string; Search?: string; PatNumSubj?: number }; Answer: Schemas["EmailMessageList"] };
   listEobAttaches: { Query?: { Offset?: number; Limit?: number; ClaimPaymentNum?: number; ClaimNumPreAuth?: number }; Answer: Schemas["EobAttachList"] };
   listFamilyPopups: { Query: { PatNum: number; WithArchived?: boolean }; Answer: Schemas["FamilyPopups"] };
   listFormsDue: { Query?: { PatNum?: number; AptNum?: number; IncludeNotDue?: boolean; Language?: string }; Answer: { PatNum: number; GuardianRequired?: boolean; Items: Array<Schemas["FormsDueItem"]>; ServerDateTime: Schemas["ServerDateTime"] } };
@@ -1399,11 +1415,13 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getClearinghouseDelivery: ["GET", "/clearinghouse/deliveries/{DeliveryNum}"],
   getClearinghouseIntervention: ["GET", "/clearinghouse/interventions/{InterventionNum}"],
   getClearinghouseMailingDocument: ["GET", "/clearinghouse/mailings/{MailingNum}/document"],
+  getCommCallRecording: ["GET", "/comm/calls/{CallNum}/recording"],
   getCommContact: ["GET", "/comm/contacts/{ContactNum}"],
   getCommNote: ["GET", "/comm/notes/{NoteNum}"],
   getCommSettings: ["GET", "/comm/settings"],
   getCommStatus: ["GET", "/comm/status"],
   getCommTextMedia: ["GET", "/comm/texts/{TextNum}/media/{MediaIndex}"],
+  getCommVoicemailAudio: ["GET", "/comm/voicemails/{VoicemailNum}/audio"],
   getCommlog: ["GET", "/commlogs/{CommlogNum}"],
   getDefinition: ["GET", "/definitions/{DefNum}"],
   getDepositList: ["GET", "/deposits/List"],
@@ -1480,6 +1498,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listAutomationsToRun: ["GET", "/automations/ToRun"],
   listCDSPermissions: ["GET", "/cdspermissions"],
   listCdcrecs: ["GET", "/cdcrecs"],
+  listChartLetters: ["GET", "/documents/ChartLetters"],
   listClaimProcs: ["GET", "/claimprocs"],
   listClaimSeatHolds: ["GET", "/claims/SeatHolds"],
   listClearinghouseDeliveries: ["GET", "/clearinghouse/deliveries"],
@@ -1489,16 +1508,20 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listCommCalls: ["GET", "/comm/calls"],
   listCommContactPatientMatches: ["GET", "/comm/contacts/{ContactNum}/PatientMatches"],
   listCommContactTimeline: ["GET", "/comm/contacts/{ContactNum}/timeline"],
+  listCommContacts: ["GET", "/comm/contacts"],
+  listCommFaxes: ["GET", "/comm/faxes"],
   listCommInbox: ["GET", "/comm/inbox"],
   listCommLines: ["GET", "/comm/lines"],
   listCommLiveCalls: ["GET", "/comm/calls/Live"],
   listCommNoteRevisions: ["GET", "/comm/notes/{NoteNum}/revisions"],
+  listCommNotes: ["GET", "/comm/notes"],
   listCommTexts: ["GET", "/comm/texts"],
   listCommVoicemails: ["GET", "/comm/voicemails"],
   listCommlogHists: ["GET", "/commloghists"],
   listCommlogs: ["GET", "/commlogs"],
   listDefLinks: ["GET", "/deflinks"],
   listDunnings: ["GET", "/dunnings"],
+  listEmailMessages: ["GET", "/emailmessages"],
   listEobAttaches: ["GET", "/eobattaches"],
   listFamilyPopups: ["GET", "/popups/ByFamily"],
   listFormsDue: ["GET", "/forms/due"],

@@ -158,6 +158,24 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       ImagingCapture/Settings/, and CaptureBitDepthDecision.cs in
       ImagingCapture/Session/, the fork's own part, AGPL-3.0-or-later
 
+  web/src/modules/communication/draft.ts
+    the order of modes and directions, what a new entry begins with, and what
+    it needs
+      from WpfControlsOD/Frms/FrmCommItem.xaml.cs
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
+  web/src/modules/communication/entry.ts
+    the order of the saves of one entry
+      from CommlogWindowSave in OpenPmsDentalBusiness/Api/Tasks/CommlogSaves.cs,
+      the fork's own part, AGPL-3.0-or-later
+  web/src/modules/communication/line.ts and sending.ts
+    the words for calls, texts and why a text doesn't go
+      from CommFormat.cs and CrmTexts.cs (CrmTextBand) in
+      OpenPmsDentalBusiness/Api/Comm, the fork's own part, AGPL-3.0-or-later
+    which e-mails and commlogs count as automated (line.ts)
+      from OpenPmsDentalBusiness/TableTypes/EmailMessage.cs (GetAutomatedTypes)
+      and OpenPmsDentalBusiness/Data Interface/Commlogs.cs (IsAutomated)
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
+
 When more code, tooth models or other files are taken over from Open PMS - Dental,
 they are named here, with their place and their license: Open Dental's part is
 under the GNU General Public License, version 2 or (at your option) any later

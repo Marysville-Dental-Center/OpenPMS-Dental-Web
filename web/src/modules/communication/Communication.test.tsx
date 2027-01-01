@@ -1,0 +1,329 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The page in its frame, against made-up answers: one list out of many, what is missing in it, and a text that goes once.
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { setSession } from "../../api/client";
+import { Frame } from "../../app/Frame";
+import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
+
+giveSizes();
+
+const session = {
+  SessionId: "s1",
+  CsrfToken: "secret",
+  User: { UserNum: 1, UserName: "Fran Dummy" },
+  EndsAt: "2027-01-12T22:00:00Z",
+  IdleMinutes: 20,
+  Workstation: { Name: "FRONT-1", IsShared: false, HasHelper: false },
+  Version: "0",
+};
+const everything = [
+  "ChartModule",
+  "FamilyModule",
+  "CommlogCreate",
+  "CommContacts",
+  "TextMessageView",
+  "TextMessageSend",
+  "CallRecordingListen",
+];
+const contact = { ContactNum: 301, Phone: "+15035550142", DisplayName: "Ines Demo", PatNum: 912 };
+const text = {
+  TextNum: 602,
+  ContactNum: 301,
+  PatNum: 912,
+  Phone: "+15035550142",
+  Direction: "Inbound",
+  Channel: "Sms",
+  Body: "Could I come in the morning?",
+  State: "Received",
+  DateTime: "2027-01-11T16:26:00-08:00",
+};
+
+let granted: string[];
+let status: string;
+let answers: Record<string, unknown>;
+let sends: { status: number; body: unknown }[];
+let asked: { method: string; path: string; body: Record<string, unknown> | undefined; key: string | null }[];
+const sent = () => asked.filter(({ method, path }) => method === "POST" && path === "/comm/texts");
+const wasAsked = (path: string) => asked.some((one) => one.path.startsWith(path));
+
+async function serve(
+  address: string,
+  { method = "GET", body, headers }: { method?: string; body?: string; headers?: HeadersInit } = {},
+) {
+  const say = (code: number, answer: unknown) =>
+    new Response(JSON.stringify(answer), { status: code, headers: { "Content-Type": "application/json" } });
+  const path = address.replace("/api/v1", "");
+  const key = new Headers(headers).get("Idempotency-Key");
+  asked.push({ method, path, body: body ? JSON.parse(body) : undefined, key });
+  const [plain = ""] = path.split("?");
+  if (method === "POST" && plain === "/comm/texts") {
+    const next = sends.shift();
+    if (!next) throw new TypeError("Failed to fetch");
+    return say(next.status, next.body);
+  }
+  if (plain === "/app/session") return say(200, session);
+  if (plain === "/auth/me") return say(200, { Permissions: granted.map((PermType) => ({ PermType })) });
+  if (plain === "/capabilities") return say(200, { TimeZone: "America/Los_Angeles" });
+  if (plain === "/patients/Search")
+    return say(200, {
+      Items: status ? [{ PatNum: 912, LName: "Demo", FName: "Ines", PatStatus: status }] : [],
+      HasMore: false,
+    });
+  if (plain === "/referencedata") {
+    const names = new URL(address, "http://x").searchParams.get("Lists")?.split(",") ?? [];
+    const rows: Record<string, unknown[]> = {
+      Defs: [
+        { DefNum: 5, Category: "CommLogTypes", ItemOrder: 0, ItemName: "Insurance", ItemValue: "", IsHidden: false },
+      ],
+      Userods: [{ UserNum: 2, UserName: "R. Muster" }],
+    };
+    return say(200, {
+      Items: names.map((Name) => ({ Name, Version: "1", Rows: rows[Name] ?? [] })),
+      ServerDateTime: new Date().toISOString(),
+    });
+  }
+  const answer = answers[plain];
+  if (answer === undefined) return say(404, { type: "about:blank", title: "", status: 404, code: "not_found" });
+  return answer instanceof Error
+    ? say(500, { type: "about:blank", title: "It went wrong", status: 500, code: "internal" })
+    : say(200, answer);
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2027-01-12T17:05:30Z") });
+  granted = everything;
+  status = "Patient";
+  asked = [];
+  sends = [{ status: 201, body: { ...text, TextNum: 603, Direction: "Outbound", State: "Sent" } }];
+  const list = (...Items: unknown[]) => ({ Items, Next: null });
+  answers = {
+    "/patients/912": { PatNum: 912, FName: "Ines", LName: "Demo", WirelessPhone: "(503)555-0142", TxtMsgOk: "Yes" },
+    "/commlogs": list({
+      CommlogNum: 6100,
+      PatNum: 912,
+      CommDateTime: "2027-01-12T08:08:00-08:00",
+      CommType: 5,
+      Note: "Asked for the new card.",
+      UserNum: 2,
+    }),
+    "/comm/contacts": list(contact),
+    "/comm/calls": list({
+      ...contact,
+      CallNum: 402,
+      Direction: "Inbound",
+      State: "Ended",
+      Outcome: "MenuVoicemail",
+      DateTimeStart: "2027-01-10T17:40:00-08:00",
+      VoicemailNum: 501,
+    }),
+    "/comm/voicemails": list({
+      VoicemailNum: 501,
+      CallNum: 402,
+      Duration: "00:00:18",
+      Transcript: "Call me back.",
+      DateTimeLeft: "2027-01-10T17:41:00-08:00",
+    }),
+    "/comm/texts": list(text),
+    "/comm/faxes": list(),
+    "/comm/notes": list(),
+    "/comm/texts/Check": { Allowed: true, RemainingToday: 180 },
+    "/emailmessages": list(),
+    "/documents/ChartLetters": { Items: [] },
+  };
+  vi.stubGlobal("fetch", serve);
+  vi.stubGlobal(
+    "EventSource",
+    class {
+      addEventListener() {}
+      close() {}
+    },
+  );
+  history.replaceState(null, "", "/patients/912/communication");
+});
+afterEach(() => {
+  act(() => setSession(null));
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+async function open() {
+  render(<Frame />);
+  await screen.findByRole("heading", { level: 1, name: "Communication" });
+}
+const titles = () =>
+  within(screen.getByRole("list", { name: /^Communication/ }))
+    .getAllByRole("listitem")
+    .map((line) => line.querySelector("strong, button")?.textContent);
+const write = async (words: string) => {
+  const field = (await screen.findByLabelText("Text", { selector: "textarea" })) as HTMLTextAreaElement;
+  fireEvent.change(field, { target: { value: words } });
+  return field;
+};
+const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+
+test("one list out of many, the newest first; a voicemail stands for its call; the filter", async () => {
+  await open();
+  await screen.findByText("18 s: Call me back.");
+  await waitFor(() => expect(titles()).toEqual(["Commlog · Insurance", "Text received", "Voicemail"]));
+  screen.getByText("Today, 8:08 AM");
+  await screen.findByText(/Text OK: Yes/);
+  await expectNoAxeFaults();
+  fireEvent.click(screen.getByRole("radio", { name: "Texts" }));
+  expect(titles()).toEqual(["Text received"]);
+  fireEvent.click(screen.getByRole("radio", { name: "Letters" }));
+  screen.getByText("Nothing of this kind since 1/12/2026.");
+  press("Show what was before 1/12/2026");
+  await waitFor(() => expect(wasAsked("/commlogs?PatNum=912&DateStart=2025-01-12")).toBe(true));
+});
+
+test("a recording is fetched when one wants to hear it, and let go when another begins or one leaves", async () => {
+  const sounds: string[] = [];
+  vi.spyOn(URL, "createObjectURL").mockImplementation(() => `blob:${sounds.push("made")}`);
+  const freed = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  const stopped = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+  const voicemail = (VoicemailNum: number) => ({
+    VoicemailNum,
+    CallNum: VoicemailNum,
+    DateTimeLeft: "2027-01-10T17:41:00-08:00",
+  });
+  answers["/comm/voicemails"] = { Items: [voicemail(501), voicemail(502)], Next: null };
+  answers["/comm/voicemails/501/audio"] = {};
+  answers["/comm/voicemails/502/audio"] = {};
+  await open();
+  const [first, second] = await screen.findAllByRole("button", { name: "Listen" });
+  if (!first || !second) throw new Error("There are two.");
+  expect(wasAsked("/comm/voicemails/50")).toBe(false);
+  const heard = async (address: string) => {
+    await waitFor(() => expect(document.querySelector("audio")?.getAttribute("src")).toBe(address));
+    expect(document.querySelectorAll("audio")).toHaveLength(1);
+  };
+  fireEvent.click(first);
+  await heard("blob:1");
+  expect([freed.mock.calls.length, stopped.mock.calls.length]).toEqual([0, 0]);
+  const before = document.querySelector("audio");
+  fireEvent.click(second);
+  await heard("blob:2");
+  expect(freed.mock.calls).toEqual([["blob:1"]]);
+  expect(stopped.mock.contexts).toEqual([before]);
+  expect(before?.hasAttribute("src")).toBe(false);
+  cleanup();
+  expect(freed.mock.calls).toEqual([["blob:1"], ["blob:2"]]);
+  expect(stopped).toHaveBeenCalledTimes(2);
+});
+
+test("a recording that can't be played says so", async () => {
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:1");
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+  answers["/comm/voicemails/501/audio"] = {};
+  await open();
+  fireEvent.click(await screen.findByRole("button", { name: "Listen" }));
+  fireEvent.error(await screen.findByLabelText("Voicemail", { selector: "audio" }));
+  await screen.findByText("This browser couldn't play it.");
+});
+
+test("without a permission its part isn't asked for and is named; what fails can be tried again", async () => {
+  granted = ["ChartModule"];
+  answers["/documents/ChartLetters"] = new Error();
+  await open();
+  await screen.findByText(/^Texts: not shown to you\. You need the permission "Text Message View"/);
+  screen.getByText(/^Calls, faxes and notes: not shown to you/);
+  await waitFor(() => expect(titles()).toEqual(["Commlog · Insurance", "Voicemail"]));
+  expect(wasAsked("/comm/texts")).toBe(false);
+  expect(wasAsked("/comm/calls")).toBe(false);
+  screen.getByText(/Not shown to you\. You need the permission "Text Message Send"/);
+  await screen.findByText("Letters: It went wrong");
+  await expectNoAxeFaults();
+  answers["/documents/ChartLetters"] = {
+    Items: [{ DocNum: 9, Description: "Referral", DateCreated: "2027-01-09T14:30:00-08:00" }],
+  };
+  press("Retry");
+  await screen.findByText("Letter · Referral");
+});
+
+test("nobody is shown for an archived patient without the right, or a number that is nobody's", async () => {
+  status = "Archived";
+  await open();
+  await screen.findByText("This patient is archived");
+  expect(wasAsked("/commlogs")).toBe(false);
+  cleanup();
+  status = "";
+  await open();
+  await screen.findByText("There is no such patient");
+  expect(wasAsked("/comm/")).toBe(false);
+});
+
+test("a text goes to the linked contact, and the field is empty again", async () => {
+  await open();
+  await screen.findByText("Ines Demo, (503)555-0142");
+  const field = await write("  You can come at 8.  ");
+  press("Send");
+  await screen.findByText("Text sent");
+  expect(field.value).toBe("");
+  expect(sent().map(({ body }) => body)).toEqual([{ ContactNum: 301, Body: "You can come at 8." }]);
+});
+
+test("without a linked contact it goes to the chart's number, and the list has it all the same", async () => {
+  answers["/comm/contacts"] = { Items: [], Next: null };
+  sends = [{ status: 201, body: { ...text, TextNum: 603, State: "Sent", PatNum: null, ContactNum: 399 } }];
+  await open();
+  await write("Hello");
+  press("Send");
+  await screen.findByText("Text sent");
+  expect(sent()[0]?.body).toEqual({ PatNum: 912, Body: "Hello" });
+  await waitFor(() => expect(wasAsked("/comm/texts?ContactNum=399")).toBe(true));
+});
+
+test("an answer that was lost: what one wrote stays, and sent again it is the same text", async () => {
+  const done = sends;
+  sends = [];
+  await open();
+  const field = await write("Hello");
+  press("Send");
+  await screen.findByText(/the text may have gone/);
+  expect(field.value).toBe("Hello");
+  sends = done;
+  press("Send");
+  await screen.findByText("Text sent");
+  const [first, second] = sent();
+  expect(first?.key).toBeTruthy();
+  expect(second?.key).toBe(first?.key);
+});
+
+test("quiet hours are asked about, also when a lost answer comes between", async () => {
+  sends = [{ status: 409, body: { type: "about:blank", title: "", status: 409, code: "quiet_hours" } }];
+  await open();
+  await write("Hello");
+  press("Send");
+  fireEvent.click(await screen.findByRole("button", { name: "Not now" }));
+  expect(sent()).toHaveLength(1);
+  sends = [{ status: 409, body: { type: "about:blank", title: "", status: 409, code: "quiet_hours" } }];
+  await waitFor(() => expect(screen.getByRole("button", { name: "Send" }).getAttribute("aria-busy")).toBeNull());
+  press("Send");
+  fireEvent.click(await screen.findByRole("button", { name: "Send anyway" }));
+  await screen.findByText(/the text may have gone/);
+  sends = [{ status: 201, body: { ...text, TextNum: 603, State: "Sent" } }];
+  press("Send");
+  await screen.findByText("Text sent");
+  const [, , lost, again] = sent();
+  expect(lost?.body).toEqual({ ContactNum: 301, Body: "Hello", AllowQuietHours: true });
+  expect([again?.body, again?.key]).toEqual([lost?.body, lost?.key]);
+});
+
+test("who replied STOP gets none, and a text that failed stays in the field", async () => {
+  answers["/comm/texts/Check"] = { Allowed: false, Code: "opted_out" };
+  await open();
+  await screen.findByText(/They replied STOP/);
+  expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
+  cleanup();
+  answers["/comm/texts/Check"] = { Allowed: true };
+  sends = [{ status: 201, body: { ...text, State: "Failed", ErrorCode: "no_connection" } }];
+  await open();
+  const field = await write("Hello");
+  press("Send");
+  await screen.findByText("Not sent: the text service could not be reached.");
+  expect(field.value).toBe("Hello");
+});

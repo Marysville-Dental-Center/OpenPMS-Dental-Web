@@ -1,9 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Communication and the commlog panel for the made-up web server (dev/world.mjs).
-import { patterns, refuse } from "../../../../dev/world.mjs";
+import { File, patterns, refuse } from "../../../../dev/world.mjs";
 import { communicationAnswers, lists } from "./communication.mjs";
 
 export { lists };
-export const rights = ["CommlogCreate", "CommlogEdit"];
+export const rights = [
+  "CallRecordingListen",
+  "CommContacts",
+  "CommlogCreate",
+  "CommlogEdit",
+  "EmailSend",
+  "TextMessageSend",
+  "TextMessageView",
+];
+export const looks = [912, 1204, 105].map((number) => `/patients/${number}/communication`);
 
-export const begin = ({ change }) => patterns(communicationAnswers(refuse, change));
+export const begin = ({ patients, change }) =>
+  patterns(communicationAnswers(patients, refuse, change, (type, bytes) => new File(type, bytes)));

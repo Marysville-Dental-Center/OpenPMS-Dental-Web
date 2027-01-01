@@ -1,0 +1,179 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// A text to the patient: to the contact of the CRM that is linked to them, else to the mobile number of their chart.
+import { useRef, useState } from "react";
+import type { Schemas } from "../../api/types";
+import { useApi } from "../../app/data";
+import { useTell } from "../../app/notice";
+import { useUnsaved } from "../../app/panel";
+import { troubleOf } from "../../app/problems";
+import { useRights } from "../../app/rights";
+import { useSave } from "../../app/saving";
+import { Bar } from "../../ui/Bar";
+import { Button } from "../../ui/Button";
+import { Card } from "../../ui/Card";
+import { useAsk } from "../../ui/Dialog";
+import { ChoiceField, NoteField } from "../../ui/Field";
+import { Locked } from "../../ui/States";
+import styles from "./Communication.module.css";
+import { failedBecause, phoneText } from "./line";
+import { isQuietHours, longest, refusalOf, verdictOf } from "./sending";
+
+type Contact = Schemas["CommContact"];
+
+export function SendText({
+  PatNum,
+  patient,
+  contacts,
+  contact,
+  onContact,
+  onSent,
+}: {
+  PatNum: number;
+  patient: { name: string; phone: string; isTextOk: string | undefined };
+  contacts: readonly Contact[];
+  contact: Contact | undefined;
+  onContact: (ContactNum: number) => void;
+  onSent: (text: Schemas["CommText"]) => void;
+}) {
+  const rights = useRights();
+  const blocked = rights.missing("TextMessageSend");
+  const isBlocked = Boolean(blocked.needs || blocked.why);
+  const ask = useAsk();
+  const tell = useTell();
+  const { save, isSaving } = useSave("sendCommText");
+  const [words, setWords] = useState("");
+  const [message, setMessage] = useState<string | null>(null);
+  const whom = contact ? { ContactNum: contact.ContactNum } : { PatNum };
+  const check = useApi(
+    "checkCommTextable",
+    { Query: whom },
+    {
+      isOn: rights.isKnown && !isBlocked && rights.may("TextMessageView"),
+      old: { types: ["comm.text.*", "comm.optout.*", "comm.settings.*", "patient.*"] },
+    },
+  );
+  useUnsaved(words.trim() !== "");
+  /** What was agreed to send at this hour. Sent again, it must be the same to the letter to be sent only once. */
+  const agreed = useRef<string | null>(null);
+
+  const { stop, about, isQuiet } = verdictOf(check.data?.data);
+  const count = words.length;
+  const isLong = count > longest;
+
+  const send = async () => {
+    const Body = words.trim();
+    if (!Body || isLong || stop || isSaving) return;
+    setMessage(null);
+    const inputs = (isAgreed: boolean) => ({
+      Body: { ...whom, Body, ...(isAgreed && { AllowQuietHours: true }) },
+    });
+    const text = JSON.stringify(inputs(true));
+    const sendsAnyway = () =>
+      ask({
+        title: "Send during quiet hours?",
+        text: "The practice's automatic texts are held until the quiet hours end.",
+        yes: "Send anyway",
+        no: "Not now",
+      });
+    if (agreed.current !== text) {
+      agreed.current = null;
+      if (isQuiet) {
+        if (!(await sendsAnyway())) return;
+        agreed.current = text;
+      }
+    }
+    let answer = await save(inputs(agreed.current !== null));
+    if (!answer.ok && isQuietHours(answer.error)) {
+      if (!(await sendsAnyway())) return;
+      agreed.current = text;
+      answer = await save(inputs(true));
+    }
+    if (!answer.ok) {
+      const { title, text: what } = troubleOf(answer.error);
+      setMessage(refusalOf(answer.error)?.text ?? `Not sent. ${title}. ${what}`);
+      return;
+    }
+    agreed.current = null;
+    onSent(answer.data);
+    if (answer.data.State === "Failed") {
+      setMessage(`Not sent: ${failedBecause(answer.data.ErrorCode)}.`);
+      return;
+    }
+    // Recorded, whatever becomes of it: the list shows it, and so nobody sends it again from here.
+    setWords("");
+    if (answer.data.State === "Unknown")
+      setMessage("The text service didn't answer, so the text may have gone. The list will show what became of it.");
+    else tell({ kind: "done", text: "Text sent" });
+  };
+
+  const to = contact ? `${contact.DisplayName ?? patient.name}, ${phoneText(contact.Phone)}` : patient.name;
+  return (
+    <Card title="Send a text" icon="text">
+      {isBlocked ? (
+        <Locked {...blocked} />
+      ) : (
+        <div className={styles.fields}>
+          {contacts.length > 1 && contact ? (
+            <ChoiceField
+              label="To"
+              value={contact.ContactNum}
+              choices={contacts.map((one) => ({
+                value: one.ContactNum,
+                text: `${one.DisplayName ?? ""}, ${phoneText(one.Phone)}`,
+              }))}
+              onChange={onContact}
+            />
+          ) : (
+            <p>
+              <span className={styles.quiet}>To </span>
+              {contact ? to : [to, patient.phone].filter(Boolean).join(", ")}
+            </p>
+          )}
+          {stop ? (
+            <Bar kind="info">{stop}</Bar>
+          ) : (
+            <>
+              <NoteField
+                label="Text"
+                rows={4}
+                value={words}
+                fault={isLong ? `At most ${longest.toLocaleString("en-US")} characters.` : undefined}
+                readOnly={isSaving}
+                onChange={setWords}
+              />
+              <p className={styles.quiet}>
+                {[
+                  `${count.toLocaleString("en-US")} ${count === 1 ? "character" : "characters"}`,
+                  patient.isTextOk && `Text OK: ${patient.isTextOk}`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+                <br />
+                Keep health details out of texts: they are not private.
+              </p>
+              {about && <p className={styles.quiet}>{about}</p>}
+            </>
+          )}
+          {message && (
+            <Bar kind="danger" onClose={() => setMessage(null)}>
+              {message}
+            </Bar>
+          )}
+          {!stop && (
+            <div className={styles.buttons}>
+              <Button
+                kind="primary"
+                busy={isSaving}
+                {...(!words.trim() && { why: "Write something first." })}
+                onPress={() => void send()}
+              >
+                {isSaving ? "Sending" : "Send"}
+              </Button>
+              <Button why="Not here yet: use the Windows app.">Template</Button>
+            </div>
+          )}
+        </div>
+      )}
+    </Card>
+  );
+}

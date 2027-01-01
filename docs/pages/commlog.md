@@ -32,7 +32,7 @@ Only a **new** entry, and only where the practice wants it (`CommLogAutoSave`): 
 | The signature | It is given for what stands there at Save |
 
 - **What was saved by itself is there only for good after Save.** Who closes the panel, opens another one or goes to another page is asked, and the entry is deleted (`AutosaveDiscarded`). If that fails, a message says that it is still in the chart.
-- **It stays** when nobody could be asked: the browser was closed, the computer went off, the session ended. So nothing written is lost. Logging off is such a case too.
+- **It stays** when nobody could be asked: the browser was closed, the computer went off, the session ended. So nothing written is lost. Logging off is such a case too, [for now](#not-done-yet).
 - **It was refused, or the web server has no way to the API** (`api_unreachable`: it was certainly not done): the panel says why, and tries again ten seconds later.
 - **No answer came** (none at all, `save_in_doubt`, any other 5xx): nothing goes out by itself any more. What one wrote stays, and the panel says "Not saved yet. The server hasn't
   answered." with **Retry**. Retry and Save send the very same request with the same `Idempotency-Key`, so nothing is entered twice, and after it what was written since. Then
@@ -58,16 +58,20 @@ Only a **new** entry, and only where the practice wants it (`CommLogAutoSave`): 
 
 **With keys:** Ctrl+S and Ctrl+Enter save and close, Esc closes.
 
+## Not done yet
+
+- **Logging off after "Leave without saving"** leaves an entry in the chart that was saved by itself. The session has ended by the time the panel goes away, so the entry can't be deleted any more. It needs a shared part that lets a form do something when one has agreed to leave, before the session ends.
+
 ## Left out
 
 | | Why |
 |---|---|
 | End | The window keeps it, but doesn't show it. What is stored stays as it is |
-| A commlog that stays open, and its User Prefs (`FrmCommItemUserPrefs`) | Nothing in the Windows app opens the window that way any more |
+| The commlog that stays open, and its User Prefs (`FrmCommItemUserPrefs`) | On purpose: nothing in the Windows app opens the window that way any more, and the preferences only say what such a one clears after saving |
 | Auto Note, Edit Auto Note | They come with the shared parts. The buttons say so |
 | Whether a stored signature still fits | [K1](../parity.md#operations-that-are-missing). The panel says "Signed" |
 | A signature pad | It comes with [the helper](../helper.md) |
 
 ## Related
 
-[overview.md](overview.md) · [family.md](family.md) · [account.md](account.md)
+[communication.md](communication.md) · [overview.md](overview.md) · [family.md](family.md) · [account.md](account.md)
