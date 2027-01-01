@@ -74,6 +74,7 @@ sharpen 20, smooth low). Then the practice's own.
 - **Size/Rotation** opens beside the image, above Enhance, from the **...** menu. Of a single image: flipped, degrees (also parts of one, and less than 0), Remove crop, Reset all. In a slot: flipped, whole degrees, zoom
   (100 is Fit), and **Fit**, **100% Pix** and **Expand Fill**, which put the image in the middle of its slot; each takes what is typed with it. Fit is how the crop of an image in a slot is removed. When the image is
   turned in another way meanwhile, the fields follow. Of an image that is in no slot of its mount it isn't offered.
+- **Print, Export, Copy** (`Ctrl+C`) and **Download** stand in the **...** menu too ([Imaging](images.md#what-it-checks-asks-and-saves)).
 - **A crop of an old version** is stored anew with today's numbers (`prepareDocumentImage`) before anything else of it changes.
 
 **When a save is refused** the image goes back to how it is stored, and the reason shows. When somebody else changed the image meanwhile, it is read again and says so. What was typed stays.

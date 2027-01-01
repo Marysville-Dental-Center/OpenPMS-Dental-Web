@@ -4,7 +4,7 @@
 delete. Its parts: [the viewer](viewer.md), [mounts](mount.md), [an item's details](image-info.md), [new images](image-import.md).
 
 **Status.** 2027-01-01. The Windows app's windows are read (at `08423b383`). Built for phase 1, in `web/src/modules/imaging`: the page, with the list, the strip, the chosen image, mount or
-PDF, note and signature, in the look of the design; and what one does to a whole item: the menu of list and strip, Info, Teeth, Delete, Move to Patient, another category; and to several: Delete, Group into Mount. Camera, Import and Mount / Acquire stand there and say that they are in the Windows app. The images of a mount can be moved, turned and taken out ([mounts](mount.md)). Against made-up answers so far. What is still missing stands [below](#not-done-not-tried).
+PDF, note and signature, in the look of the design; and what one does to a whole item: the menu of list and strip, Info, Teeth, Delete, Move to Patient, another category; and to several: Delete, Group into Mount; Print, Export and Copy; and what is opened and how wide the list is stay for the person. Camera, Import and Mount / Acquire stand there and say that they are in the Windows app. The images of a mount can be moved, turned and taken out ([mounts](mount.md)). Against made-up answers so far. What is still missing stands [below](#not-done-not-tried).
 
 **Read for it:** `Main Modules/ControlImages*.cs` (nine files), `ImageSelector.xaml.cs`, `WindowingSlider`, `ZoomSlider`, `Forms/FormImagePickerPatient*.cs`, `Api/Images/ImagesCalls.cs`.
 Of `Imaging/ImageStore.cs` only the parts that file, move and delete.
@@ -22,7 +22,7 @@ Of `Imaging/ImageStore.cs` only the parts that file, move and delete.
 | Category that is no image category any more | Shown in the first one |
 | Small pictures in place of rows | For a category marked for it in Setup (`M` in its `ItemValue`): picture, date, description |
 | Opened and closed | Kept for each person, by category. Collapse All, Expand All. A category that opens because something in it was chosen by a link isn't kept |
-| Width of the list | Kept for each person |
+| Width of the list | Kept for each person. One drags the edge between list and image, or moves it with the arrow keys; 160 to 480 points |
 | A chosen category | Stays chosen from patient to patient |
 
 **The chosen item** is in the viewer beside the list. Below it, for a document only: its note and its signature, and "Document or note has changed since it was signed" when that is so.
@@ -30,7 +30,7 @@ Of `Imaging/ImageStore.cs` only the parts that file, move and delete.
 | What is chosen | What opens |
 |---|---|
 | Image, X-ray, mount | The viewer |
-| PDF | The browser's own PDF view, in its place |
+| PDF | The browser's own PDF view, in its place, without the browser's buttons: **Print** above it enters the print in the log, and a copy is given out by **Download** alone |
 | Video | The browser's player, with the part that plays (`Trim`) |
 | Any other file | Its name and size, and **Download** |
 | No file in the store | "File not found" and its name. Everything else about the item still shows |
@@ -46,12 +46,13 @@ What the security log says is written by the API with the save.
 | Open the page | `ImagingModule` | The patient was deleted, or is archived and `ArchivedPatientSelect` is missing: says so and shows nobody | `getImagesModule`, which enters the opening in the log | 1 |
 | | | | Then, behind the open page, `adoptPatientFiles`. It makes documents, so it is a save | 4 |
 | Choose an item | | "Document was previously deleted", "Mount was previously deleted": the list is read again | | 1 |
-| Open or close a category, width of the list | | | `setUserOdPrefs`. In phase 1 the page begins as the person has it in the Windows app, and keeps what is changed only until the person logs off | 4 |
+| Open or close a category, width of the list | | Nothing. If it can't be kept, it lasts until the person logs off | `setUserOdPrefs`, a moment after the last change and marked as something the page does by itself: a row `ImageCategoryExpanded` for each open category, and `ImageSelectorWidth` | 4, built |
 | Move to another category | `ImageEdit` by date; signed: `SignedImageEdit` too | "Move to another category?", with the item and the category. Not into a hidden one. A mount goes with its images | `updateDocument` or `updateMount`, `Reason` `Category` | 4, built |
-| Print; Print All in Category | | All in Category prints images and PDFs, no mounts, and says when there are none | `logPrinting` | 4 |
+| Print | | Asks first when something is drawn on it, as that isn't on the paper | `logPrinting` `Image` or `Mount`, `Printed`, before the browser's print window opens; without that line it doesn't open. A PDF opens in a panel: `ImagePdf`, `Previewed` when it shows there and `Printed` at each press of Print | 4, built |
+| Print All in Category | | Images and PDFs, no mounts; what isn't printed stands there by name, and the button says when there is nothing to print | For each image one line `Printed`, and then one print window for up to 50 of them. Each PDF is printed by itself | 4, built |
 | Download | `ImageExport` by date | The file as it is stored, of any kind. Of an image it says that brightness, turning, crop and drawings aren't in it | `logAuditLines` `ImageExported`, then `getDocumentFile` with `Attachment`. Without the line in the log no file is given out | 1 |
-| Export, Export TIFF | `ImageExport` by date | TIFF only of an image that is one | `logAuditLines` `ImageExported`, before the file is given out | 4 |
-| Copy, Copy without drawings | | | `logAuditLines` `ImageCopied`, before it is copied | 4 |
+| Export, Export TIFF | `ImageExport` by date; of a mount by the mount's | As it shows. Asks first when something is drawn on it, as that isn't in the file. TIFF only of an image that is one | `logAuditLines` `ImageExported`, before the file is given out; for an image in a mount with the number of both. Without the line there is no file | 4, built |
+| Copy (`Ctrl+C`), Copy without drawings | | Copy can't be used while something is drawn on it that the page doesn't show; the other one can | `logAuditLines` `ImageCopied`, before it is copied; without the line nothing is | 4, built |
 | Delete | `ImageDelete` by date; signed: `SignedImageEdit` too | Asks with description and day, and says when it is signed and when the other image of a 16-bit pair goes along; of a mount, how many images go. Refused while a sheet, a task or a laboratory order has it. Then the item above it is chosen | `deleteDocument`; `deleteMount` with `WithImages`, the images that were seen in it | 4, built |
 | Delete several | As above, for each | One question with each by name and day, and what goes along; below them those that stay, each with the reason | The same, one after another, as the API has no save for several | 4, built |
 | Group into Mount... | `ImageCreate`; `ImageEdit` by date and `SignedImageEdit` for each | Only single images ([mounts](mount.md#group-into-mount)) | `groupImagesIntoMount` | 4, built |
@@ -68,6 +69,12 @@ down takes more, `Ctrl` with up and down goes along without choosing, and `Ctrl+
 One of them shows, and above it stands how many are chosen and what can be done with all of them. `Esc`, a plain click or **Choose only one** leaves one.
 When one of several can't be deleted, the others are, and a bar above the image names each that is left and why; those stay chosen. When no answer comes for one, it ends
 there, and also at an answer that the others would get too: the sign-in has ended, the right is missing, too many requests, a fault of the server. The bar names that one, and those for which nothing was sent. Nothing is sent a second time, and nothing in the name of somebody who signs in meanwhile.
+
+**What leaves the program is what the person sees** (Print, Export, Copy): turned, flipped and cropped, with the stored brightness and filters; an image of a mount as its slot shows it; a mount with its
+ground, texts, and the numbers of empty slots. The page draws it from the picture that the web server makes, so its longer side has at most 4,096 points; a mount at most 8,192. The picture is made first, then the line is
+entered, and then the file, the clipboard or the print window gets it. Nothing goes on once somebody else has signed in. The file has the stored name: PNG for a PNG, GIF or BMP, otherwise JPEG; a mount its description and day, never the patient.
+On paper a mount has a heading, and an image when **Print Heading** is set in [Info](image-info.md): name, birth date, day, provider, description, teeth. A mount that is wider than high lies across the paper. `Ctrl+C` copies a marked text as ever, and the image only when no
+field or panel has the keyboard; in an open mount it is that of the chosen slot.
 
 **To another category** an item is dragged onto the category or any item in it. Beside the pointer stands where it would go or why it can't; `Esc` ends it. At its upper and lower edge the list goes along. Nothing is asked or sent when it is there already. Of several only
 one goes at a time, as in the Windows app. By keyboard and with a finger: **Category** in [Info](image-info.md). `Ctrl+Z` doesn't take it back; one drags it back.
@@ -87,6 +94,7 @@ remembers of the first one: not its row, its details, its pictures, nor a mount 
 | Small pictures | `getDocumentThumbnail`, `getMountThumbnail`, for rows with `HasSmallPicture`; `If-None-Match` with `SmallPictureVersion` |
 | Small pictures that aren't there | `saveDocumentThumbnail`, `saveMountThumbnail`: whoever draws the item first gives one. Until that is built, the strip says the kind in words |
 | The chosen item | `getDocumentView`, `getMountView`, `getDocumentFile`; its signature: `getDocumentSignature` |
+| The heading of a print | `getPatient` with `ForPrint`, which gives the whole birth date for paper; the providers from `getReferenceData` |
 | Group into Mount | `getMountDefWhole`, and the layouts from `getReferenceData` with `MountDefs` |
 | Categories, settings | `getReferenceData` with `Defs`, `Prefs` and `UserOdPrefs` (the person's own); `setUserOdPrefs` |
 | The picture itself | The web server: [Pictures](../web-server.md#pictures) |
@@ -113,7 +121,7 @@ The image beside the list has the buttons for its size and no others; brightness
 as large as there is room, with buttons and a menu for its slots ([mounts](mount.md)). Info stands above the image.
 
 **One menu** for an item: a right click in the list or the strip, the menu key, or **...** above the image. Who opens it on an item chooses that one, so that the menu is always for what shows. In it, as far as it fits the item: Open large, Info,
-Teeth, Download, Split into Single Images, Group into Mount... | Move to Patient..., Delete. With several chosen it has Group into Mount... and Delete, for all of them. Keys for the chosen item: `Alt+Enter`, `T`, `Delete`; in an open mount they are for the image of the chosen slot, and without one for the mount.
+Teeth | Print, Export, Export TIFF, Copy, Copy without drawings, Download | Split into Single Images, Group into Mount... | Move to Patient..., Delete. A category has **Print All in Category** in its own menu, and beside the list when it is chosen. With several chosen it has Group into Mount... and Delete, for all of them. Keys for the chosen item: `Alt+Enter`, `T`, `Delete`; in an open mount they are for the image of the chosen slot, and without one for the mount.
 
 **From the list into a mount:** while a mount is open, a single image is dragged from the list or the strip onto a slot ([mounts](mount.md#what-one-does-with-it)).
 
@@ -162,13 +170,14 @@ The page must never show one patient's image as another's. So it was decided:
 | Drag onto the mount that shows | The same ([mounts](mount.md)) |
 | Files dropped onto a category | The same ([new images](image-import.md)) |
 | Drag out to another program | **Export** |
-| Right click: Print, Delete, Info, Find Tasks, Split into Single Images, Group into Mount... | The same menu, also at **...** and with the menu key. Print and Find Tasks aren't built yet |
-| Print, with Print All in Category; Delete | The same; key Delete |
+| Right click: Print, Delete, Info, Find Tasks, Split into Single Images, Group into Mount... | The same menu, also at **...** and with the menu key. Find Tasks isn't built yet |
+| Print, with Print All in Category; Delete | The same in the menus; key Delete. All in Category is one print for the images and one for each PDF, not a single one |
 | Info, Teeth, Sign | [An item's details](image-info.md) |
 | Enhance, and the two sliders | [Viewer](viewer.md) |
 | Scan, Import, Import Automatically, Paste | [New images](image-import.md) |
 | Mount / Acquire, Camera, Quick photos, Unsaved photos, Video window | Take X-rays and photos, Unassigned captures: places of their own, phase 4 |
-| Export, with Export TIFF; Copy, with Copy without drawings; Forms | The same |
+| Export, with Export TIFF; Copy, with Copy without drawings | The same in the menu; key Ctrl+C. The browser asks where the file goes, or puts it among the downloads |
+| Forms | The same |
 | Move to Patient... | In the item's menu |
 | Buttons of other programs | The same place in the toolbar |
 | Note and signature below the image | The same |
@@ -179,11 +188,13 @@ The page must never show one patient's image as another's. So it was decided:
 
 ## Not done, not tried
 
-- Print, Export, Copy, Forms, Find Tasks, and keeping what is opened. Nor does the page look for files that were put into the patient's folder outside of the program (`adoptPatientFiles`).
+- Forms and Find Tasks. Nor does the page look for files that were put into the patient's folder outside of the program (`adoptPatientFiles`).
 - **Videos and other files** aren't opened: the page says to use the Windows app. They can be downloaded. A video needs `media-src blob:` in the security policy.
   A file that is still in its note isn't shown either.
 - The web server reads no DICOM file yet ([web-server.md](../web-server.md#pictures)): such an X-ray says that it can't be shown.
-- The width of the list is the one of the Windows app and can't be changed here.
+- Print, Export and Copy leave out what is drawn or found on an image, and say so first. An image of more than 4,096 points is made smaller for them; **Download** gives the file as it is stored.
+- All images and PDFs of a category in one print: the web server would have to join them in one PDF.
+- Printing was tried as far as the browser's print window, and its pages as a PDF; not on a printer.
 - A signature is said in words, not drawn. One from a signature pad can't be checked here.
 - Tried in Chromium at 1280, 1024 and 820 pixels with made-up answers, by keyboard and with axe. Not in another browser, not on a real tablet, not against the API's trial server, and not
   compared with the Windows app on the same data.

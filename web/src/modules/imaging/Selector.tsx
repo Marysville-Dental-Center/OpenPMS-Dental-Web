@@ -43,6 +43,8 @@ export interface SelectorProps {
   onOpen: (row: ImageRow) => void;
   /** Right click or the menu key on an item, which is chosen then, and where the menu is to stand. */
   onMenu?: (row: ImageRow, at: Point) => void;
+  /** The same on a category. */
+  onCategoryMenu?: (category: Category, at: Point) => void;
   /** An item can be dragged from here. */
   dragOf?: (row: ImageRow) => DragEvents;
   loadPicture: (row: ImageRow, signal: AbortSignal) => Promise<Blob | null>;
@@ -93,6 +95,7 @@ export function Selector({
   over,
   onOpen,
   onMenu,
+  onCategoryMenu,
   dragOf,
   loadPicture,
 }: SelectorProps) {
@@ -198,12 +201,17 @@ export function Selector({
   };
 
   const openMenu = (line: Line | undefined, event: MouseEvent, element: Element | null) => {
-    if (!onMenu || !line?.row || !element) return;
+    if (!line || !element || !(line.row ? onMenu : onCategoryMenu)) return;
     event.preventDefault();
     event.stopPropagation();
+    if (!line.row) {
+      // While several are chosen by tapping, the choice stays.
+      if (line.key !== key && !isAdding) choose(line);
+      return onCategoryMenu?.(line.category, menuPlace(event, element));
+    }
     // On one of several it is the menu of all of them.
     if (line.key !== key && !others.has(line.key)) choose(line);
-    onMenu(line.row, menuPlace(event, element));
+    onMenu?.(line.row, menuPlace(event, element));
   };
 
   const items = virtual.getVirtualItems();

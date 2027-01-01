@@ -43,6 +43,8 @@ export function begin(world) {
     "POST /audit/trail/Lines": ({ session, body: { Lines } }) => {
       if (Lines.some((line) => line.Kind === "ImageExported")) needs(session, "ImageExport");
     },
+    "POST /audit/trail/Printing": () => undefined,
+    "POST /userodprefs/Set": () => undefined,
   });
   return (asked) => {
     const made = imagesAnswer(asked.method, asked.url, patients);

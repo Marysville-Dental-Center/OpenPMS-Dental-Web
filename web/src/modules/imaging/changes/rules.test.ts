@@ -365,7 +365,10 @@ test("saves that belong together: half when one is refused after another is done
     setSession({ SessionId: "two" } as Session);
     return "done";
   };
-  const third = async (): Promise<Outcome> => (sent.push(3), "done");
+  const third = async (): Promise<Outcome> => {
+    sent.push(3);
+    return "done";
+  };
   expect([await inRow([done, another, third]), sent]).toEqual(["half", []]);
   setSession(null);
 });

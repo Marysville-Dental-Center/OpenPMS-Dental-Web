@@ -13,16 +13,19 @@ import { Bar } from "../../../ui/Bar";
 import { Button, blockedText } from "../../../ui/Button";
 import { PageHead } from "../../../ui/Card";
 import type { Point } from "../../../ui/image-viewer/geometry";
-import { Menu, type MenuEntries } from "../../../ui/Menu";
+import { Menu, type MenuEntries, type MenuEntry } from "../../../ui/Menu";
 import { Empty, Loading } from "../../../ui/States";
 import { type ImageRow, keyOf } from "../answers";
-import { categoriesOf, type Lists } from "../categories";
+import { type Category, categoriesOf, type Lists } from "../categories";
 import { NOT_YET } from "../changes/rights";
 import { choosing, only, type Several } from "../changes/several";
 import { nameOfRow } from "../changes/whole";
 import { ChosenDocument, NotHere } from "../Item";
 import { ItemHead } from "../ItemHead";
+import { keep, openedSetting, widthSetting } from "../keep";
+import { ListEdge, withinWidth } from "../ListEdge";
 import { ChosenMount } from "../Mounted";
+import { usePrintAll } from "../out/PrintAll";
 import { PictureStrip } from "../PictureStrip";
 import { loadSmallOf } from "../pictures";
 import { Query } from "../Query";
@@ -153,6 +156,7 @@ function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly Imag
   const categories = useMemo(() => categoriesOf(rows, lists), [rows, lists]);
   const [chosen, setChosen, writeAddress] = useChosen();
   const [changed, setChanged] = useState(() => remembered().opened);
+  const [width, setWidth] = useState(() => remembered().width ?? lists.width);
   const [actions, setActions] = useState<HTMLElement | null>(null);
   const [hasList, setHasList] = useState(chosen === null || !("item" in chosen));
 
@@ -169,6 +173,7 @@ function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly Imag
     return now;
   }, [lists, changed]);
   const setOpened = (numbers: readonly number[], isOpen: boolean) => {
+    keep(numbers.filter((number) => opened.has(number) !== isOpen).map((number) => openedSetting(number, isOpen)));
     const next = new Map(changed);
     for (const number of numbers) next.set(number, isOpen);
     setChanged(next);
@@ -263,6 +268,8 @@ function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly Imag
   const [menu, setMenu] = useState<Point | null>(null);
   // Who opens the menu of a row chooses it, so that what it names is what shows.
   const onMenu = (_: ImageRow, at: Point) => setMenu(at);
+  const printAllOf = usePrintAll(patNum);
+  const [categoryMenu, setCategoryMenu] = useState<{ category: Category; at: Point } | null>(null);
   const receiver = useRef<Receiver | null>(null);
 
   // ---- Dragged to another category -----------------------------------------------------------------------------------------------------
@@ -291,9 +298,8 @@ function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly Imag
       <nav
         aria-label="Images of this patient"
         className={styles.list}
-        style={
-          lists.width ? ({ "--list": `${Math.min(Math.max(lists.width, 160), 480)}px` } as CSSProperties) : undefined
-        }
+        id="images-list"
+        style={width === null ? undefined : ({ "--list": `${withinWidth(width)}px` } as CSSProperties)}
       >
         <div className={styles.bar}>
           <Button kind="subtle" onPress={() => setOpened(all, true)}>
@@ -326,11 +332,21 @@ function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly Imag
             over={overCategory}
             onOpen={open}
             onMenu={onMenu}
+            onCategoryMenu={(category, at) => setCategoryMenu({ category, at })}
             {...(!isSeveral && { dragOf: eventsOf })}
             loadPicture={loadSmallOf}
           />
         </div>
       </nav>
+      <ListEdge
+        list="images-list"
+        width={width}
+        onWidth={setWidth}
+        onDone={(now) => {
+          remember({ width: now });
+          keep([widthSetting(now)]);
+        }}
+      />
       <div className={styles.show}>
         <div className={styles.toggle}>
           <Button pressed={hasList} onPress={() => setHasList(!hasList)}>
@@ -371,7 +387,8 @@ function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly Imag
         <div className={styles.item}>
           {item === null ? (
             <Empty title={rows.length === 0 ? "This patient has no images" : "Choose an image"}>
-              <p>To add, print or export one, use the Windows app.</p>
+              <p>To add one, use the Windows app.</p>
+              {chosen && category && category.rows.length > 0 && <PrintAllButton entry={printAllOf(category)} />}
             </Empty>
           ) : !row ? (
             <NotHere />
@@ -407,7 +424,23 @@ function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly Imag
           onClose={() => setMenu(null)}
         />
       )}
+      {categoryMenu && (
+        <Menu
+          key={`${categoryMenu.category.number} ${categoryMenu.at.x} ${categoryMenu.at.y}`}
+          label="What to do with the category"
+          head={categoryMenu.category.name}
+          entries={[printAllOf(categoryMenu.category)]}
+          at={categoryMenu.at}
+          onClose={() => setCategoryMenu(null)}
+        />
+      )}
       {ghost}
     </div>
   );
 }
+
+const PrintAllButton = ({ entry: { text, onSelect, why } }: { entry: MenuEntry }) => (
+  <Button icon="print" why={why} onPress={onSelect}>
+    {text}
+  </Button>
+);

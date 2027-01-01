@@ -4,7 +4,7 @@ The panel beside an image or a mount: what it is, when, of which teeth, by whom;
 
 **Status.** 2027-01-01. The Windows app's windows are read (at `08423b383`): `FrmDocInfo`, `FrmMountEdit`, `FrmDocSign`, `FormToothPicker`, and `ImageSignaturePermissions.cs`, `ImageTeeth.cs`. Built,
 in `web/src/modules/imaging` (`Info.tsx`, `ToothPicker.tsx`, `teeth.ts`, `changes/info.ts`): the details of an image and of a mount, and the teeth. Not built: writing a note and signing, which
-stand below the image to read, and the Audit Trail. Against made-up answers so far.
+stand below the image to read. Against made-up answers so far.
 
 ## What it shows
 
@@ -47,7 +47,7 @@ field to type in. The teeth of the slot are underlined. Stored in American numbe
 
 ## Operations
 
-`getDocumentView`, `getMountView` (the values and their `ETag`), `getDocumentSignature`, `getRecordAuditTrail` (**Audit Trail**), `getReferenceData` (categories, providers), and the table above.
+`getDocumentView`, `getMountView` (the values and their `ETag`), `getDocumentSignature`, `getRecordAuditTrail` (**Audit Trail**, asked by the panel of the audit trail), `getReferenceData` (categories, providers), and the table above.
 **Missing:** none.
 
 ## How the panel is divided
@@ -65,13 +65,14 @@ slot, with a link to the mount's own details.
 | Teeth (key T) | Section Teeth; key T opens it there |
 | Signature (Sign, double click on the note) | Section Note and signature; **Sign** opens it there |
 | Open Folder, Open File | **Download**, if one has the right to export |
-| Audit Trail | The same |
+| Audit Trail, of an image only | The same: the panel of the [audit trail](audit.md#one-record) for this record, with the permission `ImagingModule` or `ChartModule`. Closed, it leads back here |
 | Open, for the other image of a pair | The same, in the [viewer](viewer.md) |
 | Properties of a chart letter | Its own place in Chart |
 
 ## Not done, not tried
 
-- Note and signature, **Audit Trail**, **Edit Layout**. The buttons of the last two stand there and say that they are in the Windows app.
+- Note and signature, **Edit Layout**. The button of the last one stands there and says that it is in the Windows app.
+- The Windows app shows no audit trail of one mount, so there is no button for it. Its lines stand in the patient's.
 - `ImageCreate` is enough for what one made oneself within the hour. The page doesn't know who made an image, so with
   `ImageCreate` it lets one of today be changed and the API decides.
 - All providers are offered, not only those of the patient's clinic. Whether teeth are shown goes by the practice's setting (medical only), not by that of one clinic.

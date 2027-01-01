@@ -15,6 +15,26 @@ vi.mock("../../ui/image-viewer/renderer", async (original) => ({
   ...(await original<object>()),
   createRenderer: () => ({ setImage: () => {}, draw: () => {}, dispose: () => {} }),
 }));
+/** What was drawn on the sheets that leave the program, and of which kind their files are. There is no canvas here. */
+const { drawn, files } = vi.hoisted(() => ({ drawn: [] as unknown[][], files: [] as string[] }));
+vi.mock("./out/canvas", () => ({
+  readPicture: async () => ({ width: 8, height: 8, close: () => {} }),
+  newSheet: (width: number, height: number) => {
+    const does =
+      (name: string) =>
+      (...given: unknown[]) => {
+        drawn.push([name, ...given.filter((one) => typeof one !== "object")]);
+        return { width: 10 };
+      };
+    const pen = new Proxy({}, { get: (_, name) => does(String(name)), set: () => true });
+    drawn.push(["sheet", width, height]);
+    const toFile = async (type: string) => {
+      files.push(type);
+      return new Blob([type], { type });
+    };
+    return { pen, width, height, toFile };
+  },
+}));
 
 const patients = [912, 913, 920].map((PatNum) => ({
   PatNum,
@@ -43,6 +63,8 @@ const json = (status: number, body?: unknown) =>
 
 /** What was saved, in the order it came. */
 const saves: { what: string; body: Record<string, unknown> }[] = [];
+/** What was kept for the person. */
+const settings: unknown[] = [];
 const answers = begin({ patients, change: () => {} });
 
 /** Saves, and what only they need, as the made-up web server answers them. */
@@ -56,7 +78,9 @@ async function saveAnswer(method: string, url: URL, text: string, sent: Headers)
   const answer = { setHeader: (name: string, value: string) => headers.set(name, value) };
   try {
     const made = await answers({ name, method, url, given, body: given, session, request, answer });
-    if (made && method !== "GET") saves.push({ what: name, body: given });
+    // What is open and how wide the list is goes a little later by itself, perhaps in the next test.
+    if (name === "POST /userodprefs/Set") settings.push(given.Items);
+    else if (made && method !== "GET") saves.push({ what: name, body: given });
     return made && new Response(JSON.stringify(made.body ?? {}), { headers });
   } catch (error) {
     const { problem } = error as { problem: { status: number } };
@@ -96,6 +120,9 @@ async function serve(address: string, { method = "GET", body, headers: sent }: R
     const names = url.searchParams.get("Lists")?.split(",") ?? [];
     return json(200, withImageLists({ Items: names.map((Name) => ({ Name, Version: "1", Rows: [] })) }));
   }
+  if (url.pathname === "/api/v1/patients/912")
+    // The whole birth date is for the paper alone, and has to be asked for so.
+    return json(200, { ...patients[0], ...(url.searchParams.get("ForPrint") !== "true" && { Birthdate: null }) });
   if (/popups/i.test(url.pathname)) return json(200, { Items: [] });
   const other = instead.get(url.pathname);
   if (other instanceof Promise) await other;
@@ -189,8 +216,12 @@ test("categories, what is in them, and one document with its note and signature"
   fireEvent.doubleClick(item(/^Letters/));
   fireEvent.click(item(/Referral letter/));
   await screen.findByText("Document or note has changed since it was signed");
-  // Nothing of this page saves, and nothing on it says so.
-  expect(asked.filter((one) => !one.startsWith("GET") && !one.includes("/patients/Search"))).toEqual([]);
+  // Nothing of this page saves, and nothing on it says so. Which categories are open is kept for the person, a moment later.
+  expect(
+    asked.filter(
+      (one) => !one.startsWith("GET") && !one.endsWith("/userodprefs/Set") && !one.includes("/patients/Search"),
+    ),
+  ).toEqual([]);
 });
 
 test("the keys go through the list, and open and close", async () => {
@@ -216,6 +247,11 @@ test("Back from the viewer comes to the image that was opened", async () => {
   fireEvent.click(item(/Periapical/));
   fireEvent.doubleClick(item(/Periapical/));
   await screen.findByRole("heading", { level: 1, name: /^Periapical/ }, { timeout: 5000 });
+  press("More for this image");
+  for (const name of [/^Print/, /^Export/, /^Copy$|^Copy.*Ctrl/, /^Copy without/, /^Download/])
+    expect(screen.getByRole("menuitem", { name })).toBeTruthy();
+  fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
   fireEvent.keyDown(document.body, { key: "Escape" });
   await screen.findByRole("heading", { level: 2, name: /^Periapical/ });
   expect(location.pathname + location.search).toBe("/patients/912/images?document=912002");
@@ -412,11 +448,256 @@ test("a download stands in the log before the file is given out, and without tha
   vi.restoreAllMocks();
 });
 
+/** What is given to the person, and what happened before it, in order. */
+function watchLeaving() {
+  const happened: string[] = [];
+  drawn.length = 0;
+  files.length = 0;
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+    happened.push(`file ${this.download}`);
+  });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (address: string, init: RequestInit = {}) => {
+      const answer = await serve(address, init);
+      if (address.includes("/audit/trail/")) happened.push(JSON.stringify(JSON.parse(String(init.body))));
+      return answer;
+    }),
+  );
+  return happened;
+}
+const entry = (name: RegExp) => screen.findByRole("menuitem", { name });
+const isRead = () => waitFor(() => expect(screen.queryByText(/isn't read yet/)).toBeNull(), { timeout: 5000 });
+const chooseRead = async (name: RegExp) => {
+  await isRead();
+  fireEvent.click(await entry(name));
+};
+
+test("Export: as it shows, by its stored name, and only once it stands in the log", async () => {
+  const happened = watchLeaving();
+  start("/patients/912/images?document=912002");
+  await tree();
+  await screen.findByRole("heading", { name: /^Periapical/ });
+  press("More for this image");
+  instead.set("/api/v1/audit/trail/Lines", { status: 503, code: "audit_unavailable" });
+  await chooseRead(/^Export/);
+  await screen.findByText(/^Not exported/);
+  expect(happened.filter((one) => one.startsWith("file"))).toEqual([]);
+  instead.clear();
+  happened.length = 0;
+  drawn.length = 0;
+  press("More for this image");
+  await chooseRead(/^Export/);
+  await screen.findByText(/^Exported as it shows here/);
+  expect(happened).toEqual(['{"Lines":[{"Kind":"ImageExported","DocNum":912002}]}', "file Invented912002.jpg"]);
+  // Cropped and turned: the sheet has the crop's shape, and the picture doesn't lie straight on it.
+  const [, ...crop] = drawn.find(([what]) => what === "sheet") ?? [];
+  expect(crop).not.toEqual([8, 8]);
+  const [, , b] = drawn.find(([what]) => what === "setTransform") ?? [];
+  expect(b).not.toBe(0);
+  vi.restoreAllMocks();
+});
+
+test("Export of a mount and of one of its slots, each with its own line in the log", async () => {
+  const happened = watchLeaving();
+  start("/patients/912/images?mount=912");
+  await tree();
+  await screen.findByRole("option", { name: /^Slot 1,/ }, { timeout: 5000 });
+  fireEvent.contextMenu(item(/Full mouth/));
+  await chooseRead(/^Export/);
+  await screen.findByText(/^Exported as it shows here/, {}, { timeout: 10_000 });
+  expect(happened[0]).toBe('{"Lines":[{"Kind":"ImageExported","MountNum":912}]}');
+  expect(happened[1]).toMatch(/^file Full mouth.* 2026-\d\d-\d\d\.jpg$/);
+  // A slot without an image has its number, as on the screen.
+  expect(drawn.some(([what]) => what === "fillText")).toBe(true);
+  expect(drawn.filter(([what]) => what === "clip").length).toBeGreaterThan(10);
+  happened.length = 0;
+  fireEvent.contextMenu(screen.getByRole("option", { name: /^Slot 1,/ }));
+  await chooseRead(/^Export/);
+  await waitFor(() => expect(happened.length).toBe(2));
+  expect(happened[0]).toBe('{"Lines":[{"Kind":"ImageExported","DocNum":912701,"MountNum":912}]}');
+  vi.restoreAllMocks();
+});
+
+test("Copy by Ctrl+C: its line in the log first, and never half of what the Windows app shows", async () => {
+  const happened = watchLeaving();
+  vi.stubGlobal(
+    "ClipboardItem",
+    class {
+      constructor(readonly of: Record<string, Promise<Blob>>) {}
+    },
+  );
+  const write = vi.fn(async ([one]: { of: Record<string, Promise<Blob>> }[]) => {
+    happened.push(`copied ${(await one?.of["image/png"])?.type}`);
+  });
+  const clipboard = vi.spyOn(navigator, "clipboard", "get").mockReturnValue({ write } as unknown as Clipboard);
+  expect(clipboard).toBeTruthy();
+  const ctrlC = () =>
+    act(() => void document.body.dispatchEvent(new Event("copy", { bubbles: true, cancelable: true })));
+  start("/patients/912/images?document=912002");
+  await tree();
+  await screen.findByRole("heading", { name: /^Periapical/ });
+  press("More for this image");
+  await isRead();
+  fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+  ctrlC();
+  await screen.findByText(/^Copied/);
+  expect(happened).toEqual(['{"Lines":[{"Kind":"ImageCopied","DocNum":912002}]}', "copied image/png"]);
+
+  // This one has a drawing, which doesn't show here.
+  happened.length = 0;
+  fireEvent.click(item(/Bitewing right/));
+  await screen.findByRole("heading", { name: /^Bitewing right/ });
+  press("More for this image");
+  await isRead();
+  expect((await entry(/^Copy(?! without)/)).getAttribute("aria-disabled")).toBe("true");
+  fireEvent.click(await entry(/^Copy without drawings/));
+  await waitFor(() =>
+    expect(happened).toEqual([
+      '{"Lines":[{"Kind":"ImageCopied","DocNum":912001,"IsWithoutDrawings":true}]}',
+      "copied image/png",
+    ]),
+  );
+  // Without the line nothing is copied.
+  happened.length = 0;
+  instead.set("/api/v1/audit/trail/Lines", { status: 503, code: "audit_unavailable" });
+  press("More for this image");
+  await chooseRead(/^Copy without drawings/);
+  await screen.findByText(/^Not copied/);
+  expect(happened.filter((one) => one.startsWith("copied"))).toEqual([]);
+  vi.restoreAllMocks();
+});
+
+test("Print: what shows, with the heading of a mount, and the line in the log before the print window", async () => {
+  const happened = watchLeaving();
+  HTMLImageElement.prototype.decode = async () => {};
+  const papers: string[][] = [];
+  vi.stubGlobal("print", () => {
+    happened.push("print");
+    const sheets = [...document.querySelectorAll("body > [data-paper] > section")];
+    papers.push(...sheets.map((one) => [...one.querySelectorAll("p")].map((line) => line.textContent ?? "")));
+  });
+  start("/patients/912/images?mount=912");
+  await tree();
+  await screen.findByRole("option", { name: /^Slot 1,/ }, { timeout: 5000 });
+  fireEvent.contextMenu(item(/Full mouth/));
+  await chooseRead(/^Print/);
+  await waitFor(() => expect(happened.length + screen.queryAllByText(/^Not printed/).length).toBe(2), {
+    timeout: 10_000,
+  });
+  expect(screen.queryByText(/^Not printed/)?.textContent).toBeUndefined();
+  expect(happened).toEqual(['{"Kind":"Mount","MountNum":912,"Action":"Printed"}', "print"]);
+  expect(papers[0]?.slice(0, 2)).toEqual(["Sample, P912", "DOB: 03/12/1985"]);
+  fireEvent(window, new Event("afterprint"));
+  expect(document.querySelector("[data-paper]")).toBeNull();
+
+  // What is drawn on it is missing, so that is asked first.
+  fireEvent.click(item(/Bitewing right/));
+  await screen.findByRole("heading", { name: /^Bitewing right/ });
+  press("More for this image");
+  await chooseRead(/^Print/);
+  const question = await screen.findByRole("dialog", { name: "Print it without what is drawn on it?" });
+  await expectNoAxeFaults();
+  happened.length = 0;
+  fireEvent.click(within(question).getByRole("button", { name: "Print" }));
+  await waitFor(() => expect(happened.at(-1)).toBe("print"));
+  expect(happened[0]).toBe('{"Kind":"Image","DocNum":912001,"Action":"Printed"}');
+  fireEvent(window, new Event("afterprint"));
+  vi.restoreAllMocks();
+});
+
+test("Print All in Category: the images at once, each PDF by itself, and what isn't printed by name", async () => {
+  const happened = watchLeaving();
+  HTMLImageElement.prototype.decode = async () => {};
+  let pages = 0;
+  vi.stubGlobal("print", () => {
+    happened.push("print");
+    pages = document.querySelectorAll("body > [data-paper] > section").length;
+  });
+  start("/patients/912/images");
+  await tree();
+  fireEvent.contextMenu(item(/^X-rays/));
+  fireEvent.click(await entry(/^Print All in Category/));
+  const box = await inPlainPanel("Print All in Category");
+  const count = Number(box.getByRole("heading", { name: /^\d+ images, each on a page/ }).textContent?.split(" ")[0]);
+  expect(count).toBeGreaterThan(1);
+  expect(box.getByText(/Full mouth/)).toBeTruthy();
+  await expectNoAxeFaults();
+  fireEvent.click(box.getByRole("button", { name: "Print" }));
+  fireEvent.click(
+    within(await screen.findByRole("dialog", { name: /^Print without what is drawn/ })).getByRole("button", {
+      name: "Print",
+    }),
+  );
+  await waitFor(() => expect(happened.at(-1)).toBe("print"), { timeout: 10_000 });
+  expect([pages, happened.length]).toEqual([count, count + 1]);
+  expect(happened.slice(0, -1).every((one) => one.includes('"Kind":"Image"'))).toBe(true);
+  fireEvent(window, new Event("afterprint"));
+
+  fireEvent.click(item(/^Forms/));
+  press("Print All in Category");
+  const letters = await inPlainPanel("Print All in Category");
+  fireEvent.click(letters.getAllByRole("button", { name: /^Print / })[0] as HTMLElement);
+  happened.length = 0;
+  const paper = await inPlainPanel("Print");
+  await waitFor(() =>
+    expect(happened).toEqual([expect.stringMatching(/^{"Kind":"ImagePdf",.*"Action":"Previewed"}$/)]),
+  );
+  const button = await paper.findByRole("button", { name: "Print" });
+  await waitFor(() => expect(document.querySelector("[data-panel] iframe")).toBeTruthy());
+  Object.defineProperty(document.querySelector("[data-panel] iframe"), "contentWindow", {
+    value: { focus: () => {}, print: () => happened.push("print") },
+  });
+  // Each press is a print of its own, and what the audit trail didn't take can be entered afterwards.
+  for (const count of [1, 2]) {
+    fireEvent.click(button);
+    await waitFor(() => expect(happened.filter((one) => one.includes('"Printed"')).length).toBe(count));
+  }
+  instead.set("/api/v1/audit/trail/Printing", { status: 503, code: "audit_unavailable" });
+  fireEvent.click(button);
+  await paper.findByText("The audit trail doesn't have this print yet.");
+  instead.clear();
+  fireEvent.click(paper.getByRole("button", { name: "Enter it" }));
+  await waitFor(() => expect(paper.queryByText(/doesn't have this print yet/)).toBeNull());
+  vi.restoreAllMocks();
+});
+
+test("what is open and how wide the list is stays for the person, and is sent once one is through with it", async () => {
+  const kept = () => settings;
+  start("/patients/912/images");
+  await tree();
+  await act(() => new Promise((done) => setTimeout(done, 500)));
+  settings.length = 0;
+  press("Expand All");
+  press("Collapse All");
+  fireEvent.doubleClick(item(/^Letters/));
+  await waitFor(() => expect(kept().length).toBe(1), { timeout: 3000 });
+  const row = (Fkey: number, ValueString: string | null) => ({ FkeyType: "ImageCategoryExpanded", Fkey, ValueString });
+  expect(kept()[0]).toContainEqual(row(102, null));
+  expect(kept()[0]).toContainEqual(row(105, ""));
+  const edge = screen.getByRole("separator", { name: "Width of the list" });
+  const from = Number(edge.getAttribute("aria-valuenow"));
+  for (let count = 0; count < 2; count++) fireEvent.keyDown(edge, { key: "ArrowRight" });
+  expect(edge.getAttribute("aria-valuenow")).toBe(String(from + 32));
+  fireEvent.blur(edge);
+  await waitFor(() => expect(kept().length).toBe(2), { timeout: 3000 });
+  expect(kept()[1]).toEqual([{ FkeyType: "ImageSelectorWidth", Fkey: 0, ValueString: String(from + 32) }]);
+  edge.setPointerCapture = () => {};
+  fireEvent.pointerDown(edge, { button: 0, clientX: 300, pointerId: 1 });
+  fireEvent.pointerMove(edge, { clientX: 2000, pointerId: 1 });
+  expect(edge.getAttribute("aria-valuenow")).toBe("480");
+  fireEvent.pointerUp(edge, { clientX: 2000, pointerId: 1 });
+  await waitFor(() => expect(kept().length).toBe(3), { timeout: 3000 });
+});
+
 test("who may not export an image of that day can't download it, and hears why", async () => {
   permissions = [{ PermType: "ImageExport", DateLimit: "2026-12-31" }];
   start("/patients/912/images?document=912001");
   await more();
-  await screen.findByText(/"Image Export" reaches only to what is dated after 12\/31\/2026/);
+  expect((await screen.findAllByText(/"Image Export" reaches only to what is dated after 12\/31\/2026/)).length).toBe(
+    2,
+  );
+  expect(screen.getByRole("menuitem", { name: /^Export/ }).getAttribute("aria-disabled")).toBe("true");
   expect(download().getAttribute("aria-disabled")).toBe("true");
   fireEvent.click(download());
   expect(asked.some((one) => one.startsWith("POST /api/v1/audit"))).toBe(false);
@@ -932,6 +1213,11 @@ const inPanel = async (title: string) => {
   await waitFor(() => expect(panel().querySelector("input, [role=tree]")).toBeTruthy(), { timeout: 5000 });
   return within(panel());
 };
+/** One without a field in it. */
+const inPlainPanel = async (title: string) => {
+  await waitFor(() => expect(panel()?.querySelector("h2")?.textContent).toBe(title), { timeout: 5000 });
+  return within(panel());
+};
 const isOff = (entry: HTMLElement) => entry.getAttribute("aria-disabled") === "true";
 
 test("one menu by right click in the list and in the strip, by the menu key, and at the image", async () => {
@@ -939,7 +1225,7 @@ test("one menu by right click in the list and in the strip, by the menu key, and
   start("/patients/912/images?document=912001");
   await tree();
   const names = async () => {
-    await waitFor(() => expect(screen.queryByText("The file isn't read yet.")).toBeNull(), { timeout: 5000 });
+    await waitFor(() => expect(screen.queryByText(/isn't read yet/)).toBeNull(), { timeout: 5000 });
     const menu = screen.getByRole("menu");
     const found = within(menu)
       .getAllByRole("menuitem")
@@ -953,6 +1239,10 @@ test("one menu by right click in the list and in the strip, by the menu key, and
     "Open largeEnter",
     "InfoAlt+Enter",
     "TeethT",
+    "Print",
+    "Export",
+    expect.stringMatching(/^Copy( What is drawn.*)?Ctrl\+C$/),
+    "Copy without drawings",
     "Download",
     "Group into Mount...",
     "Move to Patient...",
@@ -1090,7 +1380,7 @@ test("to another patient: the question has both, and nothing of it stays with th
 });
 
 test("the details: only what was changed is saved, and a later date needs a right", async () => {
-  permissions = mayEdit;
+  permissions = [...mayEdit, { PermType: "ImagingModule" }];
   start("/patients/912/images?document=912001");
   await tree();
   await screen.findByRole("heading", { name: /^Bitewing right/ });
@@ -1110,6 +1400,13 @@ test("the details: only what was changed is saved, and a later date needs a righ
     { Description: "Bitewing, right side", DateCreated: "2026-01-03T10:01:00-08:00", Reason: "ItemInfo" },
   ]);
   await waitFor(() => expect(item(/01\/03\/2026|01\/03\/26/)).toBeTruthy());
+
+  // Its audit trail, and back again.
+  fireEvent.click((await inPanel("Item Info")).getByRole("button", { name: "Audit Trail" }));
+  const trail = await inPlainPanel("Audit Trail for Document");
+  await waitFor(() => expect(asked.some((one) => one.startsWith("GET /api/v1/audit/"))).toBe(true));
+  fireEvent.click(trail.getAllByRole("button", { name: "Close" })[0] as HTMLElement);
+  await inPanel("Item Info");
 });
 
 test("teeth by T, with the arrow keys, by a group and typed", async () => {

@@ -205,6 +205,25 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       from OpenPmsDental/Main Modules/ControlImages.MountDrop.cs (DropIntoMount)
       and OpenPmsDentalBusiness/Imaging/MountRegroup.cs (GetDropRefusal), the
       fork's own part, AGPL-3.0-or-later
+  web/src/modules/imaging/out/
+    an image or a mount as it shows, for a file, the clipboard and paper, and
+    all images of a category in one print, written anew
+      from OpenPmsDental/User Controls/ControlImageDisplay.cs
+      (ToolBarExport_Click, CopyToClipboard, printDocument_PrintPage, CreatePDF,
+      DrawMount, DrawMountOne, DrawMountOneBigNumber),
+      OpenPmsDental/Main Modules/ControlImages.cs (ToolBarPrint_Click,
+      ToolBarPrintCategory),
+      OpenPmsDentalBusiness/Imaging/ImageHelper.cs (CopyWithCropRotate) and
+      OpenPmsDentalBusiness/Data Interface/Providers.cs (GetFormalName)
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later, and
+      what the log is told in the first two of them, the fork's own part,
+      AGPL-3.0-or-later
+  web/src/modules/imaging/keep.ts
+    what is open and how wide the list is stay for the person, written anew
+      from WpfControlsOD/UI/Controls/ImagingModule/ImageSelector.xaml.cs
+      (SaveExpandedPref, SaveExpandedPrefAll) and
+      OpenPmsDental/Main Modules/ControlImages.cs (panelSplitter_MouseUp)
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
 
   crates/pixels/src/jpeg.rs (check, next_marker)
       from CheckStream, CheckFrameHeader and FindMarker in

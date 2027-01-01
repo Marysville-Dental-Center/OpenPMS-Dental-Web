@@ -63,7 +63,7 @@ export function useDownload(view: Schemas["DocumentView"] | undefined): MenuEntr
   };
 }
 
-function give(file: Blob, name: string) {
+export function give(file: Blob, name: string) {
   const address = URL.createObjectURL(file);
   const link = document.createElement("a");
   link.href = address;

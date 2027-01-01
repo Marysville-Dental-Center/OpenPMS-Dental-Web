@@ -266,7 +266,7 @@ function documentOf(DocNum, patients) {
   return {
     width,
     height,
-    drawings,
+    drawings: drawings.map((one) => ({ ...one, DocNum })),
     Adjustments: kept.get(DocNum)?.Adjustments ?? Adjustments,
     HasSmallPicture: HasSmallPicture && ["dcm", "jpg", "png"].includes(ending),
     isColor: Document.ImgType === "Photo",

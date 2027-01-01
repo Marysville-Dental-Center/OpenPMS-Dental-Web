@@ -7,12 +7,14 @@ import { Button } from "../../ui/Button";
 import { shortDate } from "../../ui/dates";
 import { useKeys } from "../../ui/keys";
 import { MenuButton, type MenuEntries, type MenuEntry } from "../../ui/Menu";
-import { type ImageRow, kindOf } from "./answers";
+import { fileKindOf, type ImageRow, kindOf } from "./answers";
 import { dayOf } from "./categories";
 import { useDownload } from "./Download";
 import { useInfo } from "./Info";
 import styles from "./Item.module.css";
-import { hasOwnPage, useEntryKeys } from "./useEntries";
+import { useCopyKey } from "./out/copyKey";
+import { useOut } from "./out/useOut";
+import { hasOwnPage, outOfView, useEntryKeys } from "./useEntries";
 
 export function ItemHead({
   row,
@@ -37,6 +39,7 @@ export function ItemHead({
   const openInfo = useInfo(patNum);
   // Before the mount below: the keys of its chosen slot go first.
   useKeys(useEntryKeys(entries));
+  useCopyKey(entries);
   const providers = useLists("Providers").lists?.Providers;
   const provNum = mount?.Mount.ProvNum ?? view?.Document.ProvNum;
   const about = [
@@ -81,17 +84,33 @@ export function MoreOf({
 }) {
   const download = useDownload(view);
   const openInfo = useInfo(patNum);
+  const out = useOut(patNum);
   const { DocNum: docNum = 0 } = view.Document;
   const own: MenuEntry[] = [
     { text: "Info", keys: "Alt+Enter", onSelect: () => openInfo({ docNum }) },
     ...(hasTeeth ? [{ text: "Teeth", keys: "T", onSelect: () => openInfo({ docNum }, "teeth") }] : []),
   ];
   useKeys(useEntryKeys(own));
+  const kind = fileKindOf(view.Document);
+  const leaving =
+    kind === "picture"
+      ? outOfView(out, view)
+      : kind === "pdf"
+        ? [out.printPdf(docNum, view.Document.Description || "PDF")]
+        : [];
+  useCopyKey(leaving);
   return (
     <MenuButton
       icon="more"
       iconOnly
-      entries={[...first, ...(first.length > 0 ? (["line"] as const) : []), ...own, ...(download ? [download] : [])]}
+      entries={[
+        ...first,
+        ...(first.length > 0 ? (["line"] as const) : []),
+        ...own,
+        "line",
+        ...leaving,
+        ...(download ? [download] : []),
+      ]}
     >
       More for this image
     </MenuButton>

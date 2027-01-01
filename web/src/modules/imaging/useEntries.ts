@@ -12,8 +12,10 @@ import type { MenuEntries, MenuEntry } from "../../ui/Menu";
 import { fileKindOf, type ImageRow } from "./answers";
 import { dayOf } from "./categories";
 import { toDelete, toDeleteMount, toEdit } from "./changes/rights";
+import { nameOfRow } from "./changes/whole";
 import { useDownload } from "./Download";
 import { useInfo } from "./Info";
+import { COPY, type Out, useOut, waitingFor } from "./out/useOut";
 import { fitsInSlot } from "./useListDrag";
 import type { WholeActs } from "./useWhole";
 
@@ -26,11 +28,12 @@ export function byRow(missing: Rights["missing"], permission: Permission, row: I
   return blockedText(first) || !row.IsSigned ? first : missing("SignedImageEdit");
 }
 
-/** The keys of the entries that have one, as `useKeys` takes them. One that can't be used says why. In a panel they mean nothing. */
+/** The keys of the entries that have one, as `useKeys` takes them; of Ctrl+C `useCopyKey` hears. One that can't be used says why. In a panel they mean nothing. */
 export function useEntryKeys(entries: MenuEntries): KeyBinding[] {
   const tell = useTell();
   return entries.flatMap((entry) => {
-    if (typeof entry !== "object" || !("onSelect" in entry) || !entry.keys || entry.keys === "Enter") return [];
+    if (typeof entry !== "object" || !("onSelect" in entry) || !entry.keys || [COPY, "Enter"].includes(entry.keys))
+      return [];
     const why = blockedText(entry);
     const run = () => {
       if (document.activeElement?.closest("[data-panel]")) return;
@@ -55,6 +58,10 @@ function groupEntry(missing: Rights["missing"], rows: readonly ImageRow[], acts:
         (acts.isBusy ? { why: "One thing at a time." } : {}));
   return { text: "Group into Mount...", ...blocked, onSelect: () => acts.group(rows) };
 }
+
+/** Print, Export and Copy of an image by itself. */
+export const outOfView = ({ entriesOf }: Out, { Document, Place, Drawings, IsNoteFile }: Schemas["DocumentView"]) =>
+  IsNoteFile ? [] : entriesOf({ is: "image", document: Document, mountNum: Place?.MountNum, drawings: Drawings });
 
 /** What can be done with several at once. Which of them can't be deleted the question says, each by itself. */
 export function useSeveralEntries(rows: readonly ImageRow[], acts: WholeActs): { group: MenuEntry; remove: MenuEntry } {
@@ -96,6 +103,7 @@ export function useEntries({
   const view = read?.Document.PatNum === patNum ? read : undefined;
   const download = useDownload(view);
   const openInfo = useInfo(patNum);
+  const out = useOut(patNum);
   if (!row) return [];
 
   const isMount = row.MountNum !== undefined;
@@ -113,6 +121,18 @@ export function useEntries({
       ? { why: "The mount holds no image." }
       : (documents.map((one) => toEdit(missing, one)).find(blockedText) ?? {});
   const notRead: MenuEntry = { text: "Download", why: "The file isn't read yet.", onSelect: () => {} };
+  const kind = fileKindOf(row);
+  const leaving = isMount
+    ? mount?.Mount.PatNum === patNum
+      ? out.entriesOf({ is: "mount", mount, drawings: mount.Drawings })
+      : waitingFor(row)
+    : kind === "picture"
+      ? view
+        ? outOfView(out, view)
+        : waitingFor(row)
+      : kind === "pdf"
+        ? [out.printPdf(DocNum, nameOfRow(row))]
+        : [];
   return [
     ...(hasOwnPage(row) ? [{ text: "Open large", keys: "Enter", onSelect: () => onOpen(row) }] : []),
     {
@@ -123,10 +143,13 @@ export function useEntries({
     ...(!isMount && hasTeeth
       ? [{ text: "Teeth", keys: "T", onSelect: () => openInfo({ docNum: DocNum }, "teeth") }]
       : []),
+    ...(leaving.length > 0 ? (["line"] as const) : []),
+    ...leaving,
     ...(download ? [download] : !isMount && !view && row.FileName ? [notRead] : []),
+    "line",
     ...(isMount ? [{ text: "Split into Single Images", ...splitting, onSelect: () => acts.split(row) }] : []),
     ...(hasOwnPage(row) ? [groupEntry(missing, [row], acts)] : []),
-    "line",
+    ...(isMount || hasOwnPage(row) ? (["line"] as const) : []),
     { text: "Move to Patient...", ...gone, onSelect: () => acts.move(row) },
     { text: "Delete", icon: "delete", keys: "Del", isDanger: true, ...gone, onSelect: () => acts.remove(row) },
   ];

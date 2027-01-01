@@ -1,17 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What is chosen: a document or a mount, large, with what the API says about it now.
-import { api } from "../../api/client";
 import type { Schemas } from "../../api/types";
-import { troubleOf } from "../../app/problems";
-import { Empty, Failed, Loading } from "../../ui/States";
+import { Empty } from "../../ui/States";
 import { fileKindOf } from "./answers";
 import { DocumentPicture, nameOfDocument } from "./DocumentPicture";
 import styles from "./Item.module.css";
 import { NoteAndSignature } from "./NoteAndSignature";
+import { StoredPdf } from "./out/PdfPaper";
 import { Query } from "./Query";
-import { useAddress } from "./Still";
 import { type Enhancing, useEnhance } from "./useEnhance";
-import { useLoaded } from "./useLoaded";
 
 export const NotHere = () => (
   <Empty title="This image is not in the patient's list">
@@ -74,7 +71,12 @@ export function DocumentContent({
     );
   if (kind === "picture")
     return <DocumentPicture key={document.DocNum} view={view} enhancing={enhancing} isSmall={isSmall} />;
-  if (kind === "pdf") return <Pdf key={`${document.DocNum} ${document.FileName}`} view={view} />;
+  if (kind === "pdf")
+    return (
+      <div className={styles.pdf} key={`${document.DocNum} ${document.FileName}`}>
+        <StoredPdf docNum={document.DocNum ?? 0} title={nameOfDocument(view)} />
+      </div>
+    );
   return (
     <Empty title="Not shown here yet">
       <p>
@@ -87,28 +89,3 @@ export function DocumentContent({
 
 export const sizeWords = (bytes: number) =>
   bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1000))} KB` : `${(bytes / 1_000_000).toFixed(1)} MB`;
-
-/** In the browser's own view. */
-function Pdf({ view }: { view: Schemas["DocumentView"] }) {
-  const { DocNum = 0 } = view.Document;
-  const file = useLoaded(async (signal) => {
-    const answer = await api("getDocumentFile", { Path: { DocNum } }, { signal });
-    // Said by the page and not by the file: whatever is in it, the browser takes it for a PDF and never for a page that runs something.
-    return new Blob([answer], { type: "application/pdf" });
-  }, "");
-  if (file.is === "waiting") return <Loading />;
-  if (file.is === "failed") {
-    const trouble = troubleOf(file.error);
-    return (
-      <Failed title="The file can't be shown" request={trouble.request} onRetry={file.again}>
-        <p>{[trouble.title, trouble.text].filter(Boolean).join(" ")}</p>
-      </Failed>
-    );
-  }
-  return <PdfFrame file={file.value} title={nameOfDocument(view)} />;
-}
-
-function PdfFrame({ file, title }: { file: Blob; title: string }) {
-  const address = useAddress(file);
-  return address && <iframe className={styles.pdf} src={address} title={title} />;
-}

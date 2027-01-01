@@ -27,6 +27,9 @@ import { NotHere } from "./Item";
 import { cropOf, type Place, partsOf, type Size } from "./layout";
 import styles from "./Mounted.module.css";
 import { type Changing, MountLayout } from "./MountLayout";
+import type { Item } from "./out/asShown";
+import { useCopyKey } from "./out/copyKey";
+import { useOut } from "./out/useOut";
 import { PutInSlot } from "./PutInSlot";
 import { loadSmaller } from "./pictures";
 import { Query } from "./Query";
@@ -260,6 +263,7 @@ function OpenMount({
   const onAsk = (why: string) => say({ why, of: chosen });
   useKeys(isAdjusting ? [{ keys: "Esc", does: "End Adjust", run: endAdjust }] : []);
 
+  const out = useOut(patNum);
   const entriesOf = ({ slot, document }: Place): MenuEntries => {
     const isIn = (slot.ItemOrder ?? 0) > 0;
     const one = { text: "Fit 1", isChecked: isOne, onSelect: fitOne };
@@ -270,6 +274,11 @@ function OpenMount({
     if (!document?.DocNum) return isIn ? [putting, one] : [];
     if (document.PatNum !== patNum) return isIn ? [one] : [];
     const { DocNum } = document;
+    // One beside the mount is shown by itself when it is opened, and leaves the program so too.
+    const item: Item = isIn
+      ? { is: "slot", document, slot, mount }
+      : { is: "image", document, mountNum: mount.Mount.MountNum };
+    const leaving = ["line", ...out.entriesOf({ ...item, drawings: mount.Drawings })] as const;
     const moving: Blocked = toEditMount(missing, mount.Mount, [document]);
     const retaking = toRetake(missing, mount.Mount, document);
     const open = { text: "Open", keys: "Enter", onSelect: () => onOpen(DocNum) };
@@ -301,6 +310,7 @@ function OpenMount({
       return [
         open,
         ...info,
+        ...leaving,
         "line",
         {
           text: free === null ? "Remount" : `Remount into ${mounts.placeWords(mount, free)}`,
@@ -316,6 +326,7 @@ function OpenMount({
     return [
       open,
       ...info,
+      ...leaving,
       "line",
       toSlot,
       putting,
@@ -343,7 +354,9 @@ function OpenMount({
     });
 
   // Of the chosen image, as in the Windows app. Without one they are those of the whole mount (ItemHead).
-  useKeys(useEntryKeys(choice && image && !isIdle ? entriesOf(choice) : []));
+  const ofChosen = choice && image && !isIdle ? entriesOf(choice) : [];
+  useKeys(useEntryKeys(ofChosen));
+  useCopyKey(ofChosen);
   const { canUndo, canRedo } = changes;
   return (
     <div className={styles.item}>

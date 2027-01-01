@@ -11,6 +11,7 @@ import { useApi } from "../../app/data";
 import { type Lists as PracticeLists, useLists } from "../../app/lists";
 import { useTell } from "../../app/notice";
 import { useSidePanel, useUnsaved } from "../../app/panel";
+import { useOpenPanel } from "../../app/panels";
 import { troubleOf } from "../../app/problems";
 import { useRights } from "../../app/rights";
 import { type Screen, useSave } from "../../app/saving";
@@ -213,6 +214,7 @@ function OfImage({
   const tell = useTell();
   const memory = useQueryClient();
   const openInfo = useInfo(patNum);
+  const openPanel = useOpenPanel();
   const stored = imageInfo(document);
   const { draft, set, forget, now, values, isUnsaved } = useDraft(stored);
   const [faults, setFaults] = useState<{ when?: string | null; teeth?: string | null }>({});
@@ -273,7 +275,19 @@ function OfImage({
       isUnsaved={isChanged}
       isSaving={isSaving}
       message={message ?? (why && <Bar kind="info">To read only. {why}</Bar>)}
-      buttons={<Button why={NOT_YET}>Audit Trail</Button>}
+      buttons={
+        <Button
+          onPress={() =>
+            void openPanel(
+              "audit",
+              { Kind: "Document", Key: DocNum, about: whenWords(stored.DateCreated) },
+              { comesBack: true },
+            )
+          }
+        >
+          Audit Trail
+        </Button>
+      }
       {...(!readOnly && { onSave })}
     >
       <Fields>
