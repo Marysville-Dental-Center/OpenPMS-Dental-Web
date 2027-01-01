@@ -158,6 +158,16 @@ export function useDesk({ draft, change }: LayoutWork, readOnly: boolean) {
       );
   };
 
+  /** All of the page on which it stands. */
+  const pickPage = (key = chosen[0]?.key) => {
+    const page = sheetsOf(items).find(
+      ({ start, rows }) => start?.key === key || rows.flat().some((one) => one.key === key),
+    );
+    const all = page?.rows.flat().map((one) => one.key) ?? [];
+    setWanted(new Set(all));
+    tell(`${counted(all.length)} chosen.`);
+  };
+
   /** On a field of the form. Whether it was for this. */
   const onKey = (event: KeyboardEvent, key: string): string | null => {
     const control = event.ctrlKey || event.metaKey;
@@ -176,10 +186,7 @@ export function useDesk({ draft, change }: LayoutWork, readOnly: boolean) {
       if (letter === "x") return done(cut);
       if (letter === "v") return done(paste);
       if (letter === "a") {
-        const page = sheetsOf(items).find(
-          ({ start, rows }) => start?.key === key || rows.flat().some((one) => one.key === key),
-        );
-        return done(() => setWanted(new Set(page?.rows.flat().map((one) => one.key))));
+        return done(() => pickPage(key));
       }
       if (event.key === " ") return done(() => pick(key, { adds: true }));
       return null;
@@ -210,6 +217,7 @@ export function useDesk({ draft, change }: LayoutWork, readOnly: boolean) {
     told,
     hasCopies,
     pick,
+    pickPage: () => pickPage(),
     clear: () => setWanted(new Set()),
     move,
     mayDrop,

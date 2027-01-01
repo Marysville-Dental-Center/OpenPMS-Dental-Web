@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What keeps a layout from being saved (FrmEFormDef and FrmEFormDefEdit). A fault that was there before doesn't count, unless the server refuses it.
+import { lacksValue } from "./conditions";
 import type { Def, Draft, Whole } from "./draft";
+import { languageName, titleOf } from "./layout";
+import { textsOf } from "./texts";
 
 export const words: Readonly<Partial<Record<keyof Def, string>>> = {
   Description: "Description",
@@ -39,7 +42,20 @@ const isBreak = (field: { FieldType?: string } | undefined) => field?.FieldType 
 /** A page on which nothing stands. Between two others the server takes none; at the beginning and the end only what was there before. */
 export function fieldFaults({ items }: Draft, base: Whole): readonly FieldFault[] {
   const faults: FieldFault[] = [];
-  items.forEach(({ key, field }, at) => {
+  const before = new Map(base.fields.map((field) => [field.EFormFieldDefNum, field]));
+  items.forEach((item, at) => {
+    const { key, field } = item;
+    const was = before.get(field.EFormFieldDefNum);
+    const isOther =
+      was?.ConditionalParent !== field.ConditionalParent || was?.ConditionalValue !== field.ConditionalValue;
+    if (isOther && lacksValue(item, items))
+      faults.push({ key, text: `Choose the answers by which “${titleOf(item)}” shows.` });
+    for (const { Language, Translation } of field.Translations) {
+      if (was?.Translations.some((one) => one.Language === Language && one.Translation === Translation)) continue;
+      const lacking = textsOf(field, Language).filter(({ usual, text }) => usual.trim() && !text.trim());
+      for (const { usual } of lacking)
+        faults.push({ key, text: `In ${languageName(Language)} a patient would read nothing for “${usual}”.` });
+    }
     if (!isBreak(field)) return;
     if (at > 0 && isBreak(items[at - 1]?.field))
       faults.push({ key, text: "Nothing stands on the page before this page break." });

@@ -240,6 +240,21 @@
   white-space: normal;
 }
 
+.choices {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow-wrap: anywhere;
+}
+
+.choices legend {
+  padding: 0;
+  color: var(--text-secondary);
+}
+
 .fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

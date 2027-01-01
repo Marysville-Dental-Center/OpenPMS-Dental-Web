@@ -64,7 +64,7 @@ test("tried out: a question comes with its answer, and nothing of it is kept", a
   expect(trial.getByLabelText("How much?")).toBeTruthy();
   await expectNoAxeFaults();
   const language = screen.getByLabelText<HTMLSelectElement>("Language");
-  const spanish = [...language.options].find(({ text }) => text === "Spanish")?.value;
+  const spanish = [...language.options].find(({ text }) => text.startsWith("Spanish"))?.value;
   await act(async () => void fireEvent.change(language, { target: { value: spanish } }));
   expect(trial.getByLabelText(/^Nombre/)).toBeTruthy();
   expect(asked.some(({ name }) => name.startsWith("POST /api/v1/eform"))).toBe(false);
@@ -156,6 +156,97 @@ test("the layout's own properties: what is no number can't be saved, and nothing
   await press("Save");
   await screen.findByText("The eForm is saved.");
   expect(last(save)?.body?.EFormDef).toEqual({ Description: "Another name", MaxWidth: 600, SpaceBelowEachField: -1 });
+});
+
+const choose = (label: string | RegExp, text: RegExp) => {
+  const field = screen.getByLabelText<HTMLSelectElement>(label);
+  const value = [...field.options].find((one) => text.test(one.text))?.value;
+  return act(async () => void fireEvent.change(field, { target: { value } }));
+};
+const tick = (label: string | RegExp) => act(async () => void fireEvent.click(screen.getByLabelText(label)));
+
+test("a condition is set for one field and for a page, and nothing that would go in a circle is offered", async () => {
+  const { last } = await open();
+  await pick(/“Who told you\?”/);
+  // The choice that isn't there any more stands there until it is taken away.
+  await tick("A neighbor (no longer a choice)");
+  const answers = within(screen.getByRole("group", { name: "when the answer is one of these" }));
+  await act(async () => void fireEvent.click(answers.getByLabelText("A friend")));
+  option(/“Who told you\?”\. Shows when “How did you hear of us\?” is A friend$/);
+  expect(screen.queryByText("Look at these")).toBeNull();
+  await expectNoAxeFaults();
+  await pick(/“Do you smoke\?”$/);
+  await choose("This field shows", /hear of us/);
+  option(/^Check Box “Do you smoke\?”\. Shows when “How did you hear of us\?” isn't answered$/);
+  await press("Save");
+  // Once it stands at the fields that are to be mended, and it isn't sent.
+  expect(await screen.findByText("Choose the answers by which “Do you smoke?” shows.")).toBeTruthy();
+  expect(last(save)).toBeUndefined();
+  await choose("This field shows", /^Always$/);
+  await pick(/“Signature”/);
+  await press("Choose page");
+  expect(screen.getByText("For 2 fields at once.")).toBeTruthy();
+  const offered = [...screen.getByLabelText<HTMLSelectElement>("They show").options].map(({ text }) => text);
+  expect(offered).toEqual([
+    "Always",
+    "If the patient is a minor",
+    "By the answer to “Do you smoke?” (Check Box)",
+    "By the answer to “How did you hear of us?” (Radio Buttons)",
+  ]);
+  await choose("They show", /minor/);
+  await press("Save");
+  await screen.findByText("The eForm is saved.");
+  const sent = fieldsIn(last(save)?.body);
+  expect(sent.slice(-2)).toEqual(
+    [8803, 8809].map((EFormFieldDefNum) => ({ EFormFieldDefNum, ConditionalParent: "{PatientIsMinor}" })),
+  );
+  expect(sent.find((one) => one.EFormFieldDefNum === 8808)).toEqual({
+    EFormFieldDefNum: 8808,
+    ConditionalValue: "A friend",
+  });
+});
+
+test("while one tries the form, a condition that is changed counts at once, and the answers stay", async () => {
+  await open();
+  await tick("Try it");
+  const trial = within(screen.getByRole("region", { name: "The form, to try out" }));
+  await tick("Do you smoke?");
+  expect(trial.getByLabelText("How much?")).toBeTruthy();
+  await act(async () => trial.getByLabelText("How much?").focus());
+  await choose("when the answer is", /^Not checked$/);
+  expect(trial.queryByLabelText("How much?")).toBeNull();
+  // It is still what is chosen, though it doesn't show now.
+  await choose("This field shows", /^Always$/);
+  expect(trial.getByLabelText("How much?")).toBeTruthy();
+  expect(trial.getByLabelText<HTMLInputElement>("Do you smoke?").checked).toBe(true);
+});
+
+test("texts in another language beside the usual ones, with what lacks; an empty one takes the usual words", async () => {
+  const { last } = await open();
+  const counted = () => screen.getByText(/ are missing\./).textContent;
+  await choose("Language", /^Spanish/);
+  expect(counted()).toBe("6 of 7 are missing. A patient reads the usual words there.");
+  await press("Next one that is missing");
+  expect(order()).toContain("[Last name]");
+  await pick(/^Radio Buttons/);
+  const label = screen.getByLabelText("Label in Spanish");
+  await act(async () => void fireEvent.change(label, { target: { value: "¿Cómo|?" } }));
+  await act(async () => void fireEvent.blur(label));
+  expect(screen.getByLabelText<HTMLInputElement>("Choice 1 in Spanish").value).toBe("A friend");
+  expect(screen.getByText(/1 has the usual words/)).toBeTruthy();
+  await act(
+    async () => void fireEvent.change(screen.getByLabelText("Choice 1 in Spanish"), { target: { value: "Un amigo" } }),
+  );
+  expect(counted()).toMatch(/^5 of 7/);
+  await expectNoAxeFaults();
+  await press("Save");
+  await screen.findByText("The eForm is saved.");
+  expect(fieldsIn(last(save)?.body)[4]).toEqual({
+    EFormFieldDefNum: 8807,
+    Translations: [{ Language: "spa", Translation: "¿Cómo?|Un amigo|A sign" }],
+  });
+  await press("Take its Spanish texts away");
+  expect(counted()).toMatch(/^6 of 7/);
 });
 
 test("somebody else was faster: both orders are put together, and mine is offered", async () => {

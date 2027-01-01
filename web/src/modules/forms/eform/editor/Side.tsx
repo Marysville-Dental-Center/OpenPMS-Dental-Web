@@ -104,7 +104,9 @@ export function ChosenCard({
       )}
       <Facts facts={factsOf(item)} />
       {field.FieldType !== "PageBreak" && (
-        <p className={styles.quiet}>What a field asks and what it is linked to is still changed in the Windows app.</p>
+        <p className={styles.quiet}>
+          What a field asks, and what it is linked to, is still changed in the Windows app.
+        </p>
       )}
     </Card>
   );

@@ -3,6 +3,7 @@
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Link } from "../../../../app/Link";
+import { prefOf, useLists } from "../../../../app/lists";
 import { useTell } from "../../../../app/notice";
 import { useRights } from "../../../../app/rights";
 import { Bar } from "../../../../ui/Bar";
@@ -13,6 +14,7 @@ import { useKeys } from "../../../../ui/keys";
 import { Segments } from "../../../../ui/Segments";
 import { Loading, Unread } from "../../../../ui/States";
 import { Canvas, Trial } from "./Canvas";
+import { ConditionCard } from "./ConditionCard";
 import { marksOf } from "./conditions";
 import type { Whole } from "./draft";
 import styles from "./Editor.module.css";
@@ -20,6 +22,8 @@ import { isKnown, languageName, languagesIn } from "./layout";
 import { isForMinor, type Way } from "./order";
 import { Properties } from "./Properties";
 import { ChosenCard, ClashesCard, ListCard } from "./Side";
+import { TextsCard } from "./TextsCard";
+import { countIn, languagesOfPractice } from "./texts";
 import { useDesk } from "./useDesk";
 import { type LayoutWork, useLayout } from "./useLayout";
 
@@ -81,16 +85,24 @@ function Opened({ work }: { work: LayoutWork }) {
   const [language, setLanguage] = useState("");
   const [isTrying, setTrying] = useState(false);
   const [isMinor, setMinor] = useState(false);
-  const languages = languagesIn(items.map(({ field }) => field));
+  const { lists } = useLists("Prefs");
+  const inUse = languagesIn(items.map(({ field }) => field));
+  const ofPractice = languagesOfPractice(lists ? prefOf(lists.Prefs, "LanguagesUsedByPatients") : "");
+  /** Those of the practice, and behind them what the form has still. */
+  const languages = [...ofPractice, ...inUse.filter((one) => !ofPractice.includes(one))];
+  const nameIn = (code: string) => {
+    const { missing: lacking } = countIn(items, code);
+    const left = ofPractice.length > 0 && !ofPractice.includes(code) ? ", no longer used" : "";
+    return `${languageName(code)}${left}${lacking.length > 0 ? ` (${lacking.length} missing)` : ""}`;
+  };
   const unknown = items.filter(({ field }) => !isKnown(field)).length;
   const width = Math.min(widths[seen], Math.max(36, (def.MaxWidth || 450) / 11.5));
 
   const goTo = (key: string) => {
-    setTrying(false);
     desk.pick(key);
-    // Once it is drawn, where one has been trying.
+    // While one tries it, it stays so: a field that doesn't show now can be chosen all the same.
     setTimeout(() => {
-      const field = document.getElementById(`layout-${key}`);
+      const field = document.getElementById(isTrying ? `trial-${key}` : `layout-${key}`);
       field?.scrollIntoView?.({ block: "center" });
       field?.focus({ preventScroll: true });
     });
@@ -186,7 +198,7 @@ function Opened({ work }: { work: LayoutWork }) {
                       value={language}
                       choices={[
                         { value: "", text: "Default" },
-                        ...languages.map((value) => ({ value, text: languageName(value) })),
+                        ...languages.map((value) => ({ value, text: nameIn(value) })),
                       ]}
                       onChange={setLanguage}
                     />
@@ -203,6 +215,9 @@ function Opened({ work }: { work: LayoutWork }) {
                         {text}
                       </Button>
                     ))}
+                    <Button kind="subtle" {...nobody} onPress={desk.pickPage}>
+                      Choose page
+                    </Button>
                     <Button kind="subtle" {...nobody} onPress={desk.copy}>
                       Copy
                     </Button>
@@ -238,6 +253,10 @@ function Opened({ work }: { work: LayoutWork }) {
         <div className={styles.side}>
           {work.fieldFaults.length > 0 && <ListCard title="To be mended" marks={work.fieldFaults} onGo={goTo} />}
           <ChosenCard desk={desk} marks={marks} onGo={goTo} />
+          {!readOnly && <ConditionCard work={work} chosen={desk.chosen} />}
+          {language !== "" && (
+            <TextsCard work={work} chosen={desk.chosen} language={language} readOnly={readOnly} onGo={goTo} />
+          )}
           {marks.length > 0 && (
             <ListCard
               title="Look at these"

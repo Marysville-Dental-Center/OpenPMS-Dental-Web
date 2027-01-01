@@ -2,7 +2,16 @@
 // What shows when, in words, and everything about it that can't be meant so; held against what the page for filling does.
 import { expect, test } from "vitest";
 import { hiddenIn } from "../rules";
-import { hangingOn, marksOf, signerUse, whenText } from "./conditions";
+import {
+  hangingOn,
+  lacksValue,
+  marksOf,
+  parentsFor,
+  signerUse,
+  usualValue,
+  whenText,
+  withCondition,
+} from "./conditions";
 import type { Item } from "./draft";
 import { fieldOf, languagesIn, titleOf } from "./layout";
 
@@ -131,4 +140,37 @@ test("a layout in another language: whole texts take the place of the usual ones
   expect(titleOf(list)).toBe("Medications");
   expect(titleOf(item("PatientList", '{"Label":"Who"}'))).toBe("Who");
   expect(languagesIn([radio.field, list.field, smoke.field])).toEqual(["spa"]);
+});
+
+test("a choice without words is called by what is stored for it, as the program does", () => {
+  const plain = item("RadioButtons", "Allergic?", {
+    PickListVis: "|",
+    PickListDb: "Y|N",
+    DbLink: "allergy:Made-up pills",
+  });
+  const child = text(under("Allergic?", "Y"));
+  expect(marks(child, plain)).toEqual([]);
+  expect(isShown(child, [plain, child], { "Allergic?": "Y" })).toBe(true);
+  expect(isShown(child, [plain, child], { "Allergic?": "N" })).toBe(false);
+});
+
+test("who can decide: none that hangs on these, nor one whose label isn't its own", () => {
+  const child = item("CheckBox", "Child", under("Smoke?", "X"));
+  const grandchild = item("CheckBox", "Grandchild", under("Child", "X"));
+  const items = [...leads, child, grandchild, item("CheckBox", "")];
+  const labels = (...chosen: readonly Item[]) => parentsFor(chosen, items).offered.map((one) => one.field.ValueLabel);
+  expect(labels(smoke)).toEqual(["Which?", "Birth date", "Insurance"]);
+  expect(labels(grandchild)).toEqual(["Smoke?", "Which?", "Birth date", "Insurance", "Child"]);
+  expect(labels(grandchild, kind)).not.toContain("Which?");
+  const again = item("CheckBox", "Smoke?", { ReportableName: "again" });
+  const both = parentsFor([plan], [...items, again]);
+  expect([both.offered.includes(smoke), both.twice]).toEqual([false, ["Smoke?"]]);
+  // All that is offered can be set without a mark.
+  for (const one of parentsFor([grandchild], items).offered) {
+    const value = one === kind ? "Pipe" : usualValue(one);
+    const set = withCondition(items, new Set([grandchild.key]), { parent: one.field.ValueLabel ?? "", value });
+    expect(marksOf(set)).toEqual([]);
+  }
+  expect(lacksValue(text(under("Which?", "")), leads)).toBe(true);
+  expect(lacksValue(text(under("Smoke?", "")), leads)).toBe(false);
 });

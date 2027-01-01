@@ -193,6 +193,11 @@ export function Trial({ desk, language, width, isMinor }: Omit<Props, "marks"> &
   return (
     <section
       aria-label="The form, to try out"
+      // What one answers is what stands beside it: its condition can be changed there, and counts here at once.
+      onFocus={({ target }) => {
+        const key = target.closest('[id^="trial-"]')?.id.slice("trial-".length);
+        if (key && !desk.keys.has(key)) desk.pick(key);
+      }}
       className={`${fill.sheet} ${styles.form}`}
       style={{ maxWidth: `${width}rem` }}
     >

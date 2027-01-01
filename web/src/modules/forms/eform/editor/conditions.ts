@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What shows when, in words, and what can't be right about it. A condition names its parent by the label and by nothing else, so both ends of it
 // are looked up here. What shows is worked out in rules.ts, by the same rules.
-import { insuranceItems, mayLead } from "../rules";
+import { insuranceItems, mayLead, minor } from "../rules";
 import type { Item } from "./draft";
 import { kindOf, titleOf } from "./layout";
 import { isForMinor, labelOf } from "./order";
@@ -24,8 +24,12 @@ export const hangingOn = (item: Item, items: readonly Item[]): readonly Item[] =
 const listed = (words: readonly string[]): string =>
   words.length > 1 ? `${words.slice(0, -1).join(", ")} or ${words.at(-1)}` : (words[0] ?? "");
 const age = /^([<>])\s*(\d+)\s*$/;
-const choicesOf = ({ field }: Item): readonly string[] =>
-  field.FieldType === "InsPick" ? insuranceItems(field.PickListVis ?? "") : (field.PickListVis ?? "").split("|");
+/** By what a condition calls them: what the patient reads, and of a choice without words what is stored for it. */
+export function choicesOf({ field }: Item): readonly string[] {
+  if (field.FieldType === "InsPick") return insuranceItems(field.PickListVis ?? "");
+  const stored = field.DbLink ? (field.PickListDb ?? "").split("|") : [];
+  return (field.PickListVis ?? "").split("|").map((words, at) => words || (stored[at] ?? ""));
+}
 
 /** "Shows when “Do you smoke?” is checked". Nothing for a field that always shows. */
 export function whenText(item: Item, items: readonly Item[]): string {
@@ -145,6 +149,79 @@ export function marksOf(items: readonly Item[]): readonly Mark[] {
   }
   return marks;
 }
+
+// ---- Setting one -----------------------------------------------------------------------------------------------------------------------
+
+export interface Condition {
+  parent: string;
+  value: string;
+}
+export const isSettable = ({ field }: Item): boolean => field.FieldType !== "PageBreak";
+export const conditionOf = (item: Item): Condition => ({
+  parent: parentLabel(item),
+  value: item.field.ConditionalValue ?? "",
+});
+
+/** All that hangs on one of these, also by way of others. */
+function below(chosen: readonly Item[], items: readonly Item[]): ReadonlySet<Item> {
+  const all = new Set<Item>();
+  const look = (one: Item) => {
+    for (const child of hangingOn(one, items))
+      if (!all.has(child)) {
+        all.add(child);
+        look(child);
+      }
+  };
+  for (const one of chosen) look(one);
+  return all;
+}
+/**
+ * By whose answer these can show. Not by their own, nor by one that hangs on them: that would go in a circle. Two with the same label can't be told
+ * apart, so they are only named.
+ */
+export function parentsFor(
+  chosen: readonly Item[],
+  items: readonly Item[],
+): { offered: readonly Item[]; twice: readonly string[] } {
+  const without = below(chosen, items);
+  const leads = items.filter(
+    (one) => isLead(one) && labelOf(one).trim() !== "" && labelOf(one).trim().toLowerCase() !== minor.toLowerCase(),
+  );
+  const count = (label: string) => leads.filter((one) => labelOf(one) === label).length;
+  return {
+    offered: leads.filter((one) => count(labelOf(one)) === 1 && !chosen.includes(one) && !without.has(one)),
+    twice: [...new Set(leads.map(labelOf).filter((label) => count(label) > 1))],
+  };
+}
+/** What one begins with. Of choices nobody can say it for somebody else. */
+export const usualValue = ({ field }: Item): string =>
+  field.FieldType === "CheckBox"
+    ? "X"
+    : field.FieldType === "DateField"
+      ? "<18"
+      : field.FieldType === "InsPick"
+        ? "New"
+        : "";
+export const ageIn = (value: string): { isUnder: boolean; years: string } | null => {
+  const [, sign, years] = age.exec(value) ?? [];
+  return years ? { isUnder: sign === "<", years } : null;
+};
+
+export const withCondition = (
+  items: readonly Item[],
+  keys: ReadonlySet<string>,
+  { parent, value }: Condition,
+): readonly Item[] =>
+  items.map((item) =>
+    keys.has(item.key) && isSettable(item)
+      ? { key: item.key, field: { ...item.field, ConditionalParent: parent, ConditionalValue: value } }
+      : item,
+  );
+
+/** Hangs on choices, and on none of them. */
+export const lacksValue = (item: Item, items: readonly Item[]): boolean =>
+  (item.field.ConditionalValue ?? "") === "" &&
+  parentsOf(item, items).some(({ field }) => field.FieldType === "RadioButtons" || field.FieldType === "InsPick");
 
 /** What a mark or a list calls it: "Check Box “Do you smoke?”" */
 export const spokenOf = (item: Item): string => `${kindOf(item.field)} “${titleOf(item)}”`;
