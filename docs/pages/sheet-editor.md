@@ -5,7 +5,7 @@
 The windows are `FormSheetDefs`, `FormSheetDef`, `FormSheetDefEdit` with `SheetEditMobileCtrl`, the windows `FormSheetField…`, `FrmSheetFieldGridType`, `FormSheetDefDefaults`, `FormSheetTools` and
 `FormSheetExport`. A *layout* is what the program calls a sheet def: where each field stands. A *sheet* is one that was filled from it.
 
-**Status.** 2027-01-01. Built are part 1, the list, and of part 2 the measure and the browser's print; what of them still waits stands [there](#the-list) and [there](#the-same-on-the-screen-and-on-paper). The editor is planned, and [what was open is decided](#decided).
+**Status.** 2027-01-01. Built are part 1, the list, of part 2 the measure and the browser's print, and part 3, [the layout's own properties](#the-layouts-own-properties); what of them still waits stands [there](#the-list) and [there](#the-same-on-the-screen-and-on-paper). The editor is planned, and [what was open is decided](#decided).
 
 ## The parts, in order
 
@@ -33,10 +33,10 @@ Built, in `web/src/modules/setup/sheets`. Two lists, each by kind and then by na
 | Old | New |
 |---|---|
 | Two lists beside each other, and the filter by kind | One below the other on one page, with one filter for both, and a search in one's own |
-| New | With the editor (part 3) |
+| New | **Add**: the kind, which brings its name and its paper as the program begins one, then the layout opens |
 | Copy, of a built-in one | Waits for the server: [S1](#what-the-api-lacks). The page says that the Windows app can |
 | Duplicate | **Copy**. It gets the name with a 2 behind it, as there. All fields go along, in each language, whatever kind they are |
-| Double click | The panel of the layout. From part 3 on also **Edit** |
+| Double click | The panel of the layout, with **Edit** |
 | Defaults, Tools | Parts of their own (8) |
 | The layouts of the dashboard | Left out, as there |
 
@@ -137,6 +137,8 @@ each letter that is typed would be slow. Two programs with the same cases are le
 
 ## The editor
 
+**Built so far** (`web/src/modules/setup/sheets/editor`): the page with the paper, on which every field of a language shows at its place, the layout's own properties, steps that are undone, saving, and two people at one layout. Its fields can't be changed here yet.
+
 Left the layout on its paper, as large as there is room; at the right the field that is chosen, and the list of all fields. On a narrow window the right part is a panel. It needs `Setup`; without it a layout can be looked at.
 
 ### The layout's own properties
@@ -146,9 +148,9 @@ Left the layout on its paper, as large as there is room; at the right the field 
 | Description | Needed, 255 letters. For an exam without `:` and `;`, as letters name it with them |
 | Kind | Chosen once, for a new one. It never changes (`type_fixed`) |
 | Font and size | The usual ones for new fields. From 2 points. A font that the server lacks is marked, and what stands for it is said |
-| Width, height, landscape | 10 at least, and no lower than the lowest field |
-| Pages | 1 to 10. One is taken away only when nothing stands on it, in any language |
-| Use Mobile Layout | Patient forms, medical histories, consents and exams |
+| Width, height, landscape | 10 at least, and no lower than the lowest field; the page says how high it has to be. An old layout with a field below its paper can still be changed in all else |
+| Pages | 1 to 10, and always 1 for a kind that print never makes two of. One is taken away only when nothing stands on it, in any language. How much room they have and where they end says `measure.ts`, as the print makes them |
+| Use Mobile Layout | Patient forms, medical histories, consents and exams. Turned on, every field needs its caption; those without one are named |
 | Bypass the lock date; Save to Images with its category | As they are. The second only for kinds that are kept |
 | All letters smaller | Half a point less for all texts, not below 2. One step to undo |
 
@@ -257,7 +259,7 @@ The built-in medical history is a pattern: it names allergies and problems that 
 - Each save goes with the version that was read (`If-Match`). Refused (412), the page reads the layout again and **puts both together field by field**: what only the other one changed is taken, what only I changed stays. Where both changed the same
   field, both are shown side by side and one is chosen. Nothing is written over unseen.
 - While a layout is open, `sheetdef.updated` says "Somebody has changed this layout" at once, and not only with Save.
-- An answer that was lost: the same save goes again with the same key. A second copy is never made by it.
+- An answer that was lost: the same save goes again with the same key before anything else, whatever was typed since; that goes after it. Nothing is made twice by it.
 - What isn't saved is asked about when one leaves.
 
 ## Sheets that were filled already
@@ -284,7 +286,7 @@ They keep their own fields, with the words as they were signed. Changing or dele
 | `getReferenceData`: `SheetDefs`, `SheetFieldDefs`, `Prefs`, `ClinicPrefs`, `Clinics`, `Referrals`, `Automations` | The list, its texts that don't fit, and what uses a layout | Anybody |
 | `listLaboratories`, `listPayPlanTemplates` | What uses a layout | Anybody; `AccountModule` |
 | `getSheetDefWhole` | A layout with its fields and its version | Anybody |
-| `saveSheetDef` | Rename, copy; later the editor | `Setup` |
+| `saveSheetDef` | Rename, copy, a new one, the editor | `Setup` |
 | `deleteSheetDef` | Delete | `Setup` |
 
 ## Decided

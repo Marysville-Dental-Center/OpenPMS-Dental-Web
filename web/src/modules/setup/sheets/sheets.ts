@@ -20,45 +20,6 @@ const asTheyAre: Readonly<Partial<Record<Kind, string>>> = {
 /** "Treatment Plan" */
 export const kindName = (kind: Kind): string => asTheyAre[kind] ?? kind.replace(/(?<=[a-z])(?=[A-Z])/g, " ");
 
-/** What every practice has with the program, by the names that they have there. Its texts for a dashboard are set up elsewhere. */
-export const builtIn: readonly { kind: Kind; name: string }[] = (
-  [
-    ["ChartModule", "Chart Standard Layout"],
-    ["Check", "Check"],
-    ["Consent", "Extraction Consent"],
-    ["DepositSlip", "Deposit Slip"],
-    ["ERA", "ERA"],
-    ["ERAGridHeader", "ERA Grid Header"],
-    ["ExamSheet", "Exam"],
-    ["LabelAppointment", "Label Appointment"],
-    ["LabelCarrier", "Label Carrier"],
-    ["LabelPatient", "Label Patient LF Address"],
-    ["LabelPatient", "Label Patient LF Chart Number"],
-    ["LabelPatient", "Label Patient LF PatNum"],
-    ["LabelPatient", "Label Patient Mail"],
-    ["LabelPatient", "Label Patient Radiograph"],
-    ["LabelReferral", "Label Referral"],
-    ["LabSlip", "Lab Slip"],
-    ["MedicalHistory", "Medical History"],
-    ["PatientForm", "Dental Patient Screening Form"],
-    ["PatientForm", "Financial Agreement"],
-    ["PatientForm", "HIPAA"],
-    ["PatientForm", "Registration Form"],
-    ["PatientLetter", "Patient Letter"],
-    ["PatientLetter", "Patient Letter Tx Finder"],
-    ["PaymentPlan", "Payment Plan"],
-    ["ReferralLetter", "Referral Letter"],
-    ["ReferralSlip", "Referral Slip"],
-    ["RoutingSlip", "Routing Slip"],
-    ["Rx", "Rx"],
-    ["RxInstruction", "Rx Instructions for a Patient"],
-    ["RxMulti", "Rx Multi"],
-    ["Screening", "Screening"],
-    ["Statement", "Statement"],
-    ["TreatmentPlan", "Treatment Plan"],
-  ] as const
-).map(([kind, name]) => ({ kind, name }));
-
 /** Older layouts can be without a name. */
 export const nameOf = ({ Description }: Pick<Def, "Description">): string => Description.trim() || "(no description)";
 

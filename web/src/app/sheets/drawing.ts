@@ -40,7 +40,6 @@ export const undrawn = (fields: readonly SheetField[]): readonly string[] => [
   ),
 ];
 
-/** They are always one page and use all of it: `Sheets.SheetTypeIsSinglePage`, of the kinds that are filled. */
 const onePage: readonly (string | undefined)[] = [
   "LabelPatient",
   "LabelCarrier",
@@ -48,7 +47,10 @@ const onePage: readonly (string | undefined)[] = [
   "LabelAppointment",
   "Rx",
   "DepositSlip",
+  "Check",
 ];
+/** Sheets of this kind are always one page and use all of it (`Sheets.SheetTypeIsSinglePage`). */
+export const isOnePageKind = (kind: string | undefined): boolean => onePage.includes(kind);
 
 const contentOf = (field: SheetField, { FontName, FontSize }: Filled["Sheet"]): Content | null => {
   if (isText(field))
@@ -76,7 +78,7 @@ export function layoutOf({ Sheet, Fields }: Filled): Layout<SheetField> {
   return {
     width: IsLandscape ? Height : Width,
     height: IsLandscape ? Width : Height,
-    isOnePage: onePage.includes(SheetType),
+    isOnePage: isOnePageKind(SheetType),
     isLandscape: IsLandscape ?? false,
     fields: Fields.flatMap((field) => {
       const content = contentOf(field, Sheet);

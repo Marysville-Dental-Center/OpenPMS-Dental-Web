@@ -162,7 +162,7 @@ test("a layout is renamed with the version that was just read", async () => {
   expect(await screen.findByRole("button", { name: "Another name" })).toBeTruthy();
   const sent = last("POST /api/v1/sheetdefs/Save");
   expect(sent?.ifMatch).toBeTruthy();
-  expect(sent?.body?.Fields).toHaveLength(6);
+  expect(sent?.body?.Fields).toHaveLength(8);
 });
 
 test("a name that somebody else has changed meanwhile isn't written over", async () => {

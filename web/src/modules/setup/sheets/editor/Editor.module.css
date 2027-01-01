@@ -1,0 +1,171 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.page {
+  position: relative;
+  padding: 0 var(--page-side) var(--space-6);
+}
+
+.back {
+  color: var(--text-secondary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.back:hover {
+  color: var(--accent);
+}
+
+/* The paper has the room, and beside it stands what one sets */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 23rem;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.main,
+.side {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+@media (max-width: 56rem) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .side {
+    order: -1;
+  }
+}
+
+.bars {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.desk {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+}
+
+/* ---- The paper ---- */
+.paper {
+  width: 100%;
+  border: 1px solid var(--stroke);
+  background: var(--drawn-paper);
+  box-shadow: var(--shadow-small);
+}
+
+.paper text {
+  white-space: pre;
+  font-kerning: none;
+  font-variant-ligatures: none;
+}
+
+.place {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 0.75;
+  stroke-opacity: 0.45;
+}
+
+.paper .tooLong {
+  stroke: var(--danger);
+  stroke-width: 1.5;
+  stroke-opacity: 1;
+  stroke-dasharray: 5 3;
+}
+
+.line {
+  fill: none;
+  stroke: var(--drawn-line);
+}
+
+.words {
+  fill: var(--drawn-line);
+}
+
+/* What is filled in later */
+.paper .filled,
+.name {
+  fill: color-mix(in srgb, var(--accent) 60%, var(--drawn-line));
+}
+
+.name {
+  font-family: Arial, "Liberation Sans", sans-serif;
+  font-size: 10px;
+}
+
+.end {
+  stroke: color-mix(in srgb, var(--drawn-line) 60%, var(--drawn-paper));
+  stroke-width: 1.5;
+  stroke-dasharray: 10 6;
+}
+
+/* ---- The properties ---- */
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.ticks {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.fault {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--text-small);
+}
+
+.quiet {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+/* ---- What both have changed ---- */
+.clashes {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.clashes th,
+.clashes td {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--gridline);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.clashes thead th {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  font-weight: normal;
+}
+
+.clashes p {
+  margin: 0 0 var(--space-2);
+}

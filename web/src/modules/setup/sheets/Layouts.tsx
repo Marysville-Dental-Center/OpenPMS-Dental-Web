@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The layouts of sheets (FormSheetDefs.cs): the practice's own, and those that come with the program.
-import { useMemo, useState } from "react";
+import { useRouter } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
 import { ask as read } from "../../../api/client";
 import type { Operations } from "../../../api/types";
 import { useLists } from "../../../app/lists";
@@ -13,11 +14,13 @@ import { faultText, useListsAgain } from "../asking";
 import { type EditColumn, EditList } from "../EditList";
 import { ListPage } from "../ListPage";
 import { Rows } from "../lists/Rows";
+import { addressOf, NewLayout } from "./editor/NewLayout";
 import { CountTooLong, type TooLongCounts } from "./fits";
+import { builtIn } from "./kinds";
 import { LayoutPanel } from "./LayoutPanel";
 import { usePreview } from "./preview";
 import styles from "./Sheets.module.css";
-import { builtIn, copyOf, type Def, inOrder, type Kind, kindName, nameOf } from "./sheets";
+import { copyOf, type Def, inOrder, type Kind, kindName, nameOf } from "./sheets";
 
 const where = "Setup > Forms and Notes";
 const all = "";
@@ -25,8 +28,14 @@ const all = "";
 export function Layouts() {
   const { lists, error, refetch } = useLists("SheetDefs");
   const { missing } = useRights();
+  const { history } = useRouter();
   const [kind, setKind] = useState<Kind | typeof all>(all);
   const copying = useCopy();
+  const [made, setMade] = useState<number | null>(null);
+  // Once the panel is gone: before that, something would still seem to wait in it.
+  useEffect(() => {
+    if (made) history.push(addressOf(made));
+  }, [made, history]);
   const preview = usePreview();
   const own = useMemo(() => lists && inOrder(lists.SheetDefs), [lists]);
   const [tooLong, setTooLong] = useState<TooLongCounts>(new Map());
@@ -42,7 +51,7 @@ export function Layouts() {
         rows={own?.filter(({ SheetType }) => isShown(SheetType))}
         error={error}
         onRetry={refetch}
-        allowed={{ why: "New layouts come with the editor. Until then use the Windows app." }}
+        allowed={missing("Setup")}
         rowKey={({ SheetDefNum }) => SheetDefNum}
         nameOf={nameOf}
         wordsOf={({ Description, SheetType }) => [Description, kindName(SheetType)]}
@@ -61,10 +70,11 @@ export function Layouts() {
           />
         }
         menuOf={(def) => [
+          { text: "Edit", onSelect: () => history.push(addressOf(def.SheetDefNum)) },
           { text: "Preview", ...preview.blockedOf(def), onSelect: () => preview.show(def) },
           { text: "Copy", ...missing("Setup"), onSelect: () => void copying.copy(def) },
         ]}
-        panelOf={(def) => def && <LayoutPanel def={def} {...copying} />}
+        panelOf={(def) => (def ? <LayoutPanel def={def} {...copying} /> : <NewLayout onMade={setMade} />)}
       />
       {own && <CountTooLong defs={own} onCounted={setTooLong} />}
       <ListPage

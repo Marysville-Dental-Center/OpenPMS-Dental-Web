@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // One of the practice's layouts: its name, what it is, and what uses it, which one sees before it is deleted.
+import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { ApiError, ask as read } from "../../../api/client";
 import { useApi } from "../../../app/data";
@@ -14,6 +15,7 @@ import { Section } from "../../../ui/Panel";
 import { Loading, Unread } from "../../../ui/States";
 import { faultText, useListsAgain, useSaid } from "../asking";
 import { RecordPanel } from "../RecordPanel";
+import { addressOf } from "./editor/NewLayout";
 import { tooLongIn, unknownFontsIn, useMeasure } from "./fits";
 import type { Copying } from "./Layouts";
 import { usePreview } from "./preview";
@@ -46,6 +48,7 @@ export function LayoutPanel({ def, copy, isCopying }: { def: Def } & Copying) {
   const erasing = useSave("deleteSheetDef");
   const { missing, may } = useRights();
   const { close } = useSidePanel();
+  const { history } = useRouter();
   const again = useListsAgain();
   const said = useSaid();
   const ask = useAsk();
@@ -114,6 +117,15 @@ export function LayoutPanel({ def, copy, isCopying }: { def: Def } & Copying) {
         const first = isChanged ? { why: "Save or cancel the new description first." } : {};
         return (
           <>
+            <Button
+              {...first}
+              onPress={() => {
+                close();
+                history.push(addressOf(SheetDefNum));
+              }}
+            >
+              Edit
+            </Button>
             <Button {...preview.blockedOf(def)} onPress={() => preview.show(def)}>
               Preview
             </Button>
@@ -165,7 +177,7 @@ const beginning = (text: string) => {
 };
 
 /** What of this layout would be missing on paper. Nothing stands there where all is well. */
-function Texts({ whole: { SheetDef, Fields } }: { whole: Whole }) {
+export function Texts({ whole: { SheetDef, Fields } }: { whole: Whole }) {
   const tools = useMeasure();
   if (!tools) return null;
   const tooLong = tooLongIn(tools.measure, SheetDef, Fields);
