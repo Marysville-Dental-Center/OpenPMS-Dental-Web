@@ -19,9 +19,9 @@ export function makeDisplay({ lists, refuse, check, touch }) {
       ...[
         ["Date", "", 90],
         ["Patient", "Who", 120],
-        ["Balance", "", 60],
+        ["Credits", "", 60],
       ].map(([InternalName, Description, ColumnWidth], at) =>
-        field(7601 + at, Description, { InternalName, ColumnWidth, Category: "AccountModule" }),
+        field(7601 + at, Description, { InternalName, ColumnWidth, Category: "LimitedCustomStatement" }),
       ),
       field(7621, "Wire up", { DescriptionOverride: "Upper wire", PickList: "None\r\nRound 14" }),
       field(7622, "What was done", { ColumnWidth: 250 }),

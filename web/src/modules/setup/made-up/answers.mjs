@@ -54,7 +54,7 @@ export const looks = [
   "/setup/insurance/claim-forms/5601",
   "/setup/appointments/online",
   "/setup/program-links",
-  "/setup/display-fields?view=AccountModule",
+  "/setup/display-fields?view=LimitedCustomStatement",
   "/setup/display-fields?view=OrthoChart",
   "/setup/imaging/devices",
   "/setup/imaging/mounts",

@@ -135,7 +135,7 @@ const write = (button: RegExp, name: string, value: string) => {
 };
 
 test("one more column, another heading, and back to the usual ones", async () => {
-  const { last } = openAt("/setup/display-fields?view=AccountModule");
+  const { last } = openAt("/setup/display-fields?view=LimitedCustomStatement");
   await screen.findByRole("heading", { name: "Fields Showing" });
   press("Charges");
   write(/^New Descript of Date/, "New Descript of Date", "Patient");
@@ -146,11 +146,11 @@ test("one more column, another heading, and back to the usual ones", async () =>
   write(/^New Descript of Date/, "New Descript of Date", "Day");
   await waitFor(() => expect(screen.queryByRole("textbox", { name: "New Descript of Date" })).toBeNull());
   press("Save");
-  const name = "PUT /api/v1/displayfields/Categories/AccountModule";
+  const name = "PUT /api/v1/displayfields/Categories/LimitedCustomStatement";
   await waitFor(() =>
     expect(last(name)?.body).toMatchObject({
       IsDefault: false,
-      Items: [{ Description: "Day" }, { Description: "Who" }, { InternalName: "Balance" }, { InternalName: "Charges" }],
+      Items: [{ Description: "Day" }, { Description: "Who" }, { InternalName: "Credits" }, { InternalName: "Charges" }],
     }),
   );
   await waitFor(() => expect(screen.getByRole("button", { name: "Save" }).getAttribute("aria-disabled")).toBe("true"));
