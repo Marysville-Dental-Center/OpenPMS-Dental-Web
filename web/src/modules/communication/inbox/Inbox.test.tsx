@@ -663,3 +663,45 @@ test("a signature alone is nothing for the images", async () => {
   expect(of("GET /emailattaches")).toHaveLength(1);
   expect(beside.queryByRole("button", { name: "Save to Images" })).toBeNull();
 });
+
+test("the files of one message never stand under the next one, nor go to its patient", async () => {
+  granted = ["EmailSend", "ImageCreate"];
+  const jpeg = () =>
+    new Response(new Uint8Array([0xff, 0xd8, 0xff, 0xda, 0, 0]), { headers: { "Content-Type": "image/jpeg" } });
+  Object.assign(rows[0] as Row, { PatNum: 911, PatientName: names(911, "Model", "Carla") });
+  const fileOf: Record<string, object> = {
+    5: { EmailAttachNum: 1, DisplayedFileName: "Of Carla.jpg" },
+    4: { EmailAttachNum: 2, DisplayedFileName: "Of Ines.jpg" },
+  };
+  instead = ({ name, url, body }) => {
+    if (name === "GET /emailattaches")
+      return { Items: [fileOf[new URL(url, "http://x").searchParams.get("EmailMessageNum") ?? ""]], Next: null };
+    if (name === "POST /patients/Search" && body.PatNums?.[0] === 911)
+      return { Items: [names(911, "Model", "Carla")], HasMore: false, ServerDateTime };
+    if (name === "GET /documents/Store") return { Kind: "Folder", AcceptsFiles: true, IsAvailable: true };
+    return name.endsWith("/File") ? jpeg() : undefined;
+  };
+  await open();
+  const begin = async (words: string) => {
+    await press(words);
+    const beside = within(await screen.findByRole("complementary", { name: words }));
+    await click(await beside.findByRole("button", { name: "Save to Images" }));
+    await beside.findByRole("button", { name: "Import 1 file" }, { timeout: 15_000 });
+    return beside;
+  };
+  const first = await begin("Photos");
+  expect(first.getByText(/^For Model, Carla/)).toBeTruthy();
+  expect(first.getByRole("checkbox", { name: "Of Carla.jpg" })).toBeTruthy();
+
+  await press("Question");
+  const next = within(await screen.findByRole("complementary", { name: "Question" }));
+  // It begins closed again, and with nothing of the first.
+  expect(await next.findByRole("button", { name: "Save to Images" })).toBeTruthy();
+  expect(next.queryByRole("button", { name: /^Import/ })).toBeNull();
+  expect(next.queryByText(/Carla/)).toBeNull();
+
+  const second = await begin("Question");
+  expect(second.getByText(/^For Demo, Ines/)).toBeTruthy();
+  expect(second.getByRole("checkbox", { name: "Of Ines.jpg" })).toBeTruthy();
+  expect(second.queryByText(/Carla/)).toBeNull();
+}, 60_000);
