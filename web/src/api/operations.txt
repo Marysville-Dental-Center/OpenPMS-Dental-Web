@@ -31,6 +31,7 @@ confirmAppointment
 convertPatientAllergy
 convertPatientProblem
 copyAlertCategory
+copyApptView
 copyTask
 copyUserod
 countCommInbox
@@ -95,6 +96,7 @@ deleteAppointmentRule
 deleteAppointmentType
 deleteAppointments
 deleteApptFieldDef
+deleteApptView
 deleteChartView
 deleteClaimPayment
 deleteClaimWithProcedures
@@ -158,6 +160,7 @@ getAppointmentPeriod
 getAppointmentRule
 getAppointmentType
 getApptFieldDef
+getApptViewWhole
 getAuthMe
 getBackupStatus
 getBillingList
@@ -264,8 +267,8 @@ getUserodWhole
 getWaitingRoom
 groupProcMultiVisits
 handleCommInboxContact
-invalidateProcedure
 hideUnusedFeeScheds
+invalidateProcedure
 linkCommContactPatient
 listAllergyDefs
 listAppointmentRules
@@ -380,8 +383,9 @@ releaseClaimSeatHold
 reopenCommInboxItem
 reopenTask
 reorderApptFieldDefs
-reorderPlannedAppointments
+reorderApptViews
 reorderFeeScheds
+reorderPlannedAppointments
 reorderProviders
 replaceAppointmentTypes
 replaceOperatorys
@@ -394,6 +398,7 @@ retryClaim
 runReport
 saveAlertCategory
 saveAppointmentEdit
+saveApptView
 saveChartView
 saveClaimEdit
 saveDeposit
@@ -431,6 +436,7 @@ setDefLinks
 setDefinitionOrder
 setImageCategoryShownForClaimAttach
 setItemPermissions
+setLanguagePat
 setPatientStatus
 setPerioExamSkippedTeeth
 setPlannedAppointmentsDone

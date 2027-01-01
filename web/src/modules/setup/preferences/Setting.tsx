@@ -17,7 +17,7 @@ import { allLanguages, isOwnWord, languageName, languagesIn } from "./languages"
 import styles from "./Preferences.module.css";
 import { isOn, isSame, minutesOf, type Row, shownOf, storedOf, timeValue } from "./rows";
 
-export type Practice = Lists<"Defs" | "Providers" | "ProcedureCodes">;
+export type Practice = Lists<"Defs" | "Providers" | "ProcedureCodes" | "RecallTypes">;
 
 export interface SettingProps {
   row: Row;
@@ -55,7 +55,11 @@ const isBlock = (row: Row): boolean =>
   (row.kind === "text" && Boolean(row.isLong));
 
 /** The record that a number means. */
-function nameIn({ Defs, Providers, ProcedureCodes }: Practice, row: Row, value: string): string | undefined {
+function nameIn(
+  { Defs, Providers, ProcedureCodes, RecallTypes }: Practice,
+  row: Row,
+  value: string,
+): string | undefined {
   const name = (number: string) => Defs.find(({ DefNum }) => DefNum === Number(number))?.ItemName;
   switch (row.kind) {
     case "number":
@@ -66,6 +70,12 @@ function nameIn({ Defs, Providers, ProcedureCodes }: Practice, row: Row, value: 
       return Number(value) === 0 ? (row.none ?? "nothing") : name(value);
     case "defs":
       return codesIn(value).map(name).join(", ") || "none";
+    case "recallTypes":
+      return (
+        RecallTypes.filter(({ RecallTypeNum }) => codesIn(value).includes(String(RecallTypeNum)))
+          .map(({ Description }) => Description)
+          .join(", ") || "none"
+      );
     case "provider":
       return Number(value) === 0
         ? (row.none ?? "nobody")
@@ -139,7 +149,12 @@ function Control({
       );
     case "text":
       return row.isLong ? (
-        <NoteField {...common} value={value} rows={6} onChange={onChange} />
+        <NoteField
+          {...common}
+          value={value}
+          rows={row.lines ?? 6}
+          onChange={(next) => onChange(row.lines === 1 ? next.replaceAll(/[\r\n]+/g, " ") : next)}
+        />
       ) : (
         <TextField {...common} value={value} letters={row.letters ?? 22} onChange={onChange} />
       );
@@ -186,6 +201,19 @@ function Control({
             text: ItemName,
             isHidden: IsHidden,
           }))}
+          onChange={(next) => onChange([...next].join(","))}
+        />
+      );
+    case "recallTypes":
+      return (
+        <PickManyField
+          {...common}
+          things="types"
+          none="None"
+          values={new Set(codesIn(value).map(Number))}
+          choices={practice.RecallTypes.filter(({ Description }) => Description !== "Child Prophy").map(
+            ({ RecallTypeNum, Description }) => ({ value: RecallTypeNum, text: Description }),
+          )}
           onChange={(next) => onChange([...next].join(","))}
         />
       );

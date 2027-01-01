@@ -39,7 +39,8 @@ export type Row =
   | (Common & { kind: "choice"; choices: readonly (readonly [value: string, text: string])[] })
   /** `add`: so much more is shown than is stored. `blank`: what is stored when nothing stands there. */
   | (Common & { kind: "number"; min: number; max: number; add?: number; blank?: string; decimals?: number })
-  | (Common & { kind: "text"; letters?: number; maxLength?: number; isLong?: boolean })
+  /** `isLong`: as wide as the card, with so many lines. With one of them it is one line of text. */
+  | (Common & { kind: "text"; letters?: number; maxLength?: number; isLong?: boolean; lines?: number })
   /** With the day before it. Without `day`, the day of the change. */
   | (Common & { kind: "time"; day?: string; mayBeBlank?: boolean })
   | (Common & { kind: "color" })
@@ -58,6 +59,8 @@ export type Row =
   | (Common & { kind: "record"; list: "DiseaseDefs" | "Medications" | "AllergyDefs" })
   /** One or more procedure codes, or their numbers. */
   | (Common & { kind: "codes"; isOne?: boolean; byNumber?: boolean; anyCode?: boolean })
+  /** By their numbers. That for children belongs to another one, and isn't among them. */
+  | (Common & { kind: "recallTypes" })
   | (Common & { kind: "span" })
   | (Common & { kind: "scale" })
   | (Common & { kind: "camera" })

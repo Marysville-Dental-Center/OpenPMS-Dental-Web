@@ -56,6 +56,13 @@ export interface Schemas {
   ApptFieldType: "Text" | "PickList";
   ApptPriority: "Normal" | "ASAP";
   ApptStatus: "None" | "Scheduled" | "Complete" | "UnschedList" | "ASAP" | "Broken" | "Planned" | "PtNote" | "PtNoteCompleted";
+  ApptView: { ApptViewNum?: number; Description?: string; ItemOrder?: number; RowsPerIncr?: number; OnlyScheduledProvs?: boolean; OnlySchedBeforeTime?: string; OnlySchedAfterTime?: string; StackBehavUR?: Schemas["ApptViewStackBehavior"]; StackBehavLR?: Schemas["ApptViewStackBehavior"]; ClinicNum?: number | null; ApptTimeScrollStart?: string; IsScrollStartDynamic?: boolean; IsApptBubblesDisabled?: boolean; WidthOpMinimum?: number; WaitingRmName?: Schemas["EnumWaitingRmName"]; OnlyScheduledProvDays?: boolean; ShowMirroredAppts?: boolean };
+  ApptViewAlignment: "Main" | "UR" | "LR";
+  ApptViewItem: { ApptViewItemNum?: number; ApptViewNum?: number | null; OpNum?: number | null; ProvNum?: number | null; ElementDesc?: string; ElementOrder?: number; ElementColor?: number; ElementAlignment?: Schemas["ApptViewAlignment"]; ApptFieldDefNum?: number | null; PatFieldDefNum?: number | null; IsMobile?: boolean };
+  ApptViewItemSave: { ApptViewItemNum?: number | null; OpNum?: number | null; ProvNum?: number | null; ElementDesc?: string; ElementColor?: number; ElementAlignment?: Schemas["ApptViewAlignment"]; ApptFieldDefNum?: number | null; PatFieldDefNum?: number | null };
+  ApptViewSave: { ApptViewNum?: number | null; Description?: string; ItemOrder?: number; RowsPerIncr?: number; OnlyScheduledProvs?: boolean; OnlySchedBeforeTime?: string; OnlySchedAfterTime?: string; StackBehavUR?: Schemas["ApptViewStackBehavior"]; StackBehavLR?: Schemas["ApptViewStackBehavior"]; ClinicNum?: number | null; ApptTimeScrollStart?: string; IsScrollStartDynamic?: boolean; IsApptBubblesDisabled?: boolean; WidthOpMinimum?: number; WaitingRmName?: Schemas["EnumWaitingRmName"]; OnlyScheduledProvDays?: boolean; ShowMirroredAppts?: boolean; Items: Array<Schemas["ApptViewItemSave"]> };
+  ApptViewStackBehavior: "Vertical" | "Horizontal";
+  ApptViewWhole: (Schemas["ApptView"]) & ({ Items?: Array<Schemas["ApptViewItem"]> });
   AuditLeftOut: { Reason: "EmailOnOtherChart" | "PatientRefused" | "AllergiesNotStopped" | "ProblemsNotStopped" | "AllergiesUnmatched" | "ProblemsUnmatched" | "HealthRefused" | "AllergyNames" | "ProblemNames" | "AllergiesNoneAndNamed" | "ProblemsNoneAndNamed" | "AllergiesTakenOff" | "ProblemsTakenOff" | "MedicationsTakenOff" | "MedicationsNotShown"; Count: number };
   AuditLine: { Kind: "WindowOpened" | "ModuleOpened" | "PatientSelected" | "PayPlanChargeOpened" | "ComputerGraphicsOpened" | "ImageCopied" | "ImageExported" | "CcdCreated" | "AutoNotesExported" | "MedicationsExported" | "SheetCopied" | "EmailsSent" | "ScheduleCopied" | "SubscriberMoveCanceled" | "PatientSchedulingBlocked" | "ProgramLinkFailed" | "MaintenanceStep" | "CameraButtonLearned" | "CameraSettingsChanged" | "ImageFolderCreated" | "ScannerChoiceChanged" | "SoftphoneSettingsChanged" | "ClockSet" | "CardResultRemoved" | "CardVoidUnclear" | "CardOutcomeUnknown" | "ImagePathChanged" | "EFormImported"; Window?: "AppointmentFieldDefs" | "AppointmentRules" | "AppointmentTypes" | "AppointmentViews" | "AutoCodes" | "AutoNotes" | "Automation" | "Backup" | "Billing" | "BillingFinanceCharges" | "ClaimForms" | "Clearinghouses" | "CodeGroups" | "Computers" | "ConfirmationSetup" | "Counties" | "DatabaseMaintenance" | "DefaultCreditCardProcedures" | "Definitions" | "DentalSchoolClasses" | "DentalSchoolCourses" | "DentalSchools" | "DiscountPlans" | "DisplayFields" | "EForms" | "Ehr" | "Email" | "Employees" | "FeeScheduleGroups" | "FeeScheduleTools" | "FileMonitor" | "GraphicalReportSetup" | "Hie" | "Hl7" | "Imaging" | "ImagingDevices" | "InsuranceBlueBook" | "InsuranceCategories" | "InsuranceFilingCodes" | "InsuranceVerification" | "Laboratories" | "LateCharges" | "Messaging" | "Mounts" | "OnlineScheduling" | "Operatories" | "PatientFieldDefs" | "PayerIds" | "PayPlanTemplates" | "PracticeInfo" | "PracticeWeb" | "Predeterminations" | "Printers" | "ProcedureButtons" | "ProcedureCodeCategories" | "ProgramLinks" | "Providers" | "Questionnaire" | "Reactivation" | "Recall" | "RecallTypes" | "RequiredFields" | "RequirementsNeeded" | "Rx" | "Security" | "Sheets" | "SheetOptions" | "ShowFeatures" | "Sites" | "StateAbbreviations" | "Tasks" | "TimeCards" | "Translations" | "Update" | "UpdateSetup"; Module?: "Account" | "TreatPlan" | "Chart"; PatNum?: number; PayPlanChargeNum?: number; ComputerPrefNum?: number; DocNum?: number; MountNum?: number; EhrAmendmentNum?: number; EobAttachNum?: number; SheetNum?: number; EFormNum?: number; LeftOut?: Array<Schemas["AuditLeftOut"]>; ProgramNum?: number; CardTransactionNum?: number; PayNum?: number; Unclear?: "Note" | "MoreThanOne"; Transaction?: "Void" | "Refund"; IsWithoutDrawings?: boolean; IsPreFill?: boolean; List?: "Confirmation" | "Recall" | "Reactivation"; Count?: number; DateFrom?: string; DateTo?: string; Change?: "Allow" | "Restrict"; Reason?: "NotInstalled" | "NotAnswering" | "Refused" | "Other"; Step?: "RedundantIndexesDropped" | "SpecialCharactersRemoved" | "ReplicationUnsafeFixesAllowed"; Changed?: Array<"Camera" | "PictureSize" | "PhotoSource" | "MainWindowSpace" | "PhotoSession">; IsOn?: boolean; DateTimeFrom?: string; DateTimeTo?: string; Reference?: string; Amount?: number };
   AuditLines: { Lines: Array<Schemas["AuditLine"]> };
@@ -328,6 +335,7 @@ export interface Schemas {
   EnumRepeatChargeFrequency: "Monthly" | "Quarterly" | "Annually";
   EnumRequiredProcCodesNeeded: "None" | "AtLeastOne" | "All";
   EnumTaskFilterType: "Disabled" | "Default" | "None" | "Clinic" | "Region";
+  EnumWaitingRmName: "LastFirst" | "FirstLastI" | "First";
   EobAttach: { EobAttachNum?: number; ClaimPaymentNum?: number | null; DateTCreated?: string | null; FileName?: string; ClaimNumPreAuth?: number | null };
   EobAttachList: { Items: Array<Schemas["EobAttach"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   EraAdjustment: { Group: Schemas["EraCode"]; Reason: Schemas["EraCode"] | null; Amount: number; IsDeductible: boolean; UnknownAmounts: Array<string> };
@@ -929,6 +937,7 @@ export interface Operations {
   convertPatientAllergy: { Path: { AllergyNum: number }; Body: { AllergyDefNum: number; KeepText?: boolean; Merge?: boolean; Reaction?: string; SnomedReaction?: string; DateAdverseReaction?: string | null; StatusIsActive?: boolean }; Answer: Schemas["Allergy"] };
   convertPatientProblem: { Path: { DiseaseNum: number }; Body: { DiseaseDefNum: number; KeepText?: boolean; Merge?: boolean; PatNote?: string; DateStart?: string | null; DateStop?: string | null; ProbStatus?: Schemas["ProblemStatus"]; SnomedProblemType?: string; FunctionStatus?: Schemas["FunctionalStatus"] }; Answer: Schemas["Disease"] };
   copyAlertCategory: { Path: { AlertCategoryNum: number }; Answer: Schemas["AlertCategory"] };
+  copyApptView: { Path: { ApptViewNum: number }; Body: { Description?: string; View?: Schemas["ApptViewSave"] }; Answer: Schemas["ApptView"] };
   copyTask: { Path: { TaskNum: number }; Body: Schemas["TaskCopy"]; Answer: Schemas["TaskSaved"] };
   copyUserod: { Path: { UserNum: number }; Body: { UserName: string; PasswordHash?: Schemas["UserodPasswordHash"]; IsStrong?: boolean; IsPasswordResetRequired?: boolean }; Answer: Schemas["UserodSaved"] };
   countCommInbox: { Answer: { Contacts: number; Items: number; NewestItemNum?: number | null; ServerDateTime?: Schemas["ServerDateTime"] } };
@@ -993,6 +1002,7 @@ export interface Operations {
   deleteAppointmentType: { Path: { AppointmentTypeNum: number }; Answer: undefined };
   deleteAppointments: { Body: { AptNums: Array<number>; Source: "Schedule" | "Edit" | "UnscheduledList" | "Chart" | "Pinboard" | "PinboardClear" | "PatientDeceased"; SaveNotesInCommlog?: boolean; Broken?: Schemas["AppointmentBroken"] }; Answer: { AptNums: Array<number>; ProcNumsCompleted: Array<number> } };
   deleteApptFieldDef: { Path: { ApptFieldDefNum: number }; Answer: undefined };
+  deleteApptView: { Path: { ApptViewNum: number }; Answer: undefined };
   deleteChartView: { Path: { ChartViewNum: number }; Answer: undefined };
   deleteClaimPayment: { Path: { ClaimPaymentNum: number }; Query?: { DeleteEobs?: boolean }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteClaimWithProcedures: { Path: { ClaimNum: number }; Query?: { Context?: "EditClaim" }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -1056,6 +1066,7 @@ export interface Operations {
   getAppointmentRule: { Path: { AppointmentRuleNum: number }; Answer: Schemas["AppointmentRule"] };
   getAppointmentType: { Path: { AppointmentTypeNum: number }; Answer: Schemas["AppointmentType"] };
   getApptFieldDef: { Path: { ApptFieldDefNum: number }; Answer: Schemas["ApptFieldDef"] };
+  getApptViewWhole: { Path: { ApptViewNum: number }; Answer: Schemas["ApptViewWhole"] };
   getAuthMe: { Answer: Schemas["AuthMe"] };
   getBackupStatus: { Answer: Schemas["SystemBackupStatus"] };
   getBillingList: { Query?: { IsSent?: boolean; DateFrom?: string; DateTo?: string; ClinicNums?: Array<number>; Order?: "BillingType" | "Name"; StatementNums?: Array<number>; Parts?: Array<"Options">; Offset?: number; Limit?: number }; Answer: Schemas["BillingList"] };
@@ -1162,8 +1173,8 @@ export interface Operations {
   getWaitingRoom: { Answer: Schemas["WaitingRoom"] };
   groupProcMultiVisits: { Body: Schemas["ProcMultiVisitProcs"]; Answer: Schemas["ProcMultiVisitGroup"] };
   handleCommInboxContact: { Path: { ContactNum: number }; Body: { InboxItemNums: Array<number>; Note: string; SeenAt: string; ReadAt?: string }; Answer: Schemas["CommInboxItemList"] };
-  invalidateProcedure: { Path: { ProcNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   hideUnusedFeeScheds: { Answer: Schemas["FeeSchedCount"] };
+  invalidateProcedure: { Path: { ProcNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   linkCommContactPatient: { Path: { ContactNum: number }; Body: { PatNum: number; SetGuarantor?: boolean }; Answer: Schemas["CommContact"] };
   listAllergyDefs: { Query?: { Offset?: number; Limit?: number; DateTStamp?: string; Description?: string; IsHidden?: boolean; MedicationNum?: number }; Answer: Schemas["AllergyDefList"] };
   listAppointmentRules: { Query?: { Offset?: number; Limit?: number; IsEnabled?: boolean }; Answer: Schemas["AppointmentRuleList"] };
@@ -1278,8 +1289,9 @@ export interface Operations {
   reopenCommInboxItem: { Path: { InboxItemNum: number }; Answer: Schemas["CommInboxItem"] };
   reopenTask: { Path: { TaskNum: number }; Body: {  }; Answer: Schemas["TaskSaved"] };
   reorderApptFieldDefs: { Body: { Items: Array<{ ApptFieldDefNum: number; ItemOrder: number }> }; Answer: undefined };
-  reorderPlannedAppointments: { Body: { PatNum: number; AptNums: Array<number> }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  reorderApptViews: { Body: { Items: Array<{ ApptViewNum: number; ItemOrder: number }> }; Answer: undefined };
   reorderFeeScheds: { Body: { Items: Array<{ FeeSchedNum: number; ItemOrder: number }> }; Answer: undefined };
+  reorderPlannedAppointments: { Body: { PatNum: number; AptNums: Array<number> }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   reorderProviders: { Body: { ProvNums?: Array<number>; IsAlphabetized?: boolean }; Answer: undefined };
   replaceAppointmentTypes: { Body: Schemas["AppointmentTypeWholeListUpdate"]; Answer: Schemas["AppointmentTypeWholeList"] };
   replaceOperatorys: { Body: Schemas["OperatoryWholeListUpdate"]; Answer: Schemas["OperatoryWholeList"] };
@@ -1292,6 +1304,7 @@ export interface Operations {
   runReport: { Path: { Report: string }; Body: Schemas["ReportRunRequest"]; Answer: Schemas["ReportRun"] };
   saveAlertCategory: { Path: { AlertCategoryNum: number }; Body: { Description: string; AlertTypes: Array<Schemas["AlertType"]>; ShownAlertTypes: Array<Schemas["AlertType"]> }; Answer: Schemas["AlertCategory"] };
   saveAppointmentEdit: { Body: { AptNum?: number | null; Appointment: Schemas["AppointmentUpdate"]; ProcNums: Array<number>; InsPlan1?: number | null; InsPlan2?: number | null; LabCaseNums?: Array<number>; Broken?: Schemas["AppointmentBroken"]; Then?: "Stay" | "Unscheduled" | "Pinboard"; FitPlace?: boolean; FitFrom?: "Schedule" | "Chart"; IsDraft?: boolean; IsPinned?: boolean; IsNew?: boolean; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["AppointmentPlaced"] };
+  saveApptView: { Body: Schemas["ApptViewSave"]; Answer: Schemas["ApptViewWhole"] };
   saveChartView: { Body: Schemas["ChartViewSave"]; Answer: Schemas["ChartViewWhole"] };
   saveClaimEdit: { Path: { ClaimNum: number }; Query?: { Context?: "NextInsuranceRecalc" }; Body: Schemas["ClaimEditSave"]; Answer: Schemas["Claim"] };
   saveDeposit: { Body: Schemas["DepositSave"]; Answer: Schemas["DepositSaved"] };
@@ -1329,6 +1342,7 @@ export interface Operations {
   setDefinitionOrder: { Body: { Category: Schemas["DefCat"]; DefNums: Array<number>; LogEach?: boolean }; Answer: undefined };
   setImageCategoryShownForClaimAttach: { Path: { DefNum: number }; Body: { IsShown: boolean }; Answer: undefined };
   setItemPermissions: { Body: Schemas["GroupPermissionItemsSet"]; Answer: undefined };
+  setLanguagePat: { Body: { PrefName?: string | null; EFormFieldDefNum?: number | null; Language: string; Translation: string }; Answer: undefined };
   setPatientStatus: { Path: { PatNum: number }; Body: { PatStatus: Schemas["PatientStatus"]; Reason: "OtherAppointments" | "NewAppointment" | "AppointmentMoved" | "Automation" | "AppointmentForDeleted"; DeleteFutureAppointments?: boolean }; Answer: Schemas["Patient"] };
   setPerioExamSkippedTeeth: { Path: { PerioExamNum: number }; Body: { ToothNums: Array<number> }; Answer: Schemas["PerioExamWhole"] };
   setPlannedAppointmentsDone: { Body: { PatNum: number; IsDone: boolean }; Answer: { AptNums: Array<number> } };
@@ -1445,6 +1459,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   convertPatientAllergy: ["POST", "/allergies/{AllergyNum}/Convert"],
   convertPatientProblem: ["POST", "/diseases/{DiseaseNum}/Convert"],
   copyAlertCategory: ["POST", "/alertcategories/{AlertCategoryNum}/Copy"],
+  copyApptView: ["POST", "/apptviews/{ApptViewNum}/Copy"],
   copyTask: ["POST", "/tasks/{TaskNum}/Copy"],
   copyUserod: ["POST", "/userods/{UserNum}/Copy"],
   countCommInbox: ["GET", "/comm/inbox/Count"],
@@ -1509,6 +1524,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteAppointmentType: ["DELETE", "/appointmenttypes/{AppointmentTypeNum}"],
   deleteAppointments: ["POST", "/appointments/Remove"],
   deleteApptFieldDef: ["DELETE", "/apptfielddefs/{ApptFieldDefNum}"],
+  deleteApptView: ["DELETE", "/apptviews/{ApptViewNum}"],
   deleteChartView: ["DELETE", "/chartviews/{ChartViewNum}"],
   deleteClaimPayment: ["DELETE", "/claimpayments/{ClaimPaymentNum}"],
   deleteClaimWithProcedures: ["POST", "/claims/{ClaimNum}/Delete"],
@@ -1572,6 +1588,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getAppointmentRule: ["GET", "/appointmentrules/{AppointmentRuleNum}"],
   getAppointmentType: ["GET", "/appointmenttypes/{AppointmentTypeNum}"],
   getApptFieldDef: ["GET", "/apptfielddefs/{ApptFieldDefNum}"],
+  getApptViewWhole: ["GET", "/apptviews/{ApptViewNum}/Whole"],
   getAuthMe: ["GET", "/auth/me"],
   getBackupStatus: ["GET", "/backups/Status"],
   getBillingList: ["GET", "/statements/BillingList"],
@@ -1678,8 +1695,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getWaitingRoom: ["GET", "/appointments/WaitingRoom"],
   groupProcMultiVisits: ["POST", "/procmultivisits/Group"],
   handleCommInboxContact: ["POST", "/comm/inbox/{ContactNum}/Handle"],
-  invalidateProcedure: ["POST", "/procedurelogs/{ProcNum}/Invalidate"],
   hideUnusedFeeScheds: ["POST", "/feescheds/HideUnused"],
+  invalidateProcedure: ["POST", "/procedurelogs/{ProcNum}/Invalidate"],
   linkCommContactPatient: ["POST", "/comm/contacts/{ContactNum}/LinkPatient"],
   listAllergyDefs: ["GET", "/allergydefs"],
   listAppointmentRules: ["GET", "/appointmentrules"],
@@ -1794,8 +1811,9 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   reopenCommInboxItem: ["POST", "/comm/inbox/items/{InboxItemNum}/Reopen"],
   reopenTask: ["POST", "/tasks/{TaskNum}/Reopen"],
   reorderApptFieldDefs: ["POST", "/apptfielddefs/Reorder"],
-  reorderPlannedAppointments: ["POST", "/appointments/Planned/Reorder"],
+  reorderApptViews: ["POST", "/apptviews/Reorder"],
   reorderFeeScheds: ["POST", "/feescheds/Reorder"],
+  reorderPlannedAppointments: ["POST", "/appointments/Planned/Reorder"],
   reorderProviders: ["POST", "/providers/Reorder"],
   replaceAppointmentTypes: ["PUT", "/appointmenttypes"],
   replaceOperatorys: ["PUT", "/operatories"],
@@ -1808,6 +1826,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   runReport: ["POST", "/reports/{Report}/Run"],
   saveAlertCategory: ["POST", "/alertcategories/{AlertCategoryNum}/Save"],
   saveAppointmentEdit: ["POST", "/appointments/SaveEdit"],
+  saveApptView: ["POST", "/apptviews/Save"],
   saveChartView: ["POST", "/chartviews/Save"],
   saveClaimEdit: ["POST", "/claims/{ClaimNum}/Save"],
   saveDeposit: ["POST", "/deposits/Save"],
@@ -1845,6 +1864,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   setDefinitionOrder: ["POST", "/definitions/SetOrder"],
   setImageCategoryShownForClaimAttach: ["POST", "/definitions/{DefNum}/ShowForClaimAttach"],
   setItemPermissions: ["POST", "/grouppermissions/SetItems"],
+  setLanguagePat: ["POST", "/languagepats/Set"],
   setPatientStatus: ["POST", "/patients/{PatNum}/SetStatus"],
   setPerioExamSkippedTeeth: ["PUT", "/perioexams/{PerioExamNum}/SkippedTeeth"],
   setPlannedAppointmentsDone: ["POST", "/appointments/Planned/Done"],

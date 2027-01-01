@@ -31,6 +31,7 @@ POST	/appointments/{AptNum}/Confirm	confirmAppointment	save
 POST	/allergies/{AllergyNum}/Convert	convertPatientAllergy	save
 POST	/diseases/{DiseaseNum}/Convert	convertPatientProblem	save
 POST	/alertcategories/{AlertCategoryNum}/Copy	copyAlertCategory	save
+POST	/apptviews/{ApptViewNum}/Copy	copyApptView	save
 POST	/tasks/{TaskNum}/Copy	copyTask	save
 POST	/userods/{UserNum}/Copy	copyUserod	save
 GET	/comm/inbox/Count	countCommInbox	read
@@ -95,6 +96,7 @@ DELETE	/appointmentrules/{AppointmentRuleNum}	deleteAppointmentRule	save
 DELETE	/appointmenttypes/{AppointmentTypeNum}	deleteAppointmentType	save
 POST	/appointments/Remove	deleteAppointments	save
 DELETE	/apptfielddefs/{ApptFieldDefNum}	deleteApptFieldDef	save
+DELETE	/apptviews/{ApptViewNum}	deleteApptView	save
 DELETE	/chartviews/{ChartViewNum}	deleteChartView	save
 DELETE	/claimpayments/{ClaimPaymentNum}	deleteClaimPayment	save
 POST	/claims/{ClaimNum}/Delete	deleteClaimWithProcedures	save
@@ -158,6 +160,7 @@ GET	/appointments/Period	getAppointmentPeriod	read
 GET	/appointmentrules/{AppointmentRuleNum}	getAppointmentRule	read
 GET	/appointmenttypes/{AppointmentTypeNum}	getAppointmentType	read
 GET	/apptfielddefs/{ApptFieldDefNum}	getApptFieldDef	read
+GET	/apptviews/{ApptViewNum}/Whole	getApptViewWhole	read
 GET	/auth/me	getAuthMe	read
 GET	/backups/Status	getBackupStatus	read
 GET	/statements/BillingList	getBillingList	read
@@ -264,8 +267,8 @@ GET	/userods/{UserNum}/Whole	getUserodWhole	read
 GET	/appointments/WaitingRoom	getWaitingRoom	read
 POST	/procmultivisits/Group	groupProcMultiVisits	save
 POST	/comm/inbox/{ContactNum}/Handle	handleCommInboxContact	save
-POST	/procedurelogs/{ProcNum}/Invalidate	invalidateProcedure	save
 POST	/feescheds/HideUnused	hideUnusedFeeScheds	save
+POST	/procedurelogs/{ProcNum}/Invalidate	invalidateProcedure	save
 POST	/comm/contacts/{ContactNum}/LinkPatient	linkCommContactPatient	save
 GET	/allergydefs	listAllergyDefs	read
 GET	/appointmentrules	listAppointmentRules	read
@@ -380,8 +383,9 @@ POST	/claims/{ClaimNum}/ReleaseSeatHold	releaseClaimSeatHold	save
 POST	/comm/inbox/items/{InboxItemNum}/Reopen	reopenCommInboxItem	save
 POST	/tasks/{TaskNum}/Reopen	reopenTask	save
 POST	/apptfielddefs/Reorder	reorderApptFieldDefs	save
-POST	/appointments/Planned/Reorder	reorderPlannedAppointments	save
+POST	/apptviews/Reorder	reorderApptViews	save
 POST	/feescheds/Reorder	reorderFeeScheds	save
+POST	/appointments/Planned/Reorder	reorderPlannedAppointments	save
 POST	/providers/Reorder	reorderProviders	save
 PUT	/appointmenttypes	replaceAppointmentTypes	save
 PUT	/operatories	replaceOperatorys	save
@@ -394,6 +398,7 @@ POST	/claims/{ClaimNum}/Retry	retryClaim	save
 POST	/reports/{Report}/Run	runReport	read
 POST	/alertcategories/{AlertCategoryNum}/Save	saveAlertCategory	save
 POST	/appointments/SaveEdit	saveAppointmentEdit	save
+POST	/apptviews/Save	saveApptView	save
 POST	/chartviews/Save	saveChartView	save
 POST	/claims/{ClaimNum}/Save	saveClaimEdit	save
 POST	/deposits/Save	saveDeposit	save
@@ -431,6 +436,7 @@ POST	/deflinks/Set	setDefLinks	save
 POST	/definitions/SetOrder	setDefinitionOrder	save
 POST	/definitions/{DefNum}/ShowForClaimAttach	setImageCategoryShownForClaimAttach	save
 POST	/grouppermissions/SetItems	setItemPermissions	save
+POST	/languagepats/Set	setLanguagePat	save
 POST	/patients/{PatNum}/SetStatus	setPatientStatus	save
 PUT	/perioexams/{PerioExamNum}/SkippedTeeth	setPerioExamSkippedTeeth	save
 POST	/appointments/Planned/Done	setPlannedAppointmentsDone	save

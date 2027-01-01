@@ -6,6 +6,7 @@ import { makeFees } from "./fees.mjs";
 import { preferences } from "./preferences.mjs";
 import { makeProviders } from "./providers.mjs";
 import { makeSecurity } from "./security.mjs";
+import { makeViews } from "./views.mjs";
 
 const def = (DefNum, Category, ItemName, ItemValue = "", color = 0, more = {}) => ({
   DefNum,
@@ -65,6 +66,8 @@ export function makeSetup() {
       def(3601, "ProcCodeCats", "Made-up exams"),
       def(3602, "ProcCodeCats", "Made-up fillings"),
       def(3603, "ProcCodeCats", "Made-up old codes", "", 0, { IsHidden: true }),
+      def(3801, "RecallUnschedStatus", "Card sent"),
+      def(3802, "RecallUnschedStatus", "Message sent"),
       def(3701, "FeeColors", "Default", "", 0x5b6475),
       def(3702, "FeeColors", "Provider", "", 0x1a7a45),
       def(3703, "FeeColors", "Provider and Clinic", "", 0xb06a00),
@@ -87,6 +90,15 @@ export function makeSetup() {
       recallType(91, "Prophy", { Months: 6, Days: 1 }, "/XXX", "EX012,EX004"),
       recallType(92, "Child Prophy", {}, "/XX", "EX004"),
       recallType(93, "Night guard check", { Years: 1 }, "", ""),
+    ],
+    LanguagePats: [
+      {
+        LanguagePatNum: 1,
+        PrefName: "RecallEmailSubject",
+        Language: "spa",
+        Translation: "Made-up translation",
+        EFormFieldDefNum: null,
+      },
     ],
     RecallTriggers: [{ RecallTriggerNum: 1, RecallTypeNum: 91, CodeNum: 4 }],
     AppointmentRules: [
@@ -243,6 +255,11 @@ export function makeSetup() {
       return { Items: links };
     },
     "GET /api/v1/recalls/SynchAll": () => ({ ...sync }),
+    "POST /api/v1/languagepats/Set": (_user, { PrefName, Language, Translation }) => {
+      const one = lists.LanguagePats.find((row) => row.PrefName === PrefName && row.Language === Language);
+      if (one) one.Translation = Translation;
+      else lists.LanguagePats.push({ LanguagePatNum: lists.LanguagePats.length + 1, PrefName, Language, Translation });
+    },
     "POST /api/v1/recalls/SynchAll": () => {
       sync = {
         ...sync,
@@ -281,6 +298,7 @@ export function makeSetup() {
     ...security,
     ...providers,
     ...makeCodes({ lists, refuse, table }),
+    ...makeViews({ lists, refuse, check, touch }),
     ...makeFees({ lists, refuse, check, touch, table }),
     "POST /api/v1/appointments/LockTimes": () => ({ Count: 41 }),
     "POST /api/v1/insplans/SetAll": () => ({ Count: 87 }),

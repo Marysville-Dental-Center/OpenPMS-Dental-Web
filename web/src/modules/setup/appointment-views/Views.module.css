@@ -1,0 +1,156 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.head h3 {
+  margin: 0;
+  font-size: inherit;
+}
+
+.quiet {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.views button {
+  min-height: var(--control);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--stroke);
+  border-radius: 999px;
+  background: var(--surface-raised);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.views small {
+  color: var(--text-secondary);
+}
+
+.views [aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-subtle);
+  font-weight: var(--bold);
+}
+
+.editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 15rem;
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.parts {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.beside {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-3) var(--space-4);
+}
+
+.ticks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  align-content: start;
+  gap: 0 var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ticks legend {
+  padding: 0;
+  font-weight: var(--bold);
+}
+
+.areas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  align-items: start;
+  gap: var(--space-3) var(--space-4);
+  margin-top: var(--space-2);
+}
+
+.more {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.more summary {
+  min-height: var(--control);
+  color: var(--accent);
+  cursor: pointer;
+}
+
+/* ---- How it looks ---- */
+
+.appointment {
+  position: relative;
+  min-height: 9rem;
+  padding: var(--space-2);
+  border: 1px solid var(--stroke);
+  border-left: 0.375rem solid;
+  border-radius: var(--corner-field);
+  background: var(--surface-raised);
+  font-size: var(--text-small);
+}
+
+.Main,
+.UR,
+.LR {
+  display: grid;
+  justify-items: start;
+}
+
+.Main {
+  padding-right: 3.5rem;
+}
+
+.UR,
+.LR {
+  position: absolute;
+  right: var(--space-2);
+  justify-items: end;
+  font-weight: var(--bold);
+}
+
+.UR {
+  top: var(--space-2);
+}
+
+.LR {
+  bottom: var(--space-2);
+}
+
+.besides {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.appointment span {
+  padding: 0 0.125rem;
+  border-radius: 2px;
+}
+
+@container (max-width: 44rem) {
+  .editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

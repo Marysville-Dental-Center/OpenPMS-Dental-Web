@@ -25,9 +25,9 @@ test("the old groups in their old order, and what is beside a page", () => {
   expect(groupAt("/setup/appointments/operatories")?.title).toBe("Appointments");
   expect(groupAt("/setup/definitions/adj-types")?.title).toBe("The practice");
   expect(groupAt("/nowhere")).toBeUndefined();
-  // Of a place with many pages only some may be here.
+  // What isn't here yet says so.
   const isBuilt = (name: string) => second?.entries.find((one) => one.name === name)?.isBuilt;
-  expect([isBuilt("Operatories"), isBuilt("Reactivation")]).toEqual([true, false]);
+  expect([isBuilt("Operatories"), isBuilt("Online Scheduling")]).toEqual([true, false]);
 });
 
 test("finding a setting by old and new words", () => {

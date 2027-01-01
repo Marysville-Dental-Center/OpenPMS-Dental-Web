@@ -58,6 +58,7 @@ export function usePreferences(right: Permission = "Setup") {
     "Defs",
     "Providers",
     "ProcedureCodes",
+    "RecallTypes",
     "Programs",
   );
   const [draft, setDraft] = useState<Draft>(none);

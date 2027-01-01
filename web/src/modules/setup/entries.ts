@@ -4,6 +4,7 @@ import { addressFor, allPlaces, isBuilt, menuOf, type OldEntry } from "../../app
 import { categories } from "./categories";
 import { addressOf } from "./definitions";
 import { addressOfPage, pages, securityPage } from "./preferences/pages";
+import { reminderPages } from "./reminders/pages";
 
 export type Part = "Setup" | "Lists" | "Tools";
 export const parts: readonly Part[] = ["Setup", "Lists", "Tools"];
@@ -24,7 +25,11 @@ export const pagesHere: Readonly<Record<string, readonly string[]>> = {
     "appointment-field-defs",
     "appointment-rules",
     "appointment-types",
+    "appointment-views",
+    "confirmations",
     "operatories",
+    "reactivation",
+    "recall",
     "recall-types",
   ],
 };
@@ -82,6 +87,7 @@ const settings: readonly Found[] = [
     where: `Setup > Users and Security > ${securityPage.title}`,
     address: "/setup/security?view=global",
   },
+  ...reminderPages.map(({ page, address }) => ({ page, where: `Setup > Appointments > ${page.title}`, address })),
 ].flatMap(({ page, where, address }) =>
   page.groups.flatMap(({ title, rows }) =>
     rows.flatMap((row) =>

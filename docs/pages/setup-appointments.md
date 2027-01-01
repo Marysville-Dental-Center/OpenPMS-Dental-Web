@@ -2,8 +2,8 @@
 
 **Address** `/setup/appointments/{Page}` · the place has size L and **phase** 6 · [parity.md](../parity.md#setup)
 
-**Status.** 2027-01-01. Built: Operatories, Appointment Types, Rules, Field Defs and Recall Types. Designed: the views of the book. Confirmations, recall and reactivation follow. How a list of settings works: [Setup](setup.md).
-Files as [with the book](schedule.md#where-the-rules-were-read).
+**Status.** 2027-01-01. Built. How a list of settings works: [Setup](setup.md). Files as [with the book](schedule.md#where-the-rules-were-read). Online Scheduling is a place of its own, and the
+schedules stand in [Appointments](provider-hours.md).
 
 A view says which operatories and providers stand in the book, and what an appointment shows. Each clinic has its own; the first twelve have `F1` to `F12`.
 
@@ -48,6 +48,20 @@ A view says which operatories and providers stand in the book, and what an appoi
 **Operations:** `getRecallType`, `createRecallType`, `updateRecallType`, `setRecallTypeTriggers`, `applyRecallTypeInterval`, `deleteRecallTypeRecalls`, `listRecordUses`, `savePreferences`, `listDefLinks`,
 `setDefLinks`, `synchAllRecalls`, `getRecallSynchProgress`, `getSettingValues`, `updateSettingValues`. Right: `Setup`.
 
+## Recall, Confirmations, Reactivation
+
+Pages of settings, made and saved like those of [Preferences](setup.md#preferences), and found with the same search.
+
+| | Rule | Read in |
+|---|---|---|
+| Messages | A subject has at most 200 letters. None may have one of the short addresses of the electronic services | `FrmRecallMessageEdit`, `FormRecallSetup:390` |
+| In other languages | For recall: one of the languages of patients, each text saved when one leaves it. Nothing there: blank, and the practice's own text counts | `FormRecallSetup:300` |
+| Numbers | Blank is stored as -1, which means no limit or no filter. 1, 3 or 4 postcards on a sheet | `FormRecallSetup:420`, `FormReactivationSetup:140` |
+| Types to show | Not Child Prophy, which goes with Prophy | `FormRecallSetup:120` |
+| Status | Each must be set. Those for confirmations may be hidden ones | `FormRecallSetup:380`, `FormConfirmationsSetup:40` |
+
+**Operations:** `savePreferences`, `setLanguagePat`. Right: `Setup`.
+
 ## The views: the list
 
 | | Rule | Read in |
@@ -55,7 +69,6 @@ A view says which operatories and providers stand in the book, and what an appoi
 | Views | By clinic, in the order staff see them; up and down | `FormApptViews:55–73`, `FormApptViews:174–215` |
 | Add, Copy, open | A copy has all settings and stands after the first one; nothing is stored before Save | `FormApptViews:79–148` |
 | Time increment | 5, 10 or 15 minutes, for the whole practice | `FormApptViews:44–52`, `FormApptViews:242` |
-| Procedure colors | Leads to the colors of procedures by code | `FormApptViews:224` |
 
 ## One view
 
@@ -91,13 +104,12 @@ increment. Right: `Setup`.
 ```
 
 - **New: the picture at the right** changes while one chooses. In the Windows app one sees the result only in the book.
-- Rows are dragged within and between the areas, or moved with the arrow keys. A click on one opens its color.
-- The book has **Change this view**, for whoever may.
+- Rows are dragged within an area, or moved with `Alt` and the arrow keys; "..." takes one to another area. The color stands beside each.
 - Views are shared by both apps, so what is changed here shows there, and no fact may be missing in either.
 
 **Used** when the practice begins, and a few times a year. **Tablet, phone:** it works, without dragging; not made for it.
 
-**Missing:** nothing.
+**Missing:** the colors of procedures by code (**Proc Colors** in the window); a way here from the book.
 
 ## Related
 
