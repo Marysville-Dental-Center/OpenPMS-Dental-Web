@@ -1,0 +1,318 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The page in its frame: seven lists at once, each entry beside them, and what becomes of every save.
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { setSession } from "../../api/client";
+import { Frame } from "../../app/Frame";
+import { expectNoAxeFaults } from "../../ui/testing";
+import { asked, begin, known, problem, saves, serve } from "./testServer";
+
+class Stream extends EventTarget {
+  close() {}
+}
+beforeEach(() => {
+  begin();
+  vi.stubGlobal("fetch", serve);
+  vi.stubGlobal("EventSource", Stream);
+});
+afterEach(() => {
+  cleanup();
+  setSession(null);
+  localStorage.clear();
+  window.name = "";
+  vi.unstubAllGlobals();
+});
+
+const open = async () => {
+  history.replaceState(null, "", "/patients/912/medical");
+  render(<Frame />);
+  return await screen.findByRole("table", { name: "Allergies" });
+};
+const click = (element: HTMLElement) => act(async () => void fireEvent.click(element));
+const press = (name: string | RegExp, within_: ReturnType<typeof within> = screen as never) =>
+  click(within_.getByRole("button", { name }));
+const choose = async (menu: string, name: RegExp) => {
+  await press(menu);
+  await click(screen.getByRole("menuitem", { name }));
+};
+const panel = async (name: string) => within(await screen.findByRole("complementary", { name }));
+const type = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
+/** Of a field whose list opens below it. */
+const pick = async (inside: ReturnType<typeof within>, field: RegExp, option: RegExp) => {
+  await click(inside.getByRole("combobox", { name: field }));
+  await click(await screen.findByRole("option", { name: option }));
+};
+const sent = () => saves().map(({ method, address, body }) => [method, address.replace("/api/v1/", ""), body]);
+const read = (begins: string) => asked.filter(({ address }) => address.startsWith(`/api/v1/${begins}`));
+
+test("the chart is opened first, then everything stands on one page", async () => {
+  const allergies = await open();
+  const order = asked.map(({ address }) => address).filter((one) => one.includes("/chartmodules/"));
+  expect(order.map((one) => one.split("?")[0])).toEqual([
+    "/api/v1/chartmodules/912",
+    "/api/v1/chartmodules/912/MedicalHistory",
+  ]);
+  expect(order[1]).toContain("Parts=FamilyHealth,Tobacco");
+  expect(within(allergies).getAllByRole("row")).toHaveLength(3);
+  expect(allergies.textContent).toContain("Rash, 4/2/2018");
+  const names = screen.getAllByRole("heading", { level: 2 }).map((one) => one.textContent);
+  expect(names).toEqual([
+    "Allergies",
+    "Medications",
+    "Problems",
+    "Family Health History",
+    "Medical Info",
+    "Vital Signs",
+    "Tobacco Use",
+  ]);
+  const vitals = screen.getByRole("table", { name: "Vital Signs" });
+  expect(within(vitals).getAllByRole("button", { name: /^\d/ })[0]?.textContent).toBe("11/12/2026");
+  expect(screen.getByRole("region", { name: "Tobacco Use" }).textContent).toContain(
+    "Never smoked · assessed 5/14/2026",
+  );
+  await press("Show Inactive 1", within(screen.getByRole("region", { name: "Allergies" })));
+  expect(screen.getByRole("button", { name: "MISSING ALLERGY" })).toBeTruthy();
+  await expectNoAxeFaults();
+});
+
+test("refused the chart, nothing of the medical history is asked", async () => {
+  known.instead.push(["GET", "/chartmodules/912", () => problem(403, "patient_archived")]);
+  history.replaceState(null, "", "/patients/912/medical");
+  render(<Frame />);
+  expect(await screen.findByText("This patient is archived")).toBeTruthy();
+  expect(read("chartmodules/912/MedicalHistory")).toHaveLength(0);
+});
+
+test("without the quality measures there is no family history and no tobacco use", async () => {
+  known.prefs = {};
+  const { FamilyHealths: _, Tobacco: __, ...rest } = known.history;
+  known.history = rest as typeof known.history;
+  await open();
+  expect(screen.queryByText("Family Health History")).toBeNull();
+  expect(screen.queryByText("Tobacco Use")).toBeNull();
+  expect(read("chartmodules/912/MedicalHistory")[0]?.address).not.toContain("Parts");
+});
+
+test("an allergy: only what changed is sent, with its version, a key and the screen; then the panel closes", async () => {
+  await open();
+  await press("Made-up pills");
+  const edit = await panel("Allergy Edit");
+  type(edit.getByLabelText("Reaction Description"), "Rash on the arms");
+  await expectNoAxeFaults();
+  await press("Save", edit);
+  await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+  expect(sent()).toEqual([["PUT", "allergies/31", { Reaction: "Rash on the arms" }]]);
+  const { headers } = saves()[0] ?? {};
+  expect(headers?.get("If-Match")).toBe('"31.1"');
+  expect(headers?.get("Idempotency-Key")).toBeTruthy();
+  expect(headers?.get("Openpms-Screen")).toContain("getMedicalHistory?PatNum=912");
+  expect(screen.getByRole("table", { name: "Allergies" }).textContent).toContain("Rash on the arms, 4/2/2018");
+  expect(read("chartmodules/912/MedicalHistory")).toHaveLength(1);
+});
+
+test("somebody else was faster: theirs is taken over, mine stays, and a person saves again", async () => {
+  await open();
+  await press("Made-up pills");
+  const edit = await panel("Allergy Edit");
+  type(edit.getByLabelText("Reaction Description"), "Mine");
+  known.history = structuredClone(known.history);
+  const [row] = known.history.Allergies;
+  if (row) row.DateAdverseReaction = "2019-05-05";
+  const mark = known.history.ETags.find((one) => one.Key === 31);
+  if (mark) mark.ETag = '"31.9"';
+  await press("Save", edit);
+  expect((await edit.findByRole("alert")).textContent).toContain("Someone else changed this just now");
+  expect((edit.getByLabelText("Date Adverse Reaction") as HTMLInputElement).value).toBe("5/5/2019");
+  expect((edit.getByLabelText("Reaction Description") as HTMLInputElement).value).toBe("Mine");
+  await press("Save", edit);
+  await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+  expect(saves().map(({ headers }) => headers.get("If-Match"))).toEqual(['"31.1"', '"31.9"']);
+  expect(saves()[1]?.body).toEqual({ Reaction: "Mine" });
+});
+
+test("a lost answer is said, the history is read once, and nothing is sent again", async () => {
+  await open();
+  known.instead.push(["PUT", "/allergies/31", () => Promise.reject(new TypeError("Failed to fetch"))]);
+  await press("Made-up pills");
+  const edit = await panel("Allergy Edit");
+  type(edit.getByLabelText("Reaction Description"), "Mine");
+  await press("Save", edit);
+  await edit.findByRole("alert");
+  await waitFor(() => expect(read("chartmodules/912/MedicalHistory")).toHaveLength(2));
+  expect(saves()).toHaveLength(1);
+});
+
+test("what a patient typed as Other becomes a listed allergy, merged with the one that is there", async () => {
+  known.history.Allergies.push({ AllergyNum: 34, AllergyDefNum: 4, Description: "Made-up nuts", StatusIsActive: true });
+  await open();
+  await choose("More for Other", /Convert/);
+  const edit = await panel("Allergy Edit");
+  expect(edit.getByText("Patient entered: nuts")).toBeTruthy();
+  // The list has one that fits; it is chosen already.
+  await waitFor(() => expect(edit.getByRole("combobox", { name: /Convert to/ }).textContent).toBe("Made-up nuts"));
+  await click(edit.getByLabelText("Keep entered text as reaction"));
+  await press("Convert", edit);
+  await press("Merge", within(await screen.findByRole("dialog")));
+  await waitFor(() => expect(saves()).toHaveLength(1));
+  expect(sent()[0]).toEqual(["POST", "allergies/32/Convert", { AllergyDefNum: 4, KeepText: true, Merge: true }]);
+  expect(saves()[0]?.headers.get("If-Match")).toBe('"32.1"');
+});
+
+test("a new medication: the drug is asked for, a rule is shown before it is added", async () => {
+  known.rules = [{ EhrTriggerNum: 1, Instructions: "Made-up instruction", Bibliography: "" }];
+  await open();
+  await waitFor(() => expect(read("cdspermissions")).toHaveLength(1));
+  await press("Add Medication");
+  const edit = await panel("Medication for Patient");
+  await press("Save", edit);
+  expect(edit.getByText("Choose a medication.")).toBeTruthy();
+  await pick(edit, /Drug Name/, /Sample tablets/);
+  expect(edit.getByText("Samplium")).toBeTruthy();
+  type(edit.getByLabelText("Count, Instructions, and Refills"), "One each morning");
+  await press("Save", edit);
+  const question = within(await screen.findByRole("dialog", { name: "Decision support" }));
+  expect(question.getByText("Made-up instruction")).toBeTruthy();
+  await press("Cancel", question);
+  expect(saves()).toHaveLength(0);
+  await press("Save", edit);
+  await press("Add", within(await screen.findByRole("dialog")));
+  await waitFor(() => expect(saves()).toHaveLength(1));
+  expect(sent()[0]).toEqual([
+    "POST",
+    "medicationpats",
+    {
+      PatNum: 912,
+      MedicationNum: 2,
+      RxCui: 900002,
+      PatNote: "One each morning",
+      DateStart: null,
+      DateStop: null,
+      ProvNum: null,
+    },
+  ]);
+});
+
+test("when the rules can't be asked, a person decides", async () => {
+  known.rules = [{ EhrTriggerNum: 1, Instructions: "Made-up instruction" }];
+  known.instead.push(["POST", "/ehrtriggers/Match", () => problem(500, "internal")]);
+  await open();
+  await press("High blood pressure");
+  const edit = await panel("Edit Problem");
+  await press("Stop Today", edit);
+  await press("Save", edit);
+  await press("Save", within(await screen.findByRole("dialog", { name: /couldn't be asked/ })));
+  await waitFor(() => expect(sent()).toHaveLength(1));
+  expect(sent()[0]).toEqual(["PUT", "diseases/21", { DateStop: expect.any(String) }]);
+});
+
+test("Stop Today and Remove from the menu of a medication", async () => {
+  await open();
+  await choose("More for Sample tablets (Samplium)", /Stop Today/);
+  await waitFor(() => expect(saves()).toHaveLength(1));
+  expect(sent()[0]).toEqual(["PUT", "medicationpats/11", { DateStop: expect.stringMatching(/^\d{4}-\d\d-\d\d$/) }]);
+  await choose("More for Sample tablets (Samplium)", /Remove/);
+  await press("Remove", within(await screen.findByRole("dialog")));
+  await waitFor(() => expect(saves()).toHaveLength(2));
+  expect(sent()[1]?.slice(0, 2)).toEqual(["DELETE", "medicationpats/11"]);
+});
+
+test("several problems at once; what was refused stays to be sent again, what was added doesn't", async () => {
+  await open();
+  await press("Add Problem");
+  const add = await panel("Add Problem");
+  await click(add.getByRole("combobox", { name: /Problems/ }));
+  await click(await screen.findByRole("option", { name: /asthma/ }));
+  await click(screen.getByRole("option", { name: /fainting/ }));
+  let count = 0;
+  const first = () => {
+    count += 1;
+    return count === 1 ? new Response("{}", { headers: { "Content-Type": "application/json" } }) : problem(422, "no");
+  };
+  known.instead.push(["POST", "/diseases", first], ["POST", "/diseases", first]);
+  await press("Save", add);
+  await add.findByRole("alert");
+  await press("Save", add);
+  await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+  expect(saves().map(({ body }) => body.DiseaseDefNum)).toEqual([4, 5, 5]);
+});
+
+test("vital signs go as a whole, and a pregnancy that is linked stays", async () => {
+  await open();
+  await press("5/14/2026", within(screen.getByRole("table", { name: "Vital Signs" })));
+  const edit = await panel("Edit Vital Sign");
+  type(edit.getByLabelText("Weight (lbs.)"), "x");
+  await press("Save", edit);
+  expect(edit.getByText("Please fix weight first.")).toBeTruthy();
+  type(edit.getByLabelText("Weight (lbs.)"), "155");
+  expect(edit.getByText("25.0")).toBeTruthy();
+  await press("Save", edit);
+  await waitFor(() => expect(saves()).toHaveLength(1));
+  expect(saves()[0]?.address).toBe("/api/v1/vitalsigns/Save");
+  expect(saves()[0]?.body).toMatchObject({ VitalsignNum: 41, Weight: 155, BpSystolic: 134, IsPregnant: true });
+  expect(saves()[0]?.headers.get("If-Match")).toBe('"41.1"');
+});
+
+test("Premedicate, documenting the medications, and the notes", async () => {
+  await open();
+  await click(screen.getByLabelText("Premedicate (PAC or other)"));
+  await waitFor(() => expect(sent()).toEqual([["POST", "chartmodules/912/MedicalHistory", { Premed: false }]]));
+  await click(screen.getByRole("radio", { name: "Yes" }));
+  expect(await screen.findByText(/Current medications documented was not recorded/)).toBeTruthy();
+  await press("Edit", within(screen.getByRole("region", { name: "Medical Info" })));
+  const edit = await panel("Medical Info");
+  type(edit.getByLabelText("Service Notes"), "Likes the evening.");
+  known.history.PatientNote.Service = "Somebody else's.";
+  await press("Save", edit);
+  await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+  expect(saves().at(-1)?.body).toEqual({ Service: "Likes the evening." });
+});
+
+test("a smoking status is saved and assessed once for the day", async () => {
+  await open();
+  await press("Assessment");
+  const add = await panel("Tobacco Use Assessment");
+  await press("Save", add);
+  expect(add.getByText("You must select a tobacco status.")).toBeTruthy();
+  const status = add.getByLabelText("Current Smoking Status") as HTMLSelectElement;
+  type(status, [...status.options].find((one) => one.text === "Smokes every day")?.value ?? "");
+  await press("Save", add);
+  await waitFor(() => expect(saves()).toHaveLength(2));
+  expect(saves()[0]?.body).toEqual({ SmokingSnoMed: "449868002" });
+  expect(saves()[1]?.body).toMatchObject({
+    EventType: "TobaccoUseAssessed",
+    CodeValueEvent: "72166-2",
+    CodeValueResult: "449868002",
+    DateTEvent: expect.stringMatching(/T\d\d:\d\d:00-0[78]:00$/),
+  });
+});
+
+test("a medication against smoking opens as one of the medications", async () => {
+  await open();
+  await choose("More for the medical history", /Cessation Intervention/);
+  const add = await panel("Cessation Intervention");
+  await click(add.getByRole("radio", { name: "Med" }));
+  await pick(add, /Intervention Code/, /patches/);
+  await press("Save", add);
+  const edit = await panel("Medication for Patient");
+  expect(edit.getByRole("combobox", { name: /Drug Name/ }).textContent).toBe("Made-up patches");
+  await press("Save", edit);
+  await waitFor(() => expect(saves()).toHaveLength(2));
+  expect(saves()[1]?.body).toMatchObject({ MedicationNum: 6, RxCui: 900006, ProvNum: 7 });
+});
+
+test("without the permissions nothing is hidden: it says which one is missing", async () => {
+  known.granted = ["ChartModule"];
+  await open();
+  expect(screen.queryByRole("button", { name: "Add Allergy" })).toBeNull();
+  await press("More for the medical history");
+  const entry = screen.getByRole("menuitem", { name: /Add Allergy/ });
+  expect(entry.getAttribute("aria-disabled")).toBe("true");
+  expect(entry.textContent).toContain("You need the permission");
+  fireEvent.keyDown(entry, { key: "Escape" });
+  await press("Made-up pills");
+  const edit = await panel("Allergy Edit");
+  expect(edit.queryByRole("button", { name: "Save" })).toBeNull();
+  expect(edit.queryByRole("button", { name: "Delete" })).toBeNull();
+  expect(edit.getByText(/You can only look at this/)).toBeTruthy();
+  expect((edit.getByLabelText("Reaction Description") as HTMLInputElement).readOnly).toBe(true);
+});

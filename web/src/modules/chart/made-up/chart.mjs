@@ -313,7 +313,6 @@ export const chartLists = {
     ["ShowFeatureSuperfamilies", "0"],
     ["EasyHideHospitals", "1"],
     ["EasyHideClinical", "0"],
-    ["ShowFeatureEhr", "0"],
     ["PracticeIsMedicalOnly", "0"],
     ["OrthoShowInChart", "1"],
     ["AllowSettingProcsComplete", "1"],

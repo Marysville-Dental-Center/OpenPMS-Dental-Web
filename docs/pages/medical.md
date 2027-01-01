@@ -1,0 +1,108 @@
+# Medical
+
+Id `medical`, address `/patients/{PatNum}/medical`, phase 1 to look at, phase 3 complete, size M. It belongs to the patient's Chart. Parts and words as in [ui.md](../ui.md).
+
+Read from the Windows app at 6db79b093. Files: `OpenPmsDental/Forms/FormMedical.cs` with its parts `Dictated` and `VisitConsent`; `FormMedPat`, `FormAllergyEdit`,
+`FormFamilyHealthEdit`, `FormVitalsignEdit2014`, `FormEhrMeasureEventEdit`, `FormInterventionEdit`, `FormEhrNotPerformedEdit`, `FormCDSIntervention`; the pickers `FormMedications`,
+`FormAllergySetup`, `FormDiseaseDefs`; `WpfControlsOD/Frms/FrmDiseaseEdit`, `WpfControlsOD/Logic/OtherEntryConvertL`; the rules in `Vitalsigns`, `OtherEntryConverts`, `HealthSaves`.
+
+**Status.** Built in `web/src/modules/medical`: the seven tabs on one page, each entry with its panel, and every save. Not yet, and marked "In the Windows app" under "…": Growth Chart,
+Medication Reconcile, Print Medications, Print Medical. Not there at all yet: dictating beside the lists, the patient's answer on recording visits, the info button for reference links.
+
+| File | What |
+|---|---|
+| `opening.ts` | The patient's chart is opened first |
+| `reading.ts`, `history.ts` | What is read, and the words of the lists |
+| `fields.ts`, `form.ts` | The fields of each record and their checks; what becomes of a save |
+| `saves.ts`, `decisions.tsx` | All saves; the practice's decision support rules |
+| `Medical.tsx`, `ListCard.tsx` | The page and its lists |
+| `Entry.tsx`, `Panels.tsx`, `Tobacco.tsx`, `Lookups.tsx` | The panels; finding a code, and adding to the practice's lists |
+
+## What it shows
+
+| Card | Columns | Beside it |
+|---|---|---|
+| Allergies | Allergy, Reaction with its date, Status | Show Inactive, Add |
+| Medications | Brand (generic), Notes for Patient, Notes (of the generic, for all patients), Status; Source where an order came from eRx | Show Discontinued, Add, Current Meds Documented today |
+| Problems | Problem, Patient Note, Status. Resolved ones show, inactive ones are hidden | Show Inactive, Add |
+| Family Health History | Relationship, Name, Problem | Add |
+| Medical Info | Med Urgent, Medical Summary, Medical History, Service Notes, Premedicate | Edit |
+| Vital Signs | Date, BP, Pulse, Height, Weight, BMI, and the note below the row. The latest first | Add |
+| Tobacco Use | Current Smoking Status and when it was assessed last; on request all assessments and interventions, the latest first | Assessment; Cessation Intervention under "…" |
+
+- **Family Health History and Tobacco Use** are there only with the practice's setting for the quality measures (`ShowFeatureEhr`), as in the old window.
+- **A medication is active** as long as its stop date is empty, today or later.
+- **Long lists** show eight rows, vital signs five, and **Show all**.
+- **BMI** is pounds times 703 by inches squared, with one decimal. Overweight, Underweight and the BMI Percentile are the API's.
+
+## What one does
+
+| Old function | New place |
+|---|---|
+| Double click on a row | A click on its name, or **Edit** in the row's menu |
+| Add Medication, Add Allergy, Add Problem, Add Family History, Add Vital Sign | **Add** at each list. Several problems at once, as before |
+| Delete, Remove | In the row's menu and in the panel. Asked each time |
+| Today beside Date Stop | **Stop Today** in the panel; in the menu of a medication it saves at once |
+| Convert, for what a patient typed as "Other" | In the panel, and in the row's menu. What fits the typed words is chosen already, if only one does. With an active entry of the same name it asks: Merge, or keep both |
+| Edit this medication for all patients | **Edit** at Medication Notes: the notes. The rest of a medication is in Setup |
+| Add in the three pickers | **Add one to the list**: by its name. Everything else about it is in Setup |
+| The notes, the check box Premedicate, Current Meds Documented | The notes in a panel; the other two save at once |
+| Smoking status, Assessed, the filters, all SNOMED CT codes | One panel, **Assessment** |
+| Intervention, Patient Declined | **Cessation Intervention** |
+| Save | There is none for the whole page: each panel has its own |
+
+## What it checks and asks
+
+| When | Check or question | Who |
+|---|---|---|
+| Allergies, medications, problems, a stored assessment | `PatAllergyListEdit`, `PatMedicationListEdit`, `PatProblemListEdit`, `EhrMeasureEventEdit`. Without it a panel can be looked at | Page, API |
+| Something new in the practice's lists | `AllergyDefEdit`, `MedicationDefEdit`, `ProblemDefEdit`; the same for the notes of a medication | Page, API |
+| Allergy | "Please select an allergy." | Page |
+| Family health | "Name required.", "Problem required." | Page |
+| Vital signs | A date, not before the patient's birthdate; numbers | Page, API |
+| Pregnancy | The API links the problem that is there or adds the practice's usual one. Without one it asks which (`no_pregnancy_def`) | API |
+| Dates of a problem that vital signs are linked to | They have to cover the exams (`pregnancy_exams`) | API |
+| Tobacco use | "You must select a tobacco status.", "You must select an intervention code." Without the practice's value sets it says how they are imported | Page |
+| A medication against smoking | Opens as one of the patient's medications. More than six months before the intervention, or after it: a word about it | Page |
+| Before something is added or changed | The practice's decision support rules that hold for it, to those who are to see them. One can go back. When the rules can't be asked, that is said too | API, page |
+
+## What it saves
+
+The page opens the patient's chart first, as the Chart module does (`getChartModule`), once for each time that somebody enters it with a patient, and not again for who comes from the
+Chart. When that is refused it shows why and reads nothing else. Then everything is read with `getMedicalHistory`, and its answer comes back with every save.
+
+| What | Operation |
+|---|---|
+| Notes, Premedicate, smoking status, medications documented | `saveMedicalHistory` |
+| Allergies | `createAllergy`, `updateAllergy`, `deleteAllergy`, `convertPatientAllergy` |
+| Medications | `createMedicationPat`, `updateMedicationPat`, `deleteMedicationPat` |
+| Problems | `createDisease`, `updateDisease`, `deleteDisease`, `convertPatientProblem` |
+| Family health | `createFamilyHealth`, `updateFamilyHealth`, `deleteFamilyHealth` |
+| Vital signs | `saveVitalsign` (the whole exam), `deleteVitalsign` |
+| Assessments, interventions | `createEhrMeasureEvent`, `updateEhrMeasureEvent`, `deleteEhrMeasureEvent`; `createIntervention`, `updateIntervention`, `deleteIntervention`; `findOrCreateMedication` |
+| The practice's lists | `createMedication`, `updateMedication`, `createAllergyDef`, `createDiseaseDef` |
+
+Beside them it reads `listAllergyDefs`, `listSnomeds`, `listRxNorms`, `listLoincs`, `listCDSPermissions`, `matchEhrTriggers`, `getMedication`.
+
+| What comes back | What happens |
+|---|---|
+| Somebody else changed the record (412) | What they changed is taken over, what one typed stays, and a person saves again. Where both changed the same, it says so first |
+| Somebody else deleted it | It says so; nothing is made anew |
+| The answer was lost | It says so and reads the history. Nothing is sent again by itself |
+| The notes of Medical Info | The operation takes no version. The page compares what it began with and what is stored now, and asks a person when both changed the same note |
+| One of several problems is refused | Those before it are added and aren't sent again |
+
+## Where the web app differs
+
+| | Windows app | Here |
+|---|---|---|
+| Saving | The notes and the documented medications with Save for the whole window, the lists at once | Everything at once |
+| Vital signs | The oldest first | The latest first, as only the first rows show |
+| Decision support | For an allergy, and for whatever is changed, after it is saved | Always before, so that one can go back |
+| Smoking status and tobacco status chosen together | Two assessments | One, with the tobacco status |
+| Current Meds Documented, back to No | Asks for the reason | Says that the reason is recorded in the Windows app ([parity.md](../parity.md#operations-that-are-missing), M1) |
+| Interventions for the BMI in the vital signs, not performed for another reason | In the window | In the Windows app. What is recorded stays |
+
+## Related
+
+[chart.md](chart.md) · [perio.md](perio.md) · [parity.md](../parity.md#chart) · [ui.md](../ui.md)
