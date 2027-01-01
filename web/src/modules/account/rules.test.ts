@@ -468,7 +468,7 @@ describe("the family", () => {
     expect(members(answer, lists).map(({ balance }) => balance)).toEqual(["1234.50", "10.10", "1244.60"]);
   });
 
-  test("super family: the head, then by name, inactive ones last; only members' names are cut", () => {
+  test("super family: the head, then as the practice sorts, inactive ones last; only members' names are cut", () => {
     const one = (PatNum: number, FName: string, more = {}) => ({
       PatNum,
       Guarantor: PatNum,
@@ -482,20 +482,25 @@ describe("the family", () => {
       ...more,
     });
     const long = "Maximiliana-Theodora-Wilhelmina-Josephine";
-    const rows = superFamily(
-      accountOf({
-        Family: { Guarantor: 5, SuperFamily: 4, Members: [] },
-        SuperFamilyMembers: [
-          one(5, "Carl"),
-          one(6, long),
-          one(7, "Abe", { PatStatus: "Inactive" }),
-          one(4, "Zoe"),
-          one(8, "Bea"),
-          one(9, long, { Guarantor: 5 }),
-          one(10, "Gone", { Guarantor: 5, IsMerged: true }),
-        ],
-      }),
-    );
+    const family = accountOf({
+      Family: { Guarantor: 5, SuperFamily: 4, Members: [] },
+      SuperFamilyMembers: [
+        one(5, "Carl"),
+        one(6, long),
+        one(7, "Abe", { PatStatus: "Inactive" }),
+        one(4, "Zoe"),
+        one(8, "Bea"),
+        one(9, long, { Guarantor: 5 }),
+        one(10, "Gone", { Guarantor: 5, IsMerged: true }),
+      ],
+    });
+    const sorted = (SuperFamSortStrategy: string) =>
+      superFamily(family, listsOf({ prefs: { SuperFamSortStrategy } })).map(({ PatNum }) => PatNum);
+    expect(sorted("0")).toEqual([4, 8, 5, 6, 7]);
+    expect(sorted("1")).toEqual([4, 6, 5, 8, 7]);
+    expect(sorted("2")).toEqual([4, 5, 6, 8, 7]);
+    expect(sorted("3")).toEqual([4, 8, 6, 5, 7]);
+    const rows = superFamily(family, listsOf({ prefs: { SuperFamSortStrategy: "0" } }));
     expect(rows.map(({ name }) => name.replace("Sample, ", ""))).toEqual(["Zoe", "Bea", "Carl", long, "Abe"]);
     expect(rows[2]?.others).toEqual(["Sample, Maximiliana-Theodora-Wilhelmi..."]);
     expect(rows[2]?.others[0]).toHaveLength(40);

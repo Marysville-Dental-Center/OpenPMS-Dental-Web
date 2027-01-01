@@ -31,7 +31,7 @@ export function Patients({
 }) {
   return (
     <Card title={isSuper ? "SuperFamily" : "Patients"}>
-      {isSuper ? <Families answer={answer} /> : <Members answer={answer} lists={lists} />}
+      {isSuper ? <Families answer={answer} lists={lists} /> : <Members answer={answer} lists={lists} />}
       {hasSuperFamily(answer, lists) && <CheckField label="Show SuperFamily" checked={isSuper} onChange={onSuper} />}
     </Card>
   );
@@ -61,8 +61,8 @@ function Members({ answer, lists }: { answer: Answer; lists: Lists }) {
   );
 }
 
-function Families({ answer }: { answer: Answer }) {
-  const rows = useMemo(() => superFamily(answer), [answer]);
+function Families({ answer, lists }: { answer: Answer; lists: Lists }) {
+  const rows = useMemo(() => superFamily(answer, lists), [answer, lists]);
   if (rows.length === 0) return <Nothing>Nobody else belongs to this super family.</Nothing>;
   return (
     <ul className={styles.people}>

@@ -52,17 +52,22 @@ export interface SuperFamilyRow {
 }
 
 const collator = new Intl.Collator("en-US");
+/** As the practice chose it, for this list and the one in Family. */
+const strategies = ["NameAsc", "NameDesc", "PatNumAsc", "PatNumDesc"] as const;
 const longest = 40;
 const cut = (name: string) => (name.length > longest ? `${name.slice(0, longest - 3)}...` : name);
 
-/** One row for each family: the head of the super family first, inactive ones last, the others by name. */
-export function superFamily({ Family, SuperFamilyMembers = [] }: Answer): readonly SuperFamilyRow[] {
+/** One row for each family: the head of the super family first, inactive ones last, the others as the practice sorts them. */
+export function superFamily({ Family, SuperFamilyMembers = [] }: Answer, lists: Lists): readonly SuperFamilyRow[] {
   const head = Family?.SuperFamily;
+  const strategy = strategies[Number(lists.text("SuperFamSortStrategy") || 2)] ?? "PatNumAsc";
+  const way = strategy.endsWith("Desc") ? -1 : 1;
+  const isByName = strategy.startsWith("Name");
   const all = SuperFamilyMembers.filter((one) => !one.IsMerged).toSorted(
     (one, other) =>
       Number(other.PatNum === head) - Number(one.PatNum === head) ||
       Number(one.PatStatus === "Inactive") - Number(other.PatStatus === "Inactive") ||
-      collator.compare(nameLF(one), nameLF(other)),
+      way * (isByName ? collator.compare(nameLF(one), nameLF(other)) : one.PatNum - other.PatNum),
   );
   return all
     .filter((one) => one.PatNum === one.Guarantor)

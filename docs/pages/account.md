@@ -70,7 +70,7 @@ Hover alone is not enough in the web app: the same opens with a click, Enter, an
 
 **Super family** (`:4209`), title "SuperFamily", one column **Name**. In its place while **Show SuperFamily** is ticked. The box is there only with the preference
 `ShowFeatureSuperfamilies` and a patient who has a `SuperFamily`. One row for each family: the guarantor with the whole name, then the members indented, each name cut at 40 characters ("..." at its end);
-merged ones left out. Order (`:5039`), of the families and of the members in each: the head of the super family first, inactive ones last, else by name ("Last, First"), A to Z. First row bold, orange-red. The row of the
+merged ones left out. Order (`:5039`), of the families and of the members in each: the head of the super family first, inactive ones last, else as the preference `SuperFamSortStrategy` says (by name, "Last, First", or by number, up or down), as in Family. First row bold, orange-red. The row of the
 patient's family is selected. Source `SuperFamilyMembers`.
 
 **Notes** (Reads `:468`)
