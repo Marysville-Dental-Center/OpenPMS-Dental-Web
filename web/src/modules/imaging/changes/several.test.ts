@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { ApiError } from "../../../api/client";
+import { ApiError, type Session, setSession } from "../../../api/client";
 import { choosing, lineOf, oneByOne, only, type Several, sortOut } from "./several";
 import type { Whole } from "./whole";
 
@@ -55,6 +55,50 @@ test("one after another, each refusal by itself, and nothing more after one that
   expect(came.stays.map(({ row }) => row.DocNum)).toEqual([2]);
   expect(came.inDoubt?.DocNum).toBe(4);
   expect(came.notBegun.map((row) => row.DocNum)).toEqual([5]);
+});
+
+const signedIn = (SessionId: string) => ({ SessionId }) as Session;
+test("the sign-in ends: nothing more is sent, neither refused nor in somebody else's name", async () => {
+  const run = async (end: (docNum: number) => object) => {
+    setSession(signedIn("one"));
+    const sent: number[] = [];
+    const came = await oneByOne([image(1), image(2), image(3), image(4)], async ({ row: { DocNum = 0 } }) => {
+      sent.push(DocNum);
+      return DocNum === 2 ? (end(DocNum) as { ok: true }) : { ok: true };
+    });
+    setSession(null);
+    return [sent, came.gone.length, came.stays.map(({ row }) => row.DocNum), came.notBegun.map((row) => row.DocNum)];
+  };
+  const over = new ApiError({ type: "", title: "Signed out", status: 401, code: "session_ended" }, null);
+  expect(await run(() => ({ ok: false, error: over }))).toEqual([[1, 2], 1, [2], [3, 4]]);
+  // The answer to the second came, and then somebody else signed in.
+  const another = () => {
+    setSession(signedIn("two"));
+    return { ok: true };
+  };
+  expect(await run(another)).toEqual([[1, 2], 2, [], [3, 4]]);
+});
+
+test("an answer that is everybody's ends it, and one that is for this image alone doesn't", async () => {
+  const signed = image(2, { Document: { DocNum: 2, Signature: "x" } });
+  const isEnd = async (problem: Partial<ApiError["problem"]>, second = image(2)) => {
+    const error = new ApiError({ type: "", title: "", status: 403, code: "not_granted", ...problem }, null);
+    const came = await oneByOne([image(1), second, image(3)], async ({ row }) =>
+      row.DocNum === 2 ? { ok: false, error } : { ok: true },
+    );
+    expect(came.stays.map(({ row }) => row.DocNum)).toEqual([2]);
+    return came.notBegun.length === 1;
+  };
+  expect(await isEnd({ status: 429, code: "too_many_requests" })).toBe(true);
+  expect(await isEnd({ status: 503, code: "api_unreachable" })).toBe(true);
+  expect(await isEnd({ status: 409, code: "on_a_sheet" })).toBe(false);
+  expect(await isEnd({ Permissions: ["ImageDelete"] })).toBe(true);
+  expect(await isEnd({ code: "csrf_failed" })).toBe(true);
+  // Older than the day to which one may delete; signed.
+  expect(await isEnd({ code: "date_limit", Permissions: ["ImageDelete"], DateLimit: "2026-05-20" })).toBe(false);
+  expect(await isEnd({ Permissions: ["SignedImageEdit"] }, signed)).toBe(false);
+  // An older API doesn't name the right.
+  expect([await isEnd({}, signed), await isEnd({})]).toEqual([false, true]);
 });
 
 test("the other image of a pair goes with the first, and isn't asked for again", async () => {

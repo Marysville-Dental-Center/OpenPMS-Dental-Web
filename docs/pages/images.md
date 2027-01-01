@@ -66,8 +66,8 @@ second time by itself.
 **Several, one after another.** `Ctrl` and a click adds an item or takes it away, `Shift` and a click takes all from the last one on, among the items of the open categories. By keyboard `Shift` with up and
 down takes more, `Ctrl` with up and down goes along without choosing, and `Ctrl+Space` adds. For a finger there is **Choose several** above the list: each tap adds or takes away until it is pressed again.
 One of them shows, and above it stands how many are chosen and what can be done with all of them. `Esc`, a plain click or **Choose only one** leaves one.
-When one of several can't be deleted, the others are, and a bar above the image names each that is left and why; those stay chosen. When no answer comes for one, it ends there: the bar names that one,
-and those for which nothing was sent. Nothing is sent a second time.
+When one of several can't be deleted, the others are, and a bar above the image names each that is left and why; those stay chosen. When no answer comes for one, it ends
+there, and also at an answer that the others would get too: the sign-in has ended, the right is missing, too many requests, a fault of the server. The bar names that one, and those for which nothing was sent. Nothing is sent a second time, and nothing in the name of somebody who signs in meanwhile.
 
 **To another category** an item is dragged onto the category or any item in it. Beside the pointer stands where it would go or why it can't; `Esc` ends it. At its upper and lower edge the list goes along. Nothing is asked or sent when it is there already. Of several only
 one goes at a time, as in the Windows app. By keyboard and with a finger: **Category** in [Info](image-info.md). `Ctrl+Z` doesn't take it back; one drags it back.

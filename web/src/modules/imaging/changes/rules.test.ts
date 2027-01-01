@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What each control makes of an image, and what of it is saved.
 import { expect, test } from "vitest";
+import { type Session, setSession } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
 import { missingIn, type Rights } from "../../../app/rights";
 import { madeUpMount } from "../testing";
@@ -358,4 +359,13 @@ test("saves that belong together: half when one is refused after another is done
   expect(await inRow([done, done])).toBe("done");
   expect(await inRow([refused, done])).toBe("refused");
   expect(await inRow([done, refused, done])).toBe("half");
+  // Somebody else has signed in meanwhile: the third isn't sent in that person's name.
+  const sent: number[] = [];
+  const another = async (): Promise<Outcome> => {
+    setSession({ SessionId: "two" } as Session);
+    return "done";
+  };
+  const third = async (): Promise<Outcome> => (sent.push(3), "done");
+  expect([await inRow([done, another, third]), sent]).toEqual(["half", []]);
+  setSession(null);
 });

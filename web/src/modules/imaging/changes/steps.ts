@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Undo and Redo of what was done to one image or mount since it was opened.
+import { currentSession } from "../../../api/client";
 
 /**
  * `changed`: somebody else has changed it since, so nothing was done. `refused`: the server said no, or gave no answer. `half`: of several
@@ -7,9 +8,11 @@
  */
 export type Outcome = "done" | "refused" | "changed" | "half";
 
-/** Saves that belong together, up to the first that isn't done. */
+/** Saves that belong together, up to the first that isn't done, and no further than the sign-in with which they began. */
 export async function inRow(saves: readonly (() => Promise<Outcome>)[]): Promise<Outcome> {
+  const began = currentSession();
   for (const [at, save] of saves.entries()) {
+    if (currentSession() !== began) return "half";
     const outcome = await save();
     if (outcome !== "done") return at > 0 ? "half" : outcome;
   }
