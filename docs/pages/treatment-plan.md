@@ -4,7 +4,7 @@
 shows, checks, asks and saves, which operations it takes, and how the page is made. Steps 1 to 3 of [the order of work](../plan.md#working-in-parallel).
 
 **Status.** Written from the source on 2026-12-31. Built since 2027-01-01: the page in the web app's own look, its panels, and the saves but for those that
-[wait](#what-waits). Read at [OpenPMS-Dental](https://github.com/Marysville-Dental-Center/OpenPMS-Dental) `08423b383` and
+[wait](#what-waits). Read at [OpenPMS-Dental](https://github.com/Marysville-Dental-Center/OpenPMS-Dental) `08423b383`, compared with version 1.0.4, and
 the [API's specification](https://github.com/Marysville-Dental-Center/OpenPMS-Dental-API) `3e7ade59`. What was not read stands [at the end](#not-read-and-not-sure).
 
 **Names of files** are those of the Windows app: *CT* is `OpenPmsDental/Main Modules/ControlTreat.cs`, *CT.Reads* its part `ControlTreat.Reads.cs` and so on; *TPM*

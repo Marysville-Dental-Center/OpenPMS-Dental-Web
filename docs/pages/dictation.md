@@ -2,7 +2,7 @@
 
 **Address** none: a panel beside any note, and a red line over every page · **size** L · **phase** 7 · [parity.md](../parity.md#the-places)
 
-Somebody speaks a note instead of typing it, or records a visit, and reads what was written out before any of it is in the note. Read from the Windows app at 6db79b093: `FrmDictation`,
+Somebody speaks a note instead of typing it, or records a visit, and reads what was written out before any of it is in the note. Read from the Windows app at 6db79b093, and compared with version 1.0.4: `FrmDictation`,
 `FrmMyDictations`, `FrmVisit`, `FrmVisitReview`, and the rules in `OpenPmsDentalBusiness/Api/Speech`.
 
 ## What staff see
