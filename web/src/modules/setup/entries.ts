@@ -3,6 +3,7 @@
 import { addressFor, allPlaces, isBuilt, menuOf, type OldEntry, slug } from "../../app/places";
 import { accountPages } from "./account/pages";
 import { categories } from "./categories";
+import { chartPages } from "./chart/pages";
 import { addressOf } from "./definitions";
 import { insurancePages } from "./insurance/pages";
 import { practicePage } from "./practice/page";
@@ -55,7 +56,7 @@ export const pagesHere: Readonly<Record<string, readonly string[]>> = {
     "predeterminations",
   ],
   "setup-patients": ["field-display", "patient-field-defs", "required-fields"],
-  "setup-chart": ["auto-codes", "code-groups", "procedure-buttons"],
+  "setup-chart": ["auto-codes", "code-groups", "ortho", "perio", "prescriptions", "procedure-buttons"],
 };
 
 const isHere = (place: string, address: string | null): boolean => {
@@ -97,6 +98,13 @@ const beside: Readonly<Record<string, readonly Entry[]>> = {
       isBuilt: true,
     },
   ],
+  Chart: ["Ortho", "Perio", "Prescriptions"].map((name) => ({
+    name,
+    area: "Chart",
+    address: `/setup/chart/${slug(name)}`,
+    elsewhere: null,
+    isBuilt: true,
+  })),
   Account: [
     ...["Dunning Messages", "Electronic Billing"].map((name) => ({
       name,
@@ -182,6 +190,7 @@ const settings: readonly Found[] = [
     where: `Setup > Family / Insurance > ${page.name}`,
     address,
   })),
+  ...chartPages.map(({ page, address }) => ({ page, where: `Setup > Chart > ${page.name}`, address })),
   ...accountPages.map(({ page, address }) => ({ page, where: `Setup > Account > ${page.name}`, address })),
 ].flatMap(({ page, where, address }) =>
   page.groups.flatMap(({ title, rows }) =>

@@ -3,12 +3,13 @@
 
 import { makeAccount } from "./account.mjs";
 import { makeChart } from "./chart.mjs";
+import { makeClinicLists } from "./clinic-lists.mjs";
 import { makeClinical } from "./clinical.mjs";
 import { makeClinics } from "./clinics.mjs";
 import { makeCodes } from "./codes.mjs";
 import { makeFees } from "./fees.mjs";
-import { makeManage } from "./manage.mjs";
 import { makeInsurance } from "./insurance.mjs";
+import { makeManage } from "./manage.mjs";
 import { makeNotes } from "./notes.mjs";
 import { makePatients } from "./patients.mjs";
 import { preferences } from "./preferences.mjs";
@@ -110,6 +111,16 @@ export function makeSetup() {
       RecallAgeAdult: "13",
       RigorousAccounting: "1",
       AllowedFeeSchedsAutomate: "2",
+      PerioDefaultProbeDepths: "434434".concat("323".repeat(62)),
+      PerioRecessionInsteadOfGM: "0",
+      PerioColorCAL: "-2056960",
+      PerioColorFurcations: "-8088918",
+      PerioColorFurcationsRed: "-4184531",
+      PerioColorGM: "-8893255",
+      PerioColorMGJ: "-3839464",
+      PerioColorProbing: "-14853157",
+      PerioColorProbingRed: "-4184531",
+      RxHasProc: "0",
       InsBlueBookUcrFeePercent: "80",
       InsBlueBookUsePlanNumOverride: "1",
       InsBlueBookAllowedFeeMethod: "0",
@@ -378,6 +389,7 @@ export function makeSetup() {
     ...makeCodes({ lists, refuse, table }),
     ...makeNotes({ lists, refuse, check, touch, table }),
     ...makeViews({ lists, refuse, check, touch }),
+    ...makeClinicLists({ lists, table, refuse, check, touch }),
     ...makeClinical({ lists, refuse, check, touch, table }),
     ...makePatients({ lists, table, check, touch }),
     ...makeInsurance({ lists, table, refuse, check, touch, etagAt }),

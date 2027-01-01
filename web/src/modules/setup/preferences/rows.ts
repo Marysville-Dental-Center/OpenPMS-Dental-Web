@@ -24,6 +24,8 @@ interface Common {
   without?: string;
   /** Otherwise it isn't on the page. */
   isShown?: (see: See) => boolean;
+  /** The page shows it in a place of its own, not in a card. */
+  isApart?: boolean;
   /** It stays there, but can't be changed: why. */
   why?: (see: See) => string | undefined;
   fault?: (value: string, see: See) => string | null;

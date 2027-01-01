@@ -2,7 +2,7 @@
 
 **Address** `/setup/chart/{Page}` · the place has size L and **phase** 6 · [parity.md](../parity.md#setup)
 
-**Status.** 2027-01-01. Built: Auto Codes, Code Groups and Procedure Buttons. Ortho, perio and prescriptions follow. How a list of settings works: [Setup](setup.md).
+**Status.** 2027-01-01. Built: Auto Codes, Code Groups, Procedure Buttons, Ortho, Perio and Prescriptions. How a list of settings works: [Setup](setup.md).
 
 ## Auto Codes
 
@@ -44,7 +44,43 @@
 
 **Operations:** `getProcButtonWhole`, `saveProcButton`, `deleteProcButton`, `reorderProcButtons`, `resetProcButtons`, `listProcButtonQuicks`, `getProcButtonQuick` and its three saves.
 
-**Permissions:** `Setup`; `SecurityAdmin` for **Back to the defaults**, which the window Procedure Code Tools has for all three (`FormProcTools`).
+## Ortho
+
+`FormOrthoHardwareSpecs`, `FormOrthoHardwareSpecEdit`, `FormOrthoRxSetup`, `FormOrthoRxEdit`. What can be charted, and the favorites for several teeth, on one page.
+
+| | Rule | Read in |
+|---|---|---|
+| Hardware | By type, each dragged into its order. Not deleted while it is charted or a prescription has it: then hidden | `deleteOrthoHardwareSpec` |
+| Teeth | Brackets and elastics have teeth with commas; a wire has two ends in one arch. Typed or clicked. Where the practice uses American numbers they are written as UR6 | `Tooth.ParseOrthoCommas`, `ParseOrthoDash` |
+
+**Operations:** `createOrthoHardwareSpec`, `updateOrthoHardwareSpec`, `deleteOrthoHardwareSpec`, `reorderOrthoHardwareSpecs`, `createOrthoRx`, `updateOrthoRx`, `deleteOrthoRx`, `reorderOrthoRxs`.
+
+## Perio
+
+`FormPerioSetup`, `FormPerioGraphicalSetup`, on one page with one Save.
+
+| | Rule | Read in |
+|---|---|---|
+| Default probing depths | 192 digits, three for each tooth in four rows, or none at all. Full, the next tooth has the keyboard | `FormPerioSetup:107` |
+| Save readings every | 0, or 10 to 3600 seconds | `PerioAutoSave.TryParseTyped` |
+| Colors | Seven, with a small drawing of what each is for | `FormPerioGraphicalSetup` |
+
+**Operations:** `savePreferences`.
+
+## Prescriptions
+
+`FormRxSetup`, `FormRxCombine`, `FormRxDefEdit`, `FormRxAlertEdit`.
+
+| | Rule | Read in |
+|---|---|---|
+| One | Saved with its alerts for problems, medications and allergies. In the United States it is asked about a missing RxNorm | `FormRxDefEdit:210` |
+| Is Proc Required | Only where the practice has procedure codes on prescriptions | `FormRxDefEdit:50` |
+| Combine | Two or more; one chooses which stays, and is told what differs. Their alerts move to it | `FormRxSetup:65` |
+| Duplicate | Without the alerts | `FormRxSetup:150` |
+
+**Operations:** `listRxDefs`, `getRxDefWhole`, `saveRxDef`, `deleteRxDef`, `mergeRxDefs`.
+
+**Permissions:** `Setup`; `RxMerge` to combine; `SecurityAdmin` for **Back to the defaults**, which the window Procedure Code Tools has for all three (`FormProcTools`).
 
 ## What is missing
 

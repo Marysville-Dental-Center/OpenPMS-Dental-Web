@@ -5,12 +5,18 @@ import type { PageProps } from "../../../app/built";
 import { Where } from "../../../app/NotBuilt";
 import { AutoCodes } from "../chart/AutoCodes";
 import { CodeGroups } from "../chart/CodeGroups";
+import { Ortho } from "../chart/Ortho";
+import { Perio } from "../chart/Perio";
+import { Prescriptions } from "../chart/Prescriptions";
 import { ProcButtons } from "../chart/ProcButtons";
 import { SetupFrame } from "../SetupFrame";
 
 const pages: Readonly<Record<string, ComponentType>> = {
   "auto-codes": AutoCodes,
   "code-groups": CodeGroups,
+  ortho: Ortho,
+  perio: Perio,
+  prescriptions: Prescriptions,
   "procedure-buttons": ProcButtons,
 };
 

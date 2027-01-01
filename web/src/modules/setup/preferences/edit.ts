@@ -2,6 +2,7 @@
 // What was changed on the pages of Preferences and isn't saved yet. All pages together are saved at once, as the window does it, and only
 // what was changed goes to the server, each with what stood there before.
 import { accountPages } from "../account/pages";
+import { chartPages } from "../chart/pages";
 import { insurancePages } from "../insurance/pages";
 import { practicePage } from "../practice/page";
 import { reminderPages } from "../reminders/pages";
@@ -25,7 +26,7 @@ const byName = new Map(
       ...pages,
       securityPage,
       practicePage,
-      ...[...reminderPages, ...accountPages, ...insurancePages].map(({ page }) => page),
+      ...[...reminderPages, ...accountPages, ...insurancePages, ...chartPages].map(({ page }) => page),
     ].flatMap(rowsOfPage),
     ...hidden,
   ].map((row) => [row.name, row]),
@@ -49,7 +50,10 @@ export function withChange(draft: Draft, row: Row, value: string, storedOf: Stor
 export const groupsShown = (page: Page, see: See): readonly Group[] =>
   page.groups
     .filter((group) => group.isShown?.(see) ?? true)
-    .map((group) => ({ ...group, rows: group.rows.filter((row) => row.isShown?.(see) ?? true) }))
+    .map((group) => ({
+      ...group,
+      rows: group.rows.filter((row) => !("isApart" in row && row.isApart) && (row.isShown?.(see) ?? true)),
+    }))
     .filter(({ rows }) => rows.length > 0);
 
 export const pagesShown = (see: See): readonly Page[] => pages.filter((page) => page.isShown?.(see) ?? true);

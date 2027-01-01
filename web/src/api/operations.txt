@@ -4,9 +4,9 @@ acknowledgeCareCreditErrors
 acknowledgeEras
 addFamily
 addOrthoHardwares
+addRequiredFields
 addSupplyOrderItems
 adjustSupplyStock
-addRequiredFields
 applyProcedureCodeImport
 applyRecallTypeInterval
 archiveTaskList
@@ -96,10 +96,10 @@ createDefinition
 createDisease
 createDiseaseDef
 createDocument
-createEhrAmendment
-createEhrCarePlan
 createDunning
 createEbill
+createEhrAmendment
+createEhrCarePlan
 createEhrMeasureEvent
 createEhrNotPerformed
 createElectID
@@ -121,6 +121,8 @@ createLanguageForeign
 createMedication
 createMedicationPat
 createOperatory
+createOrthoHardwareSpec
+createOrthoRx
 createPatField
 createPatRestriction
 createPatient
@@ -191,11 +193,11 @@ deleteDeposit
 deleteDisease
 deleteDiseaseDef
 deleteDocument
+deleteDunning
 deleteEhrAmendment
 deleteEhrAmendmentFile
 deleteEhrCarePlan
 deleteEhrLab
-deleteDunning
 deleteEhrMeasureEvent
 deleteEhrNotPerformed
 deleteEmailMessage
@@ -224,7 +226,9 @@ deleteMedication
 deleteMedicationPat
 deleteMount
 deleteOldSecurityLogs
+deleteOrthoHardwareSpec
 deleteOrthoHardwares
+deleteOrthoRx
 deletePatField
 deletePatFieldDef
 deletePatRestriction
@@ -242,6 +246,7 @@ deleteProcedures
 deleteReactivation
 deleteRecallTypeRecalls
 deleteReferral
+deleteRxDef
 deleteRxPat
 deleteSheet
 deleteSite
@@ -326,8 +331,6 @@ getClearinghouseDelivery
 getClearinghouseEdit
 getClearinghouseIntervention
 getClearinghouseMailingDocument
-getClinicWhole
-getClockEventTimecard
 getClearinghousePayer
 getClinicWhole
 getClockEventTimecard
@@ -353,6 +356,8 @@ getDocumentFile
 getDocumentSignature
 getDocumentThumbnail
 getDocumentView
+getDunning
+getEbill
 getEhrAmendment
 getEhrAmendmentFile
 getEhrCarePlan
@@ -360,8 +365,6 @@ getEhrLabWhole
 getEhrMeasureEvent
 getEhrNotPerformed
 getEhrPatient
-getDunning
-getEbill
 getElectID
 getEmailAttachFile
 getEmailMessage
@@ -386,10 +389,10 @@ getImageAdjustPreset
 getImageDraw
 getImagesModule
 getImagesToChoose
-getInsPlan
-getInsPlanMoveRun
 getInsFilingCode
 getInsFilingCodeSubtype
+getInsPlan
+getInsPlanMoveRun
 getInsPlansToChoose
 getIntervention
 getLabCaseEdit
@@ -413,6 +416,8 @@ getOperatory
 getOrthoChartLock
 getOrthoChartWindow
 getOrthoHardware
+getOrthoHardwareSpec
+getOrthoRx
 getPatField
 getPatFieldDefWhole
 getPatRestriction
@@ -453,6 +458,7 @@ getReferral
 getReferralWhole
 getReportRun
 getRequiredFieldConditions
+getRxDefWhole
 getRxPat
 getRxPatEdit
 getScheduleBlock
@@ -552,13 +558,13 @@ listDiscountPlans
 listDocuments
 listDueRecurringCharges
 listDunnings
+listEbills
 listEhrAmendments
 listEhrCarePlans
 listEhrLabImages
 listEhrLabs
 listEhrMeasureEvents
 listEhrNotPerformeds
-listEbills
 listEmailAttaches
 listEmailContacts
 listEmailMessages
@@ -692,10 +698,11 @@ mergeDiseaseDefs
 mergeInsPlans
 mergeMedications
 mergeOperatories
+mergePatFieldPickItems
 mergePatients
 mergeProviders
 mergeReferrals
-mergePatFieldPickItems
+mergeRxDefs
 moveAppointment
 moveBlockout
 moveImagesToPatient
@@ -740,6 +747,8 @@ reorderClinics
 reorderCovCats
 reorderFeeScheds
 reorderInsFilingCodes
+reorderOrthoHardwareSpecs
+reorderOrthoRxs
 reorderPatFieldDefs
 reorderPlannedAppointments
 reorderProcButtons
@@ -750,8 +759,8 @@ repairSupplyStock
 replaceAppointmentTypes
 replaceCodeGroups
 replaceDiseaseDefs
-replaceNullTexts
 replaceFieldDefLinks
+replaceNullTexts
 replaceOperatorys
 replacePatientRaces
 replaceTreatPlanNotes
@@ -823,6 +832,7 @@ saveProcButton
 saveProcedure
 saveProcedureNote
 saveProvider
+saveRxDef
 saveScheduleDay
 saveSheet
 saveSupply
@@ -854,8 +864,8 @@ setClinicPrefs
 setDefLinks
 setDefaultCardProcedures
 setDefinitionOrder
-setEhrLabImages
 setEbillCredentials
+setEhrLabImages
 setEmailMessageAttachments
 setFamilyBillingType
 setImageCategoryShownForClaimAttach
@@ -873,8 +883,8 @@ setQuickPasteNotes
 setReactivationStatus
 setRecallStatuses
 setRecallTypeTriggers
-setSupplyOnHand
 setRequiredFieldConditions
+setSupplyOnHand
 setToothMarks
 setTreatPlanPriorities
 setUserApptView
@@ -931,10 +941,10 @@ updateDefinition
 updateDisease
 updateDiseaseDef
 updateDocument
-updateEhrAmendment
-updateEhrCarePlan
 updateDunning
 updateEbill
+updateEhrAmendment
+updateEhrCarePlan
 updateEhrMeasureEvent
 updateEhrPatient
 updateElectID
@@ -961,6 +971,8 @@ updateMount
 updateOperatory
 updateOperatoryAppointmentProviders
 updateOrthoHardware
+updateOrthoHardwareSpec
+updateOrthoRx
 updatePatField
 updatePatient
 updatePayPlanTemplate
