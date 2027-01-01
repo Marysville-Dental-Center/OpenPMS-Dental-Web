@@ -230,9 +230,32 @@ class Sheet<Key> {
   }
 
   pageCount(): number {
-    const end = Math.max(...this.fields.map(({ y, height }) => y + height), this.fields.length > 0 ? -Infinity : 0);
+    return this.#pagesTo(
+      Math.max(...this.fields.map(({ y, height }) => y + height), this.fields.length > 0 ? -Infinity : 0),
+    );
+  }
+
+  /** How many pages it takes until here. */
+  #pagesTo(end: number): number {
     if (this.#isOnePage || end <= this.#height || this.#printable < 1) return 1;
     return Math.max(1, Math.ceil((end - this.#top) / this.#printable));
+  }
+
+  /**
+   * No paper without anything on it: where only the empty end of a text field would be on the last page, as of the notes of a referral slip that a long address has
+   * moved, the field ends with the page before. Anything else there keeps the page. Who sets up a layout sees its fields as they are.
+   */
+  trimEmptyEnd(): void {
+    const count = this.pageCount();
+    if (count === 1) return;
+    const shown = this.#pagesTo(Math.max(...this.fields.map(footShown)));
+    if (shown >= count) return;
+    const end = shown === 1 ? this.#height : this.#top + shown * this.#printable;
+    for (const field of this.fields) {
+      if (!wholeOf(field) || field.y + field.height <= end) continue;
+      field.y = Math.min(field.y, end);
+      field.height = end - field.y;
+    }
   }
 
   /** Where the page ends on which this place is. */
@@ -299,7 +322,7 @@ class Sheet<Key> {
   }
 
   /** Whether a text that isn't to end without a word isn't on the paper to its end. */
-  #lacks({ y, width, height, content }: Placed<Key>): boolean {
+  #lacks({ y, width, height, content }: Placed<Key>, withTails: boolean): boolean {
     if (content.kind !== "text" || !content.whole) return false;
     const text = content.text.trimEnd();
     // One of 1 by 1 is one that nobody is to see.
@@ -309,22 +332,27 @@ class Sheet<Key> {
     if (page <= 0) return true;
     const letters = lettersOf(content.font, paperInch);
     const { baseline, foot } = letters.reach(text, widthToPrint(letters, text, width, height) * printLarger);
-    return (content.whole.tails ? (baseline + foot) / 2 : baseline) > Math.min(height * printLarger, page) + nearly;
+    return (
+      (content.whole.tails || withTails ? (baseline + foot) / 2 : baseline) >
+      Math.min(height * printLarger, page) + nearly
+    );
   }
 
-  /** Sets a text as much smaller as it has to be. Without room in any size that it may have it stays as large as the layout has it, as it is cut anyway. */
+  /**
+   * Sets a text as much smaller as it has to be. Once it has to, half of its tails are to be seen too, if a size that it may have allows that: its feet alone are
+   * enough only where the layout's own size has room for them. Without room in any size it stays as large as the layout has it, as it is cut anyway.
+   */
   #hasRoom(field: Placed<Key>, smallest: number | null): boolean {
     const { content } = field;
-    if (content.kind !== "text") return true;
+    if (content.kind !== "text" || !this.#lacks(field, false)) return true;
     const { font } = content;
-    for (let size = font.size - smallerBy; this.#lacks(field); size -= smallerBy) {
-      if (smallest === null || size < smallest) {
-        field.content = content;
-        return false;
+    for (const withTails of [true, false])
+      for (let size = font.size - smallerBy; smallest !== null && size >= smallest; size -= smallerBy) {
+        field.content = { ...content, font: { ...font, size } };
+        if (!this.#lacks(field, withTails)) return true;
       }
-      field.content = { ...content, font: { ...font, size } };
-    }
-    return true;
+    field.content = content;
+    return false;
   }
 
   /** Sets smaller or shorter what may be. Returns what has no room as it is: nothing moves for it any more. */
@@ -334,7 +362,7 @@ class Sheet<Key> {
       if (content.kind !== "text" || !content.whole) return [];
       const { smallest, shorter = [] } = content.whole;
       if (this.#hasRoom(field, smallest)) return [];
-      let isShort = shorter.length === 0;
+      let isShort = false;
       for (const text of shorter) {
         field.content = { ...content, text };
         isShort = this.#hasRoom(field, smallest);
@@ -345,13 +373,13 @@ class Sheet<Key> {
   }
 
   /** Whether a text goes on below the end of the page, in as much of it as its field shows. */
-  endsBelow(): boolean {
+  endsBelow(withTails: boolean): boolean {
     return this.fields.some(({ y, width, height, content }) => {
       const text = content.kind === "text" && content.whole ? content.text.trimEnd() : "";
       if (content.kind !== "text" || !text || width <= 2 || height <= 2) return false;
       const letters = lettersOf(content.font, paperInch);
-      const { baseline } = letters.reach(text, widthToPrint(letters, text, width, height) * printLarger);
-      return Math.min(baseline, height * printLarger) > this.#height - y + nearly;
+      const { baseline, foot } = letters.reach(text, widthToPrint(letters, text, width, height) * printLarger);
+      return Math.min(withTails ? (baseline + foot) / 2 : baseline, height * printLarger) > this.#height - y + nearly;
     });
   }
 
@@ -384,6 +412,14 @@ function printedHeight({ text, font }: Words, width: number): number {
   const height = textHeight({ text, font }, width, null);
   const { baseline, foot } = lettersOf(font, paperInch).reach(text.trimEnd(), width * printLarger);
   return !text.trim() || baseline <= height * printLarger ? height : Math.ceil(foot / printLarger);
+}
+
+/** Where the last thing of a field that can be seen ends: a text has no frame of its own. By both measures, that of the screen and that of the paper. */
+function footShown({ content, y, width, height }: Placed<unknown>): number {
+  if (content.kind !== "text" || !content.whole) return y + height;
+  if (!content.text.trim()) return 0;
+  const { foot } = lettersOf(content.font, paperInch).reach(content.text.trimEnd(), width * printLarger);
+  return y + Math.min(height, Math.ceil(Math.max(textHeight(content, width, null) * printLarger, foot)) + 1);
 }
 
 /** Up to 2 percent more than the field has, if the text then keeps a line that it would lose. */
@@ -429,11 +465,12 @@ const wholeOf = ({ content }: Placed<unknown>): Whole | undefined =>
 function smallerTogether<Key>(layout: Layout<Key>): Layout<Key> {
   if (!layout.isOnePage || layout.prescribed) return layout;
   const fields = layout.fields.map((field) => ({ ...field }));
-  for (;;) {
+  // As with a text by itself: once they have to be smaller, half of the tails are to be seen too.
+  for (let round = 0; ; round++) {
     const sheet = new Sheet({ ...layout, fields });
     sheet.grow();
     const names = fields.filter((field) => wholeOf(field)?.is === "Address");
-    if (!sheet.endsBelow() || !names.map(setSmaller).includes(true)) return { ...layout, fields };
+    if (!sheet.endsBelow(round > 0) || !names.map(setSmaller).includes(true)) return { ...layout, fields };
   }
 }
 
@@ -453,6 +490,8 @@ export function laidOut<Key>(layout: Layout<Key>, { spills = false }: { spills?:
   const sheet = new Sheet(smallerTogether(layout));
   const stood = new Map(sheet.fields.map((field) => [field, field.y]));
   sheet.grow();
+  // On the screen somebody is to type into an empty field.
+  if (!spills) sheet.trimEmptyEnd();
   if (!spills && isApart(layout, sheet, stood)) return { pages: [], refused: [], isApart: true, cut: [] };
   sheet.cut();
   sheet.fields.sort(byLayer);

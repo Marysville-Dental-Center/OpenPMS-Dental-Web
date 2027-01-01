@@ -31,7 +31,7 @@ use axum::{
 };
 use deposit::{Around, DepositWhole, LayoutWhole, built_in, day, fill};
 use eform::ByNumber;
-use filled::{ClaimForms, FilledSheet, Form, LABEL_CITY, SignedBy, Typed};
+use filled::{ClaimForms, FilledSheet, Form, LABEL_CITY, Person, SignedBy, Typed};
 use http_body_util::{BodyExt, Full, Limited};
 use hyper::body::Incoming;
 use measures::Measures;
@@ -933,18 +933,13 @@ fn plain(words: &Value) -> Option<HeaderValue> {
     HeaderValue::try_from(words).ok()
 }
 
-/// Where a text has no room: of the patient's name titles and middle names give way then, so that the last one is never what is missing.
-async fn keep_last_name(app: &App, session: &Session, sheet: &mut FilledSheet, patient: Option<i64>) -> Result<(), Refusal> {
-    #[derive(Deserialize)]
-    #[serde(rename_all = "PascalCase")]
-    struct Person {
-        l_name: String,
-    }
-    let last = match patient {
-        Some(patient) => api_client::read_json::<Person>(pass_on::read(app, session, &format!("/patients/{patient}"), None).await?).await?.l_name,
-        None => String::new(),
+/// Where a text has no room: who the patient is. Of that name titles and middle names give way then, and what isn't known to be this name isn't shortened.
+async fn know_patient(app: &App, session: &Session, sheet: &mut FilledSheet, patient: Option<i64>) -> Result<(), Refusal> {
+    let person = match patient {
+        Some(patient) => api_client::read_json(pass_on::read(app, session, &format!("/patients/{patient}"), None).await?).await?,
+        None => Person::default(),
     };
-    sheet.keep_last_name(&last);
+    sheet.know(&person);
     Ok(())
 }
 
@@ -969,7 +964,7 @@ async fn laid_out(app: &App, session: &Session, sheet: FilledSheet, chosen: Chos
     Ok(LaidOut { sheet, found: pictures, layout, pictures: bytes, told: Told { missing, fonts } })
 }
 
-/// Draws a sheet. Before somebody is asked about a text without room, the sheet is looked at once more with the patient's last name: it tells a name in the layout's own
+/// Draws a sheet. Before somebody is asked about a text without room, the sheet is looked at once more with the patient's name: it tells a name in the layout's own
 /// words from others, and whether there is a paper at all once somebody agrees.
 async fn draw_sheet(
     app: &App,
@@ -982,7 +977,7 @@ async fn draw_sheet(
         Err(refusal) if refusal.is("paper_cut") => refusal,
         other => return other,
     };
-    if keep_last_name(app, session, &mut sheet, patient).await.is_err() {
+    if know_patient(app, session, &mut sheet, patient).await.is_err() {
         return Err(refused);
     }
     let layout = sheet.layout(&found, false)?;
@@ -1053,7 +1048,7 @@ async fn stored_sheet(State(app): Shared, Path(number): Path<i64>, RawQuery(quer
     }
     let patient = sheet.patient();
     if chosen.may_cut {
-        keep_last_name(&app, &session, &mut sheet, patient).await?;
+        know_patient(&app, &session, &mut sheet, patient).await?;
     }
     let LaidOut { sheet, found, layout, pictures, told } = laid_out(&app, &session, sheet, chosen, None).await?;
     let mark = mark_of(&[&answer[..], &pictures, chosen.mark()].concat());
@@ -1165,7 +1160,7 @@ async fn sheet(
     }
     let patient = sheet.patient().or(patient);
     if chosen.may_cut {
-        keep_last_name(&app, &session, &mut sheet, patient).await?;
+        know_patient(&app, &session, &mut sheet, patient).await?;
     }
     let has_chart = chart.is_some() && sheet.has_tooth_chart() && !chosen.without_pictures;
     let title = if has_chart { "Sheet with a tooth chart drawn by the page" } else { "Sheet" };

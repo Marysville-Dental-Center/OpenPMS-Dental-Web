@@ -2,11 +2,11 @@
 // A sheet that the API has filled, as it goes on paper: what can be drawn, and as what it is measured.
 import type { Schemas } from "../../api/types";
 import type { Content, Growth, Layout } from "./measure";
-import { drugsOf, roomsOf, shorterOf, usedRooms, wholeOf } from "./whole";
+import { drugsOf, type Person, roomsOf, shorterOf, usedRooms, wholeOf } from "./whole";
 
 export type Filled = Pick<Schemas["SheetFilled"], "Sheet" | "Fields"> & {
-  /** The patient's, once somebody has agreed that texts are cut: then the first and middle names give way and never this one. Empty: there is no patient. */
-  lastName?: string;
+  /** Who the patient is, once a text has no room and that was looked up: of this name titles and middle names give way. Empty: there is no patient. */
+  person?: Person;
 };
 export type SheetField = Schemas["SheetField"];
 
@@ -56,13 +56,17 @@ const onePage: readonly (string | undefined)[] = [
 /** Sheets of this kind are always one page and use all of it (`Sheets.SheetTypeIsSinglePage`). */
 export const isOnePageKind = (kind: string | undefined): boolean => onePage.includes(kind);
 
+/** Whether a patient signs on it. */
+export const isToSign = (fields: readonly SheetField[]): boolean =>
+  fields.some(({ FieldType }) => FieldType === "SigBox");
+
 /** A prescription, or a sheet for several (`Layout.prescribed`). The patient's instructions are a letter. */
 export const prescribedOf = (kind: string | undefined): Layout<unknown>["prescribed"] =>
   kind === "Rx" ? "One" : kind === "RxMulti" ? "Several" : undefined;
 
 const contentOf = (
   field: SheetField,
-  { Sheet: { FontName, FontSize, SheetType }, lastName }: Filled,
+  { Sheet: { FontName, FontSize, SheetType }, Fields, person }: Filled,
   drug: string | undefined,
 ): Content | null => {
   if (isText(field))
@@ -76,8 +80,8 @@ const contentOf = (
       },
       align: field.TextAlign ?? "Left",
       whole: {
-        ...wholeOf(field, SheetType, drug, lastName),
-        ...(lastName !== undefined && { shorter: shorterOf(field, lastName) }),
+        ...wholeOf(field, SheetType, { drug, person, isToSign: isToSign(Fields) }),
+        ...(person && { shorter: shorterOf(field, person, SheetType) }),
       },
     };
   if (field.FieldType === "Line" || field.FieldType === "Rectangle") return { kind: "line" };

@@ -30,11 +30,12 @@ const whoseLabel = ({ Fields }: Filled): string =>
   Fields.find(({ FieldType, FieldName }) => FieldType === "OutputText" && /name/i.test(FieldName ?? ""))?.FieldValue ||
   "somebody without a name";
 
-/** So that the last name is never what is missing of the patient's name. */
-async function withLastName(sheet: Filled): Promise<Filled> {
+/** With who the patient is: that name can give way, and what isn't known to be this name doesn't. */
+async function withPerson(sheet: Filled): Promise<Filled> {
   const PatNum = sheet.Sheet.PatNum ?? 0;
-  if (PatNum <= 0 || !sheet.Fields.some(isName)) return { ...sheet, lastName: "" };
-  return { ...sheet, lastName: (await read("getPatient", { Path: { PatNum } })).data.LName ?? "" };
+  if (PatNum <= 0 || !sheet.Fields.some(isName)) return { ...sheet, person: {} };
+  const { FName = "", MiddleI = "", LName = "" } = (await read("getPatient", { Path: { PatNum } })).data;
+  return { ...sheet, person: { FName, MiddleI, LName } };
 }
 
 /** Throws why there is no paper, if something would be missing on it that it can't do without. */
@@ -83,9 +84,9 @@ export function usePrintSheets(ClinicNum: number | null = null): {
       if (fonts.length > 0) tell({ kind: "info", text: fontWords(fonts) });
       const laid = layouts.map((one) => laidOut(one));
       refuse(sheets, laid);
-      // Once more with the patient's last name where a text has no room: it tells a name in the layout's own words, and nobody is asked for what there is no paper for
+      // Once more with the patient's name where a text has no room: it tells a name in the layout's own words, and nobody is asked for what there is no paper for
       // either way, as a label without room even for the initial and the last name.
-      const ready = await Promise.all(sheets.map((one, at) => (laid[at]?.cut.length ? withLastName(one) : one)));
+      const ready = await Promise.all(sheets.map((one, at) => (laid[at]?.cut.length ? withPerson(one) : one)));
       const again = ready.map((one, at) => (one === sheets[at] ? laid[at] : undefined) ?? laidOut(layoutOf(one)));
       refuse(ready, again);
       const cut = named(again.map((one) => one.cut));

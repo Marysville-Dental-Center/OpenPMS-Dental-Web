@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Before a sheet is printed that has more words than place, one is told which fields; a prescription that would lack a part isn't printed.
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { AskProvider } from "../../ui/Dialog";
 import { NoticeProvider } from "../notice";
@@ -51,6 +51,10 @@ function open(...all: Filled[]) {
   return { print, ended };
 }
 
+const onAppointment = (...fields: SheetField[]): Filled => ({
+  Sheet: { SheetType: "LabelAppointment" },
+  Fields: fields,
+});
 const label = (...fields: SheetField[]): Filled => ({ Sheet: { SheetType: "LabelPatient" }, Fields: fields });
 const rx = (...fields: SheetField[]): Filled => ({ Sheet: { SheetType: "Rx" }, Fields: fields });
 const output = (FieldName: string, FieldValue: string, more: SheetField = {}) =>
@@ -58,8 +62,8 @@ const output = (FieldName: string, FieldValue: string, more: SheetField = {}) =>
 
 test("a text that is longer than its place is named, and ends there once somebody has said so", async () => {
   const { print, ended } = open(
-    label(output("nameFL", long)),
-    label(output("nameFL", long), output("address", long, { YPos: 50 })),
+    onAppointment(output("nameFL", long)),
+    onAppointment(output("nameFL", long), output("address", long, { YPos: 50 })),
   );
   const question = await screen.findByText(/will be missing on paper/);
   expect(question.textContent).toContain("the patient's name (2 sheets), the patient's address (1 sheet).");
@@ -97,15 +101,38 @@ test("a label without its city line isn't printed, and the person hears whose it
 });
 
 test("a label without room even for the initial and the last name isn't printed, and nobody is asked", async () => {
-  vi.stubGlobal("fetch", async () => Response.json({ PatNum: 912, LName: "Papertrail-Longlastname" }));
+  vi.stubGlobal("fetch", async () =>
+    Response.json({ PatNum: 912, FName: "Maximiliana", MiddleI: "Wilhelmina Q", LName: "Papertrail-Longlastname" }),
+  );
   const one = label(output("nameFL", "Maximiliana Papertrail-Longlastname", { Width: 40 }));
   const { ended } = open({ ...one, Sheet: { ...one.Sheet, PatNum: 912 } });
   await waitFor(() => expect(ended).toHaveLength(1));
   expect(ended[0]).toMatch(/^Nothing is printed.*the patient's name\./);
 });
 
+test("on a laboratory slip a first name doesn't become an initial, and a label isn't printed with half a name that nobody knows", async () => {
+  vi.stubGlobal("fetch", async () =>
+    Response.json({ PatNum: 912, FName: "Maximiliana", LName: "Papertrail-Longlastname" }),
+  );
+  const name = text("Patient: Maximiliana Papertrail-Longlastname", { Width: 160 });
+  const of = (SheetType: "LabSlip" | "RoutingSlip") => open({ Sheet: { SheetType, PatNum: 912 }, Fields: [name] });
+  const slip = of("LabSlip");
+  await waitFor(() => expect(slip.ended).toHaveLength(1));
+  expect(slip.ended[0]).toMatch(/^Nothing is printed/);
+  cleanup();
+  const other = of("RoutingSlip");
+  fireEvent.click(await screen.findByRole("button", { name: "Print" }));
+  await waitFor(() => expect(other.ended).toEqual(["printed"]));
+  cleanup();
+  const unknown = open(label(output("nameFL", "Invented Oral Surgery Center of the Valley", { Width: 60 })));
+  await waitFor(() => expect(unknown.ended).toHaveLength(1));
+  expect(unknown.ended[0]).toMatch(/^Nothing is printed.*the patient's name\./);
+});
+
 test("of the patient's name the initial and the last one are never what is missing", async () => {
-  const fetched = vi.fn(async () => Response.json({ PatNum: 912, LName: "Papertrail-Longlastname" }));
+  const fetched = vi.fn(async () =>
+    Response.json({ PatNum: 912, FName: "Maximiliana", MiddleI: "Wilhelmina Q", LName: "Papertrail-Longlastname" }),
+  );
   vi.stubGlobal("fetch", fetched);
   const name = "Dr. Maximiliana Wilhelmina Q Papertrail-Longlastname";
   const one = label(output("nameFL", name, { Width: 120 }));

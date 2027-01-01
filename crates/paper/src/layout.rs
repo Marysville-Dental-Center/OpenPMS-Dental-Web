@@ -181,7 +181,7 @@ pub struct Whole {
     /// What stands there instead once somebody has agreed that it is cut, the first of these that has room: of a name, so that the last name is never what is
     /// missing. None: its end is missing.
     pub shorter: Vec<String>,
-    /// Without room for the shortest of these there is no paper either. Otherwise its end is missing.
+    /// Without room for one of these, or where there are none, there is no paper either. Otherwise its end is missing.
     pub needs_shortest: bool,
 }
 

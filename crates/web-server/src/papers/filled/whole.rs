@@ -2,7 +2,7 @@
 //! What becomes of a text that has no room in its field, by what it is. After `SheetTextFit` of the Windows app (NOTICE). The page has the same rule
 //! (`web/src/app/sheets/whole.ts`), and `whole.json` holds both together.
 
-use super::Filled;
+use super::{Filled, Person};
 use paper::{Is, Whole};
 use serde::Deserialize;
 use std::{
@@ -31,9 +31,11 @@ fn is_prescription(kind: &str) -> bool {
 #[serde(rename_all = "PascalCase")]
 struct Table {
     addresses: HashSet<String>,
+    /// Without one of these whole there is no paper that a patient signs.
+    last_names: HashSet<String>,
     /// What can stand behind a last name and belongs to it.
     suffixes: HashSet<String>,
-    /// Behind a comma they tell a person from a practice.
+    /// What can stand before a first name.
     titles: HashSet<String>,
     words: HashMap<String, String>,
 }
@@ -69,7 +71,7 @@ fn has_zip(text: &str) -> bool {
 }
 
 /// Whether a fixed text holds a name or an address. Once it is filled nobody sees the layout's `[nameFL]` in it: so a label's address of several lines, and in a field for
-/// one line the patient's last name (`keep_last_name`) or a state with its ZIP. "Instructions:" has neither.
+/// one line the patient's last name (`FilledSheet::know`) or a state with its ZIP. "Instructions:" has neither.
 fn holds_address(field: &Filled, kind: &str) -> bool {
     let has_lines = is_label(kind) && field.field_value.trim().contains('\n');
     has_lines || is_one_line(field) && (field.has_last_name || has_zip(&field.field_value))
@@ -77,8 +79,8 @@ fn holds_address(field: &Filled, kind: &str) -> bool {
 
 fn kind_of(field: &Filled, kind: &str) -> Is {
     let is_address = match field.field_type.as_str() {
-        "OutputText" if is_prescription(kind) => NAMES.iter().any(|name| field.field_name.starts_with(name)),
-        "OutputText" => TABLE.addresses.contains(&bare(&field.field_name)),
+        "OutputText" | "InputField" if !is_prescription(kind) => TABLE.addresses.contains(&bare(&field.field_name)),
+        "OutputText" => NAMES.iter().any(|name| field.field_name.starts_with(name)),
         "StaticText" => !is_prescription(kind) && holds_address(field, kind),
         _ => false,
     };
@@ -88,6 +90,15 @@ fn kind_of(field: &Filled, kind: &str) -> Is {
         "OutputText" => Is::Filled,
         _ => Is::Typed,
     }
+}
+
+/// What else is known of a field.
+#[derive(Clone, Copy, Default)]
+pub struct About<'a> {
+    /// Which of several prescriptions it belongs to, by its drug.
+    pub drug: Option<&'a str>,
+    /// Its sheet has a box for the patient's signature.
+    pub is_to_sign: bool,
 }
 
 /// The city line of a label, or a fixed text that has all lines of its address.
@@ -101,18 +112,20 @@ fn has_city(field: &Filled, kind: &str) -> bool {
 }
 
 /// On a prescription, what is prescribed may not be left out: there is no paper then. Of a long name or address somebody is asked, as on any other sheet: nobody
-/// can shorten it, and the patient needs the prescription. `drug`: which of several prescriptions the field belongs to, by its drug.
-pub fn whole_of(field: &Filled, kind: &str, drug: Option<&str>) -> Whole {
+/// can shorten it, and the patient needs the prescription.
+pub fn whole_of(field: &Filled, kind: &str, About { drug, is_to_sign }: About) -> Whole {
     let is = kind_of(field, kind);
     let has_city = has_city(field, kind);
+    // On a paper that is signed half a last name is another person's.
+    let is_last_name = is_to_sign && is == Is::Address && TABLE.last_names.contains(&bare(&field.field_name));
     Whole {
         name: if has_city { LABEL_CITY.into() } else { name_of(field, kind, drug) },
         smallest: (field.field_type != "ComboBox").then_some(if is == Is::Address { LEAST_NAMES } else { LEAST }),
-        refuses: is_prescription(kind) && is != Is::Address || has_city,
+        refuses: is_prescription(kind) && is != Is::Address || has_city || is_last_name,
         is,
         tails: is_prescription(kind),
         shorter: field.shorter.clone(),
-        needs_shortest: is_label(kind) || kind == "LabSlip",
+        needs_shortest: field.is_looked_up && (is_label(kind) || kind == "LabSlip") && is_of_person(field),
     }
 }
 
@@ -127,79 +140,84 @@ pub fn drugs_of(fields: &[Filled], kind: &str) -> Vec<Option<String>> {
     fields.iter().map(of).collect()
 }
 
+/// Whether a person's name stands in it. An insurance company or a laboratory is none.
+fn is_of_person(field: &Filled) -> bool {
+    let name = bare(&field.field_name);
+    let is_name = ["namefl", "namelf", "nameformal", "flname", "provname"].iter().any(|word| name.contains(word));
+    is_one_line(field) && field.has_last_name || field.field_type == "OutputText" && is_name
+}
+
 /// What stands on a paper, once somebody has agreed that texts are cut, in place of a name that has no room: each shorter than the one before, and never
-/// without the first name. `last`: the patient's last name, empty if the sheet has no patient. Nothing for what is no person's name.
-pub fn shorter_of(field: &Filled, last: &str) -> Vec<String> {
-    let (text, last) = (field.field_value.as_str(), last.trim());
+/// without the first name. Nothing for a name that isn't known to be this person's. The work of a laboratory slip is made for one patient, and "M. Muster" can be
+/// two: there the first name stays whole.
+pub fn shorter_of(field: &Filled, person: &Person, kind: &str) -> Vec<String> {
+    let (text, last) = (field.field_value.as_str(), person.l_name.trim());
+    let is_slip = kind == "LabSlip";
     if is_one_line(field) {
         // "Patient: Maria Muster"
         let Some(at) = text.rfind(last).filter(|_| !last.is_empty()) else { return Vec::new() };
         let (before, name) = text.split_at(text[..at].rfind(": ").map_or(0, |colon| colon + 2));
-        return shorter(name, last).iter().map(|name| format!("{before}{name}")).collect();
+        return shorter(name, person, is_slip).iter().map(|name| format!("{before}{name}")).collect();
     }
-    let name = bare(&field.field_name);
-    if field.field_type != "OutputText" || !name.contains("name") {
-        return Vec::new();
-    }
-    if !last.is_empty() && text.contains(last) {
-        return shorter(text, last);
-    }
-    // A doctor's, by the title. A practice or an insurance company has no last name.
-    let is_person = text.split(',').skip(1).any(|title| TABLE.titles.contains(&plain(title.trim())));
-    if is_person { shorter(text, &last_of(text)) } else { Vec::new() }
+    if is_of_person(field) { shorter(text, person, is_slip) } else { Vec::new() }
 }
 
-fn is_suffix(word: &str) -> bool {
-    TABLE.suffixes.contains(&plain(word))
-}
-
-/// The last name where nobody has said it: before a comma with titles the last word that isn't "Jr", with the small ones before it ("van der Berg").
-fn last_of(name: &str) -> String {
-    let mut words: Vec<&str> = name.split(',').next().unwrap_or_default().split_whitespace().collect();
-    while words.len() > 1 && words.last().is_some_and(|word| is_suffix(word)) {
-        words.pop();
+/// The words of a given name without the preferred one, which stands in quotes.
+fn given_in(text: &str) -> Vec<String> {
+    let mut is_inside = false;
+    let mut words = Vec::new();
+    for word in text.split_whitespace() {
+        let begins = word.starts_with(['\'', '"', '(']);
+        if !is_inside && !begins {
+            words.push(word.trim_matches(',').to_owned());
+        }
+        is_inside = (is_inside || begins) && !word.trim_end_matches(',').ends_with(['\'', '"', ')']);
     }
-    let is_small = |word: &&&str| word.chars().next().is_some_and(char::is_lowercase);
-    let small = words.iter().rev().skip(1).take_while(is_small).count();
-    words[words.len().saturating_sub(small + 1)..].join(" ")
+    words
 }
 
-/// What a name becomes where it has no room: without the preferred name, without titles and middle names, and with the first name's initial, never less. "Jr" stays
-/// with the last name. Nothing if this last name isn't in it.
-pub fn shorter(name: &str, last: &str) -> Vec<String> {
-    let last = last.trim();
-    let Some(at) = name.rfind(last).filter(|_| !last.is_empty()) else { return Vec::new() };
+/// What a name becomes where it has no room: without the preferred name; the first and the last name; and unless `is_first_whole`, the last name with the first
+/// one's initial. "Jr" stays with the last name. Nothing if the name is another person's or has more in it than this one's: "Mary Ann Lee" isn't Ann Lee.
+fn shorter(name: &str, person: &Person, is_first_whole: bool) -> Vec<String> {
+    let none = Vec::new;
+    let Person { f_name, middle_i, l_name } = person;
+    let (first, last): (Vec<&str>, &str) = (f_name.split_whitespace().collect(), l_name.trim());
+    let Some(at) = name.rfind(last).filter(|_| !last.is_empty() && !first.is_empty()) else { return none() };
     let (before, behind) = (&name[..at], &name[at + last.len()..]);
+    if before.ends_with(char::is_alphanumeric) {
+        return none();
+    }
     // " Jr" or ", Jr." belongs to the last name.
     let start = behind.len() - behind.trim_start_matches([' ', ',']).len();
     let end = behind[start..].find([' ', ',']).map_or(behind.len(), |end| start + end);
+    let is_suffix = |word: &str| TABLE.suffixes.contains(&plain(word));
     let suffix = if is_suffix(&behind[start..end]) { end } else { 0 };
     let (last, behind) = (format!("{last}{}", &behind[..suffix]), &behind[suffix..]);
-    if before.ends_with(char::is_alphanumeric) {
-        return Vec::new();
+    // "Muster, Maria"
+    let is_turned = before.trim().is_empty();
+    if !behind.starts_with(',') && (is_turned || !behind.trim().is_empty()) {
+        return none();
     }
-    let given = |text: &str| -> Vec<String> {
-        text.split_whitespace().filter(|word| !word.starts_with(['\'', '"', '('])).map(|word| word.trim_matches(',').to_owned()).collect()
+    let all = given_in(if is_turned { &behind[1..] } else { before });
+    let (suffixes, given): (Vec<String>, Vec<String>) = all.into_iter().partition(|word| is_turned && is_suffix(word));
+    let titles = given.iter().take_while(|word| TABLE.titles.contains(&plain(word))).count();
+    let own = &given[titles..];
+    let is_same = |one: &str, other: &str| plain(one) == plain(other);
+    if own.len() < first.len() || !own.iter().zip(&first).all(|(one, other)| is_same(one, other)) {
+        return none();
+    }
+    let (first, middle) = (own[..first.len()].join(" "), &own[first.len()..]);
+    let known: Vec<&str> = middle_i.split_whitespace().collect();
+    let is_middle = |(one, other): (&String, &&str)| is_same(one, other) || plain(one).chars().eq(plain(other).chars().take(1));
+    if !middle.is_empty() && (middle.len() != known.len() || !middle.iter().zip(&known).all(is_middle)) {
+        return none();
+    }
+    let initial = first.chars().next().map(|letter| format!("{letter}.")).filter(|_| !is_first_whole);
+    let form = |given: String, behind: &str| {
+        if is_turned { [vec![format!("{last}, {given}")], suffixes.clone()].concat().join(" ") } else { format!("{given} {last}{behind}") }
     };
-    // "Dr." is a title, and "Q" or "Q." is no first name if there is another one.
-    let is_short = |word: &&String| word.ends_with('.') || word.chars().count() < 2;
-    let first_of = |given: &[String]| given.iter().find(|word| !is_short(word)).or(given.last()).cloned();
-    let initial = |first: &str| first.chars().next().map(|letter| format!("{letter}.")).unwrap_or_default();
-    let mut names = Vec::new();
-    if before.trim().is_empty() {
-        // "Muster, Maria"
-        let Some(given) = behind.strip_prefix(',').map(given) else { return Vec::new() };
-        let (suffixes, given): (Vec<String>, Vec<String>) = given.into_iter().partition(|word| is_suffix(word));
-        // "Muster, DDS" has no first name.
-        let given: Vec<String> = given.into_iter().filter(|word| !TABLE.titles.contains(&plain(word))).collect();
-        let Some(first) = first_of(&given) else { return Vec::new() };
-        let all = [given.join(" "), first.clone(), initial(&first)];
-        names.extend(all.map(|given| [vec![format!("{last}, {given}")], suffixes.clone()].concat().join(" ")));
-    } else {
-        let given = given(before);
-        let Some(first) = first_of(&given) else { return Vec::new() };
-        names.extend([format!("{} {last}{behind}", given.join(" ")), format!("{first} {last}"), format!("{} {last}", initial(&first))]);
-    }
+    let mut names = vec![form(given.join(" "), behind), form(first, "")];
+    names.extend(initial.map(|initial| form(initial, "")));
     names.retain(|one| one != name);
     names.dedup();
     names
@@ -255,7 +273,7 @@ fn name_of(field: &Filled, kind: &str, drug: Option<&str>) -> String {
     if field.field_type == "OutputText" && is_prescription(kind) {
         // Of several on one sheet, which one.
         let of = drug.map(|drug| format!(" of {drug}")).unwrap_or_default();
-        match name.trim_end_matches(|c| matches!(c, '1'..='6')) {
+        match name.trim_start_matches("rxpat.").trim_end_matches(|c| matches!(c, '1'..='6')) {
             "Sig" => return format!("the directions{of}"),
             "Disp" => return format!("the quantity{of}"),
             "Drug" => return drug.map_or_else(|| "the drug".into(), |drug| format!("the drug {drug}")),
@@ -263,14 +281,17 @@ fn name_of(field: &Filled, kind: &str, drug: Option<&str>) -> String {
         }
     }
     if field.field_type != "StaticText" {
+        let (bare, words) = (bare(name), &TABLE.words);
+        let words = words.get(&format!("{}:{bare}", kind.to_ascii_lowercase())).or_else(|| words.get(&bare));
+        if let Some(words) = words {
+            return words.clone();
+        }
         let given = [&field.reportable_name, &field.ui_label_mobile].into_iter().find(|name| !name.trim().is_empty());
         if let Some(given) = given {
             return given.clone();
         }
         if !matches!(name, "" | "misc") {
-            let (bare, words) = (bare(name), &TABLE.words);
-            let words = words.get(&format!("{}:{bare}", kind.to_ascii_lowercase())).or_else(|| words.get(&bare));
-            return words.cloned().unwrap_or_else(|| name.to_owned());
+            return name.to_owned();
         }
     }
     let first = field.field_value.split(';').next().unwrap_or_default();
@@ -315,12 +336,25 @@ mod tests {
         assert!(rooms_of(&fields, "RxInstruction").is_empty());
     }
 
+    /// A case's field, with the person that its sheet is about.
+    fn field_of(case: &Value) -> (Filled, Person) {
+        let mut field = case["field"].clone();
+        for place in ["XPos", "YPos", "Width", "Height"] {
+            field[place] = json!(field[place].as_i64().unwrap_or(1));
+        }
+        let mut field: Filled = serde_json::from_value(field).expect("a field");
+        let person: Person = serde_json::from_value(case.get("person").cloned().unwrap_or_else(|| json!({}))).expect("a person");
+        field.is_looked_up = case.get("person").is_some();
+        field.has_last_name = !person.l_name.is_empty() && field.field_value.contains(&person.l_name);
+        (field, person)
+    }
+
     #[test]
-    fn a_text_gives_way_by_what_it_is() {
-        let cases: Vec<(String, String, String, String, Vec<String>)> = serde_json::from_str(include_str!("shorter.json")).expect("the cases");
-        for (field_type, field_name, field_value, last, expected) in cases {
-            let field = Filled { field_type, field_name, field_value, height: 18, font_size: 10.0, ..Filled::default() };
-            assert_eq!(shorter_of(&field, &last), expected, "{}", field.field_value);
+    fn a_name_gives_way_by_whose_it_is() {
+        let cases: Vec<Value> = serde_json::from_str(include_str!("shorter.json")).expect("the cases");
+        for case in cases {
+            let (field, person) = field_of(&case);
+            assert_eq!(json!(shorter_of(&field, &person, case["kind"].as_str().expect("a kind"))), case["tried"], "{case}");
         }
     }
 
@@ -328,14 +362,10 @@ mod tests {
     fn a_text_is_named_and_treated_as_the_page_does_it() {
         let cases: Vec<Value> = serde_json::from_str(include_str!("whole.json")).expect("the cases");
         for case in cases {
-            let mut field = case["field"].clone();
-            for place in ["XPos", "YPos", "Width", "Height"] {
-                field[place] = json!(field[place].as_i64().unwrap_or(1));
-            }
+            let (field, _) = field_of(&case);
             let (kind, expected) = (case["kind"].as_str().expect("a kind"), &case["whole"]);
-            let mut field: Filled = serde_json::from_value(field).expect("a field");
-            field.has_last_name = case["last"].as_str().is_some_and(|last| field.field_value.contains(last));
-            let made = whole_of(&field, kind, case["drug"].as_str());
+            let about = About { drug: case["drug"].as_str(), is_to_sign: case["isToSign"] == true };
+            let made = whole_of(&field, kind, about);
             let said = ["name", "refuses", "is", "tails", "needsShortest"].map(|one| expected[one].clone());
             assert_eq!(json!([made.name, made.refuses, format!("{:?}", made.is), made.tails, made.needs_shortest]), json!(said), "{case}");
             assert!(made.smallest == expected["smallest"].as_f64(), "{case}");

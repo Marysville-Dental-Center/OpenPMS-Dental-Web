@@ -6,6 +6,8 @@ import type { Whole } from "./measure";
 import table from "./names.json";
 
 type Field = Schemas["SheetField"];
+/** Of `getPatient`. Empty: there is no patient. */
+export type Person = Partial<Pick<Schemas["Patient"], "FName" | "MiddleI" | "LName">>;
 
 /** No text is set smaller than this to make it fit, above all nothing that is prescribed, as it is taken as it is read. In points. */
 const least = 8;
@@ -28,6 +30,8 @@ const isPrescription = (kind: string | undefined): boolean =>
  * letters, without the number of a prescription at their end.
  */
 const addresses = new Set(table.Addresses);
+/** Without one of these whole there is no paper that a patient signs. */
+const lastNames = new Set(table.LastNames);
 const suffixes = new Set(table.Suffixes);
 const titles = new Set(table.Titles);
 const words: Readonly<Record<string, string>> = table.Words;
@@ -53,14 +57,13 @@ function holdsAddress(field: Field, kind: string | undefined, lastName: string):
 
 function kindOf(field: Field, kind: string | undefined, lastName: string): NonNullable<Whole["is"]> {
   const { FieldType, FieldName = "" } = field;
-  if (FieldType === "OutputText") {
-    const isAddress = isPrescription(kind)
-      ? names.some((name) => FieldName.startsWith(name))
-      : addresses.has(bareOf(field));
-    return isAddress ? "Address" : "Filled";
-  }
+  const isPrescribed = isPrescription(kind);
+  if (!isPrescribed && (FieldType === "OutputText" || FieldType === "InputField") && addresses.has(bareOf(field)))
+    return "Address";
+  if (FieldType === "OutputText")
+    return isPrescribed && names.some((name) => FieldName.startsWith(name)) ? "Address" : "Filled";
   if (FieldType !== "StaticText") return "Typed";
-  return !isPrescription(kind) && holdsAddress(field, kind, lastName) ? "Address" : "Fixed";
+  return !isPrescribed && holdsAddress(field, kind, lastName) ? "Address" : "Fixed";
 }
 
 /** The city line of a label, or a fixed text that has all lines of its address. */
@@ -70,21 +73,33 @@ function hasCity({ FieldType, FieldName = "", FieldValue = "" }: Field, kind: st
   return FieldType === "StaticText" && FieldValue.trim().includes("\n");
 }
 
+/** What else is known of a field. */
+export interface About {
+  /** Which of several prescriptions it belongs to, by its drug. */
+  drug?: string | undefined;
+  /** Who the patient is, once a text has no room and that was looked up. */
+  person?: Person | undefined;
+  /** Its sheet has a box for the patient's signature. */
+  isToSign?: boolean;
+}
+
 /**
  * On a prescription, what is prescribed may not be left out: there is no paper then. Of a long name or address somebody is asked, as on any other sheet: nobody
- * can shorten it, and the patient needs the prescription. `drug`: which of several prescriptions the field belongs to, by its drug. `lastName`: the
- * patient's, once a text has no room.
+ * can shorten it, and the patient needs the prescription.
  */
-export function wholeOf(field: Field, kind: string | undefined, drug?: string, lastName = ""): Whole {
-  const is = kindOf(field, kind, lastName);
+export function wholeOf(field: Field, kind: string | undefined, { drug, person, isToSign = false }: About = {}): Whole {
+  const last = person?.LName?.trim() ?? "";
+  const is = kindOf(field, kind, last);
   const isCity = hasCity(field, kind);
+  // On a paper that is signed half a last name is another person's.
+  const isLastName = isToSign && is === "Address" && lastNames.has(bareOf(field));
   return {
     name: isCity ? labelCity : nameOf(field, kind, drug),
     smallest: field.FieldType === "ComboBox" ? null : is === "Address" ? leastNames : least,
-    refuses: (isPrescription(kind) && is !== "Address") || isCity,
+    refuses: (isPrescription(kind) && is !== "Address") || isCity || isLastName,
     is,
     tails: isPrescription(kind),
-    needsShortest: isLabel(kind) || kind === "LabSlip",
+    needsShortest: person !== undefined && (isLabel(kind) || kind === "LabSlip") && isOfPerson(field, last),
   };
 }
 
@@ -161,14 +176,17 @@ function nameOf(field: Field, kind = "", drug?: string): string {
   if (FieldType === "OutputText" && isPrescription(kind)) {
     // Of several on one sheet, which one.
     const of = drug ? ` of ${drug}` : "";
-    if (bare === "sig") return `the directions${of}`;
-    if (bare === "disp") return `the quantity${of}`;
-    if (bare === "drug") return ["the drug", drug].filter(Boolean).join(" ");
+    const what = bare.replace(/^rxpat\./, "");
+    if (what === "sig") return `the directions${of}`;
+    if (what === "disp") return `the quantity${of}`;
+    if (what === "drug") return ["the drug", drug].filter(Boolean).join(" ");
   }
   if (FieldType !== "StaticText") {
+    const known = words[`${kind.toLowerCase()}:${bare}`] ?? words[bare];
+    if (known) return known;
     const given = [ReportableName, UiLabelMobile].find((name) => name?.trim());
     if (given) return given;
-    if (FieldName && FieldName !== "misc") return words[`${kind.toLowerCase()}:${bare}`] ?? words[bare] ?? FieldName;
+    if (FieldName && FieldName !== "misc") return FieldName;
   }
   const letters = [
     ...(FieldValue.split(";")[0] ?? "")
@@ -183,57 +201,55 @@ function nameOf(field: Field, kind = "", drug?: string): string {
 export const isName = (field: Field): boolean =>
   (field.FieldType === "OutputText" && /name/i.test(field.FieldName ?? "")) || isOneLine(field);
 
+/** Whether a person's name stands in it. An insurance company or a laboratory is none. */
+const isOfPerson = (field: Field, last: string): boolean =>
+  (isOneLine(field) && last !== "" && (field.FieldValue ?? "").includes(last)) ||
+  (field.FieldType === "OutputText" && /namefl|namelf|nameformal|flname|provname/.test(bareOf(field)));
+
 /**
- * What stands on a paper, once somebody has agreed that texts are cut, in place of a name that has no room: each shorter than the one before, and never
- * without the first name. `lastName`: the patient's, empty if the sheet has no patient. Nothing for what is no person's name.
+ * What stands on a paper, once somebody has agreed that texts are cut, in place of a name that has no room: each shorter than the one before, and never without the
+ * first name. Nothing for a name that isn't known to be this person's. The work of a laboratory slip is made for one patient, and "M. Muster" can be two: there the
+ * first name stays whole.
  */
-export function shorterOf(field: Field, lastName: string): readonly string[] {
+export function shorterOf(field: Field, person: Person, kind: string | undefined): readonly string[] {
   const { FieldValue: text = "" } = field;
-  const last = lastName.trim();
+  const last = person.LName?.trim() ?? "";
+  const isSlip = kind === "LabSlip";
   if (isOneLine(field)) {
     // "Patient: Maria Muster"
     const at = last ? text.lastIndexOf(last) : -1;
     if (at < 0) return [];
     const colon = text.slice(0, at).lastIndexOf(": ");
     const from = colon < 0 ? 0 : colon + 2;
-    return shorterNames(text.slice(from), last).map((name) => text.slice(0, from) + name);
+    return shorterNames(text.slice(from), person, isSlip).map((name) => text.slice(0, from) + name);
   }
-  if (!isName(field)) return [];
-  if (last && text.includes(last)) return shorterNames(text, last);
-  // A doctor's, by the title. A practice or an insurance company has no last name.
-  const isPerson = text
-    .split(",")
-    .slice(1)
-    .some((title) => titles.has(plain(title)));
-  return isPerson ? shorterNames(text, lastOf(text)) : [];
+  return isOfPerson(field, last) ? shorterNames(text, person, isSlip) : [];
 }
 
 const isSuffix = (word: string): boolean => suffixes.has(plain(word));
+const wordsOf = (text: string): readonly string[] => text.split(/\s+/).filter(Boolean);
 
-/** The last name where nobody has said it: before a comma with titles the last word that isn't "Jr", with the small ones before it ("van der Berg"). */
-function lastOf(name: string): string {
-  const all = (name.split(",")[0] ?? "").split(/\s+/).filter(Boolean);
-  while (all.length > 1 && isSuffix(all.at(-1) ?? "")) all.pop();
-  let from = Math.max(0, all.length - 1);
-  while (from > 0 && /^\p{Ll}/u.test(all[from - 1] ?? "")) from--;
-  return all.slice(from).join(" ");
+/** The words of a given name without the preferred one, which stands in quotes. */
+function givenIn(text: string): readonly string[] {
+  let isInside = false;
+  return wordsOf(text).flatMap((word) => {
+    const begins = /^['"(]/.test(word);
+    const isOwn = !isInside && !begins;
+    isInside = (isInside || begins) && !/['")],*$/.test(word);
+    return isOwn ? [word.replace(/^,+|,+$/g, "")] : [];
+  });
 }
 
-const givenIn = (text: string): readonly string[] =>
-  text
-    .split(/\s+/)
-    .filter((word) => word && !/^['"(]/.test(word))
-    .map((word) => word.replace(/^,+|,+$/g, ""));
-
 /**
- * What a name becomes where it has no room: without the preferred name, without titles and middle names, and with the first name's initial, never less. "Jr" stays
- * with the last name. Nothing if this last name isn't in it.
+ * What a name becomes where it has no room: without the preferred name; the first and the last name; and unless `isFirstWhole`, the last name with the first one's
+ * initial. "Jr" stays with the last name. Nothing if the name is another person's or has more in it than this one's: "Mary Ann Lee" isn't Ann Lee.
  */
-export function shorterNames(name: string, lastName: string): readonly string[] {
-  const only = lastName.trim();
-  const at = only ? name.lastIndexOf(only) : -1;
-  if (at < 0) return [];
-  const before = name.slice(0, at);
+function shorterNames(name: string, { FName = "", MiddleI = "", LName = "" }: Person, isFirstWhole: boolean) {
+  const only = LName.trim();
+  const firstNames = wordsOf(FName);
+  const at = only && firstNames.length > 0 ? name.lastIndexOf(only) : -1;
+  const before = name.slice(0, Math.max(0, at));
+  if (at < 0 || /[\p{L}\p{N}]$/u.test(before)) return [];
   const rest = name.slice(at + only.length);
   // " Jr" or ", Jr." belongs to the last name.
   const suffix = /^[ ,]*[^ ,]*/.exec(rest)?.[0] ?? "";
@@ -241,17 +257,19 @@ export function shorterNames(name: string, lastName: string): readonly string[] 
   const behind = name.slice(at + last.length);
   // "Muster, Maria"
   const isTurned = before.trim() === "";
-  if (/[\p{L}\p{N}]$/u.test(before) || (isTurned && !behind.startsWith(","))) return [];
+  if (!behind.startsWith(",") && (isTurned || behind.trim() !== "")) return [];
   const all = givenIn(isTurned ? behind.slice(1) : before);
-  // "Muster, DDS" has no first name.
-  const given = isTurned ? all.filter((word) => !isSuffix(word) && !titles.has(plain(word))) : all;
-  // "Dr." is a title, and "Q" or "Q." is no first name if there is another one.
-  const first = given.find((word) => !word.endsWith(".") && [...word].length > 1) ?? given.at(-1);
-  if (!first) return [];
-  const [letter] = first;
-  const turned = (words: string) => [`${last}, ${words}`, ...all.filter(isSuffix)].join(" ");
-  const names = isTurned
-    ? [turned(given.join(" ")), turned(first), turned(`${letter}.`)]
-    : [`${given.join(" ")} ${last}${behind}`, `${first} ${last}`, `${letter}. ${last}`];
+  const given = isTurned ? all.filter((word) => !isSuffix(word)) : all;
+  const begin = given.findIndex((word) => !titles.has(plain(word)));
+  const own = begin < 0 ? [] : given.slice(begin);
+  if (!firstNames.every((word, at) => plain(word) === plain(own[at] ?? ""))) return [];
+  const first = own.slice(0, firstNames.length).join(" ");
+  const middle = own.slice(firstNames.length).map(plain);
+  const known = wordsOf(MiddleI).map(plain);
+  const isMiddle = middle.every((word, at) => word === known[at] || word === [...(known[at] ?? "")][0]);
+  if (middle.length > 0 && (middle.length !== known.length || !isMiddle)) return [];
+  const form = (words: string, end = "") =>
+    isTurned ? [`${last}, ${words}`, ...all.filter(isSuffix)].join(" ") : `${words} ${last}${end}`;
+  const names = [form(given.join(" "), behind), form(first), ...(isFirstWhole ? [] : [form(`${[...first][0]}.`)])];
   return [...new Set(names)].filter((one) => one !== name);
 }

@@ -4,22 +4,27 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import type { SheetField } from "./drawing";
 import type { Whole } from "./measure";
-import { drugsOf, roomsOf, shorterOf, usedRooms, wholeOf } from "./whole";
+import { drugsOf, type Person, roomsOf, shorterOf, usedRooms, wholeOf } from "./whole";
 
 const folder = "../crates/web-server/src/papers/filled";
-const cases: readonly { kind: string; drug?: string; last?: string; field: SheetField; whole: Whole }[] = JSON.parse(
-  readFileSync(`${folder}/whole.json`, "utf8"),
-);
+const cases: readonly {
+  kind: string;
+  drug?: string;
+  person?: Person;
+  isToSign?: boolean;
+  field: SheetField;
+  whole: Whole;
+}[] = JSON.parse(readFileSync(`${folder}/whole.json`, "utf8"));
 
-test.each(cases)("as the web server: $whole.name on $kind", ({ kind, drug, last, field, whole }) => {
-  expect(wholeOf(field, kind, drug, last)).toEqual(whole);
+test.each(cases)("as the web server: $whole.name on $kind", ({ kind, field, whole, ...about }) => {
+  expect(wholeOf(field, kind, about)).toEqual(whole);
 });
 
-const texts: readonly ["OutputText" | "StaticText", string, string, string, readonly string[]][] = JSON.parse(
+const tried: readonly { kind: string; field: SheetField; person: Person; tried: readonly string[] }[] = JSON.parse(
   readFileSync(`${folder}/shorter.json`, "utf8"),
 );
-test.each(texts)("what gives way: %s %s %s", (FieldType, FieldName, FieldValue, last, shorter) => {
-  expect(shorterOf({ FieldType, FieldName, FieldValue, Height: 18, FontSize: 10 }, last)).toEqual(shorter);
+test.each(tried)("what gives way on $kind: $field.FieldValue, of $person.FName $person.LName", (one) => {
+  expect(shorterOf(one.field, one.person, one.kind)).toEqual(one.tried);
 });
 
 test("of several prescriptions on a sheet each text has its drug", () => {

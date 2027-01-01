@@ -64,6 +64,7 @@ fn laid<'a>(layout: &Layout, fonts: &'a Fonts) -> Result<(Sheet<'a>, i32), Paper
     sheet.layout.fields.sort_by_key(|field| (field.y, field.x));
     let stood: Vec<i32> = sheet.layout.fields.iter().map(|field| field.y).collect();
     sheet.grow()?;
+    sheet.trim_empty_end()?;
     prescription::check(layout.prescribed, &sheet.layout.fields, &stood, sheet.page_count(), (layout.width, layout.height))?;
     sheet.check_pages()?;
     if !layout.one_page {
@@ -141,22 +142,24 @@ impl Sheet<'_> {
         if !self.layout.one_page || self.layout.prescribed != Prescribed::No {
             return Ok(());
         }
-        loop {
+        // As with a text by itself (`has_room`): once they have to be smaller, half of the tails are to be seen too.
+        for round in 0.. {
             let mut tried = Sheet { layout: self.layout.clone(), fonts: self.fonts };
             tried.grow()?;
             let mut is_below = false;
             for at in 0..tried.layout.fields.len() {
-                is_below |= tried.ends_below(at)?;
+                is_below |= tried.ends_below(at, round > 0)?;
             }
             let names = self.layout.fields.iter_mut().filter(|field| whole_of(field).is_some_and(|whole| whole.is == Is::Address));
             if !is_below || !names.fold(false, |is, field| smaller(field) || is) {
-                return Ok(());
+                break;
             }
         }
+        Ok(())
     }
 
     /// Whether a text goes on below the end of the page, in as much of it as its field shows.
-    fn ends_below(&self, at: usize) -> Result<bool, PaperError> {
+    fn ends_below(&self, at: usize, with_tails: bool) -> Result<bool, PaperError> {
         let field = &self.layout.fields[at];
         let Content::Text { text, font, whole: Some(_), .. } = &field.content else { return Ok(false) };
         let text = text.trim_end();
@@ -164,8 +167,9 @@ impl Sheet<'_> {
             return Ok(false);
         }
         let letters = Letters::new(self.fonts.find_for(font, text)?, font, PAPER);
-        let (baseline, _) = letters.reach(text, f64::from(width_to_print(&letters, text, field)) * PRINT_LARGER);
-        Ok(baseline.min(f64::from(field.height) * PRINT_LARGER) > f64::from(self.layout.height - field.y) + NEARLY)
+        let (baseline, foot) = letters.reach(text, f64::from(width_to_print(&letters, text, field)) * PRINT_LARGER);
+        let needed = if with_tails { f64::midpoint(baseline, foot) } else { baseline };
+        Ok(needed.min(f64::from(field.height) * PRINT_LARGER) > f64::from(self.layout.height - field.y) + NEARLY)
     }
 
     /// The first part of `SheetUtil.CalculateHeights`.
@@ -209,7 +213,7 @@ impl Sheet<'_> {
     }
 
     /// `SheetTextFit.IsCut`: whether a text that isn't to end without a word isn't on the paper to its end.
-    fn lacks(&self, at: usize) -> Result<bool, PaperError> {
+    fn lacks(&self, at: usize, with_tails: bool) -> Result<bool, PaperError> {
         let field = &self.layout.fields[at];
         let Content::Text { text, font, whole: Some(Whole { tails, .. }), .. } = &field.content else { return Ok(false) };
         let text = text.trim_end();
@@ -224,7 +228,7 @@ impl Sheet<'_> {
         }
         let letters = Letters::new(self.fonts.find_for(font, text)?, font, PAPER);
         let (baseline, foot) = letters.reach(text, f64::from(width_to_print(&letters, text, field)) * PRINT_LARGER);
-        let needed = if *tails { f64::midpoint(baseline, foot) } else { baseline };
+        let needed = if *tails || with_tails { f64::midpoint(baseline, foot) } else { baseline };
         Ok(needed > (f64::from(field.height) * PRINT_LARGER).min(page.into()) + NEARLY)
     }
 
@@ -246,7 +250,7 @@ impl Sheet<'_> {
                     break;
                 }
             }
-            let has_failed = whole.needs_shortest && !whole.shorter.is_empty() && !is_short;
+            let has_failed = whole.needs_shortest && !is_short;
             let names = if whole.refuses || has_failed { &mut refused } else { &mut asked };
             if !names.contains(&whole.name) {
                 names.push(whole.name);
@@ -258,18 +262,24 @@ impl Sheet<'_> {
         if asked.is_empty() || self.layout.may_cut { Ok(()) } else { Err(PaperError::Cut(asked)) }
     }
 
-    /// Sets a text as much smaller as it has to be. Without room in any size that it may have it stays as large as the layout has it, as it is cut anyway.
+    /// Sets a text as much smaller as it has to be. Once it has to, half of its tails are to be seen too, if a size that it may have allows that: its feet alone are
+    /// enough only where the layout's own size has room for them. Without room in any size it stays as large as the layout has it, as it is cut anyway.
     fn has_room(&mut self, at: usize, own: f64, smallest: Option<f64>) -> Result<bool, PaperError> {
-        let mut size = own;
-        while self.lacks(at)? {
-            size -= SMALLER;
-            if smallest.is_none_or(|smallest| size < smallest) {
-                self.set_size(at, own);
-                return Ok(false);
-            }
-            self.set_size(at, size);
+        if !self.lacks(at, false)? {
+            return Ok(true);
         }
-        Ok(true)
+        for with_tails in [true, false] {
+            let mut size = own - SMALLER;
+            while smallest.is_some_and(|smallest| size >= smallest) {
+                self.set_size(at, size);
+                if !self.lacks(at, with_tails)? {
+                    return Ok(true);
+                }
+                size -= SMALLER;
+            }
+        }
+        self.set_size(at, own);
+        Ok(false)
     }
 
     fn set_size(&mut self, at: usize, size: f64) {
@@ -378,12 +388,49 @@ impl Sheet<'_> {
 
     /// `Sheets.CalculatePageCount`.
     fn page_count(&self) -> i32 {
-        let end = self.layout.fields.iter().map(|field| field.y + field.height).max().unwrap_or(0);
+        self.pages_to(self.layout.fields.iter().map(|field| field.y + field.height).max().unwrap_or(0))
+    }
+
+    /// How many pages it takes until here.
+    fn pages_to(&self, end: i32) -> i32 {
         if self.layout.one_page || end <= self.layout.height || self.printable() < 1 {
             return 1;
         }
         let pages = f64::from(end - self.margins().top) / f64::from(self.printable());
         (pages.ceil() as i32).max(1)
+    }
+
+    /// `SheetUtil.TrimEmptyEnd`: no paper without anything on it. Where only the empty end of a text field would be on the last page, as of the notes of a referral slip
+    /// that a long address has moved, the field ends with the page before. Anything else there keeps the page. Who sets up a layout sees its fields as they are.
+    fn trim_empty_end(&mut self) -> Result<(), PaperError> {
+        let count = self.page_count();
+        if count == 1 {
+            return Ok(());
+        }
+        let mut shown = 0;
+        for field in &self.layout.fields {
+            shown = shown.max(self.foot_shown(field)?);
+        }
+        let shown = self.pages_to(shown);
+        if shown < count {
+            let end = if shown == 1 { self.layout.height } else { self.margins().top + shown * self.printable() };
+            for field in self.layout.fields.iter_mut().filter(|field| whole_of(field).is_some() && field.y + field.height > end) {
+                field.y = field.y.min(end);
+                field.height = end - field.y;
+            }
+        }
+        Ok(())
+    }
+
+    /// Where the last thing of a field that can be seen ends: a text has no frame of its own. By both measures, that of the screen and that of the paper.
+    fn foot_shown(&self, field: &Field) -> Result<i32, PaperError> {
+        let Content::Text { text, font, whole: Some(_), .. } = &field.content else { return Ok(field.y + field.height) };
+        if text.trim().is_empty() {
+            return Ok(0);
+        }
+        let height = f64::from(self.text_height(text, font, field.width, None)?) * PRINT_LARGER;
+        let (_, foot) = Letters::new(self.fonts.find_for(font, text)?, font, PAPER).reach(text.trim_end(), f64::from(field.width) * PRINT_LARGER);
+        Ok(field.y + field.height.min(height.max(foot).ceil() as i32 + 1))
     }
 
     /// The number of pages, if it is one that somebody can want.

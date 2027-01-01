@@ -207,7 +207,8 @@ impl Fonts {
     pub fn replaced<'a>(&self, wanted: impl IntoIterator<Item = &'a Font>) -> Vec<String> {
         let is_replaced = |font: &&Font| self.exact(font).is_none() && self.stand_in(font).is_none();
         let names: BTreeSet<&str> = wanted.into_iter().filter(is_replaced).map(|font| font.family.as_str()).collect();
-        names.into_iter().map(str::to_owned).collect()
+        // A layout that names none asks for none.
+        names.into_iter().filter(|name| !name.trim().is_empty()).map(str::to_owned).collect()
     }
 
     /// All fonts that layouts are drawn with. Layouts have no slanted text.

@@ -16,7 +16,7 @@ use paper::{Align, Area, ClaimField, ClaimForm, Color, Column, Content, Field, F
 use serde::Deserialize;
 pub use typed::{SignedBy, Typed};
 pub use whole::LABEL_CITY;
-use whole::{drugs_of, rooms_of, used, whole_of};
+use whole::{About, drugs_of, rooms_of, used, whole_of};
 
 /// Pictures of forms that the Windows app doesn't draw either, as they are bought with the form printed on them (`ClaimFormItems.IsUnshippedBackground`).
 const PREPRINTED: [&str; 7] =
@@ -242,6 +242,15 @@ pub struct Sheet {
     pub date_time_sheet: Option<String>,
 }
 
+/// Of `getPatient`.
+#[derive(Clone, Default, Deserialize)]
+#[serde(default, rename_all = "PascalCase")]
+pub struct Person {
+    pub f_name: String,
+    pub middle_i: String,
+    pub l_name: String,
+}
+
 #[derive(Clone, Default, Deserialize)]
 #[serde(rename_all = "PascalCase")]
 pub struct Filled {
@@ -288,10 +297,13 @@ pub struct Filled {
     /// Nobody may change its text in the sheet.
     #[serde(default)]
     pub is_locked: bool,
-    /// Of a patient's name what may stand in its place where it has no room (`keep_last_name`).
+    /// Of a person's name what may stand in its place where it has no room (`FilledSheet::know`).
     #[serde(skip)]
     pub shorter: Vec<String>,
-    /// The patient's last name stands in it (`keep_last_name`).
+    /// It has been looked up who the patient is, also if nobody was found.
+    #[serde(skip)]
+    pub is_looked_up: bool,
+    /// The patient's last name stands in it.
     #[serde(skip)]
     pub has_last_name: bool,
     /// It is drawn for who sets up the layout.
@@ -460,12 +472,13 @@ impl FilledSheet {
         self.sheet.pat_num.filter(|number| *number > 0)
     }
 
-    /// Where the patient's name has no room, titles and middle names give way, and never this one. Fixed words with it in them are seen to be a name.
-    pub fn keep_last_name(&mut self, last: &str) {
-        let last = last.trim();
+    /// Who the patient is, or nobody: where that name has no room, titles and middle names give way, and fixed words with it in them are seen to be a name.
+    pub fn know(&mut self, person: &Person) {
+        let last = person.l_name.trim();
         for field in &mut self.fields {
+            field.is_looked_up = true;
             field.has_last_name = !last.is_empty() && field.field_value.contains(last);
-            field.shorter = whole::shorter_of(field, last);
+            field.shorter = whole::shorter_of(field, person, &self.sheet.sheet_type);
         }
     }
 
@@ -510,6 +523,7 @@ impl FilledSheet {
         let of = if fields.iter().any(|field| field.is_preview) { Vec::new() } else { rooms_of(&fields, &sheet.sheet_type) };
         let used = used(&fields, &of, &sheet.sheet_type);
         let drugs = drugs_of(&fields, &sheet.sheet_type);
+        let is_to_sign = fields.iter().any(|field| field.field_type == "SigBox");
         let is_preview = fields.iter().any(|field| field.is_preview);
         let mut drawn = Vec::with_capacity(fields.len());
         for (place, field) in fields.into_iter().enumerate().filter(|(place, _)| used[*place]) {
@@ -544,7 +558,7 @@ impl FilledSheet {
                     None
                 }
                 "Image" | "PatImage" | "Special" => field.shown(pictures)?,
-                _ => field.paper(&sheet.font_name, &sheet.sheet_type, drugs[place].as_deref())?,
+                _ => field.paper(&sheet.font_name, &sheet.sheet_type, About { drug: drugs[place].as_deref(), is_to_sign })?,
             };
             drawn.extend(content.map(|content| field.at(content)));
         }
@@ -621,7 +635,7 @@ impl Filled {
     }
 
     /// What it shows; None: nothing.
-    fn paper(&self, sheet_font: &str, kind: &str, drug: Option<&str>) -> Result<Option<Content>, Refusal> {
+    fn paper(&self, sheet_font: &str, kind: &str, about: About) -> Result<Option<Content>, Refusal> {
         let is_empty = self.field_value.is_empty();
         Ok(Some(match self.field_type.as_str() {
             "OutputText" | "StaticText" | "InputField" => Content::Text {
@@ -633,7 +647,7 @@ impl Filled {
                     _ => Align::Left,
                 },
                 color: color_of(self.item_color),
-                whole: self.whole(kind, drug),
+                whole: self.whole(kind, about),
             },
             "Line" => Content::Line(color_of(self.item_color)),
             "Rectangle" => Content::Rectangle(color_of(self.item_color)),
@@ -644,7 +658,7 @@ impl Filled {
                 font: Font::new(sheet_font, f64::from(self.height) * 0.58),
                 align: Align::Left,
                 color: Color::BLACK,
-                whole: self.whole(kind, drug),
+                whole: self.whole(kind, about),
             },
             // The points count from the page's corner (`DrawFieldDrawing`).
             "Drawing" if !is_empty => Content::Strokes { strokes: vec![self.points()?], thickness: 2.0 },
@@ -654,8 +668,8 @@ impl Filled {
     }
 
     /// What becomes of a text that has no room. None: it is a name that a preview shows.
-    fn whole(&self, kind: &str, drug: Option<&str>) -> Option<Whole> {
-        (!self.is_preview).then(|| whole_of(self, kind, drug))
+    fn whole(&self, kind: &str, about: About) -> Option<Whole> {
+        (!self.is_preview).then(|| whole_of(self, kind, about))
     }
 
     /// The picture it names, if it is one that can be fetched.

@@ -663,7 +663,7 @@ async fn nothing_is_cut_off_without_a_word() {
         let pdf = Document::load_mem(&to_bytes(answer.into_body(), usize::MAX).await.expect("a whole file")).expect("a PDF");
         pdf.extract_text(&[1]).expect("its text").replace(char::is_whitespace, "")
     };
-    trial.says("/patients/912", json!({ "PatNum": 912, "FName": "Maximiliana", "LName": "Papertrail-Longlastname" }));
+    trial.says("/patients/912", json!({ "PatNum": 912, "FName": "Maximiliana", "MiddleI": "Wilhelmina Q", "LName": "Papertrail-Longlastname" }));
     // What is prescribed: smaller if it has room then, otherwise no paper, also if somebody says so.
     for (name, said) in [("Sig", "the directions"), ("Drug2", "the drug"), ("Disp", "the quantity"), ("DaysOfSupply", "the days of supply")] {
         let rx = |count: usize| {
@@ -704,6 +704,19 @@ async fn nothing_is_cut_off_without_a_word() {
         let refused = content(trial.sheet_at("/app/papers/Sheets?Cut=true", &wanted).await).await;
         assert_eq!((&refused["code"], &refused["Fields"]), (&json!("paper_no_room"), &json!([said])));
     }
+    // The work of a laboratory slip is made for one patient: "M. Papertrail" can be two.
+    let named = |kind: &str| {
+        let mut words = field("StaticText", "", "Patient: Maximiliana Papertrail-Longlastname", [25, 10, 160, 15]);
+        words["GrowthBehavior"] = json!("None");
+        sheet(kind, [850, 1100], false, &[words])
+    };
+    trial.says("/sheets/Fill", named("RoutingSlip"));
+    assert_eq!(code(trial.sheet(&wanted).await).await, is(422, "paper_cut"));
+    assert_eq!(text(trial.sheet_at("/app/papers/Sheets?Cut=true", &wanted).await).await, "Patient:M.Papertrail-Longlastname");
+    trial.says("/sheets/Fill", named("LabSlip"));
+    for address in ["/app/papers/Sheets", "/app/papers/Sheets?Cut=true"] {
+        assert_eq!(code(trial.sheet_at(address, &wanted).await).await, is(422, "paper_no_room"), "{address}");
+    }
     // Directions that grow would bring the line to sign on to a second paper.
     let mut sig = fixed("Sig", &words(300), [50, 500, 300, 40]);
     sig["GrowthBehavior"] = json!("DownLocal");
@@ -713,6 +726,46 @@ async fn nothing_is_cut_off_without_a_word() {
         assert_eq!(code(trial.sheet_at(address, &wanted).await).await, is(422, "paper_apart"), "{address}");
     }
     assert_eq!(trial.sheet_at("/app/papers/Sheets?Cut=yes", &wanted).await.status(), StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn an_empty_field_makes_no_paper_and_a_last_name_is_whole_where_a_patient_signs() {
+    let trial = signed_in().await;
+    let wanted = json!({ "SheetDefNum": 5, "PatNum": 912 });
+    trial.says("/patients/912", json!({ "PatNum": 912, "FName": "Maria", "LName": "Papertrail-Longlastname" }));
+    let fixed = |kind: &str, name: &str, value: &str, place: [i32; 4]| {
+        let mut field = field(kind, name, value, place);
+        field["GrowthBehavior"] = json!("None");
+        field
+    };
+    // A long address moves the empty notes over the end. A line there is another thing.
+    let address = field(
+        "OutputText",
+        "patient.address",
+        "12345 Southwest Extraordinarily Long Example Boulevard\r\nApartment 3\r\nsecond entrance",
+        [25, 260, 200, 17],
+    );
+    let notes = fixed("InputField", "notes", "", [25, 405, 400, 240]);
+    trial.says("/sheets/Fill", sheet("ReferralSlip", [550, 650], false, &[address.clone(), notes.clone()]));
+    assert_eq!(read(trial.sheet(&wanted).await).await.0.len(), 1);
+    trial.says("/sheets/Fill", sheet("ReferralSlip", [550, 650], false, &[address, notes, field("Line", "", "", [25, 640, 200, 0])]));
+    assert_eq!(read(trial.sheet(&wanted).await).await.0.len(), 2);
+
+    let last = |name: &str, more: &[Value]| {
+        let form = [&[fixed("InputField", "LName", name, [175, 123, 155, 18])], more].concat();
+        sheet("Consent", [850, 1100], false, &form)
+    };
+    let sign = [field("SigBox", "", "", [243, 325, 364, 81])];
+    let too_long = "Papertrail-Longlastname-Hyphenated-Overlongname-Specialistson-Thirdname-Fourthname-Fifthname";
+    trial.says("/sheets/Fill", last("Papertrail-Longlastname-Hyphenated", &sign));
+    assert_eq!(trial.sheet(&wanted).await.status(), StatusCode::OK, "smaller, and whole");
+    trial.says("/sheets/Fill", last(too_long, &sign));
+    for address in ["/app/papers/Sheets", "/app/papers/Sheets?Cut=true"] {
+        let refused = content(trial.sheet_at(address, &wanted).await).await;
+        assert_eq!((&refused["code"], &refused["Fields"]), (&json!("paper_no_room"), &json!(["the last name"])), "{address}");
+    }
+    trial.says("/sheets/Fill", last(too_long, &[]));
+    assert_eq!(code(trial.sheet(&wanted).await).await, is(422, "paper_cut"), "nobody signs this one");
 }
 
 /// The API 1.0.0 fills the built-in prescriptions with room for two lines of directions. They come on paper in the newest places, and a practice's own layout as it is.

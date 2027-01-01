@@ -2683,6 +2683,295 @@
       "refused": [
         "the patient's name"
       ]
+    },
+    {
+      "name": "nor is there a label with a name that nobody knows how to shorten",
+      "width": 850,
+      "height": 108,
+      "fields": [
+        {
+          "x": 10,
+          "y": 10,
+          "width": 60,
+          "height": 12,
+          "text": "Maximiliana Wilhelmina Theodora Papertrail-Longlastname",
+          "font": "Arial",
+          "size": 10,
+          "whole": {
+            "name": "the patient's name",
+            "smallest": 6,
+            "refuses": false,
+            "is": "Address",
+            "tails": false,
+            "needsShortest": true
+          }
+        }
+      ],
+      "pages": [],
+      "onePage": true,
+      "refused": [
+        "the patient's name"
+      ]
+    },
+    {
+      "name": "an empty field that a long address has moved over the end makes no second paper",
+      "width": 850,
+      "height": 650,
+      "fields": [
+        {
+          "x": 150,
+          "y": 89,
+          "width": 200,
+          "height": 17,
+          "text": "12345 Southwest Extraordinarily Long Example Boulevard\nApartment 3",
+          "font": "Microsoft Sans Serif",
+          "size": 9,
+          "whole": {
+            "name": "the referral's address",
+            "smallest": 6,
+            "refuses": false,
+            "is": "Address",
+            "tails": false
+          },
+          "growth": "DownLocal"
+        },
+        {
+          "x": 150,
+          "y": 106,
+          "width": 255,
+          "height": 17,
+          "text": "Ambervale, WA 98101",
+          "font": "Microsoft Sans Serif",
+          "size": 9,
+          "whole": {
+            "name": "the city",
+            "smallest": 6,
+            "refuses": false,
+            "is": "Address",
+            "tails": false
+          }
+        },
+        {
+          "x": 25,
+          "y": 260,
+          "width": 300,
+          "height": 17,
+          "text": "12345 Southwest Extraordinarily Long Example Boulevard\nApartment 3\nsecond entrance",
+          "font": "Microsoft Sans Serif",
+          "size": 9,
+          "whole": {
+            "name": "the patient's address",
+            "smallest": 6,
+            "refuses": false,
+            "is": "Address",
+            "tails": false
+          },
+          "growth": "DownGlobal"
+        },
+        {
+          "x": 25,
+          "y": 277,
+          "width": 300,
+          "height": 17,
+          "text": "Ambervale, WA 98101",
+          "font": "Microsoft Sans Serif",
+          "size": 9,
+          "whole": {
+            "name": "the city",
+            "smallest": 6,
+            "refuses": false,
+            "is": "Address",
+            "tails": false
+          }
+        },
+        {
+          "x": 25,
+          "y": 405,
+          "width": 400,
+          "height": 240,
+          "text": "",
+          "font": "Microsoft Sans Serif",
+          "size": 9,
+          "whole": {
+            "name": "notes",
+            "smallest": 8,
+            "refuses": false,
+            "is": "Typed",
+            "tails": false
+          }
+        }
+      ],
+      "pages": [
+        [
+          "text 152.0833 100.5234 12.5000 whole: 12345 Southwest Extraordinarily",
+          "text 152.0833 114.6714 12.5000 whole: Long Example Boulevard",
+          "text 152.0833 128.8193 12.5000 whole: Apartment 3",
+          "text 152.0833 144.5234 12.5000 whole: Ambervale, WA 98101",
+          "text 27.0833 271.5234 12.5000 whole: 12345 Southwest Extraordinarily Long Example",
+          "text 27.0833 285.6714 12.5000 whole: Boulevard",
+          "text 27.0833 299.8193 12.5000 whole: Apartment 3",
+          "text 27.0833 313.9673 12.5000 whole: second entrance",
+          "text 27.0833 329.5234 12.5000 whole: Ambervale, WA 98101"
+        ]
+      ]
+    },
+    {
+      "name": "the same with a word in it: what is left of its place below the words makes none either",
+      "width": 850,
+      "height": 650,
+      "fields": [
+        {
+          "x": 150,
+          "y": 89,
+          "width": 200,
+          "height": 17,
+          "text": "12345 Southwest Extraordinarily Long Example Boulevard\nApartment 3",
+          "font": "Microsoft Sans Serif",
+          "size": 9,
+          "whole": {
+            "name": "the referral's address",
+            "smallest": 6,
+            "refuses": false,
+            "is": "Address",
+            "tails": false
+          },
+          "growth": "DownLocal"
+        },
+        {
+          "x": 150,
+          "y": 106,
+          "width": 255,
+          "height": 17,
+          "text": "Ambervale, WA 98101",
+          "font": "Microsoft Sans Serif",
+          "size": 9,
+          "whole": {
+            "name": "the city",
+            "smallest": 6,
+            "refuses": false,
+            "is": "Address",
+            "tails": false
+          }
+        },
+        {
+          "x": 25,
+          "y": 260,
+          "width": 300,
+          "height": 17,
+          "text": "12345 Southwest Extraordinarily Long Example Boulevard\nApartment 3\nsecond entrance",
+          "font": "Microsoft Sans Serif",
+          "size": 9,
+          "whole": {
+            "name": "the patient's address",
+            "smallest": 6,
+            "refuses": false,
+            "is": "Address",
+            "tails": false
+          },
+          "growth": "DownGlobal"
+        },
+        {
+          "x": 25,
+          "y": 277,
+          "width": 300,
+          "height": 17,
+          "text": "Ambervale, WA 98101",
+          "font": "Microsoft Sans Serif",
+          "size": 9,
+          "whole": {
+            "name": "the city",
+            "smallest": 6,
+            "refuses": false,
+            "is": "Address",
+            "tails": false
+          }
+        },
+        {
+          "x": 25,
+          "y": 405,
+          "width": 400,
+          "height": 240,
+          "text": "By the end of the month",
+          "font": "Microsoft Sans Serif",
+          "size": 9,
+          "whole": {
+            "name": "notes",
+            "smallest": 8,
+            "refuses": false,
+            "is": "Typed",
+            "tails": false
+          }
+        }
+      ],
+      "pages": [
+        [
+          "text 152.0833 100.5234 12.5000 whole: 12345 Southwest Extraordinarily",
+          "text 152.0833 114.6714 12.5000 whole: Long Example Boulevard",
+          "text 152.0833 128.8193 12.5000 whole: Apartment 3",
+          "text 152.0833 144.5234 12.5000 whole: Ambervale, WA 98101",
+          "text 27.0833 271.5234 12.5000 whole: 12345 Southwest Extraordinarily Long Example",
+          "text 27.0833 285.6714 12.5000 whole: Boulevard",
+          "text 27.0833 299.8193 12.5000 whole: Apartment 3",
+          "text 27.0833 313.9673 12.5000 whole: second entrance",
+          "text 27.0833 329.5234 12.5000 whole: Ambervale, WA 98101",
+          "text 27.0833 457.5234 12.5000 whole: By the end of the month"
+        ]
+      ]
+    },
+    {
+      "name": "a last name on a signed form: smaller, and whole",
+      "width": 850,
+      "height": 1100,
+      "fields": [
+        {
+          "x": 175,
+          "y": 123,
+          "width": 155,
+          "height": 18,
+          "text": "Papertrail-Longlastname-Hyphenated",
+          "font": "Microsoft Sans Serif",
+          "size": 11,
+          "whole": {
+            "name": "the last name",
+            "smallest": 6,
+            "refuses": true,
+            "is": "Address",
+            "tails": false
+          }
+        }
+      ],
+      "pages": [
+        [
+          "text 176.5046 131.3225 9.0278 whole: Papertrail-Longlastname-Hyphenated"
+        ]
+      ]
+    },
+    {
+      "name": "without room for it at 6 points either there is no paper",
+      "width": 850,
+      "height": 1100,
+      "fields": [
+        {
+          "x": 175,
+          "y": 123,
+          "width": 155,
+          "height": 18,
+          "text": "Papertrail-Longlastname-Hyphenated-Overlongname-Specialistson-Thirdname-Fourthname-Fifthname",
+          "font": "Microsoft Sans Serif",
+          "size": 11,
+          "whole": {
+            "name": "the last name",
+            "smallest": 6,
+            "refuses": true,
+            "is": "Address",
+            "tails": false
+          }
+        }
+      ],
+      "pages": [],
+      "refused": [
+        "the last name"
+      ]
     }
   ]
 }
