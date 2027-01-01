@@ -23,6 +23,7 @@ import * as mounts from "./changes/mounts";
 import { NOT_YET, toDelete, toEdit, toEditMount, toRetake } from "./changes/rights";
 import { useChanges } from "./changes/useChanges";
 import { readWhole } from "./changes/whole";
+import { AnalysisWords, LayersButton } from "./drawing/Layers";
 import { scaleOnMount } from "./drawing/scale";
 import { drawnOnMount } from "./drawing/shownHere";
 import { useDrawing } from "./drawing/useDrawing";
@@ -302,6 +303,8 @@ function OpenMount({
     drawn,
     words: drawnWords,
     hidden,
+    onPoint,
+    atPointer,
   } = useDrawing({
     stored: stored.Drawings,
     shown: drawings,
@@ -321,6 +324,13 @@ function OpenMount({
       mount.Documents.map(({ Document }) => Document),
     ),
     save: changes.draw,
+    layersButton: (
+      <LayersButton
+        drawings={stored.Drawings}
+        of={image?.DocNum ? { docNum: image.DocNum, what: "mount item", blocked: toEdit(missing, image) } : null}
+        onDelete={changes.deleteFindings}
+      />
+    ),
   });
   useKeys(isAdjusting ? [{ keys: "Esc", does: "End Adjust", run: endAdjust }] : []);
 
@@ -540,6 +550,7 @@ function OpenMount({
               incoming={incoming}
               drawn={drawn}
               hand={draw.hand}
+              onPoint={isAdjusting ? undefined : onPoint}
               changing={{
                 isAdjusting,
                 whyNot,
@@ -557,6 +568,8 @@ function OpenMount({
             <p className="only-read">{drawnWords}</p>
           </div>
           {hidden}
+          <AnalysisWords status={image && mounts.imageIn(mount, image.DocNum ?? 0)?.Analysis?.Status} />
+          {atPointer}
         </div>
         {isSizing && inSlot && image && size && (
           <div className={styles.side}>

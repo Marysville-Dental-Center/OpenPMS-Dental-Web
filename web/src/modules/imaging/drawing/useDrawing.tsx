@@ -6,6 +6,7 @@ import { type ReactNode, useCallback, useReducer, useRef, useState } from "react
 import { type Blocked, blockedText } from "../../../ui/Button";
 import type { Orientation, Point, Size } from "../../../ui/image-viewer/geometry";
 import type { DrawPart, Hand, HandAt } from "../../../ui/image-viewer/useHand";
+import type { OnPoint } from "../../../ui/image-viewer/useStage";
 import {
   coloredAt,
   type Draft,
@@ -40,6 +41,7 @@ import type { KeptScale } from "../changes/useDrawn";
 import { DrawBar } from "./DrawBar";
 import { Drawings, drawnWords } from "./Drawings";
 import { AS_TAKEN } from "./ink";
+import { FindingWords, findingAt, type Pointed } from "./Layers";
 import { type Hidden, shownDrawing } from "./masks";
 import { FROM, lengthWords, type ScaleInUse } from "./scale";
 import type { ShownDrawing } from "./shownHere";
@@ -93,6 +95,8 @@ export interface DrawingOn {
   /** Why there is no drawing here at all. */
   why?: string | undefined;
   save: (draft: Draft, does: string) => Promise<boolean>;
+  /** The button Layers. */
+  layersButton?: ReactNode;
 }
 
 interface Measured {
@@ -114,7 +118,21 @@ interface InHand {
 }
 
 export function useDrawing(given: DrawingOn) {
-  const { stored, shown, size, lie = AS_TAKEN, on, scale, keepUsual, colors, onColors, blocked, why, save } = given;
+  const {
+    stored,
+    shown,
+    size,
+    lie = AS_TAKEN,
+    on,
+    scale,
+    keepUsual,
+    colors,
+    onColors,
+    blocked,
+    why,
+    save,
+    layersButton,
+  } = given;
   const [isOpen, setOpen] = useState(false);
   const [wasOpen, setWasOpen] = useState(false);
   const [tool, setTool] = useState<DrawTool | null>(null);
@@ -493,6 +511,7 @@ export function useDrawing(given: DrawingOn) {
     onClose: close,
     wasOpen,
     why,
+    beside: layersButton,
     hand: isOpen && tool && why === undefined ? { name: text ? "writing" : tool, ...hands[tool] } : undefined,
     bar: (more, asked) => (
       <DrawBar
@@ -543,8 +562,16 @@ export function useDrawing(given: DrawingOn) {
       />
     ),
   };
+  // ---- What a finding says --------------------------------------------------------------------------------------------------------------
+  const tell = useRef<((now: Pointed) => void) | null>(null);
+  const onPoint: OnPoint = (at) => {
+    const finding = at && findingAt(shown, at);
+    tell.current?.(finding ? { finding, x: at.clientX, y: at.clientY } : null);
+  };
   return {
     draw,
+    onPoint,
+    atPointer: <FindingWords tell={tell} />,
     drawn: isSomething || measured || text ? show : undefined,
     words: drawnWords(now, hidden),
     hidden: (

@@ -3727,6 +3727,111 @@ test("findings that the practice hides at first are told, and come with one butt
     expect(screen.queryByText(/^Hidden here by Layers/)).toBeNull();
   }));
 
+const openLayers = async () => {
+  press("Layers");
+  return within(await screen.findByRole("dialog", { name: "Layers" }));
+};
+test("Layers: each kind by itself, for as long as one is here, and what is hidden isn't in what goes out", async () => {
+  const happened = watchLeaving();
+  permissions = [...mayEdit, { PermType: "ImageExport" }];
+  start("/images/912001");
+  await screen.findByRole("application", {}, { timeout: 10_000 });
+  await lineWords("Found by the image analysis: 1 Crowns.");
+  const box = await openLayers();
+  expect(document.activeElement).toBe(box.getByLabelText("Show annotations"));
+  // For who has no pointer to rest on it.
+  expect(box.getByText("Crowns: Made-up crown")).toBeTruthy();
+  await expectNoAxeFaults();
+  fireEvent.click(box.getByLabelText("Crowns (1)"));
+  await screen.findByText(/^Hidden here by Layers, .*: 1 Crowns\.$/);
+  expect(box.queryByText("Crowns: Made-up crown")).toBeNull();
+  fireEvent.keyDown(box.getByLabelText("Show annotations"), { key: "Escape" });
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Layers" }));
+  await waitFor(() => expect(main().textContent).not.toContain("Found by the image analysis"));
+  drawn.length = 0;
+  press("More for this image");
+  await chooseRead(/^Export/);
+  await screen.findByText(/Of the image analysis this isn't in it, as Layers hides it: 1 Crowns\./);
+  expect(happened.some((one) => one.startsWith("file"))).toBe(true);
+  // The line that somebody drew is, and the area isn't.
+  expect(drawn.filter(([what]) => what === "stroke")).toHaveLength(1);
+  expect(drawn.filter(([what]) => what === "fill")).toEqual([]);
+
+  const again = await openLayers();
+  fireEvent.click(again.getByLabelText("Show annotations"));
+  expect(again.getByLabelText<HTMLInputElement>("Calculus").disabled).toBe(true);
+  press("Show them");
+  await lineWords("Found by the image analysis: 1 Crowns.");
+  // With none of its findings on the image there is nothing to choose, and how far the analysis is stands below it.
+  cleanup();
+  start("/images/912002");
+  await screen.findByText("Image analysis: No results for this image.", {}, { timeout: 10_000 });
+  expect(screen.queryByRole("button", { name: "Layers" })).toBeNull();
+  vi.restoreAllMocks();
+}, 20_000);
+
+test("a finding says at the pointer what it is, and not while a tool is in use", async () => {
+  await openDraw();
+  await lineWords("Found by the image analysis");
+  const words = () => screen.queryByText("Made-up crown");
+  const move = (x: number, y: number) => fireEvent.pointerMove(picture(), { pointerId: 1, clientX: x, clientY: y });
+  move(400, 200);
+  expect(words()).toBeTruthy();
+  move(100, 400);
+  expect(words()).toBeNull();
+  move(400, 200);
+  fireEvent.pointerLeave(picture());
+  expect(words()).toBeNull();
+  pressDraw("Pen");
+  move(400, 200);
+  expect(words()).toBeNull();
+});
+
+test("Delete annotations: asked first, all of one image, and what people drew stays", async () => {
+  permissions = [];
+  start("/images/912001");
+  await screen.findByRole("application", {}, { timeout: 10_000 });
+  await lineWords("Found by the image analysis");
+  const deleting = (box: Awaited<ReturnType<typeof openLayers>>) => box.getByRole("button", { name: /^Delete annot/ });
+  expect(deleting(await openLayers()).getAttribute("aria-disabled")).toBe("true");
+  cleanup();
+
+  permissions = mayEdit;
+  start("/images/912001");
+  await screen.findByRole("application", {}, { timeout: 10_000 });
+  await lineWords("Found by the image analysis");
+  fireEvent.click(deleting(await openLayers()));
+  const question = await screen.findByRole("dialog", { name: "Delete annotations?" });
+  expect(question.textContent).toContain("for the currently selected document?");
+  await expectNoAxeFaults();
+  expect(saves).toEqual([]);
+  fireEvent.click(within(question).getByRole("button", { name: "Delete" }));
+  await waitFor(() => expect(saves.map(({ what }) => what)).toEqual(["DELETE /documents/912001/Analysis"]));
+  await waitFor(() => expect(main().textContent).not.toContain("Found by the image analysis"));
+  await lineWords("Drawn on it: 1 line.");
+  expect(screen.queryByRole("button", { name: "Layers" })).toBeNull();
+}, 20_000);
+
+test("on a mount Delete annotations is for the image in the chosen slot", async () => {
+  permissions = mayEdit;
+  start("/patients/912/images?mount=912");
+  await tree();
+  await lineWords("Found by the image analysis: 1 Caries - Progressed.");
+  const deleting = () => screen.getByRole("button", { name: /^Delete annotations/ });
+  await openLayers();
+  expect(deleting().getAttribute("aria-disabled")).toBe("true");
+  expect(screen.getByText("No image selected.", { selector: "span:not([hidden])" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("option", { name: /^Slot 7,/ }));
+  await waitFor(() => expect(deleting().getAttribute("aria-disabled")).not.toBe("true"));
+  fireEvent.click(deleting());
+  const question = await screen.findByRole("dialog", { name: "Delete annotations?" });
+  expect(question.textContent).toContain("for the currently selected mount item?");
+  fireEvent.click(within(question).getByRole("button", { name: "Delete" }));
+  await waitFor(() => expect(saves.map(({ what }) => what)).toEqual(["DELETE /documents/912707/Analysis"]));
+  await waitFor(() => expect(main().textContent).not.toContain("Found by the image analysis"));
+});
+
 test("with its program link turned off nothing of the image analysis shows, and nothing tells of it", () =>
   withLink({ Enabled: false }, async () => {
     start("/images/912001");

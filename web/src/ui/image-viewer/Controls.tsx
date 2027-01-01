@@ -29,6 +29,7 @@ export function PillButton({
   children,
   name,
   pressed,
+  opens,
   why,
   onPress,
   onAsk,
@@ -37,6 +38,8 @@ export function PillButton({
   /** In place of what it says, for those who hear it. */
   name?: string | undefined;
   pressed?: boolean | undefined;
+  /** It opens something, and whether that is open. */
+  opens?: boolean | undefined;
   /** Why it can't be used. */
   why?: string | undefined;
   onPress: () => void;
@@ -50,6 +53,8 @@ export function PillButton({
         type="button"
         aria-label={name}
         aria-pressed={pressed}
+        aria-haspopup={opens === undefined ? undefined : "dialog"}
+        aria-expanded={opens}
         aria-disabled={why !== undefined}
         aria-describedby={why === undefined ? undefined : id}
         onClick={() => (why === undefined ? onPress() : onAsk?.(why))}
@@ -179,7 +184,7 @@ export function Pill<Name extends string>({
 
 /** Opens Draw. It is gone meanwhile, and has the keys again when Draw is closed by its own button. */
 export function DrawButton({
-  draw: { onOpen: open, why, wasOpen },
+  draw: { onOpen: open, why, wasOpen, beside },
   onOpen,
   onAsk,
 }: {
@@ -194,18 +199,21 @@ export function DrawButton({
     if (wasOpen && document.activeElement === document.body) place.current?.querySelector("button")?.focus();
   }, [wasOpen]);
   return (
-    <span ref={place}>
-      <PillButton
-        why={why}
-        onPress={() => {
-          onOpen();
-          open();
-        }}
-        onAsk={onAsk}
-      >
-        Draw
-      </PillButton>
-    </span>
+    <>
+      <span ref={place}>
+        <PillButton
+          why={why}
+          onPress={() => {
+            onOpen();
+            open();
+          }}
+          onAsk={onAsk}
+        >
+          Draw
+        </PillButton>
+      </span>
+      {beside}
+    </>
   );
 }
 

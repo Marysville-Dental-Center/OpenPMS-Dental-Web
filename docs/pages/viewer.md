@@ -102,6 +102,11 @@ One that has none yet gets its first ones from who opens it: [the first window](
   shows [with masks](images.md#how-the-page-is-divided) stay too: it can be moved, colored and erased, and what is saved are the stored words, never a mask. After **Write** the tool is Text, as in the Windows app, so that the length can be moved.
 - **When the practice uses an image analysis,** its program link counts: every text on an image shows in the size that is set there, also on paper and in a file, and the fields of a text show that size and can't change it, as in the Windows app. The text keeps the size it is
   stored with. While the link is turned off, nothing of its findings shows. Where the link says that findings don't show at first, a line below the image says which are hidden, with **Show them**.
+- **Layers** stands beside Draw as soon as the image analysis has found something on the image or the mount (`drawing/Layers.tsx`). It opens the switches: all of it, each kind with its color and how many there are, and the parts of the teeth, which are hidden at first. They count for
+  every image for as long as the person is signed in, and for what is printed, exported and copied. What is hidden is said below the image with **Show them**, but for the parts of the teeth. No tool finds what doesn't show.
+- **What a finding says** stands at the pointer while it rests on its area and no tool is in use. Under Layers the same words are in a list, for who has no pointer.
+- **Delete annotations...**, under Layers, takes away all that was found on the image, of a mount on the one in the chosen slot. It needs the right to change the image, asks first, and there is no way back. What people drew stays.
+- **How far the analysis is** stands below the image in the words of the Windows app, such as "Timed out. Can be sent again." Of an image that was never sent, or has its result, it says nothing.
 - **Pen, Polygon:** with the button held down; by keyboard `Enter` begins and ends it. A polygon is filled. A point comes when the pen has gone three pixels of the image, as in the Windows app. A way of more than 4,000 points goes on in a second drawing.
 - **Change Color:** a click gives a drawing the color that is chosen, also a finding, and a text the background too.
 - **Filter** hides what people drew, on all images and mounts, until it is pressed again or the person signs out; findings stay. A line below the image says so, with a button to show it. Print, Export and Copy leave it out too, as in the Windows app, and say that; **Print All in Category** has it.
@@ -178,12 +183,12 @@ The rules of [Imaging](images.md#whose-image-it-is), and:
 
 ## Not done, not tried
 
-- The layers. The rules, the saves and the way back are written and tested (`web/src/modules/imaging/changes`), and no button uses them yet.
+- An image can't be sent to an image analysis from here, neither by a button nor by itself. What it found shows, and how far it is.
 - **Color photos** come from the web server with their brightness, contrast and filters, at most 4096 points long (`Full` with `Colors`, [web-server.md](../web-server.md#pictures)): one request for either kind, and the answer's type says which it is. Of a larger one the page
   says how large it is; its zoom, its size and its crop are those of the real one. What the page still has isn't sent again while the server says that it is the same. Not the file itself: it lacks these,
   and a browser would turn it as the camera says, which the record does already. They are turned, cropped, made larger, smaller and moved
   like an X-ray (`ZoomView` in `web/src/ui/image-viewer`), also beside the list. **Measure** stays above them, off, and says how one measures here: with a line, under **Draw**.
-- The small pictures below, **Show on second monitor**, layers, the other image of a pair, the state of an image analysis.
+- The small pictures below, **Show on second monitor**, the other image of a pair.
 - How findings of the image analysis were drawn in the Windows app was read only as far as a mount needs it.
 - The sending of images to the service, and the routines that print EOBs, were not read.
 

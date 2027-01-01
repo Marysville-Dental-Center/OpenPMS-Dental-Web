@@ -50,6 +50,8 @@ export interface DrawPart {
   wasOpen: boolean;
   /** Why nothing can be drawn here at all. */
   why?: string | undefined;
+  /** Another button of the page, beside Draw. */
+  beside?: ReactNode;
   /** The tool in use. */
   hand: Hand | undefined;
   /** `more`: buttons of the picture that are of use here too. `asked`: why one of them can't be used, once it was pressed. */

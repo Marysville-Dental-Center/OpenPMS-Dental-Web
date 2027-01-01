@@ -290,6 +290,13 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later, and
       OpenPmsDentalBusiness/Imaging/ImageDrawFontSizeSync.cs, the fork's own
       part, AGPL-3.0-or-later
+  web/src/modules/imaging/drawing/Layers.tsx
+    which findings of the image analysis show, what one says at the pointer, how
+    far the analysis is, and how the findings of an image go, written anew
+      from OpenPmsDental/User Controls/ControlImageDisplay.cs (HitTestHover,
+      panelMain_MouseMove), ControlImages.cs (the panel of the image analysis)
+      and WpfControlsOD/Frms/FrmPearlLayers.xaml.cs
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
   web/src/modules/imaging/keep.ts
     what is open and how wide the list is stay for the person, written anew
       from WpfControlsOD/UI/Controls/ImagingModule/ImageSelector.xaml.cs

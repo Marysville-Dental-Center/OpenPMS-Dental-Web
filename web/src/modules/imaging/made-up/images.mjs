@@ -126,7 +126,13 @@ const singles = [
     drawings: [
       drawing({ DrawType: "ScaleValue", DrawingSegment: "20.5 1 mm" }),
       drawing({ ImageDrawNum: 2 }),
-      drawing({ ImageDrawNum: 3, DrawType: "Polygon", Finding: { Service: "Pearl", Layer: 1 } }),
+      drawing({
+        ImageDrawNum: 3,
+        ColorDraw: 0x80c4c4c4 | 0,
+        DrawType: "Polygon",
+        DrawingSegment: "300,100;600,100;600,300;300,300",
+        Finding: { Service: "Pearl", Layer: 1, Details: "Made-up crown" },
+      }),
     ],
   },
   {
@@ -300,6 +306,8 @@ const presets = new Map();
 /** Patients whose folder was looked through, and documents whose note a file was made of. */
 const adopted = new Set();
 const converted = new Set();
+/** Documents whose findings were deleted: as if they had never been sent. */
+const unsent = new Set();
 /** The blank forms of the practice. */
 const forms = ["Consent for an extraction.pdf", "Medical history.pdf", "Receipt of privacy practices.pdf"];
 /** Documents that were brought in since, by their number: from the 900th of their patient on. And files that were given and not yet recorded. */
@@ -314,6 +322,7 @@ export function forgetSaves() {
   files.clear();
   adopted.clear();
   converted.clear();
+  unsent.clear();
   smalls.clear();
   kept.clear();
   gone.clear();
@@ -356,6 +365,14 @@ const atFirst = {
       ColorBack: -1,
       FontSize: 14,
       DrawingSegment: "",
+    }),
+    // Found on the image in slot 7, in the mount's pixels.
+    onMount(912_904, {
+      DocNum: 912_707,
+      ColorDraw: 0x80c4005b | 0,
+      DrawType: "Polygon",
+      DrawingSegment: "60,300;200,300;200,400;60,400",
+      Finding: { Service: "Pearl", Layer: 5, Details: "Made-up caries" },
     }),
   ],
 };
@@ -455,13 +472,16 @@ const mountDocuments = (MountNum, patients) =>
     ? [...new Set([...kept.keys(), ...brought.keys()])].map((DocNum) => documentOf(DocNum, patients)).filter(Boolean)
     : madeFor(MountNum, patients)
   ).filter(({ Document }) => Document.MountItemNum && mountNumOf(Document) === MountNum);
+/** The second image of each patient was sent and had nothing. */
+const analysisOf = (DocNum) =>
+  DocNum % 1000 === 2 && !unsent.has(DocNum) ? { Status: "NoResults", DateTSent: taken, DateTChecked: taken } : null;
 const shown = ({ Document, Adjustments, IsNoteFile }) => ({
   Document,
   ETag: versionOf(Document.DocNum),
   IsNoteFile,
   Adjustments,
   Pair: null,
-  Analysis: null,
+  Analysis: analysisOf(Document.DocNum),
 });
 /** Each patient but one is made with a mount of their own number. */
 const mountOf = (MountNum) => ({
@@ -973,6 +993,18 @@ export function savesOf({ patients, change }) {
         drawingsOf.get(key).filter((other) => other !== one),
       );
       tellDrawn(one);
+    },
+    "DELETE /documents/{}/Analysis": ({ session, nums: [DocNum], request }) => {
+      needs(session, "ImageEdit");
+      const one = anyOf({ DocNum, ETag: request.headers["if-match"] });
+      unsent.add(DocNum);
+      drawnOnDocument(documentOf(DocNum, patients));
+      for (const key of [`d${DocNum}`, ...(one.MountItemNum ? [`m${mountNumOf(one)}`] : [])])
+        drawingsOf.set(
+          key,
+          drawnOn(key).filter((other) => !other.Finding || other.DocNum !== DocNum),
+        );
+      tellDocument(DocNum);
     },
     "PUT /documents/{}/Thumbnail": ({ nums: [DocNum], request, given: { Picture } }) => {
       anyOf({ DocNum, ETag: request.headers["if-match"] });

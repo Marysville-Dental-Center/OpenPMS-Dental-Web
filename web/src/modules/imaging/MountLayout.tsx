@@ -17,6 +17,7 @@ import { onPicture } from "../../ui/image-viewer/onPicture";
 import { ARROWS, watchSize } from "../../ui/image-viewer/onScreen";
 import { Aids } from "../../ui/image-viewer/PointerAids";
 import { type Hand, useHand } from "../../ui/image-viewer/useHand";
+import type { OnPoint } from "../../ui/image-viewer/useStage";
 import { Failed } from "../../ui/States";
 import type { MountAnswer, MountedDocument } from "./answers";
 import { hasFilters } from "./changes/look";
@@ -64,6 +65,8 @@ export interface MountLayoutProps {
   hidden: Hidden;
   /** A tool that draws on the mount. As long as there is one, the slots aren't used. */
   hand?: Hand | undefined;
+  /** Where the pointer is on the mount while it does nothing. */
+  onPoint?: OnPoint | undefined;
 }
 
 export interface Changing extends Dragging {
@@ -130,6 +133,7 @@ function Layout({
   drawn,
   hidden,
   hand,
+  onPoint,
 }: MountLayoutProps) {
   const around = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -162,6 +166,16 @@ function Layout({
       <div ref={stage} className={styles.stage} data-one={one !== null}>
         <div
           className={styles.sheet}
+          onPointerMove={(event) => {
+            if (!onPoint || hand || drag || event.buttons !== 0) return;
+            const { clientX, clientY } = event;
+            const box = event.currentTarget.getBoundingClientRect();
+            const x = ((clientX - box.left) * Width) / (box.width || Width);
+            const y = ((clientY - box.top) * Height) / (box.height || Height);
+            onPoint({ x, y, clientX, clientY });
+          }}
+          onPointerDown={() => onPoint?.(null)}
+          onPointerLeave={() => onPoint?.(null)}
           style={
             {
               aspectRatio: `${Width} / ${Height}`,
@@ -376,7 +390,7 @@ function aloneOf({ Xpos = 0, Ypos = 0, Width = 0, Height = 0 }: Place["slot"], m
 interface PlacesProps
   extends Omit<
       MountLayoutProps,
-      "mount" | "changing" | "isOne" | "aids" | "done" | "incoming" | "drawn" | "hidden" | "hand"
+      "mount" | "changing" | "isOne" | "aids" | "done" | "incoming" | "drawn" | "hidden" | "hand" | "onPoint"
     >,
     Omit<ReturnType<typeof useDragging>, "drag"> {
   mount: MountAnswer;

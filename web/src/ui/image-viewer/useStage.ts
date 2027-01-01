@@ -48,7 +48,10 @@ export type PictureActs = {
   onMenu?: ((at: Point) => void) | undefined;
   /** A double click, while no tool is in use. */
   onOpen?: (() => void) | undefined;
+  /** Where the pointer is while it does nothing, in pixels of the picture and in the window. Null: no more. */
+  onPoint?: OnPoint | undefined;
 };
+export type OnPoint = (at: (Point & { clientX: number; clientY: number }) | null) => void;
 
 /** In pixels of the picture. */
 type Marks = { points: Point[]; cursor: Point };
@@ -60,7 +63,7 @@ export function useStage<E extends HTMLElement, Name extends string>(
   tools: Record<Name, Tool>,
   /** Dragging with the right button: how far from where it began, in CSS pixels. */
   onRight?: (is: "begun" | "moving" | "done", x: number, y: number) => void,
-  { onMenu, onOpen }: PictureActs = {},
+  { onMenu, onOpen, onPoint }: PictureActs = {},
   /** A tool of the page's own, in place of those here. */
   hand?: Hand,
 ) {
@@ -175,6 +178,7 @@ export function useStage<E extends HTMLElement, Name extends string>(
   function onPointerDown(event: PointerEvent<E>) {
     const at = pointIn(event);
     event.currentTarget.setPointerCapture(event.pointerId);
+    onPoint?.(null);
     pointers.current.set(event.pointerId, at);
     // A second finger makes it a zoom, never the end of a line.
     if (pointers.current.size > 1) {
@@ -199,6 +203,7 @@ export function useStage<E extends HTMLElement, Name extends string>(
     if (marks && drag.current?.button !== 2) setMarks({ ...marks, cursor: markAt(at) });
     const now = drag.current;
     if (!now || now.button === 0) held.move(event, toPicture(matrix, at));
+    if (!now && !hand && !tool) onPoint?.({ ...toPicture(matrix, at), clientX: event.clientX, clientY: event.clientY });
     if (!last || !now) return;
     const x = event.clientX - now.clientX;
     const y = event.clientY - now.clientY;
@@ -293,6 +298,7 @@ export function useStage<E extends HTMLElement, Name extends string>(
       onPointerMove,
       onPointerUp,
       onPointerCancel: onPointerUp,
+      onPointerLeave: () => onPoint?.(null),
       onContextMenu,
       onDoubleClick: () => void (tool === null && !hand && onOpen?.()),
     },

@@ -24,6 +24,7 @@ import { FIRST_COLOR, groundFor } from "./changes/drawings";
 import { crop, flip, isRectangle, type Lie, lieOf, rotate } from "./changes/lie";
 import { drawnFilters, isDicom } from "./changes/look";
 import styles from "./DocumentPicture.module.css";
+import { AnalysisWords, LayersButton } from "./drawing/Layers";
 import { FROM, scaleOnImage } from "./drawing/scale";
 import { drawnOnImage, hiddenByMount } from "./drawing/shownHere";
 import { useDrawing } from "./drawing/useDrawing";
@@ -141,7 +142,7 @@ function Color({ picture, ...props }: Shown & { picture: MountPicture }) {
   const { acts, menu } = usePictureMenu(props, turning);
   const tell = useTell();
   const aids = useAids();
-  const { drawn, words, below, draw } = useDraw(view, enhancing, picture);
+  const { drawn, words, below, draw, onPoint } = useDraw(view, enhancing, picture);
   const why = blockedText(enhancing.blocked);
   const noDrag = `Dragging with the right button is for gray images. Of a picture in color, change brightness and contrast with the sliders of Enhance${isSmall ? ": open it large" : ""}.`;
   return (
@@ -154,7 +155,7 @@ function Color({ picture, ...props }: Shown & { picture: MountPicture }) {
         readOnlyReason={why}
         whyNoMeasure="Between two points one measures gray images. In a picture in color, press Draw, draw a line, and press Measure there."
         onRightDrag={() => tell({ kind: "info", text: why ?? noDrag })}
-        acts={acts}
+        acts={{ ...acts, onPoint }}
         aids={aids}
         filters={drawnFilters(enhancing.look.filters)}
         drawn={drawn}
@@ -213,6 +214,13 @@ function useDraw(view: View, enhancing: Enhancing, size: Size) {
         ? "On an image of a mount one draws in the mount itself: press The whole mount, and there Draw."
         : undefined,
     save: enhancing.draw,
+    layersButton: (
+      <LayersButton
+        drawings={view.Drawings}
+        of={{ docNum, what: Place ? "mount item" : "document", blocked: enhancing.blocked }}
+        onDelete={enhancing.deleteFindings}
+      />
+    ),
   });
   return {
     ...drawing,
@@ -220,6 +228,8 @@ function useDraw(view: View, enhancing: Enhancing, size: Size) {
     below: (
       <>
         {drawing.hidden}
+        <AnalysisWords status={view.Analysis?.Status} />
+        {drawing.atPointer}
         <MountWords {...of} />
       </>
     ),
@@ -286,7 +296,7 @@ function Gray({ image, ...props }: Shown & { image: ViewerImage }) {
   const { filters } = look;
   const aids = useAids();
   const filtered = useMemo(() => drawnFilters(filters), [filters]);
-  const { drawn, words, below, draw, scale } = useDraw(view, enhancing, image);
+  const { drawn, words, below, draw, scale, onPoint } = useDraw(view, enhancing, image);
   useKeys([{ keys: "O", does: "The image without what Enhance does, until the next click", run: toggleOriginal }]);
 
   const { DocNum: docNum = 0 } = view.Document;
@@ -322,7 +332,7 @@ function Gray({ image, ...props }: Shown & { image: ViewerImage }) {
           turning={turning}
           readOnlyReason={why}
           onWindow={(window, isSettled) => void choose({ window, filters }, isSettled)}
-          acts={acts}
+          acts={{ ...acts, onPoint }}
           aids={aids}
           scaleWords={scale ? FROM[scale.from] : undefined}
           drawn={drawn}
