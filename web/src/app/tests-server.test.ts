@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test, vi } from "vitest";
+import { takeRefused } from "./tests-server";
 
 test("a save without the version that the server wants is refused, whatever server a test has", async () => {
   const heard: string[] = [];
@@ -17,8 +18,9 @@ test("a save without the version that the server wants is refused, whatever serv
   expect(heard).toEqual([]);
   await send("/api/v1/claims/14/Delete", "POST", { "If-Match": '"1"' });
   await send("/api/v1/claims/14/Edit", "GET");
-  await send("/api/v1/claims/Send", "POST");
+  await send("/api/v1/claims/14/Edit", "GET");
   expect(heard).toHaveLength(3);
+  takeRefused();
 });
 
 test("what is made new has no version yet: only the save of a stored one is refused", async () => {
@@ -49,6 +51,8 @@ test("a time without its offset is refused, wherever the specification has one, 
     400,
   );
   expect(heard).toEqual([]);
+  // What was refused makes every other test red, whatever it looks at.
+  expect(takeRefused()).toHaveLength(2);
   for (const time of [
     "2026-12-31T00:00:00-08:00",
     "2026-12-31T08:00:00Z",

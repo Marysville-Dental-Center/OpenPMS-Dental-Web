@@ -42,8 +42,8 @@ test("a field has a name of its own, and a pick list its items", () => {
   expect(fieldBody(list, 5)).toMatchObject({
     PatFieldDefNum: 5,
     PickItems: [
-      { PatFieldPickItemNum: 1, Name: "A", ItemOrder: 0 },
-      { Name: "B", ItemOrder: 1 },
+      { PatFieldPickItemNum: 1, Name: "A" },
+      { Name: "B" },
     ],
   });
   expect(fieldBody(list, null).PickItems[1]).not.toHaveProperty("PatFieldPickItemNum");

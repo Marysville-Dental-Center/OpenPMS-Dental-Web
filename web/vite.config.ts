@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import react from "@vitejs/plugin-react";
 import { loadEnv, type Plugin } from "vite";
 import { configDefaults, defineConfig } from "vitest/config";
+import type { Reporter } from "vitest/node";
 import { headersOfDevelopment } from "./dev/headers.mjs";
 
 // The tests run where it is another day than in the practice, so that a page shows if it takes the computer's day for the practice's.
@@ -23,6 +24,21 @@ const partsOfFrame: Plugin = {
   },
 };
 
+/** A unit test that wants a page before its first test begins is told where it belongs; within a test src/app/tests-unit.ts says so. */
+const saysWhereItBelongs: Reporter = {
+  onTestModuleEnd: (file) => {
+    if (file.project.name !== "unit") return;
+    if (
+      file
+        .errors()
+        .some(({ message }) => /\b(document|window|DOMParser|\w+Storage|HTML\w*Element) is not defined/.test(message))
+    )
+      console.error(
+        `\nA unit test has no page: name the file ${file.relativeModuleId}x, then it is in the suite of the pages.`,
+      );
+  },
+};
+
 export default defineConfig(({ mode }) => {
   // Where the development server gets its answers: made up by dev/pretend.mjs, or a real web server by OPENPMS_SERVER=http://...
   const server = loadEnv(mode, ".", "OPENPMS_").OPENPMS_SERVER ?? "http://127.0.0.1:5272";
@@ -40,6 +56,7 @@ export default defineConfig(({ mode }) => {
     test: {
       css: { include: /\.css\?raw/ },
       testTimeout: 30_000,
+      reporters: ["default", saysWhereItBelongs],
       // A test's name says its suite: one.test.ts needs nothing around it, and everything else is a page's test. So none can be in neither.
       projects: [
         {

@@ -166,7 +166,7 @@ test("only what the web server itself wants to be sent again is sent again", asy
     [503, "send_again"],
   ] as const) {
     fetch.mockReset().mockImplementation(async () => refused(status, code, "30"));
-    const save = api("arriveAppointment", { Path: { AptNum: 7 } } as never);
+    const save = api("arriveAppointment", { Path: { AptNum: 7 }, Body: {} });
     await expect(save).rejects.toMatchObject({ code, after: 30 });
     expect(fetch).toHaveBeenCalledTimes(1);
   }

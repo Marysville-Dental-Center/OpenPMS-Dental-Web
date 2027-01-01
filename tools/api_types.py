@@ -7,7 +7,7 @@
   web/src/api/changed-by.ts        which events make which of them old
   web/src/api/screens.ts           which screens the answer of a save can bring along
   web/src/api/wants-version.ts     which of them are taken only with the version of the record; for tests and tools
-  web/src/api/times.ts             where a request names a time, which the API takes only with its offset; for tests
+  web/src/api/requests.json        what a request of each has to be, for the tests: their made-up servers refuse what the real one would
   web/src/api/lists.ts             the rows of the lists of getReferenceData, and which events make each list old
   crates/web-server/operations.tsv for the web server: method, path, operationId, whether it reads, saves or carries a file, where it names the computer,
                                    and how many seconds its answer may take
@@ -15,6 +15,8 @@
 
 Run: python3 tools/api_types.py [--spec ../OpenPMS-Dental-API] [--same]
 --same takes the commit in specification.txt, and not the newest one.
+     python3 tools/api_types.py --requests FILE --at COMMIT [--spec ...]
+writes only the table of requests, as another version of the API has it: OPENPMS_REQUESTS=FILE npm run test holds the tests against that one.
 """
 import argparse
 import json
@@ -192,30 +194,63 @@ def wants_version(types, operation, parameters):
     return any(p["in"] == "header" and p["name"].lower() == "if-match" and p.get("required") for p in map(types.open, parameters))
 
 
-def times(types, schema, place="", seen=()):
-    """Where a body has a time (`date-time`), at whatever depth: "Rows[].DateTimeService". `*`: under any name. A date alone is none."""
+# What of a schema decides whether a request fits. The rest says what something means.
+DECIDES = ("type", "enum", "const", "required", "pattern", "minLength", "maxLength", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "minItems",
+           "maxItems", "uniqueItems", "minProperties", "maxProperties", "readOnly")
+FORMATS = ("date", "date-time", "uuid", "duration-hms")
+
+
+def slim(schema, used):
+    """A schema with what decides, and the names of those that it points to."""
+    if not isinstance(schema, dict):
+        return schema
+    out = {k: schema[k] for k in DECIDES if k in schema}
+    if schema.get("format") in FORMATS:
+        out["format"] = schema["format"]
     if "$ref" in schema:
-        if schema["$ref"] not in seen:
-            yield from times(types, types.at(schema["$ref"]), place, (*seen, schema["$ref"]))
-        return
-    if schema.get("format") == "date-time":
-        yield place
+        name = schema["$ref"].removeprefix("#/components/schemas/")
+        used.add(name)
+        out["$ref"] = name
     for word in ("allOf", "oneOf", "anyOf"):
-        for part in schema.get(word, []):
-            yield from times(types, part, place, seen)
-    for name, member in schema.get("properties", {}).items():
-        yield from times(types, member, f"{place}.{name}" if place else name, seen)
-    if isinstance(more := schema.get("additionalProperties"), dict):
-        yield from times(types, more, f"{place}.*" if place else "*", seen)
-    if "items" in schema:
-        yield from times(types, schema["items"], f"{place}[]", seen)
+        if word in schema:
+            out[word] = [slim(part, used) for part in schema[word]]
+    if "properties" in schema:
+        out["properties"] = {k: slim(v, used) for k, v in schema["properties"].items()}
+    for word in ("items", "additionalProperties"):
+        if word in schema:
+            out[word] = slim(schema[word], used)
+    return out
 
 
-def times_of(types, operation, parameters):
-    """Those of its body, and after a "?" those of its query."""
-    content = types.open(operation.get("requestBody", {})).get("content", {}).get("application/json", {})
-    asked = (f"?{p['name']}" for p in map(types.open, parameters) if p["in"] == "query" and types.open(p.get("schema", {})).get("format") == "date-time")
-    return sorted({*times(types, content.get("schema", {})), *asked})
+def requests(spec, found):
+    """What a request of each operation has to be, for the tests: the schemas once, each operation with what it takes."""
+    types, used, operations = Types(spec), set(), {}
+    for name, (method, path, operation, parameters) in sorted(found.items()):
+        one = {"method": method, "path": path}
+        for p in map(types.open, parameters):
+            if p["in"] in ("path", "query"):
+                one.setdefault("inPath" if p["in"] == "path" else "inQuery", {})[p["name"]] = {**slim(p["schema"], used), **({"must": True} if p.get("required") else {})}
+        if "requestBody" in operation:
+            body = types.open(operation["requestBody"])
+            one["mustHaveBody"] = bool(body.get("required"))
+            if "application/json" in body["content"]:
+                one["body"] = slim(body["content"]["application/json"]["schema"], used)
+            # A file goes as it is, beside JSON or alone.
+            if body["content"].keys() - {"application/json"}:
+                one["file"] = True
+        if name in AT_THIS_COMPUTER:
+            one["webServerAdds"] = AT_THIS_COMPUTER[name]
+        operations[name] = one
+    schemas, left = {}, sorted(used)
+    while left:
+        name = left.pop()
+        if name not in schemas:
+            more = set()
+            schemas[name] = slim(spec["components"]["schemas"][name], more)
+            left += sorted(more - schemas.keys())
+    lines = [f'  {json.dumps(n)}: {json.dumps(s, separators=(",", ":"))}' for n, s in sorted(schemas.items())]
+    asked = [f'  {json.dumps(n)}: {json.dumps(o, separators=(",", ":"))}' for n, o in operations.items()]
+    return '{"schemas": {\n' + ",\n".join(lines) + '\n}, "operations": {\n' + ",\n".join(asked) + "\n}}\n"
 
 
 def names_a_computer(types, schema, seen=()):
@@ -244,14 +279,22 @@ def main():
     args = argparse.ArgumentParser()
     args.add_argument("--spec", default=str(ROOT.parent / "OpenPMS-Dental-API"))
     args.add_argument("--same", action="store_true")
+    args.add_argument("--requests")
+    args.add_argument("--at")
     args = args.parse_args()
     given = (API / "operations.txt").read_text(encoding="utf-8")
     # When two have added operations at the same time, git keeps the lines of both (.gitattributes), in any order.
     lines = sorted(set(given.split()))
     faults = [f"{name}: the page may not ask this itself" for name in lines if NEVER.match(name)]
-    commit = (API / "specification.txt").read_text(encoding="utf-8").strip() if args.same else git(args.spec, "rev-parse", "origin/main").strip()
+    commit = args.at or ((API / "specification.txt").read_text(encoding="utf-8").strip() if args.same else git(args.spec, "rev-parse", "origin/main").strip())
     spec = yaml.load(git(args.spec, "show", f"{commit}:dist/openapi.yaml"), getattr(yaml, "CSafeLoader", yaml.SafeLoader))
     found = find(spec, set(lines))
+    if args.requests:
+        # Another version: what it doesn't have yet isn't there, and the tests say so where a page asks for it.
+        every = {o["operationId"] for item in spec["paths"].values() for o in item.values() if isinstance(o, dict) and "operationId" in o}
+        Path(args.requests).write_text(requests(spec, find(spec, every)), encoding="utf-8")
+        print(f"{len(every)} operations, from {commit[:8]}; it lacks {', '.join(sorted(set(lines) - every)) or 'none'} of the page's")
+        return 0
     faults += [f"{name}: the specification has no such operation" for name in lines if name not in found]
     faults += computer_faults(spec, found)
     faults += [f"{name}: LONG names it, and the specification has no such operation" for name in sorted(LONG.keys() - find(spec, set(LONG)).keys())]
@@ -293,10 +336,7 @@ def main():
     text = head + "/** What the API takes only with the version of the record (`If-Match`). Only for tests and tools/check_versions.py: nothing of it goes into the page. */\n"
     text += 'import type { Operations } from "./types";\n\nexport const WANTS_VERSION: readonly (keyof Operations)[] = [\n'
     (API / "wants-version.ts").write_text(text + "".join(f"  {json.dumps(name)},\n" for name in wanted) + "];\n", encoding="utf-8")
-    text = head + "/** Where a request names a time, by operation: in its body, or after `?` in its query. The API takes none without an offset. Only for tests. */\n"
-    text += 'import type { Operations } from "./types";\n\nexport const TIMES: { readonly [Name in keyof Operations]?: readonly string[] } = {\n'
-    text += "".join(f"  {name}: {json.dumps(places)},\n" for name in lines if (places := times_of(types, *found[name][2:])))
-    (API / "times.ts").write_text(text + "};\n", encoding="utf-8")
+    (API / "requests.json").write_text(requests(spec, found), encoding="utf-8")
     (API / "lists.ts").write_text(head + lists(spec, find(spec, {"getReferenceData"})["getReferenceData"][2]), encoding="utf-8")
     rows = ([method, path, name, kind(method, found[name][2]), AT_THIS_COMPUTER.get(name, ""), str(LONG.get(name, ""))] for name, method, path, _ in operations)
     (ROOT / "crates/web-server/operations.tsv").write_text("".join("\t".join(row).rstrip("\t") + "\n" for row in rows), encoding="utf-8")

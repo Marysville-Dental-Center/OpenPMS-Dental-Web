@@ -5,6 +5,10 @@ import { afterEach, vi } from "vitest";
 import { Frame } from "../../app/Frame";
 import { lists, makeSchool } from "./made-up/school.mjs";
 
+/** As the server writes the version of a list: letters and numbers that are others when its rows are. */
+const versionOf = (rows: unknown) =>
+  [...JSON.stringify(rows)].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 2 ** 40, 7).toString(36);
+
 /** A Tuesday. */
 export const today = "2027-01-12";
 afterEach(cleanup);
@@ -90,7 +94,7 @@ export function open(
     "GET /referencedata": (query) => ({
       Items: (query.get("Lists") ?? "")
         .split(",")
-        .map((Name) => ({ Name, Version: JSON.stringify(rowsOf(Name)), Rows: rowsOf(Name) })),
+        .map((Name) => ({ Name, Version: versionOf(rowsOf(Name)), Rows: rowsOf(Name) })),
       ServerDateTime,
     }),
   };

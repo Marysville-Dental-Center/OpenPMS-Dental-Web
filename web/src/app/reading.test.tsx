@@ -155,7 +155,7 @@ test("what one save tells of several things is read once, and what one deletes o
 
 const period = { Query: { DateFrom: "2027-01-12", DateTo: "2027-01-12", OperatoryNums: [1, 2] } };
 const day = (Body: unknown) => ({ Operation: "getAppointmentPeriod", Result: "There", ETag: '"b"', AsOf: "s.9", Body });
-const confirm = { Path: { AptNum: 55 }, Body: {} } as never;
+const confirm = { Path: { AptNum: 55 }, Body: { Confirmed: 21 } };
 
 function useBook() {
   const book = useApi("getAppointmentPeriod", period, { shown: { Days: ["2027-01-12", "2027-01-12"] } });

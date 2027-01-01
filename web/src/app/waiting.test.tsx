@@ -57,7 +57,7 @@ afterEach(() => {
 
 const period = { Query: { DateFrom: "2027-01-12", DateTo: "2027-01-12", OperatoryNums: [1] } };
 const screens = [{ name: "getAppointmentPeriod", inputs: period }] as const;
-const visit = (AptNum: number) => ({ Path: { AptNum }, Body: {} }) as never;
+const visit = (AptNum: number) => ({ Path: { AptNum }, Body: { Confirmed: 21 } });
 const pass = (milliseconds: number) => act(() => vi.advanceTimersByTimeAsync(milliseconds));
 
 /** The page, which shows the record, and beside it what saves. */

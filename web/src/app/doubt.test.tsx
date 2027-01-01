@@ -49,13 +49,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const adjustment = { PatNum: 912, AdjType: 7, AdjAmt: -5, AdjDate: "2027-01-12" };
 function Form({ etag, hasOwnRule = false }: { etag?: string; hasOwnRule?: boolean }) {
   const [note, setNote] = useState("First");
   const [is, setIs] = useState("new");
   const { save } = useSave("createAdjustment", { record: "the adjustment", hasOwnRule });
   ({ isUnsaved } = useSidePanel());
   const send = async () => {
-    const saved = await save({ Body: { AdjNote: note } as never }, { etag });
+    const saved = await save({ Body: { ...adjustment, AdjNote: note } }, { etag });
     setIs(saved.ok ? "stored" : troubleOf(saved.error).title);
   };
   return (

@@ -51,19 +51,18 @@ export function fieldFault(draft: FieldDraft, others: readonly Pick<Field, "Fiel
     : null;
 }
 
+/** An item as it is saved: its place is where it stands in the list. */
+export const ofItem = ({ key, ...row }: Item): Schemas["PatFieldPickItemSave"] => ({
+  ...(key > 0 && { PatFieldPickItemNum: key }),
+  ...row,
+});
+
 /** The items in their order, each with its number where it has one. */
 export const fieldBody = ({ items, ...rest }: FieldDraft, key: number | null): Schemas["PatFieldDefSave"] => ({
   ...(key !== null && { PatFieldDefNum: key }),
   ...rest,
   FieldName: rest.FieldName.trim(),
-  PickItems:
-    rest.FieldType === "PickList"
-      ? items.map(({ key: item, ...row }, ItemOrder) => ({
-          ...(item > 0 && { PatFieldPickItemNum: item }),
-          ...row,
-          ItemOrder,
-        }))
-      : [],
+  PickItems: rest.FieldType === "PickList" ? items.map(ofItem) : [],
 });
 
 /** Two that are stored as they stand here can be merged. */

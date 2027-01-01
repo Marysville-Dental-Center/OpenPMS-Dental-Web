@@ -204,7 +204,7 @@ export function makeCrm({ start = Date.now(), refuse, sound }) {
     text(72, 71, "Inbound", 2 * hour, latest[71]),
     text(73, 83, "Inbound", 19 * hour, "Here is my insurance card.", {
       Channel: "Mms",
-      Media: [{ MediaIndex: 0, ContentType: "image/png", Bytes: 900 }],
+      Media: [{ MediaIndex: 1, ContentType: "image/png", Bytes: 900 }],
     }),
   ];
   const changes = [

@@ -435,7 +435,7 @@ test("a discount plan is chosen with its dates; the plan's own note is sent only
 });
 
 test("dropping a discount plan asks once, and may keep the note about the patient", async () => {
-  const sub = { DiscountSubNum: 4, DiscountPlanNum: 1, SubNote: "Paid in cash" };
+  const sub = { DiscountSubNum: 4, PatNum: 912, DiscountPlanNum: 1, SubNote: "Paid in cash" };
   own = { DiscountPlanSub: sub, DiscountPlan: { ...savings, ExamFreqLimit: 2 } };
   others["POST /discountplansubs/4/Drop"] = (say) => say(200, {});
   others["GET /discountplansubs"] = (say) => say(200, { Items: [sub], Next: null });
@@ -451,7 +451,7 @@ test("dropping a discount plan asks once, and may keep the note about the patien
 });
 
 test("a discount plan that somebody else has changed since one was asked isn't dropped", async () => {
-  const theirs = { DiscountSubNum: 4, DiscountPlanNum: 1, SubNote: "Paid by card" };
+  const theirs = { DiscountSubNum: 4, PatNum: 912, DiscountPlanNum: 1, SubNote: "Paid by card" };
   own = { DiscountPlanSub: { ...theirs, SubNote: "" }, DiscountPlan: { ...savings, ExamFreqLimit: 2 } };
   others["GET /discountplansubs"] = (say) => say(200, { Items: [theirs], Next: null });
   open();
@@ -514,7 +514,7 @@ test("added insurance whose last answer was lost stays, as it may be complete", 
 });
 
 test("a colleague has changed the discount plan meanwhile: it is said, and only what was typed is put in place of theirs", async () => {
-  const sub = { DiscountSubNum: 4, DiscountPlanNum: 1, SubNote: "Paid in cash", DateTerm: null };
+  const sub = { DiscountSubNum: 4, PatNum: 912, DiscountPlanNum: 1, SubNote: "Paid in cash", DateTerm: null };
   own = { DiscountPlanSub: sub, DiscountPlan: savings };
   others["GET /discountplans"] = (say) => say(200, { Items: [savings], Next: null });
   others["POST /discountplansubs/Save"] = (say) => say(200, {});
@@ -607,7 +607,7 @@ test("a colleague has changed the same adjustment: theirs is named, and the next
 });
 
 test("a colleague has dropped the discount plan meanwhile: it is said, and no save gives it back", async () => {
-  const sub = { DiscountSubNum: 4, DiscountPlanNum: 1, SubNote: "Paid in cash", DateTerm: null };
+  const sub = { DiscountSubNum: 4, PatNum: 912, DiscountPlanNum: 1, SubNote: "Paid in cash", DateTerm: null };
   own = { DiscountPlanSub: sub, DiscountPlan: savings };
   others["GET /discountplans"] = (say) => say(200, { Items: [savings], Next: null });
   open();
@@ -637,7 +637,7 @@ test("a colleague has given the patient a discount plan meanwhile: it is said, a
 });
 
 test("a colleague has changed the discount plan's own note meanwhile: theirs is named before one's own takes its place", async () => {
-  const sub = { DiscountSubNum: 4, DiscountPlanNum: 1, SubNote: "", DateEffective: null, DateTerm: null };
+  const sub = { DiscountSubNum: 4, PatNum: 912, DiscountPlanNum: 1, SubNote: "", DateEffective: null, DateTerm: null };
   own = { DiscountPlanSub: sub, DiscountPlan: savings };
   others["GET /discountplans"] = (say) => say(200, { Items: [savings], Next: null });
   others["GET /discountplansubs"] = (say) => say(200, { Items: [sub], Next: null });

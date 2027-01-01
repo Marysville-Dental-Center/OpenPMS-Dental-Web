@@ -28,6 +28,7 @@ import {
   type Item,
   isOfCareCredit,
   mergeFault,
+  ofItem,
   typeWords,
 } from "./rules";
 
@@ -100,7 +101,7 @@ export function PatientFields() {
       const { data, etag } = await askApi("getPatFieldDefWhole", { Path: { PatFieldDefNum: row.PatFieldDefNum } });
       said(
         await save.save(
-          { Body: { PatFieldDefNum: row.PatFieldDefNum, IsHidden, PickItems: data.PickItems ?? [] } },
+          { Body: { PatFieldDefNum: row.PatFieldDefNum, IsHidden, PickItems: itemsOf(data).map(ofItem) } },
           { etag },
         ),
       );

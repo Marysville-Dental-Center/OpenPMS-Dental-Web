@@ -4,9 +4,9 @@ import { cleanup, configure } from "@testing-library/react";
 import { afterEach, beforeEach, expect } from "vitest";
 import { loadTables } from "../api/tables";
 
-import { refuseAsTheServer } from "./tests-server";
+import { refuseAsTheServer, takeRefused } from "./tests-server";
 
-// Times without their offset are refused in every test. Saves without a version module by module, as each made-up server has to give the versions that
+// What doesn't fit the specification is refused in every test. Saves without a version module by module, as each made-up server has to give the versions that
 // it is asked for. A module that is free of it is written down here.
 refuseAsTheServer({
   hasVersions: () =>
@@ -19,6 +19,10 @@ await loadTables();
 configure({ asyncUtilTimeout: 8_000 });
 // No page stays behind with its timers when the file is done, also where a test has no cleanup of its own.
 afterEach(cleanup);
+afterEach(() => {
+  const faults = [...new Set(takeRefused())];
+  if (faults.length > 0) throw new Error(faults.join("\n"));
+});
 
 // A list with two rows of one key: the grid keeps them apart, but selecting, opening and deleting still mean both. So that is a fault of the page,
 // and its test is red, also where it looked at something else.

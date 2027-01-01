@@ -316,7 +316,7 @@ test("a received picture is saved in a category of the chart's images, once in e
   vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:picture");
   vi.spyOn(URL, "revokeObjectURL").mockReturnValue();
   const { own, asked } = serve([...all, "ImageCreate"]);
-  own["GET /comm/texts/73/media/0"] = () =>
+  own["GET /comm/texts/73/media/1"] = () =>
     new Response("a made-up picture", { headers: { "Content-Type": "image/png" } });
   own["POST /documents/Files"] = ({ PatNum, FileKey, Sha256 }) => ({ PatNum, FileKey, Sha256, FileName: "one.png" });
   own["POST /documents"] = (given) => ({ ...given, DocNum: 71 });
