@@ -22,7 +22,8 @@ import styles from "../Billing.module.css";
 import type { Words } from "../lists";
 import { wordsFor } from "../parts";
 import tables from "../Tables.module.css";
-import { amountText } from "./amounts";
+import { type Already, alreadyText } from "./already";
+import { amountText, sumOf } from "./amounts";
 import { EraClaimDetails, Table } from "./EraClaimDetails";
 import * as entry from "./entry";
 import { codeText, type EraClaim, type EraProcedure } from "./era";
@@ -44,6 +45,8 @@ export interface Entering {
   claims: readonly EraClaim[];
   ClaimNum: number;
   preview: entry.Preview;
+  /** What insurance has paid on the claim before. */
+  already: Already | null;
   /** What was answered before the rows came. The same question isn't asked twice. */
   given: Given;
   words: Words;
@@ -147,6 +150,7 @@ export function EnterPayment(props: Entering) {
     if (isSure && isFine()) change(entry.withUnpaidWrittenOff(rows));
   };
   const notice = entry.notice(rows, window);
+  const before = alreadyText(props.already, entry.addedBy(rows), sumOf(window.claims, "Paid"));
   const patient = preview.Patient ? nameOf(preview.Patient) : "";
   const toggle = (extra: Extra) =>
     setExtras(extras.includes(extra) ? extras.filter((one) => one !== extra) : [...extras, extra]);
@@ -180,6 +184,7 @@ export function EnterPayment(props: Entering) {
             </Button>
           }
         />
+        {before && <Bar kind="warning">{before}</Bar>}
         {notice.length > 0 && (
           <Bar kind="warning">
             <ul className={styles.lines}>

@@ -94,6 +94,47 @@ test("a payment is entered from the payer's amounts, and the next claim follows"
   await waitFor(() => expect(within(row("Model, Carla")).getByText("Yes")).toBeTruthy());
 });
 
+/** 50.00 was typed from the payer's paper, and the server asks before the payment of the ERA goes on top of it. */
+const typedBefore = ({ name, body }: { name: string; body: { Answers?: Record<string, string> } }) => {
+  if (name === "GET /claims/48809/Edit")
+    return { ClaimNum: 48809, ClaimProcs: [{ Status: "Received", InsPayAmt: 50, Etrans835AttachNum: null }] };
+  if (name !== "POST /etranss/700/PreviewClaim" || body.Answers?.era_supplemental === "Yes") return undefined;
+  if (body.Answers) throw new Refusal(409, "cancelled", "Cancelled");
+  const choices = ["Yes", "No"].map((value) => ({ value, label: value }));
+  const text = "You are about to post supplemental payments to this claim.\r\nContinue?";
+  throw new Refusal(409, "question", "A question", { question: { code: "era_supplemental", text, choices } });
+};
+test("a payment was typed before its ERA came: the three amounts stand in the question and above the rows", async () => {
+  const { of } = open(one, { has, instead: typedBefore });
+  await claims();
+  await choose("Model, Carla", "Enter the payment");
+  const question = await screen.findByRole("dialog");
+  const words =
+    "50.00 was entered on this claim already, not from an ERA. With this payment it has 126.00; the payer's message says 76.00.";
+  expect(question.textContent).toMatch(new RegExp(`${words}You are about to post supplemental payments`));
+  expect(document.activeElement?.textContent).toBe("No");
+  await expectNoAxeFaults();
+  press("Yes", question);
+  const entry = await panel(/^Model, Carla, claim of/);
+  within(entry).getByText(words);
+  // Only what is still missing is entered: the sentence goes along.
+  fireEvent.change(await within(entry).findByLabelText("Ins Pay, EX004"), { target: { value: "-2" } });
+  within(entry).getByText(/With this payment it has 76\.00; the payer's message says 76\.00\./);
+  expect(of("POST /etranss/700/ReceiveClaim")).toHaveLength(0);
+});
+
+test("who answers No enters nothing", async () => {
+  const { of } = open(one, { has, instead: typedBefore });
+  await claims();
+  await choose("Model, Carla", "Enter the payment");
+  press("No", await screen.findByRole("dialog"));
+  await waitFor(() =>
+    expect(of("POST /etranss/700/PreviewClaim").at(-1)?.body.Answers).toEqual({ era_supplemental: "No" }),
+  );
+  expect(of("POST /etranss/700/ReceiveClaim")).toHaveLength(0);
+  expect(screen.queryByRole("complementary")).toBeNull();
+});
+
 test("a claim without a match is picked, and a deductible goes on the row where one types", async () => {
   const { of } = open(one, { has });
   await claims();

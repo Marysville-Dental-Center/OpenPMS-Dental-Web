@@ -38,7 +38,7 @@ import { missingToPost } from "./usePosting";
 export function OneEra({ EtransNum, set, words }: { EtransNum: number; set: string | undefined; words: Words }) {
   const memory = useQueryClient();
   const inputs = useMemo(
-    () => ({ Path: { EtransNum }, Query: { ...(set && { TransactionSet: set }) } }),
+    () => ({ Path: { EtransNum }, Query: { Parts: ["Sums" as const], ...(set && { TransactionSet: set }) } }),
     [EtransNum, set],
   );
   const opening = useOpened("getEraEdit", inputs);

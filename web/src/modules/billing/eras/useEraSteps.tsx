@@ -2,6 +2,7 @@
 // The steps of one ERA: matching its claims, entering what was paid on each, and the payment of all.
 
 import { useRef, useState } from "react";
+import { ask as askApi } from "../../../api/client";
 import { Inside } from "../../../app/Inside";
 import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
@@ -9,15 +10,24 @@ import { isCancelled, useSaveAsking } from "../../../app/questions";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { useAsk } from "../../../ui/Dialog";
+import { toCents } from "../../../ui/money";
 import { Panel } from "../../../ui/Panel";
 import styles from "../Billing.module.css";
 import type { Words } from "../lists";
 import { useGo, wordsFor } from "../parts";
+import { type Already, alreadyOf, alreadyText } from "./already";
+import { sumOf } from "./amounts";
 import { ChooseClaim } from "./ChooseClaim";
 import { EnterPayment, type Given } from "./EnterPayment";
 import { EraClaimDetails } from "./EraClaimDetails";
 import * as rules from "./era";
 import { postedText } from "./list";
+
+const paidBefore: ReadonlySet<string> = new Set([
+  "era_claim_already_entered",
+  "era_same_payment_other_era",
+  "era_supplemental",
+]);
 
 function Details({ claim }: { claim: rules.EraClaim }) {
   const { close } = useSidePanel();
@@ -87,18 +97,40 @@ export function useEraSteps({
 
   const showDetails = (claim: rules.EraClaim) => void open(<Details claim={claim} />);
 
+  /** Read anew, as somebody may have typed it a minute ago. Who may not look at claims has the sum that the ERA came with. */
+  const before = async (claim: rules.EraClaim, ClaimNum: number): Promise<Already | null> => {
+    if (claim.IsPreauth || claim.IsReversal) return null;
+    const ofEra = claim.Sums ? { all: toCents(claim.Sums.InsPayAmt), typed: null } : null;
+    if (missing("ClaimView").needs) return ofEra;
+    return askApi("getClaimEdit", { Path: { ClaimNum } }).then(
+      ({ data }) => alreadyOf(data.ClaimProcs ?? []),
+      () => ofEra,
+    );
+  };
+
   /** The rows that the API proposes, after what it asks, beside the page. */
   const enter = async (era: rules.Era, claim: rules.EraClaim, ClaimNum: number) => {
     if (missing("InsPayCreate").needs) return showDetails(claim);
     const { ClpSegmentIndex } = claim;
-    const { saved, answers } = await saveAsking<"previewEraClaim", string>((Answers) =>
-      preview({
-        Path,
-        Body: { ClpSegmentIndex, ClaimNum, ...(Object.keys(Answers).length > 0 && { Answers }) },
-      }),
+    const claims = era.Message?.Claims ?? [];
+    const says = sumOf(rules.togetherWith(claims, claim), "Paid");
+    let already: Already | null = null;
+    const reading = before(claim, ClaimNum).then((found) => {
+      already = found;
+    });
+    const { saved, answers } = await saveAsking<"previewEraClaim", string>(
+      async (Answers) => {
+        const answered = await preview({
+          Path,
+          Body: { ClpSegmentIndex, ClaimNum, ...(Object.keys(Answers).length > 0 && { Answers }) },
+        });
+        await reading;
+        return answered;
+      },
+      // Each of its questions is whether the money is on the claim already.
+      (code) => (paidBefore.has(code) ? alreadyText(already, says, says) : null),
     );
     if (!saved.ok) throw saved.error;
-    const claims = era.Message?.Claims ?? [];
     const after = nextOf(claims, ClpSegmentIndex);
     await open(
       <EnterPayment
@@ -107,6 +139,7 @@ export function useEraSteps({
         claims={claims}
         ClaimNum={ClaimNum}
         preview={saved.data}
+        already={already}
         given={answers as Given}
         words={words}
         next={after && rules.nameText(after.Patient)}

@@ -199,18 +199,22 @@ function unreadWords({ Unreadable = [] }: Preview): string[] {
     : [...words.slice(0, mostUnread - 1), `And ${words.length - mostUnread + 1} more.`];
 }
 
+/** What the rows put on the claim as they stand. A row that was paid before counts with what this payment adds. */
+export const addedBy = (rows: readonly Row[]): Cents =>
+  rows.reduce(
+    (all, row) =>
+      all + (typed(row.insPay) ?? 0) - (row.of.Status === "NotReceived" ? 0 : toCents(row.of.Stored?.InsPayAmt ?? 0)),
+    0,
+  );
+
 /** What stands above the rows when something of the ERA is in none of them, or can't be read. Nothing when every line has its row. */
 export function notice(rows: readonly Row[], window: Window): string[] {
   const { preview, claims } = window;
   const lines = preview.WithoutRow ?? [];
   const unread = unreadWords(preview);
   if (lines.length === 0 && unread.length === 0) return [];
-  // A row that was paid before counts with what this payment adds.
-  const added = (row: Row): Cents =>
-    (typed(row.insPay) ?? 0) - (row.of.Status === "NotReceived" ? 0 : toCents(row.of.Stored?.InsPayAmt ?? 0));
-  const sum = (some: readonly Row[]): Cents => some.reduce((all, row) => all + added(row), 0);
-  const inTotal = sum(rows.filter(isTotal));
-  const entered = inTotal + sum(rows.filter((row) => !isTotal(row)));
+  const inTotal = addedBy(rows.filter(isTotal));
+  const entered = addedBy(rows);
   const paid = sumOf(claims, "Paid");
   const missing = paid === null ? 0 : paid - entered;
   const begin = paid === null ? "" : `The ERA paid ${showMoney(paid)} on the claim. `;

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A save that the API answers with a question: it is asked, and the save sent again with the answer, until there are no more.
-import { useCallback } from "react";
+import { createElement, Fragment, type ReactNode, useCallback } from "react";
 import { ApiError } from "../api/client";
 import type { Operations } from "../api/types";
 import { useAsk, useChoose } from "../ui/Dialog";
@@ -46,6 +46,7 @@ const isYesOrNo = (values: readonly string[]) => values.every((value) => value =
  * `const { saved, answers } = await saveAsking((Answers) => save({ Path, Body: { ...body, Answers } }, options))`. Who answered "No" to
  * something that the save depends on gets a refusal with the code `cancelled`: nothing was saved, and there is nothing to say about it. So
  * it is for a question with more choices (`saveAsking<"sendClaims", "Send" | "Print" | ...>`) that somebody closed without one.
+ * `above`: what the page knows to the question of this code. It is read before the server's words.
  */
 export function useSaveAsking() {
   const ask = useAsk();
@@ -53,13 +54,15 @@ export function useSaveAsking() {
   return useCallback(
     async <N extends keyof Operations, Value extends string = "Yes" | "No">(
       send: (answers: Answers<Value>) => Promise<Saved<N>>,
+      above?: (code: string) => string | null,
     ): Promise<{ saved: Saved<N>; answers: Answers<Value> }> => {
       const answers: Answers<Value> = {};
       for (let count = 0; ; count++) {
         const saved = await send({ ...answers });
         const question = saved.ok ? undefined : questionOf(saved.error);
         if (!question || question.code in answers || count >= most) return { saved, answers };
-        const { code, text, choices } = question;
+        const { code, choices } = question;
+        const text = withAbove(above?.(code), question.text);
         const title = "One question";
         if (isYesOrNo(choices.map((one) => one.value))) {
           const label = (value: string) => choices.find((one) => one.value === value)?.label ?? value;
@@ -76,6 +79,9 @@ export function useSaveAsking() {
     [ask, choose],
   );
 }
+
+const withAbove = (above: string | null | undefined, text: string): ReactNode =>
+  above ? createElement(Fragment, null, createElement("p", null, above), createElement("p", null, text)) : text;
 
 const cancelled = () => new ApiError({ type: "", title: "Canceled", status: 409, code: "cancelled" }, null);
 export const isCancelled = (error: unknown): boolean => error instanceof ApiError && error.code === "cancelled";
