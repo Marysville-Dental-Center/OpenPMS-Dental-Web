@@ -1480,7 +1480,6 @@ export interface Schemas {
   UserGroupCreate: { Description: string };
   UserGroupList: { Items: Array<Schemas["UserGroup"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   UserGroupUpdate: { Description?: string };
-  UnallocatedSplit: { PatNum: number; SplitAmt: number; ProcNum?: number | null; AdjNum?: number | null; PayPlanNum?: number | null; PayPlanChargeNum?: number | null };
   UserOdFkeyType: "ImageCategoryExpanded" | "ClinicLast" | "WikiHomePage" | "AutoNoteExpandedCats" | "TaskCollapse" | "CommlogPersistClearNote" | "CommlogPersistClearEndDate" | "CommlogPersistUpdateDateTimeWithNewPatient" | "PerioCurrentExamOnly" | "SmsGroupBy" | "TaskListBlock" | "Program" | "SuppressLogOffMessage" | "AcctProcBreakdown" | "ProgramUserName" | "ProgramPassword" | "Dashboard" | "UserTheme" | "DynamicChartLayout" | "PerioAutoAdvanceFacialsFirst" | "LogOffTimerOverride" | "ReceivedSupplyOrders" | "ToothChartUsesDiffColorByProv" | "ShowAutomatedCommlog" | "QueryMonitorHasStackTraces" | "WikiSearchIncludeContent" | "TaskBlockedMakeSound" | "ImageSelectorWidth" | "DefaultMapSetting" | "DefaultTestingTeamJM" | "PerioShowCurrentProbingOnly" | "PatientFormsView";
   UserOdPref: { UserOdPrefNum?: number; UserNum?: number | null; Fkey?: number; FkeyType?: Schemas["UserOdFkeyType"]; ValueString?: string; ClinicNum?: number | null };
   UserOdPrefList: { Items: Array<Schemas["UserOdPref"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
