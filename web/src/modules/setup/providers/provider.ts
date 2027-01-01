@@ -200,12 +200,25 @@ export const orderOf = (all: readonly Listed[], shown: readonly number[]): reado
   );
 
 type Counted = { By: string; Num: number; PatStatus: string; Count: number };
-/** Deleted and deceased patients aren't counted in the list. */
 /** Every patient of these, whatever their status: so many get another one when all are moved. */
 export const allOf = (items: readonly Counted[], by: "PriProv" | "SecProv", numbers: readonly number[]): number =>
   items.filter((one) => one.By === by && numbers.includes(one.Num)).reduce((sum, { Count }) => sum + Count, 0);
 
+/** Deleted and deceased patients aren't counted in the list. */
 export const countOf = (items: readonly Counted[], by: "PriProv" | "SecProv", number: number): number =>
   items
     .filter((one) => one.By === by && one.Num === number && one.PatStatus !== "Deleted" && one.PatStatus !== "Deceased")
     .reduce((sum, { Count }) => sum + Count, 0);
+
+/** The permission that changes a provider: in a dental school an instructor and a student with a user have their own. */
+export const rightFor = (
+  { IsInstructor, SchoolClassNum }: Pick<Listed, "IsInstructor" | "SchoolClassNum">,
+  isOfSchool: boolean,
+): "ProviderEdit" | "AdminDentalInstructors" | "AdminDentalStudents" =>
+  !isOfSchool
+    ? "ProviderEdit"
+    : IsInstructor
+      ? "AdminDentalInstructors"
+      : SchoolClassNum
+        ? "AdminDentalStudents"
+        : "ProviderEdit";

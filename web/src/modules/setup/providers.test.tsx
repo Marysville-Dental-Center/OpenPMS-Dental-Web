@@ -12,6 +12,7 @@ import {
   orderOf,
   providersShown,
   requestOf,
+  rightFor,
   type Whole,
 } from "./providers/provider";
 import { openAt } from "./testing";
@@ -120,6 +121,14 @@ test("deleted and deceased patients don't count", () => {
 });
 
 const has = ["ProviderEdit", "ProviderAdd", "ProviderAlphabetize", "SecurityAdmin", "PatPriProvEdit"];
+
+test("who changes a provider, and an instructor of a dental school", () => {
+  const doctor = { IsInstructor: false, SchoolClassNum: null };
+  expect(rightFor(doctor, true)).toBe("ProviderEdit");
+  expect(rightFor({ ...doctor, IsInstructor: true }, true)).toBe("AdminDentalInstructors");
+  expect(rightFor({ ...doctor, SchoolClassNum: 4 }, true)).toBe("AdminDentalStudents");
+  expect(rightFor({ ...doctor, IsInstructor: true }, false)).toBe("ProviderEdit");
+});
 
 test("a provider is changed, and a second abbreviation is asked about", async () => {
   const { last } = openAt("/lists/providers", { has });

@@ -20,12 +20,13 @@ Who treats and who bills: their order, their numbers, their clinics. The windows
 | Term Date | In the past: after the save the claims that are still open are shown | `FormProvEdit:760` |
 
 **Operations:** `getProviderWhole`, `saveProvider`, `reorderProviders`, `countPatientsBy`, `movePatientsToProvider`, `reassignPrimaryProviders`, `createProviderUsers`, `listProviderOpenClaims`.
-**Permissions:** `ProviderEdit`, `ProviderAdd`, `ProviderAlphabetize`, `SecurityAdmin`, `PatPriProvEdit`.
+**Permissions:** `ProviderEdit` (in a dental school `AdminDentalInstructors` for an instructor with a user), `ProviderAdd`, `ProviderAlphabetize`, `SecurityAdmin`, `PatPriProvEdit`.
 
 ## What is missing
 
 | What | Why |
 |---|---|
 | Students and instructors: their class, user name and password, adding them | With [Dental Schools](../parity.md) |
-| Online Scheduling of a provider | With Online Scheduling |
+| The tab Online Scheduling of a provider: how the free times of their day are released | The rule sets themselves are in [Online Scheduling](online-scheduling.md); the defaults of one provider are set in the Windows app |
+| Allow NewCrop eRx Option | Only for practices that still use the older eRx. It stays as it is |
 | The EHR key, CDAnet | The Windows app; CDAnet is for Canada |

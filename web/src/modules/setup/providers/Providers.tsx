@@ -22,7 +22,7 @@ import { ListPage } from "../ListPage";
 import { CreateUsers } from "./CreateUsers";
 import { ProviderPanel } from "./ProviderPanel";
 import styles from "./Providers.module.css";
-import { allOf, countOf, orderOf, providersShown, type Sieve } from "./provider";
+import { allOf, countOf, orderOf, providersShown, rightFor, type Sieve } from "./provider";
 
 const start: Sieve = { typed: "", withHidden: true, withDeleted: false };
 
@@ -69,6 +69,7 @@ export function Providers() {
   const admin = missing("SecurityAdmin");
   const mayMove = may(admin) ? missing("PatPriProvEdit") : admin;
 
+  const hasUser = (row: Provider) => lists?.Userods.some(({ ProvNum }) => ProvNum === row.ProvNum) ?? false;
   const edit = (row?: Provider) =>
     lists &&
     void open(
@@ -78,7 +79,7 @@ export function Providers() {
         // The new one takes the place of the first that is marked, or the last one.
         before={row ? null : (some[0]?.ProvNum ?? null)}
         lists={lists}
-        readOnly={row ? !may(mayEdit) || row.ProvStatus === "Deleted" : false}
+        readOnly={row ? !may(missing(rightFor(row, isSchool && hasUser(row)))) || row.ProvStatus === "Deleted" : false}
         onClose={close}
       />,
     );
@@ -140,7 +141,15 @@ export function Providers() {
     if (!lists) return;
     if (some.some(({ ProvNum }) => lists.Userods.some((user) => user.ProvNum === ProvNum)))
       return tell({ kind: "danger", text: "Not allowed to create users on providers which already have users." });
-    void open(<CreateUsers providers={some} groups={lists.UserGroups} onClose={close} />, { name: "create users" });
+    void open(
+      // Those of the Central Manager are given in its own tool.
+      <CreateUsers
+        providers={some}
+        groups={lists.UserGroups.filter(({ IsFromCentralManager }) => !IsFromCentralManager)}
+        onClose={close}
+      />,
+      { name: "create users" },
+    );
   };
 
   const count = (by: "PriProv" | "SecProv") => (row: Provider) =>
