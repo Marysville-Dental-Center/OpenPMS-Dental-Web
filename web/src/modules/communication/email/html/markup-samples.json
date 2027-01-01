@@ -1,0 +1,736 @@
+{
+  "about": [
+    "Made-up markups of formatted e-mails, and what the web app makes of each (html), or the word fault where it refuses the markup.",
+    "master: whether it stands within the master template above. Without it, html is the text alone, from <body> to </body>.",
+    "The markup is given exactly as it stands here, also its line ends."
+  ],
+  "master": "<html><head><title>Example</title></head>@@@body@@@</html>",
+  "cases": [
+    {
+      "id": "text",
+      "markup": "Hello",
+      "master": false,
+      "html": "<body><p>Hello</p></body>"
+    },
+    {
+      "id": "empty",
+      "markup": "",
+      "master": false,
+      "html": "<body></body>"
+    },
+    {
+      "id": "empty-with-master",
+      "markup": "",
+      "master": true,
+      "html": "<html><head><title>Example</title></head><body></body></html>"
+    },
+    {
+      "id": "text-with-master",
+      "markup": "Hello\n<b>you</b>",
+      "master": true,
+      "html": "<html><head><title>Example</title></head><body><p>Hello<br /><b>you</b></p></body></html>"
+    },
+    {
+      "id": "spaces-alone",
+      "markup": "   ",
+      "master": false,
+      "html": "<body><p>&nbsp;&nbsp;&nbsp;</p></body>"
+    },
+    {
+      "id": "break-alone",
+      "markup": "\n",
+      "master": false,
+      "html": "<body><p>&nbsp;</p></body>"
+    },
+    {
+      "id": "breaks-only",
+      "markup": "\n\n\n",
+      "master": false,
+      "html": "<body><p><br /><br />&nbsp;</p></body>"
+    },
+    {
+      "id": "lines",
+      "markup": "One\nTwo\n\nThree",
+      "master": false,
+      "html": "<body><p>One<br />Two<br /><br />Three</p></body>"
+    },
+    {
+      "id": "lines-crlf",
+      "markup": "One\r\nTwo\r\n\r\nThree",
+      "master": false,
+      "html": "<body><p>One<br />Two<br /><br />Three</p></body>"
+    },
+    {
+      "id": "table-crlf",
+      "markup": "{|\r\n!Width=\"100\"|Day!!Width=\"50\"|Hours\r\n|-\r\n|Monday||8 to 5\r\n|}",
+      "master": false,
+      "html": "<body><table>\n<tr>\n<th Width=\"100\"><p>Day</p></th>\n<th Width=\"50\"><p>Hours</p></th>\n</tr>\n<tr>\n<td Width=\"100\"><p>Monday</p></td>\n<td Width=\"50\"><p>8 to 5</p></td>\n</tr>\n</table></body>"
+    },
+    {
+      "id": "list-crlf",
+      "markup": "*One\r\n*Two\r\nafter",
+      "master": false,
+      "html": "<body><ul><li><span class=\"ListItemContent\">One</span></li>\n<li><span class=\"ListItemContent\">Two</span></li></ul><p>after</p></body>"
+    },
+    {
+      "id": "break-first-and-last",
+      "markup": "\nOne\n",
+      "master": false,
+      "html": "<body><p><br />One</p></body>"
+    },
+    {
+      "id": "two-breaks-first-and-last",
+      "markup": "\n\nOne\n\n",
+      "master": false,
+      "html": "<body><p><br /><br />One<br />&nbsp;</p></body>"
+    },
+    {
+      "id": "spaces-at-line-starts",
+      "markup": " One\n  Two\n   Three",
+      "master": false,
+      "html": "<body><p>&nbsp;One<br />&nbsp; Two<br />&nbsp;&nbsp;&nbsp;Three</p></body>"
+    },
+    {
+      "id": "spaces-doubled",
+      "markup": "One  two   three    four ",
+      "master": false,
+      "html": "<body><p>One&nbsp;&nbsp;two&nbsp;&nbsp; three&nbsp;&nbsp;&nbsp;&nbsp;four </p></body>"
+    },
+    {
+      "id": "space-before-a-tag",
+      "markup": " <b>One</b>\n  <i>Two</i>",
+      "master": false,
+      "html": "<body><p>&nbsp;<b>One</b><br />&nbsp; <i>Two</i></p></body>"
+    },
+    {
+      "id": "tab",
+      "markup": "One\tTwo",
+      "master": false,
+      "html": "<body><p>One\tTwo</p></body>"
+    },
+    {
+      "id": "nbsp-mark",
+      "markup": "One{{nbsp}}two{{nbsp}}{{nbsp}}three",
+      "master": false,
+      "html": "<body><p>One&nbsp;two&nbsp;&nbsp;three</p></body>"
+    },
+    {
+      "id": "bold",
+      "markup": "<b>One</b>",
+      "master": false,
+      "html": "<body><p><b>One</b></p></body>"
+    },
+    {
+      "id": "italic",
+      "markup": "<i>One</i>",
+      "master": false,
+      "html": "<body><p><i>One</i></p></body>"
+    },
+    {
+      "id": "underline-and-span",
+      "markup": "<u>One</u> <span style=\"color:red;\">two</span>",
+      "master": false,
+      "html": "<body><p><u>One</u> <span style=\"color:red;\">two</span></p></body>"
+    },
+    {
+      "id": "heading1",
+      "markup": "<h1>One</h1>",
+      "master": false,
+      "html": "<body><h1>One</h1></body>"
+    },
+    {
+      "id": "headings-in-a-row",
+      "markup": "<h1>One</h1><h2>Two</h2><h3>Three</h3>",
+      "master": false,
+      "html": "<body><h1>One</h1><h2>Two</h2><h3>Three</h3></body>"
+    },
+    {
+      "id": "heading-with-breaks-around",
+      "markup": "Before\n<h1>One</h1>\nafter",
+      "master": false,
+      "html": "<body><p>Before</p><h1>One</h1><p>after</p></body>"
+    },
+    {
+      "id": "heading-with-two-breaks-around",
+      "markup": "Before\n\n<h1>One</h1>\n\nafter",
+      "master": false,
+      "html": "<body><p>Before<br />&nbsp;</p><h1>One</h1><p><br />after</p></body>"
+    },
+    {
+      "id": "break-within-a-heading",
+      "markup": "<h1>One\ntwo</h1>",
+      "master": false,
+      "html": "<body><h1>One\ntwo</h1></body>"
+    },
+    {
+      "id": "link",
+      "markup": "See <a href=\"https://www.example.com\">our page</a>.",
+      "master": false,
+      "html": "<body><p>See <a href=\"https://www.example.com\">our page</a>.</p></body>"
+    },
+    {
+      "id": "link-with-ampersand",
+      "markup": "<a href=\"https://www.example.com/?a=1&b=2\">our page</a>",
+      "master": false,
+      "html": "<body><p><a href=\"https://www.example.com/?a=1&amp;b=2\">our page</a></p></body>"
+    },
+    {
+      "id": "link-with-single-quotes",
+      "markup": "<a href='https://www.example.com'>our page</a>",
+      "master": false,
+      "html": "<body><p><a href=\"https://www.example.com\">our page</a></p></body>"
+    },
+    {
+      "id": "link-empty",
+      "markup": "<a href=\"\"></a>",
+      "master": false,
+      "html": "<body><p><a href=\"\"></a></p></body>"
+    },
+    {
+      "id": "div",
+      "markup": "<div>One</div>two",
+      "master": false,
+      "html": "<body><p><div>One</div>two</p></body>"
+    },
+    {
+      "id": "color",
+      "markup": "[[color:red|One]]",
+      "master": false,
+      "html": "<body><p><span style=\"color:red;\">One</span></p></body>"
+    },
+    {
+      "id": "color-number",
+      "markup": "[[color:#FF0000|One]] and [[color:#FF0000|two]]",
+      "master": false,
+      "html": "<body><p><span style=\"color:#FF0000;\">One</span> and <span style=\"color:#FF0000;\">two</span></p></body>"
+    },
+    {
+      "id": "color-over-lines",
+      "markup": "[[color:red|One\ntwo]]",
+      "master": false,
+      "html": "<body><p><span style=\"color:red;\">One<br />two</span></p></body>"
+    },
+    {
+      "id": "color-with-a-bar",
+      "markup": "[[color:red|One|two]]",
+      "master": false,
+      "html": "<body><p><span style=\"color:red;\">One|two</span></p></body>"
+    },
+    {
+      "id": "color-without-words",
+      "markup": "[[color:red]]",
+      "master": false,
+      "html": "<body><p>[[color:red]]</p></body>"
+    },
+    {
+      "id": "color-empty",
+      "markup": "[[color:red|]]",
+      "master": false,
+      "html": "<body><p><span style=\"color:red;\"></span></p></body>"
+    },
+    {
+      "id": "font",
+      "markup": "[[font:courier|One]]",
+      "master": false,
+      "html": "<body><p><span style=\"font-family:courier;\">One</span></p></body>"
+    },
+    {
+      "id": "font-with-a-space",
+      "markup": "[[font:Courier New|One two]]",
+      "master": false,
+      "html": "<body><p><span style=\"font-family:Courier New;\">One two</span></p></body>"
+    },
+    {
+      "id": "color-with-two-colons",
+      "markup": "[[color:red:blue|One]]",
+      "master": false,
+      "html": "<body><p>[[color:red:blue|One]]</p></body>"
+    },
+    {
+      "id": "unknown-mark",
+      "markup": "[[One]] and [[keywords:One]]",
+      "master": false,
+      "html": "<body><p>[[One]] and [[keywords:One]]</p></body>"
+    },
+    {
+      "id": "nested-tags",
+      "markup": "<b>One <i>two</i></b>",
+      "master": false,
+      "html": "<body><p><b>One <i>two</i></b></p></body>"
+    },
+    {
+      "id": "nested-same-tag",
+      "markup": "<b>One <b>two</b> three</b>",
+      "master": false,
+      "html": "fault"
+    },
+    {
+      "id": "bold-in-color",
+      "markup": "[[color:red|<b>One</b> two]]",
+      "master": false,
+      "html": "<body><p><span style=\"color:red;\"><b>One</b> two</span></p></body>"
+    },
+    {
+      "id": "color-in-bold",
+      "markup": "<b>[[color:red|One]]</b>",
+      "master": false,
+      "html": "<body><p><b><span style=\"color:red;\">One</span></b></p></body>"
+    },
+    {
+      "id": "color-in-font",
+      "markup": "[[font:courier|[[color:red|One]]]]",
+      "master": false,
+      "html": "fault"
+    },
+    {
+      "id": "color-in-heading",
+      "markup": "<h2>[[color:red|One]]</h2>",
+      "master": false,
+      "html": "<body><h2><span style=\"color:red;\">One</span></h2></body>"
+    },
+    {
+      "id": "neighbours-at-the-start",
+      "markup": "<b>One</b><i>two</i>",
+      "master": false,
+      "html": "<body><p><b>One</b><i>two</i></p></body>"
+    },
+    {
+      "id": "neighbours-with-a-space-at-the-start",
+      "markup": "<b>One</b> <i>two</i>",
+      "master": false,
+      "html": "<body><p><b>One</b> <i>two</i></p></body>"
+    },
+    {
+      "id": "neighbours-after-text",
+      "markup": "Zero <b>one</b><i>two</i>",
+      "master": false,
+      "html": "<body><p>Zero <b>one</b><i>two</i></p></body>"
+    },
+    {
+      "id": "neighbours-with-a-space-after-text",
+      "markup": "Zero <b>one</b> <i>two</i>",
+      "master": false,
+      "html": "<body><p>Zero <b>one</b> <i>two</i></p></body>"
+    },
+    {
+      "id": "empty-bold",
+      "markup": "<b></b>",
+      "master": false,
+      "html": "<body><p><b></b></p></body>"
+    },
+    {
+      "id": "break-within-bold",
+      "markup": "<b>One\ntwo</b>",
+      "master": false,
+      "html": "<body><p><b>One<br />two</b></p></body>"
+    },
+    {
+      "id": "heading-in-bold",
+      "markup": "<b><h1>One</h1></b>",
+      "master": false,
+      "html": "<body><p><b><h1>One</h1></b></p></body>"
+    },
+    {
+      "id": "image",
+      "markup": "[[img:logo.png]]",
+      "master": false,
+      "html": "<body><p><img src=\"logo.png\"></img></p></body>"
+    },
+    {
+      "id": "image-in-a-line",
+      "markup": "One [[img:logo.png]] two",
+      "master": false,
+      "html": "<body><p>One </p><p><img src=\"logo.png\"></img></p><p>&nbsp;two</p></body>"
+    },
+    {
+      "id": "image-on-its-own-line",
+      "markup": "One\n[[img:logo.png]]\ntwo",
+      "master": false,
+      "html": "<body><p>One</p><p><img src=\"logo.png\"></img></p><p>two</p></body>"
+    },
+    {
+      "id": "image-with-a-space",
+      "markup": "[[img:our logo.png]]",
+      "master": false,
+      "html": "<body><p><img src=\"our logo.png\"></img></p></body>"
+    },
+    {
+      "id": "image-with-a-backslash",
+      "markup": "[[img:folder\\logo.png]]",
+      "master": false,
+      "html": "<body><p><img src=\"folder/logo.png\"></img></p></body>"
+    },
+    {
+      "id": "image-with-an-ampersand",
+      "markup": "[[img:a&b.png]]",
+      "master": false,
+      "html": "<body><p><img src=\"a&amp;b.png\"></img></p></body>"
+    },
+    {
+      "id": "image-on-the-web",
+      "markup": "[[img:https://www.example.com/logo.png]]",
+      "master": false,
+      "html": "<body><p><img src=\"https://www.example.com/logo.png\"></img></p></body>"
+    },
+    {
+      "id": "images-twice",
+      "markup": "[[img:logo.png]][[img:logo.png]]",
+      "master": false,
+      "html": "<body><p><img src=\"logo.png\"></img></p><p><img src=\"logo.png\"></img></p></body>"
+    },
+    {
+      "id": "image-in-bold",
+      "markup": "<b>[[img:logo.png]]</b>",
+      "master": false,
+      "html": "<body><p><b><img src=\"logo.png\"></img></b></p></body>"
+    },
+    {
+      "id": "image-without-a-name",
+      "markup": "[[img:]]",
+      "master": false,
+      "html": "<body><p>[[img:]]</p></body>"
+    },
+    {
+      "id": "list-of-stars",
+      "markup": "*One\n*Two\n*Three",
+      "master": false,
+      "html": "<body><ul><li><span class=\"ListItemContent\">One</span></li>\n<li><span class=\"ListItemContent\">Two</span></li>\n<li><span class=\"ListItemContent\">Three</span></li></ul></body>"
+    },
+    {
+      "id": "list-of-hashes",
+      "markup": "#One\n#Two",
+      "master": false,
+      "html": "<body><ol><li><span class=\"ListItemContent\">One</span></li>\n<li><span class=\"ListItemContent\">Two</span></li></ol></body>"
+    },
+    {
+      "id": "list-of-one",
+      "markup": "*One",
+      "master": false,
+      "html": "<body><ul><li><span class=\"ListItemContent\">One</span></li></ul></body>"
+    },
+    {
+      "id": "list-with-text-around",
+      "markup": "Before\n*One\n*Two\nafter",
+      "master": false,
+      "html": "<body><p>Before</p><ul><li><span class=\"ListItemContent\">One</span></li>\n<li><span class=\"ListItemContent\">Two</span></li></ul><p>after</p></body>"
+    },
+    {
+      "id": "list-with-breaks-around",
+      "markup": "Before\n\n*One\n\nafter",
+      "master": false,
+      "html": "<body><p>Before<br />&nbsp;</p><ul><li><span class=\"ListItemContent\">One</span></li></ul><p><br />after</p></body>"
+    },
+    {
+      "id": "lists-mixed",
+      "markup": "*One\n#Two\n*Three",
+      "master": false,
+      "html": "<body><ul><li><span class=\"ListItemContent\">One</span></li></ul><ol><li><span class=\"ListItemContent\">Two</span></li></ol><ul><li><span class=\"ListItemContent\">Three</span></li></ul></body>"
+    },
+    {
+      "id": "lists-parted-by-a-break",
+      "markup": "*One\n\n*Two",
+      "master": false,
+      "html": "<body><ul><li><span class=\"ListItemContent\">One</span></li></ul><p>&nbsp;</p><ul><li><span class=\"ListItemContent\">Two</span></li></ul></body>"
+    },
+    {
+      "id": "list-with-tags",
+      "markup": "*<b>One</b>\n*[[color:red|Two]]",
+      "master": false,
+      "html": "<body><ul><li><span class=\"ListItemContent\"><b>One</b></span></li>\n<li><span class=\"ListItemContent\"><span style=\"color:red;\">Two</span></span></li></ul></body>"
+    },
+    {
+      "id": "list-with-a-space-before",
+      "markup": " *One\n *Two",
+      "master": false,
+      "html": "<body><p>&nbsp;*One<br />&nbsp;*Two</p></body>"
+    },
+    {
+      "id": "list-with-a-space-after",
+      "markup": "* One\n* Two",
+      "master": false,
+      "html": "<body><ul><li><span class=\"ListItemContent\"> One</span></li>\n<li><span class=\"ListItemContent\"> Two</span></li></ul></body>"
+    },
+    {
+      "id": "list-of-two-stars",
+      "markup": "**One\n*Two",
+      "master": false,
+      "html": "<body><ul><li><span class=\"ListItemContent\">*One</span></li>\n<li><span class=\"ListItemContent\">Two</span></li></ul></body>"
+    },
+    {
+      "id": "list-after-a-heading",
+      "markup": "<h1>News</h1>*One\n*Two",
+      "master": false,
+      "html": "<body><h1>News</h1><p>*One</p><ul><li><span class=\"ListItemContent\">Two</span></li></ul></body>"
+    },
+    {
+      "id": "list-below-a-heading",
+      "markup": "<h1>News</h1>\n*One\n*Two",
+      "master": false,
+      "html": "<body><h1>News</h1><ul><li><span class=\"ListItemContent\">One</span></li>\n<li><span class=\"ListItemContent\">Two</span></li></ul></body>"
+    },
+    {
+      "id": "star-in-a-line",
+      "markup": "Math is *fun and #1",
+      "master": false,
+      "html": "<body><p>Math is *fun and #1</p></body>"
+    },
+    {
+      "id": "table",
+      "markup": "{|\n!Width=\"100\"|Day!!Width=\"50\"|Hours\n|-\n|Monday||8 to 5\n|}",
+      "master": false,
+      "html": "<body><table>\n<tr>\n<th Width=\"100\"><p>Day</p></th>\n<th Width=\"50\"><p>Hours</p></th>\n</tr>\n<tr>\n<td Width=\"100\"><p>Monday</p></td>\n<td Width=\"50\"><p>8 to 5</p></td>\n</tr>\n</table></body>"
+    },
+    {
+      "id": "table-with-text-around",
+      "markup": "Before\n{|\n!Width=\"100\"|Day!!Width=\"50\"|Hours\n|-\n|Monday||8 to 5\n|}\nafter",
+      "master": false,
+      "html": "<body><p>Before</p><table>\n<tr>\n<th Width=\"100\"><p>Day</p></th>\n<th Width=\"50\"><p>Hours</p></th>\n</tr>\n<tr>\n<td Width=\"100\"><p>Monday</p></td>\n<td Width=\"50\"><p>8 to 5</p></td>\n</tr>\n</table><p>after</p></body>"
+    },
+    {
+      "id": "table-right-at-the-text",
+      "markup": "Before{|\n!Width=\"100\"|Day!!Width=\"50\"|Hours\n|-\n|Monday||8 to 5\n|}after",
+      "master": false,
+      "html": "<body><p>Before</p><table>\n<tr>\n<th Width=\"100\"><p>Day</p></th>\n<th Width=\"50\"><p>Hours</p></th>\n</tr>\n<tr>\n<td Width=\"100\"><p>Monday</p></td>\n<td Width=\"50\"><p>8 to 5</p></td>\n</tr>\n</table><p>after</p></body>"
+    },
+    {
+      "id": "tables-in-a-row",
+      "markup": "{|\n!Width=\"100\"|Day!!Width=\"50\"|Hours\n|-\n|Monday||8 to 5\n|}\n{|\n!Width=\"100\"|Day!!Width=\"50\"|Hours\n|-\n|Monday||8 to 5\n|}",
+      "master": false,
+      "html": "<body><table>\n<tr>\n<th Width=\"100\"><p>Day</p></th>\n<th Width=\"50\"><p>Hours</p></th>\n</tr>\n<tr>\n<td Width=\"100\"><p>Monday</p></td>\n<td Width=\"50\"><p>8 to 5</p></td>\n</tr>\n</table><table>\n<tr>\n<th Width=\"100\"><p>Day</p></th>\n<th Width=\"50\"><p>Hours</p></th>\n</tr>\n<tr>\n<td Width=\"100\"><p>Monday</p></td>\n<td Width=\"50\"><p>8 to 5</p></td>\n</tr>\n</table></body>"
+    },
+    {
+      "id": "table-with-empty-cells",
+      "markup": "{|\n!Width=\"100\"|!!Width=\"50\"|Hours\n|-\n|||\n|-\n| || \n|}",
+      "master": false,
+      "html": "<body><table>\n<tr>\n<th Width=\"100\"></th>\n<th Width=\"50\"><p>Hours</p></th>\n</tr>\n<tr>\n<td Width=\"100\"></td>\n<td Width=\"50\"></td>\n</tr>\n<tr>\n<td Width=\"100\"><p>&nbsp;</p></td>\n<td Width=\"50\"><p>&nbsp;</p></td>\n</tr>\n</table></body>"
+    },
+    {
+      "id": "table-with-breaks-in-cells",
+      "markup": "{|\n!Width=\"100\"|Day\nof week!!Width=\"50\"|Hours\n|-\n|Monday\nmorning||\n8 to 5\n\n|}",
+      "master": false,
+      "html": "<body><table>\n<tr>\n<th Width=\"100\"><p>Day<br />of week</p></th>\n<th Width=\"50\"><p>Hours</p></th>\n</tr>\n<tr>\n<td Width=\"100\"><p>Monday<br />morning</p></td>\n<td Width=\"50\"><p><br />8 to 5<br />&nbsp;</p></td>\n</tr>\n</table></body>"
+    },
+    {
+      "id": "table-with-a-heading-too-few",
+      "markup": "{|\n!Width=\"100\"|Day\n|-\n|Monday||8 to 5\n|}",
+      "master": false,
+      "html": "fault"
+    },
+    {
+      "id": "table-with-a-cell-too-few",
+      "markup": "{|\n!Width=\"100\"|Day!!Width=\"50\"|Hours\n|-\n|Monday\n|}",
+      "master": false,
+      "html": "<body><table>\n<tr>\n<th Width=\"100\"><p>Day</p></th>\n<th Width=\"50\"><p>Hours</p></th>\n</tr>\n<tr>\n<td Width=\"100\"><p>Monday</p></td>\n</tr>\n</table></body>"
+    },
+    {
+      "id": "table-without-widths",
+      "markup": "{|\n!Day!!Hours\n|-\n|Monday||8 to 5\n|}",
+      "master": false,
+      "html": "fault"
+    },
+    {
+      "id": "table-with-an-empty-width",
+      "markup": "{|\n!Width=\"\"|Day!!Width=\"50\"|Hours\n|-\n|Monday||8 to 5\n|}",
+      "master": false,
+      "html": "fault"
+    },
+    {
+      "id": "table-with-headings-alone",
+      "markup": "{|\n!Width=\"100\"|Day\n|}",
+      "master": false,
+      "html": "<body><table>\n<tr>\n<th Width=\"100\"><p>Day</p></th>\n</tr>\n</table></body>"
+    },
+    {
+      "id": "table-with-marks-in-cells",
+      "markup": "{|\n!Width=\"100\"|<b>Day</b>\n|-\n|[[color:red|Monday]] & more\n|}",
+      "master": false,
+      "html": "<body><table>\n<tr>\n<th Width=\"100\"><p><b>Day</b></p></th>\n</tr>\n<tr>\n<td Width=\"100\"><p><span style=\"color:red;\">Monday</span> &amp; more</p></td>\n</tr>\n</table></body>"
+    },
+    {
+      "id": "table-with-an-image-in-a-cell",
+      "markup": "{|\n!Width=\"100\"|Logo\n|-\n|[[img:logo.png]]\n|}",
+      "master": false,
+      "html": "<body><table>\n<tr>\n<th Width=\"100\"><p>Logo</p></th>\n</tr>\n<tr>\n<td Width=\"100\"><p><img src=\"logo.png\"></img></p></td>\n</tr>\n</table></body>"
+    },
+    {
+      "id": "table-with-stars-in-a-cell",
+      "markup": "{|\n!Width=\"100\"|Day\n|-\n|*One\n*Two\n|}",
+      "master": false,
+      "html": "<body><table>\n<tr>\n<th Width=\"100\"><p>Day</p></th>\n</tr>\n<tr>\n<td Width=\"100\"><p><ul><li><span class=\"ListItemContent\">One</span></li><li><span class=\"ListItemContent\">Two</span></li></ul></p></td>\n</tr>\n</table></body>"
+    },
+    {
+      "id": "table-with-hashes-in-a-cell",
+      "markup": "{|\n!Width=\"100\"|Day\n|-\n|#One\n#Two\n|}",
+      "master": false,
+      "html": "<body><table>\n<tr>\n<th Width=\"100\"><p>Day</p></th>\n</tr>\n<tr>\n<td Width=\"100\"><p><ol><li><span class=\"ListItemContent\">One</span></li><li><span class=\"ListItemContent\">Two</span></li></ol></p></td>\n</tr>\n</table></body>"
+    },
+    {
+      "id": "table-with-both-lists-in-a-cell",
+      "markup": "{|\n!Width=\"100\"|Day\n|-\n|*One\n*Two\n#Three\n|}",
+      "master": false,
+      "html": "<body><table>\n<tr>\n<th Width=\"100\"><p>Day</p></th>\n</tr>\n<tr>\n<td Width=\"100\"><p><ul><li><span class=\"ListItemContent\">One</span></li><li><span class=\"ListItemContent\">Two</span></li></ul><ol><li><span class=\"ListItemContent\">Three</span></li></ol></p></td>\n</tr>\n</table></body>"
+    },
+    {
+      "id": "table-with-text-around-a-list-in-a-cell",
+      "markup": "{|\n!Width=\"100\"|Day\n|-\n|Before\n*One\n*Two\n\nafter\n|}",
+      "master": false,
+      "html": "<body><table>\n<tr>\n<th Width=\"100\"><p>Day</p></th>\n</tr>\n<tr>\n<td Width=\"100\"><p>Before<br /><ul><li><span class=\"ListItemContent\">One</span></li><li><span class=\"ListItemContent\">Two</span></li></ul><br /><br />after</p></td>\n</tr>\n</table></body>"
+    },
+    {
+      "id": "table-with-a-list-in-two-cells",
+      "markup": "{|\n!Width=\"100\"|Day!!Width=\"50\"|Hours\n|-\n|*One||*Two\n|}",
+      "master": false,
+      "html": "<body><table>\n<tr>\n<th Width=\"100\"><p>Day</p></th>\n<th Width=\"50\"><p>Hours</p></th>\n</tr>\n<tr>\n<td Width=\"100\"><p><ul><li><span class=\"ListItemContent\">One</span></li></ul></p></td>\n<td Width=\"50\"><p><ul><li><span class=\"ListItemContent\">Two</span></li></ul></p></td>\n</tr>\n</table></body>"
+    },
+    {
+      "id": "table-never-ended",
+      "markup": "{|\n!Width=\"100\"|Day\n|-\n|Monday",
+      "master": false,
+      "html": "<body><p>{|<br />!Width=\"100\"|Day<br />|-<br />|Monday</p></body>"
+    },
+    {
+      "id": "ampersand",
+      "markup": "Smith & Sons",
+      "master": false,
+      "html": "<body><p>Smith &amp; Sons</p></body>"
+    },
+    {
+      "id": "ampersand-as-an-entity",
+      "markup": "&amp; &nbsp; &lt;",
+      "master": false,
+      "html": "<body><p>&amp;amp; &amp;nbsp; &amp;lt;</p></body>"
+    },
+    {
+      "id": "signs-alone",
+      "markup": "3 &< 4 &> 2",
+      "master": false,
+      "html": "<body><p>3 &lt; 4 &gt; 2</p></body>"
+    },
+    {
+      "id": "less-than-alone",
+      "markup": "3 < 4",
+      "master": false,
+      "html": "fault"
+    },
+    {
+      "id": "greater-than-alone",
+      "markup": "4 > 3",
+      "master": false,
+      "html": "<body><p>4 &gt; 3</p></body>"
+    },
+    {
+      "id": "quotes",
+      "markup": "\"One\" and 'two'",
+      "master": false,
+      "html": "<body><p>\"One\" and 'two'</p></body>"
+    },
+    {
+      "id": "bracket-never-ended",
+      "markup": "One [[color:red|two",
+      "master": false,
+      "html": "fault"
+    },
+    {
+      "id": "bracket-never-opened",
+      "markup": "One two]] three",
+      "master": false,
+      "html": "<body><p>One two]] three</p></body>"
+    },
+    {
+      "id": "one-bracket",
+      "markup": "[One] and [two",
+      "master": false,
+      "html": "<body><p>[One] and [two</p></body>"
+    },
+    {
+      "id": "tag-never-ended",
+      "markup": "<b>One",
+      "master": false,
+      "html": "fault"
+    },
+    {
+      "id": "tag-never-opened",
+      "markup": "One</b>",
+      "master": false,
+      "html": "fault"
+    },
+    {
+      "id": "tag-with-its-own-end",
+      "markup": "One<br/>two",
+      "master": false,
+      "html": "fault"
+    },
+    {
+      "id": "tag-without-an-end",
+      "markup": "One<br>two",
+      "master": false,
+      "html": "fault"
+    },
+    {
+      "id": "tags-overlap",
+      "markup": "<b>One <i>two</b> three</i>",
+      "master": false,
+      "html": "fault"
+    },
+    {
+      "id": "tag-overlaps-a-mark",
+      "markup": "<b>One [[color:red|two</b> three]]",
+      "master": false,
+      "html": "fault"
+    },
+    {
+      "id": "mark-overlaps-a-heading",
+      "markup": "[[color:red|One <h1>two</h1> three]]",
+      "master": false,
+      "html": "<body><p><span style=\"color:red;\">One <h1>two</h1> three</span></p></body>"
+    },
+    {
+      "id": "tag-over-a-break",
+      "markup": "<a\nhref=\"https://www.example.com\">One</a>",
+      "master": false,
+      "html": "fault"
+    },
+    {
+      "id": "tags-in-capitals",
+      "markup": "<B>One</B>",
+      "master": false,
+      "html": "<body><p><B>One</B></p></body>"
+    },
+    {
+      "id": "unknown-tag",
+      "markup": "<mark>One</mark>",
+      "master": false,
+      "html": "<body><p><mark>One</mark></p></body>"
+    },
+    {
+      "id": "comment",
+      "markup": "One<!-- two -->three",
+      "master": false,
+      "html": "fault"
+    },
+    {
+      "id": "body-mark-in-the-text",
+      "markup": "One @@@body@@@ two",
+      "master": true,
+      "html": "<html><head><title>Example</title></head><body><p>One @@@body@@@ two</p></body></html>"
+    },
+    {
+      "id": "letters",
+      "markup": "Zahnärztin Ångström, José, ½ €, 歯",
+      "master": false,
+      "html": "<body><p>Zahnärztin Ångström, José, ½ €, 歯</p></body>"
+    },
+    {
+      "id": "emoji",
+      "markup": "Good 😀 day 👨‍⚕️",
+      "master": false,
+      "html": "<body><p>Good 😀 day 👨‍⚕️</p></body>"
+    },
+    {
+      "id": "no-break-space",
+      "markup": "One two",
+      "master": false,
+      "html": "<body><p>One two</p></body>"
+    }
+  ]
+}

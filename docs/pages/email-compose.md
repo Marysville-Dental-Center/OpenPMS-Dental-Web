@@ -51,8 +51,9 @@ Read from the Windows app at 87620d5e0 (release 1.0.4).
 ## Formatted text
 
 **Edit HTML** takes the text as it stands, with the formatted autograph of the address below it, and opens the editor in its place. **Edit Text** goes back for as long as nothing in it is formatted. It is the
-markup of the Windows app, letter for letter: `email/html/translate.ts` makes the same HTML of it by the same steps, within the practice's Master Template (`EmailMasterTemplate`), and both programs can go on
-with what the other one wrote. The API keeps the markup (`BodyText`) and sends the HTML (`HtmlText`).
+markup of the Windows app: `email/html/translate.ts` makes HTML of it by the same steps, within the practice's Master Template (`EmailMasterTemplate`), and both programs can go on
+with what the other one wrote. The API keeps the markup (`BodyText`) and sends the HTML (`HtmlText`). What becomes of 121 made-up markups stands in `email/html/markup-samples.json`; the Windows app hasn't been held
+against them yet.
 
 | | What it does |
 |---|---|

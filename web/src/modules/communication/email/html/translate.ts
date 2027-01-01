@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The markup of the program's formatted e-mails, and the HTML that it becomes: MarkupEdit of the Windows app, by the same steps in the same
-// order, so that both programs send the same message. Lines end with "\n" here.
+// order. What it makes of many samples stands in markup-samples.json. Lines end with "\n" here.
 import { rootOf } from "../../../../app/xml";
 import { markAround } from "./within";
 
