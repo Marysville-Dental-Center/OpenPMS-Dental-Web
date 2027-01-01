@@ -85,6 +85,11 @@ const users = [
       "DepositSlips",
       "Billing",
       "Reports",
+      "TreatPlanEdit",
+      "TreatPlanSign",
+      "AppointmentCreate",
+      "AdjustmentCreate",
+      "ProcDelete",
     ],
   },
   {
@@ -97,6 +102,14 @@ const users = [
       "AppointmentMove",
       "AppointmentResize",
       "TPModule",
+      "TreatPlanEdit",
+      "TreatPlanSign",
+      "AppointmentCreate",
+      "AdjustmentCreate",
+      "ProcDelete",
+      "PredeterminationDecide",
+      "TreatPlanPresenterEdit",
+      "ProcTPEditFee",
       "ArchivedPatientSelect",
       ...ofTasks,
     ],
@@ -403,7 +416,10 @@ const server = createServer(async (request, answer) => {
     const [pattern, answers] = patterns.find(([one]) => one.test(name)) ?? [];
     const route =
       routes[number ? name.replace(`/${number}`, "/{}") : name] ??
-      (answers && ((from) => answers(from, url.searchParams, ...name.match(pattern).slice(1))));
+      (answers &&
+        ((from, given) =>
+          // What a save has besides comes last, for those that want it.
+          answers(from, url.searchParams, ...name.match(pattern).slice(1), { given, answer, request })));
     let text = "";
     for await (const part of request) text += part;
     const given = text ? JSON.parse(text) : Object.fromEntries(url.searchParams);

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Made-up answers for Treatment Plan, in the shapes of the API's specification: the lists, the screen, and what its panels read. Codes,
-// names and amounts are invented, and the sums of a row are right.
+// Made-up answers for Treatment Plan, in the shapes of the API's specification: the lists, the screen, what its panels read, and its saves, which
+// are kept until the program ends. People and codes are those of people.mjs; amounts are invented, and the sums of a row are right.
 //
-//   912  two insurances; an active, an inactive, a declined and a signed plan; a frequency limit that is over next year
+//   912  Ines Demo: two insurances; an active and an inactive plan, and two saved ones to choose from; predeterminations in every state
+//   440  the same insurances; a frequency limit, a signed plan and the declined one beside it
 //   913  nothing at all
 //   914  a discount plan, and an old saved plan from a time with insurance
 //   915  many plans and many rows: the first answer leaves most of them out
@@ -10,6 +11,7 @@
 //   917  the request fails
 //   918  deleted by somebody else
 //   others  one plan with two procedures, no insurance. Archived ones need a permission
+import { inesDemo, codes as known, staff } from "./people.mjs";
 
 const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
 const year = Number(today.slice(0, 4));
@@ -19,12 +21,12 @@ const day = (back) => new Date(Date.parse(`${today}T12:00:00Z`) - back * 86_400_
 
 const red = -4194304;
 const blue = -16744256;
-const yellow = -256;
+const green = -16744384;
 const white = -1;
 const defs = [
   [301, "TxPriorities", "1", "", red],
   [302, "TxPriorities", "2", "", blue],
-  [303, "TxPriorities", "Next visit", "", yellow],
+  [303, "TxPriorities", "Next", "", green],
   [304, "TxPriorities", "Wait", "", white],
   [305, "TxPriorities", "Old priority", "", white, true],
   [321, "Prognosis", "Good", "", white],
@@ -40,23 +42,22 @@ const defs = [
   IsHidden,
 }));
 
-/** Invented codes with invented names. */
-const codes = [
-  ["EX001", "Sample filling", "SampFil", "Surf"],
-  ["EX002", "Sample crown", "SampCr", "Tooth"],
-  ["EX003", "Sample build-up", "SampBu", "Tooth"],
-  ["EX004", "Sample cleaning", "SampCl", "Mouth"],
-  ["EX005", "Sample gum care", "SampGc", "Quad"],
-  ["EX006", "Sample partial", "SampPa", "ToothRange"],
-  ["EX007", "Sample pictures", "SampPi", "Mouth"],
-  ["EX008", "Sample splint", "SampSp", "Arch"],
-].map(([ProcCode, Descript, AbbrDesc, TreatArea], index) => ({
+/** What each code is for. */
+const areas = ["Surf", "Tooth", "Tooth", "Mouth", "Tooth", "Surf", "Mouth", "Arch", "Quad", "Surf", "Surf", "Mouth"];
+const codes = known.map(({ ProcCode, Descript }, index) => ({
   CodeNum: 501 + index,
   ProcCode,
   Descript,
-  AbbrDesc,
-  TreatArea,
+  AbbrDesc: Descript.split(" ")
+    .map((word) => word.slice(0, 4))
+    .join(""),
+  TreatArea: areas[index],
   LaymanTerm: "",
+}));
+const users = staff.map(({ UserName, FName, LName, Title }, index) => ({
+  UserNum: index + 1,
+  UserName: Title ? `${Title} ${LName}` : FName ? `${FName} ${LName}` : UserName,
+  IsHidden: false,
 }));
 
 const lists = {
@@ -73,22 +74,24 @@ const lists = {
     ["TreatPlanShowCompleted", "1"],
     ["UseInternationalToothNumbers", "0"],
     ["LanguageAndRegion", "en-US"],
+    ["EasyHidePublicHealth", "0"],
+    ["TreatPlanPromptSave", "1"],
+    ["TreatPlanSaveSignedToPdf", "1"],
+    ["TreatPlanDiscountPercent", "10"],
+    ["TreatmentPlanNote", "Amounts are an estimate. What insurance doesn't pay is the patient's part."],
   ].map(([PrefName, ValueString], index) => ({ PrefNum: index + 1, PrefName, ValueString, Comments: "" })),
   ProcedureCodes: codes,
   Programs: [{ ProgramNum: 61, ProgName: "MadeUp", ProgDesc: "Made Up", Enabled: true }],
   Providers: [
-    { ProvNum: 11, Abbr: "GRAY" },
-    { ProvNum: 12, Abbr: "HYG1" },
+    { ProvNum: 11, Abbr: "EXAM" },
+    { ProvNum: 12, Abbr: "MUST" },
   ],
   SheetDefs: [
     { SheetDefNum: 71, Description: "Sample consent", SheetType: "Consent" },
     { SheetDefNum: 72, Description: "Example consent", SheetType: "Consent" },
   ],
   ToolButItems: [{ ToolButItemNum: 81, ProgramNum: 61, ToolBar: "TreatmentPlanModule", ButtonText: "Made Up" }],
-  Userods: [
-    { UserNum: 1, UserName: "Fran Dummy" },
-    { UserNum: 2, UserName: "Dr. Example" },
-  ],
+  Userods: users,
 };
 
 // ---- Procedures ----
@@ -169,7 +172,8 @@ function saved(ProcTPNum, TreatPlanNum, PatNum, order, row, more = {}) {
     ItemOrder: order,
     Priority: row.Priority,
     ToothNumTP: row.ToothNum,
-    Surf: row.Surf,
+    // As it is shown: a Class V by its own letters.
+    Surf: row.Surf === "V" ? "B5" : row.Surf,
     ProcCode: code.ProcCode,
     Descript: code.Descript,
     FeeAmt: row.FeeAmt,
@@ -227,6 +231,125 @@ const insurance = [
   { PatPlanNum: 32, Ordinal: 2, InsSubNum: 122, PlanNum: 22, CarrierNum: 42, PlanType: "" },
 ];
 
+const left = ["FamilyAnnualMax", "FamilyDeductible", "AnnualMax", "Deductible", "DeductibleRemaining"].concat(
+  "Remaining",
+  "PendingInsEst",
+  "InsUsed",
+);
+const coverageLeft = (amounts, index) => ({
+  PatPlanNum: 31 + index,
+  ...Object.fromEntries(left.map((name, at) => [name, amounts[at]])),
+});
+
+const visitOn = (day) => inesDemo.Visits.findIndex(({ At }) => At.startsWith(day));
+const booked = (day) => ({ AptNum: 800 + visitOn(day), AptStatus: "Scheduled" });
+
+/** Ines Demo, with the amounts of the designs: 1,970.00 in fees, of which 532.00 are hers. */
+function ofInes(PatNum, asOf) {
+  const at = { asOf };
+  const filling = { ...at, writeOff: 30 };
+  const rows = [
+    planned(7001, 1, {
+      ...filling,
+      fee: 230,
+      pri: 120,
+      priBase: 160,
+      sec: 20,
+      deductible: 50,
+      row: { Priority: 301, ToothNum: "3", Surf: "MO", ...booked("2027-01-14") },
+    }),
+    planned(7002, 1, {
+      ...filling,
+      fee: 180,
+      pri: 120,
+      sec: 15,
+      row: { Priority: 301, ToothNum: "19", Surf: "V", PreAuthNeed: "Carrier", ...booked("2027-01-14") },
+    }),
+    planned(7003, 3, {
+      ...at,
+      fee: 260,
+      pri: 130,
+      sec: 65,
+      writeOff: 20,
+      row: { Priority: 302, ToothNum: "14", ...booked("2026-12-31") },
+    }),
+    planned(7004, 2, {
+      ...at,
+      fee: 1180,
+      pri: 500,
+      sec: 160,
+      writeOff: 180,
+      row: { Priority: 302, ToothNum: "14", Prognosis: 321, Dx: 331, ...booked("2026-12-31") },
+    }),
+    planned(7005, 4, { ...at, fee: 120, pri: 0, sec: 48, row: { Priority: 303, ProvNum: 12 } }),
+  ];
+  const splint = [
+    rows[0],
+    rows[1],
+    planned(7006, 2, {
+      ...at,
+      fee: 1180,
+      pri: 500,
+      sec: 160,
+      writeOff: 180,
+      row: { Priority: 302, ToothNum: "12", ProcStatus: "TPi" },
+    }),
+    planned(7007, 8, {
+      ...at,
+      fee: 420,
+      pri: 210,
+      sec: 0,
+      writeOff: 20,
+      row: { Surf: "U", ProcStatus: "TPi", PreAuthNeed: "Carrier" },
+    }),
+  ];
+  const small = planned(7008, 10, {
+    fee: 210,
+    pri: 90,
+    sec: 30,
+    writeOff: 30,
+    row: { Priority: 302, ToothNum: "14", Surf: "MOD" },
+  });
+  const copies = (TreatPlanNum, from, these) =>
+    these.map((row, index) => saved(from + index, TreatPlanNum, PatNum, index, row));
+  return {
+    PatPlans: insurance,
+    Summary: {
+      Coverages: [
+        [3000, 150, 1500, 50, 50, 1050, 127.4, 322.6],
+        [null, null, 1000, null, null, 1000, 0, 0],
+      ].map(coverageLeft),
+      DiscountPlanUsed: null,
+    },
+    TreatPlans: [
+      plan(5520, "Active", "Active Treatment Plan", {
+        Note: "Amounts are an estimate. What insurance doesn't pay is the patient's part.",
+        Rows: rows,
+      }),
+      plan(5521, "Inactive", "With a splint", {
+        Note: "Made-up note: the splint first, then the crown on 12.",
+        Rows: splint,
+      }),
+      plan(5522, "Saved", "Crown on 14", {
+        DateTP: "2026-12-31",
+        UserNumPresenter: 2,
+        ResponsParty: 911,
+        ResponsPartyName: { LName: "Demo", FName: "Jon", MiddleI: "", Preferred: "" },
+        SavedRows: copies(5522, 8001, rows),
+      }),
+      plan(5523, "Saved", "Filling on 14", {
+        DateTP: "2026-12-31",
+        UserNumPresenter: 2,
+        SavedRows: copies(5523, 8011, [rows[0], rows[1], small, rows[4]]),
+      }),
+    ],
+    PreAuths: [
+      { ClaimNum: 4466, DateSent: "2026-12-06", ClaimStatus: "R", PlanNum: 21, CarrierNum: 41, ProcNums: [7004] },
+      { ClaimNum: 4470, DateSent: "2026-12-18", ClaimStatus: "S", PlanNum: 21, CarrierNum: 41, ProcNums: [7006] },
+    ].map((one) => ({ ...one, ClinicNum: null, MedType: "Dental" })),
+  };
+}
+
 /** Two insurances. In the next year the limit is over, and the year's maximum is there again. */
 function withInsurance(PatNum, asOf) {
   const isNext = Number(asOf.slice(0, 4)) > year;
@@ -281,13 +404,13 @@ function withInsurance(PatNum, asOf) {
       writeOff: 0,
       row: { Priority: 303, ProvNum: 12, PlannedAptNum: 802, PreAuthNeed: "Practice" },
     }),
-    planned(7006, 6, {
+    planned(7006, 9, {
       ...at,
       fee: 1450,
       pri: 0,
       sec: 0,
       discount: 100,
-      row: { ToothRange: "20,21,22,23,28", NoBillIns: true, FeeAllowed: null },
+      row: { Surf: "UR", NoBillIns: true, FeeAllowed: null },
     }),
   ];
   const other = [
@@ -314,40 +437,16 @@ function withInsurance(PatNum, asOf) {
       Coverages: [
         [3000, 150, 1500, 50, isNext ? 50 : 0, isNext ? 1500 : 410, isNext ? 0 : 160, isNext ? 0 : 930],
         [null, null, 1000, null, null, 1000, 0, 0],
-      ].map(
-        (
-          [
-            FamilyAnnualMax,
-            FamilyDeductible,
-            AnnualMax,
-            Deductible,
-            DeductibleRemaining,
-            Remaining,
-            PendingInsEst,
-            InsUsed,
-          ],
-          index,
-        ) => ({
-          PatPlanNum: 31 + index,
-          FamilyAnnualMax,
-          FamilyDeductible,
-          AnnualMax,
-          Deductible,
-          DeductibleRemaining,
-          Remaining,
-          PendingInsEst,
-          InsUsed,
-        }),
-      ),
+      ].map(coverageLeft),
       DiscountPlanUsed: null,
     },
     TreatPlans: [
       plan(5530, "Active", "Active Treatment Plan", {
-        Note: "Ask for the sample pictures before the crown.\nMornings are best.",
+        Note: "Mornings are best.",
         Rows: rows,
       }),
       plan(5531, "Inactive", "With a splint", { Rows: other }),
-      plan(5510, "Saved", "Crown option", {
+      plan(5510, "Saved", "Crown on 30", {
         DateTP: day(200),
         IsSignedByPatient: true,
         IsSignedByPractice: true,
@@ -360,7 +459,7 @@ function withInsurance(PatNum, asOf) {
           saved(8102, 5510, PatNum, 1, before, { AptNum: 803, AptStatus: "UnschedList" }),
         ],
       }),
-      plan(5511, "Saved", "Filling option", {
+      plan(5511, "Saved", "Filling on 30", {
         DateTP: day(200),
         DateTDeclined: `${day(199)}T10:30:00-08:00`,
         TreatPlanNumChosen: 5510,
@@ -464,20 +563,27 @@ const simple = () => ({
   ],
 });
 
+/** The plans of whoever something was saved for, by patient. What insurance pays stays as it was for the day on which that happened. */
+const memory = new Map();
+const versionOf = (record) => `"${record.version ?? 0}"`;
+
 function screenOf(patient, asOf, TreatPlanNum) {
+  const kept = memory.get(patient.PatNum);
   const { PatNum } = patient;
   const own =
     PatNum === 912
-      ? withInsurance(PatNum, asOf)
-      : PatNum === 913
-        ? {}
-        : PatNum === 914
-          ? withDiscountPlan(PatNum)
-          : PatNum === 915
-            ? withMany(PatNum, TreatPlanNum)
-            : PatNum === 916
-              ? { IsInStep: false }
-              : simple();
+      ? ofInes(PatNum, asOf)
+      : PatNum === 440
+        ? withInsurance(PatNum, asOf)
+        : PatNum === 913
+          ? {}
+          : PatNum === 914
+            ? withDiscountPlan(PatNum)
+            : PatNum === 915
+              ? withMany(PatNum, TreatPlanNum)
+              : PatNum === 916
+                ? { IsInStep: false }
+                : simple();
   const screen = {
     PatNum,
     Patient: PatNum === 918 ? { ...patient, PatStatus: "Deleted" } : patient,
@@ -494,12 +600,12 @@ function screenOf(patient, asOf, TreatPlanNum) {
     PreAuths: [],
     Covers: { PatNums: [PatNum] },
     ...own,
+    ...(kept && { TreatPlans: kept }),
   };
-  screen.ETags = screen.TreatPlans.map((one) => ({
-    Resource: "treatplans",
-    Key: one.TreatPlanNum,
-    ETag: `"t${one.TreatPlanNum}"`,
-  }));
+  screen.ETags = screen.TreatPlans.flatMap((one) => [
+    { Resource: "treatplans", Key: one.TreatPlanNum, ETag: versionOf(one) },
+    ...(one.SavedRows ?? []).map((row) => ({ Resource: "proctps", Key: row.ProcTPNum, ETag: versionOf(row) })),
+  ]);
   return screen;
 }
 
@@ -519,7 +625,7 @@ const wholePlan = (one, PatNum) => ({
   SecDateEntry: one.DateTP,
   Signature: one.IsSignedByPatient ? "made up" : "",
   SignaturePractice: one.IsSignedByPractice ? "made up" : "",
-  SignatureText: one.IsSignedByPatient ? "Gina Sample" : "",
+  SignatureText: one.IsSignedByPatient ? "Carla Model" : "",
   SignaturePracticeText: one.IsSignedByPractice ? "Dr. Example" : "",
   DateTSigned: one.IsSignedByPatient ? `${one.DateTP}T10:20:00-08:00` : null,
   DateTPracticeSigned: one.IsSignedByPractice ? `${one.DateTP}T10:25:00-08:00` : null,
@@ -530,7 +636,7 @@ const wholePlan = (one, PatNum) => ({
 function editWindow(screen, TreatPlanNum) {
   const current = screen.TreatPlans.filter((one) => one.TPStatus !== "Saved");
   const one = current.find((other) => other.TreatPlanNum === TreatPlanNum);
-  if (!one) return undefined;
+  if (!one && TreatPlanNum) return undefined;
   const procedures = new Map();
   for (const { TreatPlanNum: number, Rows = [] } of current)
     for (const row of Rows) {
@@ -558,8 +664,8 @@ function editWindow(screen, TreatPlanNum) {
     }
   return {
     PatNum: screen.PatNum,
-    TreatPlan: wholePlan(one, screen.PatNum),
-    TreatPlanETag: `"t${TreatPlanNum}"`,
+    TreatPlan: one ? wholePlan(one, screen.PatNum) : null,
+    TreatPlanETag: one ? versionOf(one) : null,
     TreatPlanNumUnassigned: null,
     HasDiscountPlan: screen.DiscountPlanSub !== null,
     Procedures: [...procedures.values()].sort((a, b) => a.ProcNum - b.ProcNum),
@@ -567,31 +673,74 @@ function editWindow(screen, TreatPlanNum) {
   };
 }
 
-/** What the provider decided. The crown of 912 is undecided; its build-up is on its way, its cleaning declined. */
-const decided = (PatNum) =>
-  PatNum === 912
-    ? [
-        [7001, "Sent"],
-        [7002, "Sent"],
-        [7003, "Waiting"],
-        [7005, "Declined"],
-      ].map(([ProcNum, State]) => ({
-        ProcNum,
-        PatNum,
-        State,
-        Decision: State === "Declined" ? "No" : "Yes",
-        DecidedByUserNum: 2,
-        DateTDecided: `${day(26)}T10:00:00-08:00`,
-        ClaimNum: State === "Sent" ? 4471 : null,
-        DateSent: State === "Sent" ? day(25) : null,
-        DateExpected: null,
-        DateAnswered: null,
-        PlanPays: null,
-        PatientPays: null,
-        DateLapses: null,
-        PayerNotes: null,
-      }))
-    : [];
+// ---- Predeterminations ----
+
+const decision = (ProcNum, PatNum, State, more = {}) => ({
+  ProcNum,
+  PatNum,
+  State,
+  Decision: State === "Declined" ? "No" : "Yes",
+  DecidedByUserNum: 2,
+  DateTDecided: "2026-12-05T10:00:00-08:00",
+  ClaimNum: null,
+  DateSent: null,
+  DateExpected: null,
+  DateAnswered: null,
+  PlanPays: null,
+  PatientPays: null,
+  DateLapses: null,
+  PayerNotes: null,
+  ...more,
+});
+const answered = { DateSent: "2026-12-06", DateAnswered: "2026-12-10", PlanPays: 660, PatientPays: 340 };
+/** What the provider decided, and where it is. */
+const decided = new Map([
+  [
+    912,
+    [
+      decision(7002, 912, "Waiting"),
+      decision(7004, 912, "Answered", { ...answered, ClaimNum: 4466, DateLapses: "2027-06-10" }),
+      decision(7006, 912, "Sent", { ClaimNum: 4470, DateSent: "2026-12-18", DateExpected: "2027-01-08" }),
+    ],
+  ],
+  [
+    440,
+    [
+      decision(7001, 440, "Sent", { ClaimNum: 4471, DateSent: day(25) }),
+      decision(7003, 440, "Waiting"),
+      decision(7005, 440, "Declined"),
+      decision(6901, 440, "Lapsed", { ...answered, DateLapses: day(20), PayerNotes: "See letter" }),
+    ],
+  ],
+]);
+
+// ---- Saves ----
+
+let last = 9000;
+/** Changes the plans of a patient, as they are now, and gives each that was changed another version. */
+function change(screen, run) {
+  const plans = structuredClone(screen.TreatPlans);
+  const touch = (record) => {
+    last += 1;
+    record.version = last;
+    return record;
+  };
+  const answer = run(plans, touch);
+  memory.set(screen.PatNum, plans);
+  return answer;
+}
+
+/** The rest of a row after its discount was changed. */
+const withDiscount = (row, percent) => {
+  const ProcDiscount = cents((row.FeeAmt * percent) / 100);
+  const less = ProcDiscount - row.ProcDiscount;
+  return {
+    ...row,
+    ProcDiscount,
+    PatAmt: cents(Math.max(0, row.PatAmt - less)),
+    PatAmtWithoutMax: cents(Math.max(0, row.PatAmtWithoutMax - less)),
+  };
+};
 
 /** What answers these addresses. `refuse(status, code, title, more)` makes the error. */
 export function treatmentPlanAnswers(patients, refuse) {
@@ -613,6 +762,36 @@ export function treatmentPlanAnswers(patients, refuse) {
     return found;
   };
   const wanted = (query) => Number(query.get("TreatPlanNum") ?? 0);
+  const screenNow = (PatNum) => screenOf(known(patients.find((one) => one.PatNum === PatNum)), today, 0);
+  const all = () => [912, 440, 914, 915, ...memory.keys()].map(screenNow);
+  const ofPlan = (number) =>
+    known(all().find((screen) => screen.TreatPlans.some((one) => one.TreatPlanNum === Number(number))));
+  const planIn = (plans, number) => known(plans.find((one) => one.TreatPlanNum === Number(number)));
+  const isSigned = (one) => one.IsSignedByPatient || one.IsSignedByPractice;
+  const unsigned = (one) => {
+    if (isSigned(one)) throw refuse(409, "plan_signed", "The plan is signed.");
+    return one;
+  };
+  const unchanged = (record, { request }) => {
+    if (request.headers["if-match"] !== versionOf(record))
+      throw refuse(412, "precondition_failed", "Changed by somebody else");
+    return record;
+  };
+  /** Of a patient, by the numbers of procedures. */
+  const ofProcedures = (numbers) =>
+    known(
+      all().find((screen) => screen.TreatPlans.some((one) => one.Rows?.some((row) => numbers.includes(row.ProcNum)))),
+    );
+  const rowsOf = (plans) => {
+    const rows = new Map();
+    for (const one of plans) for (const row of one.Rows ?? []) rows.set(row.ProcNum, row);
+    return rows;
+  };
+  const stored = (one, PatNum) => ({
+    ...wholePlan(one, PatNum),
+    ResponsPartyName: one.ResponsPartyName,
+    Document: one.DocNum && { DocNum: one.DocNum, Description: "Treatment Plan, 2 pages", IsFileThere: true },
+  });
   return [
     [
       /^GET \/api\/v1\/referencedata$/,
@@ -644,28 +823,203 @@ export function treatmentPlanAnswers(patients, refuse) {
         known(editWindow(screenOf(patientOf(session, number), today, wanted(query)), wanted(query))),
     ],
     [
+      /^GET \/api\/v1\/patients\/(\d+)\/AppointmentsShown$/,
+      (session, _, number) => {
+        const { PatNum } = patientOf(session, number);
+        const visits = PatNum === 912 ? inesDemo.Visits : [];
+        return {
+          Items: visits.map(({ At, Is }, index) => ({
+            AptNum: 800 + index,
+            AptStatus: Is,
+            AptDateTime: At.length > 10 ? `${At}:00-08:00` : `${At}T00:00:00-08:00`,
+          })),
+          Undated: [],
+          Patient: { PatNum },
+          Family: [],
+          Covers: { PatNums: [PatNum] },
+        };
+      },
+    ],
+    [
       /^GET \/api\/v1\/workflow\/predeterminations$/,
       (session, query) => {
         may(session, "TPModule", "AppointmentsModule");
-        return { Items: decided(Number(query.get("PatNum"))), Next: null, ServerDateTime: new Date().toISOString() };
+        const Items = decided.get(Number(query.get("PatNum"))) ?? [];
+        return { Items, Next: null, ServerDateTime: new Date().toISOString() };
+      },
+    ],
+    [
+      /^POST \/api\/v1\/workflow\/predeterminations\/Decide$/,
+      (_, __, { given: { PatNum, ProcNums, Decision } }) => {
+        const before = decided.get(PatNum) ?? [];
+        if (before.some((one) => ProcNums.includes(one.ProcNum) && one.State === "Sent"))
+          throw refuse(409, "already_sent", "It is sent already.");
+        const Items = ProcNums.map((number) => decision(number, PatNum, Decision === "Yes" ? "Waiting" : "Declined"));
+        decided.set(PatNum, [...before.filter((one) => !ProcNums.includes(one.ProcNum)), ...Items]);
+        return { Items, Next: null, ServerDateTime: new Date().toISOString() };
       },
     ],
     [
       /^GET \/api\/v1\/treatplans\/(\d+)$/,
-      (session, _, number) => {
+      (session, _, number, { answer }) => {
         may(session, "TPModule");
-        for (const PatNum of [912, 914, 915]) {
-          const patient = patients.find((one) => one.PatNum === PatNum);
-          const one = screenOf(patient, today, 0).TreatPlans.find((other) => other.TreatPlanNum === Number(number));
-          if (one)
-            return {
-              ...wholePlan(one, PatNum),
-              ResponsPartyName: null,
-              Document: one.DocNum && { DocNum: one.DocNum, Description: "Treatment plan", IsFileThere: true },
-            };
-        }
-        return known(undefined);
+        const { PatNum, TreatPlans } = ofPlan(number);
+        const one = planIn(TreatPlans, number);
+        answer.setHeader("ETag", versionOf(one));
+        return stored(one, PatNum);
       },
+    ],
+    [
+      /^POST \/api\/v1\/treatplans\/Priorities$/,
+      (_, __, { given: { PatNum, Priority, Plans } }) =>
+        change(screenNow(PatNum), (plans, touch) => {
+          for (const { TreatPlanNum, ProcNums } of Plans) {
+            const one = unsigned(planIn(plans, TreatPlanNum));
+            for (const row of one.Rows ?? []) if (ProcNums.includes(row.ProcNum)) row.Priority = Priority;
+            for (const row of one.SavedRows ?? [])
+              if (ProcNums.includes(row.ProcNumOrig)) touch(row).Priority = Priority;
+            // As the API sends them: by priority.
+            one.Rows?.sort((a, b) => (a.Priority ?? 0) - (b.Priority ?? 0));
+          }
+          return { Changed: true, ActiveTreatPlanNum: null, UnassignedTreatPlanNum: null };
+        }),
+    ],
+    [
+      /^POST \/api\/v1\/treatplans\/Synchronize$/,
+      () => ({ Changed: false, ActiveTreatPlanNum: null, UnassignedTreatPlanNum: null }),
+    ],
+    [
+      /^POST \/api\/v1\/treatplans$/,
+      (_, __, { given }) =>
+        change(screenNow(given.PatNum), (plans, touch) => {
+          const rows = rowsOf(plans);
+          const one = touch(
+            plan(last + 1, given.MakeActive ? "Active" : "Inactive", given.Heading, {
+              Note: given.Note,
+              TPType: given.TPType,
+              Rows: given.ProcNums.flatMap((number) => (rows.has(number) ? [{ ...rows.get(number) }] : [])),
+            }),
+          );
+          if (given.MakeActive) for (const other of plans) if (other.TPStatus === "Active") other.TPStatus = "Inactive";
+          const at = plans.findIndex((other) => other.TPStatus === "Saved");
+          plans.splice(given.MakeActive ? 0 : at < 0 ? plans.length : at, 0, one);
+          return stored(one, given.PatNum);
+        }),
+    ],
+    [
+      /^POST \/api\/v1\/treatplans\/(\d+)\/Edit$/,
+      (_, __, number, extra) => {
+        const screen = ofPlan(number);
+        return change(screen, (plans, touch) => {
+          const { ProcNums, MakeActive, ...words } = extra.given;
+          const rows = rowsOf(plans);
+          const one = unchanged(planIn(plans, number), extra);
+          touch(Object.assign(one, words));
+          one.Rows = ProcNums.flatMap(
+            (ProcNum) => one.Rows.find((row) => row.ProcNum === ProcNum) ?? [{ ...rows.get(ProcNum), Priority: null }],
+          );
+          if (MakeActive) {
+            for (const other of plans) if (other.TPStatus === "Active") touch(other).TPStatus = "Inactive";
+            one.TPStatus = "Active";
+            plans.sort((a, b) => (b.TPStatus === "Active") - (a.TPStatus === "Active"));
+          }
+          return stored(one, screen.PatNum);
+        });
+      },
+    ],
+    [
+      /^POST \/api\/v1\/treatplans\/(\d+)\/Save$/,
+      (session, _, number, { given }) => {
+        const screen = ofPlan(number);
+        return change(screen, (plans, touch) => {
+          const from = planIn(plans, number);
+          const rows = from.Rows.filter((row) => given.ProcNums.includes(row.ProcNum));
+          if (cents(rows.reduce((sum, row) => sum + row.PatAmt, 0)) !== given.ExpectedPatAmt)
+            throw refuse(409, "plan_changed", "The amounts have changed.");
+          const TreatPlanNum = last + 1;
+          const one = touch(
+            plan(TreatPlanNum, "Saved", given.Heading, {
+              DateTP: today,
+              Note: from.Note,
+              TPType: from.TPType,
+              UserNumPresenter: session.user.UserNum,
+            }),
+          );
+          one.SavedRows = rows.map((row, index) => {
+            last += 1;
+            return saved(last, TreatPlanNum, screen.PatNum, index, row);
+          });
+          plans.push(one);
+          return stored(one, screen.PatNum);
+        });
+      },
+    ],
+    [
+      /^PUT \/api\/v1\/treatplans\/(\d+)$/,
+      (_, __, number, extra) => {
+        const screen = ofPlan(number);
+        return change(screen, (plans, touch) => {
+          const one = unchanged(planIn(plans, number), extra);
+          const { ClearSignatures, ...changed } = extra.given;
+          if (ClearSignatures) Object.assign(one, { IsSignedByPatient: false, IsSignedByPractice: false });
+          touch(Object.assign(unsigned(one), changed));
+          if (!one.DocNum) Object.assign(one, { DocNum: null, IsFileThere: null });
+          if (!one.ResponsParty) one.ResponsPartyName = null;
+          return stored(one, screen.PatNum);
+        });
+      },
+    ],
+    [
+      /^DELETE \/api\/v1\/treatplans\/(\d+)$/,
+      (_, __, number, extra) =>
+        change(ofPlan(number), (plans) => {
+          const one = unsigned(unchanged(planIn(plans, number), extra));
+          if (one.TPStatus === "Active") throw refuse(409, "active_plan", "It is the active plan.");
+          plans.splice(plans.indexOf(one), 1);
+        }),
+    ],
+    [
+      /^(PUT|DELETE) \/api\/v1\/proctps\/(\d+)$/,
+      (_, __, method, number, extra) => {
+        const isHere = (one) => one.SavedRows?.some((row) => row.ProcTPNum === Number(number));
+        return change(known(all().find((screen) => screen.TreatPlans.some(isHere))), (plans, touch) => {
+          const one = unsigned(plans.find(isHere));
+          const row = unchanged(
+            one.SavedRows.find((other) => other.ProcTPNum === Number(number)),
+            extra,
+          );
+          if (method === "PUT") return touch(Object.assign(row, extra.given));
+          one.SavedRows.splice(one.SavedRows.indexOf(row), 1);
+        });
+      },
+    ],
+    [
+      /^POST \/api\/v1\/procedurelogs\/Discount$/,
+      (_, __, { given: { ProcNums, Percent, Answers } }) =>
+        change(ofProcedures(ProcNums), (plans) => {
+          const isOne = (row) => ProcNums.includes(row.ProcNum);
+          if ([...rowsOf(plans).values()].some((row) => isOne(row) && row.ProcDiscount) && !Answers?.discount_exists)
+            throw refuse(409, "question", "One question", {
+              question: {
+                code: "discount_exists",
+                text: "One or more of the selected procedures has a discount value already set. This will overwrite current discount values with a new value. Continue?",
+                choices: ["Yes", "No"].map((value) => ({ value, label: value })),
+              },
+            });
+          if (Answers?.discount_exists === "No") throw refuse(409, "cancelled", "Cancelled");
+          for (const one of plans)
+            if (one.Rows) one.Rows = one.Rows.map((row) => (isOne(row) ? withDiscount(row, Percent) : row));
+          return { Items: [], Warnings: [] };
+        }),
+    ],
+    [/^POST \/api\/v1\/procedurelogs\/UpdateFees$/, () => ({ Items: [], Warnings: [] })],
+    [
+      /^POST \/api\/v1\/procedurelogs\/Remove$/,
+      (_, __, { given: { ProcNums } }) =>
+        change(ofProcedures(ProcNums), (plans) => {
+          for (const one of plans) if (one.Rows) one.Rows = one.Rows.filter((row) => !ProcNums.includes(row.ProcNum));
+          return { Deleted: ProcNums, Skipped: [], AptNumsDeleted: [] };
+        }),
     ],
   ];
 }
