@@ -96,39 +96,44 @@ export function openAt(
       await new Promise((done) => setTimeout(done, 300));
     });
   };
-  vi.stubGlobal("fetch", async (to: string, how: { method?: string; headers?: HeadersInit; body?: string } = {}) => {
-    const { method = "GET", body } = how;
-    const { pathname, searchParams } = new URL(to, "http://localhost");
-    const number = Number(/\/(\d+)(?=\/|$)/.exec(pathname)?.[1]) || undefined;
-    const name = `${method} ${number ? pathname.replace(`/${number}`, "/{}") : pathname}`;
-    const sent = body ? JSON.parse(body) : undefined;
-    const query = Object.fromEntries(searchParams);
-    const ifMatch = new Headers(how.headers).get("If-Match");
-    const say = (answer: unknown, status = 200) => {
-      const etag = made.etagOf(name, number);
-      return new Response(answer === undefined ? null : JSON.stringify(answer), {
-        status: answer === undefined ? 204 : status,
-        headers: { "Content-Type": "application/json", ...(etag && { ETag: etag }) },
-      });
-    };
-    const own = plain[name];
-    if (own) return say(own(searchParams));
-    asked.push({ name, query, body: sent, ifMatch });
-    const route = made.routes[name];
-    if (!route)
-      return say({ type: "about:blank", title: `No ${name}`, status: 404, code: "operation_not_allowed" }, 404);
-    try {
-      return say(route(1, sent ?? query, number, ifMatch, query));
-    } catch (error) {
-      const {
-        status = 500,
-        code = "internal",
-        message,
-        more,
-      } = error as { status?: number; code?: string; message: string; more?: object };
-      return say({ type: "about:blank", title: message, status, code, ...more }, status);
-    }
-  });
+  vi.stubGlobal(
+    "fetch",
+    async (to: string, how: { method?: string; headers?: HeadersInit; body?: string | FormData } = {}) => {
+      const { method = "GET", body } = how;
+      const { pathname, searchParams } = new URL(to, "http://localhost");
+      const number = Number(/\/(\d+)(?=\/|$)/.exec(pathname)?.[1]) || undefined;
+      const name = `${method} ${number ? pathname.replace(`/${number}`, "/{}") : pathname}`;
+      // A file goes as a form, and its parts stay as they are.
+      const sent = typeof body === "string" ? JSON.parse(body) : body;
+      const query = Object.fromEntries(searchParams);
+      const ifMatch = new Headers(how.headers).get("If-Match");
+      const say = (answer: unknown, status = 200) => {
+        const etag = made.etagOf(name, number);
+        if (answer instanceof Blob) return new Response(answer, { headers: { "Content-Type": answer.type } });
+        return new Response(answer === undefined ? null : JSON.stringify(answer), {
+          status: answer === undefined ? 204 : status,
+          headers: { "Content-Type": "application/json", ...(etag && { ETag: etag }) },
+        });
+      };
+      const own = plain[name];
+      if (own) return say(own(searchParams));
+      asked.push({ name, query, body: sent, ifMatch });
+      const route = made.routes[name];
+      if (!route)
+        return say({ type: "about:blank", title: `No ${name}`, status: 404, code: "operation_not_allowed" }, 404);
+      try {
+        return say(route(1, sent ?? query, number, ifMatch, query));
+      } catch (error) {
+        const {
+          status = 500,
+          code = "internal",
+          message,
+          more,
+        } = error as { status?: number; code?: string; message: string; more?: object };
+        return say({ type: "about:blank", title: message, status, code, ...more }, status);
+      }
+    },
+  );
   window.history.replaceState(null, "", address);
   render(<Frame />);
   return { ...made, asked, theySave, last: (name: string) => asked.findLast((one) => one.name === name) };

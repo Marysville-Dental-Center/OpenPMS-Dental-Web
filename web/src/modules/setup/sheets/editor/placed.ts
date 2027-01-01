@@ -70,3 +70,13 @@ export function fittingWidth(def: Def, field: FieldDef, most: number): number {
   }
   return Math.min(Width, Math.max(1, most));
 }
+
+interface Size {
+  width: number;
+  height: number;
+}
+/** A picture as large as it is, a dot for each hundredth of an inch; where that is larger than the page, as large as the page allows. */
+export function fittedToPage({ width, height }: Size, page: Size): { Width: number; Height: number } {
+  const by = Math.min(1, page.width / width, page.height / height);
+  return { Width: Math.max(1, Math.round(width * by)), Height: Math.max(1, Math.round(height * by)) };
+}

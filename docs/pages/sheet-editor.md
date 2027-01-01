@@ -195,11 +195,12 @@ Everything that the mouse can do has a key. A screen reader hears the field's na
 | Out of it all | Click on an empty place | Escape |
 
 - **Pictures that cover the page** are chosen in the list or with Tab, so that they don't take every click. So is what lies under another field.
+- **A new picture** (.png, .jpg, .gif, .bmp) goes from this computer to the practice's pictures (`uploadPracticeFile`) and stands in its own size, or as large as the page allows. One of the same name with other content is refused: sheets that were filled show the one that is there. Width and height keep its shape while one types, unless one doesn't want it.
 - **Fit height** and **Fit width** make the place of a fixed text as small as all its words allow on paper, at the width or the height that it has. Words in brackets count as they stand.
 - **Mouse and keys** above the paper lists what no button says.
 - **Show** takes kinds of fields out of view while one works on others that lie on or under them. It changes nothing of the layout, and what one adds, or goes to from a list, is in view again.
 - **With Alt** one drags freely, without helping lines and grid.
-- **What is added:** fixed text, lines, frames and pictures at any time. Printed fields, and the words in brackets for a fixed text, come from the server (S2); until it says them, the page says that they come with its next version. A new picture file is added in the Windows program.
+- **What is added:** fixed text, lines, frames and pictures at any time. Printed fields, and the words in brackets for a fixed text, come from the server (S2); until it says them, the page says that they come with its next version.
 - **How far a text grows** on paper shows at the chosen one, with what it pushes down: measured with its words and without them (`growth.ts`).
 - **Alignment** for two or more: left, center, right, top, middle, bottom; the same width or height; equal distances. Two fields that would lie on each other are refused, and said.
 - **Helping lines** show while one drags, where an edge or middle is at that of another field, and the field stays there for a moment.

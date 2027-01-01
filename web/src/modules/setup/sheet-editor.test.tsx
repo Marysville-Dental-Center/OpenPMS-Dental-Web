@@ -750,3 +750,56 @@ test("the ways by mouse and keys are there to read, and the revision stands at t
   expect(screen.getByText(/It never changes\. Revision 3\./)).toBeTruthy();
   await expectNoAxeFaults();
 });
+
+test("a new picture: sent with its sum, placed in its own size, and its height follows its width", async () => {
+  const page = await open(9504);
+  const names: string[] = [];
+  const sums: string[] = [];
+  page.routes["GET /api/v1/practicefiles"] = () => ({
+    Items: names.map((Name) => ({ Name, Size: 3, ModifiedAt: null })),
+  });
+  page.routes["GET /api/v1/practicefiles/File"] = () => new Blob(["abc"], { type: "image/png" });
+  page.routes["POST /api/v1/practicefiles/Files"] = (_user, given) => {
+    const form = given as unknown as FormData;
+    const file = form.get("File") as File;
+    sums.push((form.get("About") as Blob).type);
+    if (file.name === "taken.png") throw Object.assign(new Error("It is there"), { status: 409, code: "name_in_use" });
+    names.push(file.name);
+    return { Name: file.name, Size: 3, ModifiedAt: null };
+  };
+  URL.createObjectURL ??= () => "blob:made-up";
+  URL.revokeObjectURL ??= () => {};
+  vi.stubGlobal("createImageBitmap", async (file: File) => {
+    if (file.name?.startsWith("odd")) throw new Error("no picture");
+    return { width: 1700, height: 850 };
+  });
+  press("Add");
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Picture" }));
+  press("Put it in the middle");
+  const give = (name: string) =>
+    fireEvent.change(screen.getByLabelText("File of a picture"), { target: { files: [new File(["abc"], name)] } });
+  give("words.txt");
+  expect(await screen.findByText(/words.txt isn't added. A picture's name ends with/)).toBeTruthy();
+  give("odd.png");
+  expect(await screen.findByText(/odd.png isn't added. It can't be read as a picture/)).toBeTruthy();
+  expect(sums).toEqual([]);
+  give("taken.png");
+  expect(await screen.findByText(/Another picture has this name already/)).toBeTruthy();
+  give("made-up.png");
+  expect(await screen.findByText(/made-up.png is added to the practice's pictures/)).toBeTruthy();
+  expect(sums).toEqual(["application/json", "application/json"]);
+  // Twice as wide as the page: as wide as the page, in its own shape.
+  const own = () => within(document.querySelector<HTMLElement>("[data-field-card]") as HTMLElement);
+  const value = (label: string) => own().getByLabelText<HTMLInputElement>(label).value;
+  expect([value("Width"), value("Height")]).toEqual(["650", "325"]);
+  await waitFor(() =>
+    expect(own().getByRole("button", { name: "Its own size" }).getAttribute("aria-disabled")).not.toBe("true"),
+  );
+  fireEvent.change(own().getByLabelText("Width"), { target: { value: "300" } });
+  expect(value("Height")).toBe("150");
+  fireEvent.click(own().getByLabelText("Width and height keep its shape"));
+  fireEvent.change(own().getByLabelText("Height"), { target: { value: "60" } });
+  expect([value("Width"), value("Height")]).toEqual(["300", "60"]);
+  await expectNoAxeFaults();
+  vi.unstubAllGlobals();
+});

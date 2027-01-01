@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What one sets of the fields that are chosen: their place, and of texts, lines, frames and pictures all that they have (FormSheetFieldOutput, …Static, …Line,
 // …Rect, …Image). Of several only what they have in common shows; what one sets counts for all of them.
-import { type ReactNode, useRef } from "react";
-import { useApi } from "../../../../app/data";
+import { type ReactNode, useRef, useState } from "react";
 import { later } from "../../../../app/later";
 import { useLists } from "../../../../app/lists";
 import { linesCutOff } from "../../../../app/sheets/measure";
@@ -21,7 +20,9 @@ import styles from "./Editor.module.css";
 import { FormPart } from "./FormPart";
 import type { Offered } from "./offered";
 import { withTextOnPhone } from "./onPhone";
+import { PictureOf } from "./PictureOf";
 import { ProgramPart } from "./ProgramPart";
+import { pageSize } from "./pages";
 import { fittingHeight, fittingWidth, growthOf, placedOf } from "./placed";
 import { isLine, isSizable } from "./places";
 import { fieldName, fonts, isFieldKnown, kindOfField } from "./rules";
@@ -53,11 +54,20 @@ export function FieldCard({
   readOnly: boolean;
 }) {
   const { def } = draft;
+  const [keepsShape, setKeepsShape] = useState(true);
   const fields = work.own.map(({ field }) => withUsual(field));
   const [first] = fields;
   const [own] = work.own;
-  if (!first) return null;
   const isOne = fields.length === 1;
+  const picture = usePicture(isOne && first?.FieldType === "Image" ? (first.FieldName ?? "") : "");
+  if (!first) return null;
+  /** With its other side, where a picture is to keep its shape. */
+  const sides = (name: string, value: number): Partial<FieldDef> => {
+    const { shown } = picture;
+    if (!shown || !keepsShape || (name !== "Width" && name !== "Height")) return { [name]: value };
+    const other = name === "Width" ? (value * shown.height) / shown.width : (value * shown.width) / shown.height;
+    return { [name]: value, [name === "Width" ? "Height" : "Width"]: Math.max(1, Math.round(other)) };
+  };
   const isKnown = fields.every(({ FieldType }) => isFieldKnown(FieldType));
   const areTexts = areAll(fields, "StaticText", "OutputText");
   const areTyped = areAll(fields, "InputField");
@@ -81,7 +91,7 @@ export function FieldCard({
       label={label}
       value={common(fields, name) as number | null}
       readOnly={readOnly || isFixed}
-      onChange={(value) => work.set({ [name]: value }, name)}
+      onChange={(value) => work.set(sides(name, value), name)}
     />
   );
   const noSize = !fields.every(isSizable) || (isOne && specialOf(offered.kind, first)?.IsSizeFixed === true);
@@ -110,7 +120,14 @@ export function FieldCard({
               />
             </div>
           )}
-          {isOne && first.FieldType === "Image" && <PictureOf {...{ work, readOnly }} field={first} />}
+          {isOne && first.FieldType === "Image" && (
+            <PictureOf
+              page={pageSize(def)}
+              {...{ work, picture, keepsShape, readOnly }}
+              field={first}
+              onShape={setKeepsShape}
+            />
+          )}
           {isOne && first.FieldType === "PatImage" && <CategoryOf {...{ work, readOnly }} field={first} />}
           {isHeader && first && (
             <div className={styles.wide}>
@@ -407,40 +424,6 @@ function CategoryOf({ work, field, readOnly }: { work: DeskWork; field: FieldDef
         readOnly={readOnly}
         onChange={(DefNum) => work.set({ FieldName: String(DefNum) })}
       />
-    </div>
-  );
-}
-
-function PictureOf({ work, field, readOnly }: { work: DeskWork; field: FieldDef; readOnly: boolean }) {
-  const name = field.FieldName ?? "";
-  const files = useApi(
-    "listPracticeFiles",
-    { Query: { Folder: "SheetImages" } },
-    { old: { types: ["practicefile.*"] } },
-  );
-  const { shown, isMissing } = usePicture(name);
-  const names = (files.data?.data.Items ?? []).map(({ Name }) => Name);
-  const wide = field.Width ?? 0;
-  return (
-    <div className={`${styles.wide} ${styles.ticks}`}>
-      <ChoiceField
-        label="Picture"
-        none="Choose one"
-        hint={files.error ? "The practice's pictures can't be read now." : "New ones are added in the Windows app"}
-        value={name}
-        choices={[...(name && !names.includes(name) ? [name] : []), ...names].map((value) => ({
-          value,
-          text: value === name && isMissing ? `${value} (can't be shown)` : value,
-        }))}
-        readOnly={readOnly}
-        onChange={(FieldName) => work.set({ FieldName })}
-      />
-      <Button
-        {...(readOnly ? { needs: "Setup" } : !shown && { why: "The picture isn't here." })}
-        onPress={() => shown && work.set({ Height: Math.max(1, Math.round((wide * shown.height) / shown.width)) })}
-      >
-        Its own shape
-      </Button>
     </div>
   );
 }
