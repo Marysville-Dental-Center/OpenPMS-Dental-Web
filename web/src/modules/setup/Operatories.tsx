@@ -293,7 +293,10 @@ function CombinePanel({ rows, onClose }: { rows: readonly Operatory[]; onClose: 
     const now = newest();
     if (now && !chosen.every((one) => isLike(rowIn(now, one), rowIn(rows, one)))) return setFault(changedSince);
     const { saved } = await asking((Answers) =>
-      merge.save({ Body: { OperatoryNumInto: into, OperatoryNums: [...chosen], Answers } }, { screens: [all] }),
+      merge.save(
+        { Body: { OperatoryNumInto: into, OperatoryNums: chosen.filter((one) => one !== into), Answers } },
+        { screens: [all] },
+      ),
     );
     if (saved.ok) {
       said({ ok: true }, `All appointments are in ${names.get(into)} now, and the others are hidden.`);

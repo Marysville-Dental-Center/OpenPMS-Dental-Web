@@ -85,17 +85,14 @@ export function PatientFields() {
   };
   const remove = async (row: Field): Promise<string | null | undefined> => {
     const text = `${row.FieldName}. Not while a patient has a value in it: then it can be hidden.`;
-    if (!(await ask({ title: "Delete this item?", text, yes: "Delete", isDanger: true }))) return undefined;
     const Path = { PatFieldDefNum: row.PatFieldDefNum };
-    try {
-      const { etag, fault } = await versionShown<object>(() => askApi("getPatFieldDefWhole", { Path }), row);
-      if (fault) return fault;
-      const saved = await erase.save({ Path }, { etag });
-      changedNow();
-      return saved.ok ? null : faultText(saved.error);
-    } catch (wrong) {
-      return faultText(wrong);
-    }
+    // With its items, which the list doesn't show: read before the question.
+    const { etag, fault } = await versionShown<object>(() => askApi("getPatFieldDefWhole", { Path }), row);
+    if (fault) return fault;
+    if (!(await ask({ title: "Delete this item?", text, yes: "Delete", isDanger: true }))) return undefined;
+    const saved = await erase.save({ Path }, { etag });
+    changedNow();
+    return saved.ok ? null : faultText(saved.error);
   };
   const hide = async (row: Field, IsHidden: boolean) => {
     try {

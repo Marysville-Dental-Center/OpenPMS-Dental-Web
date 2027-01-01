@@ -55,9 +55,10 @@ export function Mounts() {
   };
   const remove = async (row: Mount) => {
     const text = `${row.Description}. The mounts of patients that were made from it stay.`;
-    if (!(await ask({ title: "Delete mount?", text, yes: "Delete", isDanger: true }))) return;
     const Path = { MountDefNum: row.MountDefNum };
+    // With its slots, which the list doesn't show: read before the question.
     const { etag, fault } = await versionShown<object>(() => askApi("getMountDefWhole", { Path }), row);
+    if (!fault && !(await ask({ title: "Delete mount?", text, yes: "Delete", isDanger: true }))) return;
     said(fault ?? (await erase.save({ Path }, { etag })));
     again("MountDefs", "MountItemDefs", "MountItemDefGuides");
   };

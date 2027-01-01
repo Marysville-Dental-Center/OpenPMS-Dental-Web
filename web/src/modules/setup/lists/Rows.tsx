@@ -57,7 +57,9 @@ export interface RowsProps<Row, Draft extends object> {
   /** Before Delete, in the menu of a row. */
   menuOf?: (row: Row) => MenuEntries;
   /** Nothing when it is gone, otherwise why it isn't. Left out where one is only hidden. */
-  remove?: (row: Row) => Promise<string | null>;
+  remove?: (row: Row, version: string | null) => Promise<string | null>;
+  /** Where more hangs on a row than the list shows: its version, read before the question, so that all of it is still as it was then. */
+  versionOf?: (row: Row) => Promise<{ etag: string | null; fault: string | null }>;
   /** The keys in their new order, where the list has one of its own. Only while all rows are in view. */
   onOrder?: ((keys: readonly number[]) => void) | undefined;
   /** What one should know before it is deleted. */
@@ -84,7 +86,10 @@ export function Rows<Row, Draft extends object>(props: RowsProps<Row, Draft>) {
   const shown = isWhole ? found : found.slice(0, many);
   const remove = async (row: Row): Promise<string | null | undefined> => {
     const question = { title: `Delete this ${one}?`, text: [nameOf(row), props.removeText].filter(Boolean).join(". ") };
-    return (await ask({ ...question, yes: "Delete", isDanger: true })) ? props.remove?.(row) : undefined;
+    const version = await props.versionOf?.(row);
+    if (version?.fault) return version.fault;
+    const isSure = await ask({ ...question, yes: "Delete", isDanger: true });
+    return isSure ? props.remove?.(row, version?.etag ?? null) : undefined;
   };
   const edit = (row?: Row) => {
     const erase = async () => (row ? remove(row) : undefined);

@@ -469,6 +469,7 @@ export function makeSetup() {
     },
     "POST /api/v1/operatories/{}/UpdateProviders": () => ({ AptNumsChanged: [71, 72], AptNumsSkipped: [] }),
     "POST /api/v1/operatories/Merge": (_user, { OperatoryNumInto, OperatoryNums }) => {
+      if (OperatoryNums.includes(OperatoryNumInto)) throw refuse(400, "validation_failed", "The request is not valid");
       for (const one of lists.Operatories)
         if (OperatoryNums.includes(one.OperatoryNum) && one.OperatoryNum !== OperatoryNumInto) one.IsHidden = true;
       return {};

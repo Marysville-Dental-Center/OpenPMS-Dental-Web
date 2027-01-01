@@ -100,7 +100,7 @@ test("combining", async () => {
   combine();
   fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Combine" }));
   await screen.findByText(/All appointments are in Op 2 now/);
-  expect(last("POST /api/v1/operatories/Merge")?.body).toMatchObject({ OperatoryNumInto: 2, OperatoryNums: [1, 2] });
+  expect(last("POST /api/v1/operatories/Merge")?.body).toMatchObject({ OperatoryNumInto: 2, OperatoryNums: [1] });
 });
 
 test("somebody who is limited to a clinic chooses only that one, and only where the practice has clinics", async () => {

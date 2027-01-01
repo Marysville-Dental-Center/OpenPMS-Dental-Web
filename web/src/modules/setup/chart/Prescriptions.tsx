@@ -56,11 +56,11 @@ export function Prescriptions() {
     if (!next.delete(key)) next.add(key);
     setMarked(next);
   };
-  const remove = async (row: RxDef): Promise<string | null> => {
-    const Path = { RxDefNum: row.RxDefNum ?? 0 };
-    const { etag, fault } = await versionShown<object>(() => askApi("getRxDefWhole", { Path }), row);
-    if (fault) return fault;
-    const saved = await erase.save({ Path }, { etag, screens });
+  /** With its alerts, which the list doesn't show. */
+  const versionOf = ({ RxDefNum = 0, ...row }: RxDef) =>
+    versionShown<object>(() => askApi("getRxDefWhole", { Path: { RxDefNum } }), row);
+  const remove = async (row: RxDef, etag: string | null): Promise<string | null> => {
+    const saved = await erase.save({ Path: { RxDefNum: row.RxDefNum ?? 0 } }, { etag, screens });
     return saved.ok ? null : faultText(saved.error);
   };
   const duplicate = () => {
@@ -162,6 +162,7 @@ export function Prescriptions() {
           { id: "notes", head: "Notes", kind: "show", isExtra: "wide", show: (row) => row.Notes },
         ]}
         remove={remove}
+        versionOf={versionOf}
         removeText="This does not damage any patient records."
         panelOf={(row, eraseAsked) => {
           if (!lists) return null;
