@@ -55,6 +55,12 @@ isn't named here is never kept:
 | Somebody without a session: in the morning, after signing out, after a restart of the web server | **Open question 1.** Proposed: with the name and password of their Windows account, or with the computer's Windows account, checked by the practice's directory. They get their own copy and nothing else. It needs that they have signed in before, as only the API says which user an account belongs to, and the web server keeps that with the copy |
 | A browser in a patient's hands | Never |
 
+**When a right was taken away since the copy was made:** the copy shows what this person was allowed to see when it was read, and its time stands on top. It is renewed every 15 minutes, and a right that is gone takes the whole copy away with the next try, as does a
+user who is switched off. So while the API answers, a copy is at most 15 minutes behind (`ScheduleCopyMinutes`). Once the API is away nobody can take a right away either, and the copy stays as it was until the API is back or its last day is over.
+
+**On a shared computer:** a copy is the person's and not the computer's, so nobody else who sits there can open it. Where the practice says so (`OPENPMS_WEB_COPIES_END_WITH_SESSION`), it is thrown away when they sign out, and also when their session ends by
+itself. Then there is none for somebody who signed out before the API went away.
+
 Guessing passwords: the web server's own limits hold (20 tries from a computer, 100 from all in 5 minutes), and 5 for an account until the API counts again.
 
 **On the disk:**
@@ -65,7 +71,7 @@ Guessing passwords: the web server's own limits hold (20 tries from a computer, 
 | How | AES-256-GCM. Each file has a number of chance as its name, and a nonce of its own; user, practice and the form's version are bound to it, so a file can't stand for another one |
 | The key | 32 bytes from the system's key store: `LoadCredentialEncrypted` of systemd, bound to this computer. The program reads it once at its start; it is in no setting and no log. Without the key there is no copy, and the server says so at its start |
 | Written | Whole or not at all: beside the old one first, then in its place. Every 15 minutes, and at once on a new day, while the person's session is open |
-| Gone | After the end of its last day by the practice's clock, looked at every minute and at each start; when the API says that the right is gone; when the practice turns it off; when it can't be read, is of another practice or an older form |
+| Gone | After the end of its last day by the practice's clock, looked at every minute and at each start; when the API says that the right or the user is gone; with the session, where the practice says so; when the practice turns it off; when it can't be read, is of another practice or an older form |
 | In memory | Only what is being shown, wiped after it |
 
 **How old it is** stands on top, in the page and on each sheet: "Copy of Monday, January 11, 10:42 AM, 35 minutes ago". When it is of another day, the day stands first. A copy that is older than its days is never shown.
