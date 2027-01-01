@@ -1,13 +1,13 @@
 # Overview (`overview`)
 
-**Address** `/patients/{PatNum}/overview` · **size** M · a page of its own in the web app: it takes the place of no window, and the seven modules keep their names beside it.
+**Address** `/patients/{PatNum}/overview`, where `/patients/{PatNum}` leads too · **size** M · a page of its own in the web app: it takes the place of no window, and the seven modules keep their names beside it.
 
-**Status.** 2027-01-01. Built: what the page reads, what each card says, finishing a task with Undo, and their tests (`web/src/modules/overview`). Not built: what one sees. It waits for the
-shared cards, tabs and the patient's header.
+**Status.** 2027-01-01. Built (`web/src/modules/overview`), against made-up answers; not yet tried with the API's trial server. What it [leaves out](#one-read-for-the-page) waits for the
+API. The panels and pages it leads to open where they are built, and say where to find them in the Windows app where not.
 
 ## What it shows
 
-Where a patient opens: the next visit, the balance, the insurance, what happened last, what is to do, and the family. Each card loads by itself, and shows its own trouble with **Try again**,
+Where a patient opens: the next visit, the balance, the insurance, what happened last, what is to do, and the family. Each card loads by itself, and shows its own trouble with **Retry**,
 its own empty line, or the permission that is missing. No card waits for another, but for the two things that hang on the next visit.
 
 | Card | What | Empty |
@@ -30,6 +30,24 @@ its own empty line, or the permission that is missing. No card waits for another
 | Claims on the day they were sent, payments, insurance payments, adjustments, statements, payment plans. Transfers of income aren't shown | `getAccountModule` | Money |
 
 Names, teeth and words follow the practice's lists and preferences (`InsWriteoffDescript`, `UseInternationalToothNumbers`, `AppointmentTimeArrivedTrigger` and its two neighbors).
+
+**Where each thing leads**
+
+| | To |
+|---|---|
+| All visits, Schedule a visit | [Patient appointments](patient-appointments.md) |
+| The next visit; a line of Recent activity | Its record: appointment, commlog, e-mail, claim, payment. A day's work, an adjustment, a statement, a payment plan and a form have no link yet |
+| Take payment, Statement | Their panels, for this patient. Take payment says so when `PaymentCreate` is missing |
+| Add insurance, Add family member | The patient's insurance, Family; only where there is none yet |
+| **+** at To do | A new task for this patient. The name of a task opens it, its box finishes it |
+| A form | The patient's Forms |
+| A member of the family; "together" | That patient's Overview; Account |
+| The last line of Recent activity | Account, Communication, Patient appointments, for what is older |
+
+**Recent activity** begins with 8 lines; **Show more** adds 20. **The cards** stand by the room the page has, so also when a panel is open beside it: three beside each other from 928 pixels on, two
+below that, one below 544. The one filled button is **Schedule** in the patient's header.
+
+**With keys:** Tab goes from card to card as one reads, left and right choose the filter, Space finishes a task. After that the next task has the focus, and after **Show more** the first new line that opens something.
 
 ## Operations
 

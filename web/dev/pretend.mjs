@@ -8,6 +8,7 @@ import { createServer } from "node:http";
 import * as book from "../src/modules/appointments/made-up/day.mjs";
 import { begin as beginBilling, lists as billingLists, Refusal } from "../src/modules/billing/made-up/billing.mjs";
 import * as taskLists from "../src/modules/tasks/made-up/tasks.mjs";
+import { overviewAnswers, lists as overviewLists } from "./overview.mjs";
 import { withPeople } from "./people.mjs";
 import { displayReports } from "./reports.mjs";
 import { treatmentPlanAnswers } from "./treatment-plans.mjs";
@@ -90,6 +91,9 @@ const users = [
       "AppointmentCreate",
       "AdjustmentCreate",
       "ProcDelete",
+      "FamilyModule",
+      "ChartModule",
+      "PaymentCreate",
     ],
   },
   {
@@ -110,12 +114,17 @@ const users = [
       "PredeterminationDecide",
       "TreatPlanPresenterEdit",
       "ProcTPEditFee",
+      "FamilyModule",
+      "AccountModule",
+      "ChartModule",
+      "PaymentCreate",
       "ArchivedPatientSelect",
       ...ofTasks,
     ],
   },
   { UserNum: 3, UserName: "No Rights", has: ["AppointmentsModule"] },
   { UserNum: 4, UserName: "Nothing At All", has: [] },
+  { UserNum: 5, UserName: "No Money", has: ["AppointmentsModule", "FamilyModule", "ChartModule", "TPModule"] },
 ];
 
 // ---- Sessions and the stream ----
@@ -298,6 +307,8 @@ const routes = {
         ].filter(
           (row, index, all) => !row.UserNum || all.findIndex(({ UserNum }) => UserNum === row.UserNum) === index,
         ),
+          ...(overviewLists[one.Name] ?? []),
+        ],
       })),
       ServerDateTime: new Date().toISOString(),
     };
@@ -378,9 +389,8 @@ const routes = {
   "POST /api/v1/patients/Search": (_, body) => searchPatients(body),
 };
 /** Addresses with a number in them, or with a query. */
-const patterns = [
-  ...treatmentPlanAnswers(patients, (status, code, title, more) => new Problem(status, code, title, more)),
-];
+const refuse = (status, code, title, more) => new Problem(status, code, title, more);
+const patterns = [...treatmentPlanAnswers(patients, refuse), ...overviewAnswers(patients, refuse)];
 const billing = beginBilling(today);
 const open = new Set(["GET /app/signin", "POST /app/signin/trial"]);
 

@@ -21,8 +21,8 @@ import {
 } from "./invented";
 import { balanceFacts, coverageFacts, discountPlanOf } from "./money";
 import { formsToDo, tasksToDo } from "./todo";
-import { familyFacts, labFacts, nextOf, statusWords, visitFacts } from "./visit";
-import { dayWords, dollars, firstLine, momentOf, timeWords, visitWords } from "./words";
+import { familyFacts, labFacts, nextOf, statusFacts, visitFacts } from "./visit";
+import { firstLine, momentOf, visitWords, wholeDollars } from "./words";
 
 const lists = listsFor();
 const titles = (rows: readonly Happening[]) => rows.map(({ title }) => title);
@@ -38,16 +38,10 @@ test("a time is the practice's, whatever zone it is written in, and midnight is 
 });
 
 test("days, times and amounts in words", () => {
-  expect([0, 532, 720, 1030].map(timeWords)).toEqual(["12:00 AM", "8:52 AM", "12:00 PM", "5:10 PM"]);
-  expect([today, "2026-12-06", "2025-12-06"].map((day) => dayWords(day, today))).toEqual([
-    "Today",
-    "Dec 6",
-    "Dec 6, 2025",
-  ]);
   expect(visitWords({ day: today, minutes: 540 }, today)).toBe("Today, 9:00 AM");
   expect(visitWords({ day: "2027-01-01", minutes: 540 }, today)).toBe("Tomorrow, 9:00 AM");
   expect(visitWords({ day: "2027-01-12", minutes: null }, today)).toBe("Tue, Jan 12, 2027");
-  expect([1234.5, -86, 0].map(dollars)).toEqual(["$1,234.50", "-$86.00", "$0.00"]);
+  expect([1500, 212.5].map(wholeDollars)).toEqual(["$1,500", "$212.50"]);
   expect(firstLine("\r\n  \r\n  Called. \r\nNo answer")).toBe("Called.");
 });
 
@@ -107,10 +101,12 @@ test("the recall: due, past, scheduled, disabled", () => {
 
 test("the status has the practice's name, with a time only where the practice has tied one to it", () => {
   const DateTimeArrived = "2026-12-31T08:52:00-08:00";
-  expect(statusWords(timesAnswer(1, { Confirmed: 21, DateTimeArrived }), lists, zone)).toBe("Arrived 8:52 AM");
-  expect(statusWords(timesAnswer(1, { Confirmed: 22, DateTimeArrived }), lists, zone)).toBe("Called");
-  expect(statusWords(timesAnswer(1, { Confirmed: 21, DateTimeArrived: null }), lists, zone)).toBe("Arrived");
-  expect(statusWords(timesAnswer(1, { Confirmed: null, DateTimeArrived }), lists, zone)).toBe("");
+  const status = (Confirmed: number | null, arrived: string | null) =>
+    statusFacts(timesAnswer(1, { Confirmed, DateTimeArrived: arrived }), lists, zone);
+  expect(status(21, DateTimeArrived)).toEqual({ text: "Arrived 8:52 AM", isWaiting: true });
+  expect(status(22, DateTimeArrived)).toEqual({ text: "Called", isWaiting: false });
+  expect(status(21, null)).toEqual({ text: "Arrived", isWaiting: true });
+  expect(status(null, DateTimeArrived)).toBeNull();
 });
 
 test("a lab case says how far it is", () => {
@@ -184,7 +180,7 @@ test("a coverage: what is left after what is pending, and the deductible", () =>
     order: "Primary",
     name: "Sample Insurance, Sample PPO",
     state: "",
-    maximum: { left: "$1,050.00", of: "$1,500.00" },
+    maximum: { left: "$1,050", of: "$1,500" },
     deductible: "Met",
   });
   expect(first?.maximum?.used).toBeCloseTo(0.3);

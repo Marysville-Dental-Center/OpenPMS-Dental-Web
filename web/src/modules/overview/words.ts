@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Days, times and amounts as this page says them.
-import { addDays, type Day, parts, weekday } from "../../ui/dates";
-import { showMoney, toCents } from "../../ui/money";
+import { addDays, type Day, dayWords, timeText, weekday } from "../../ui/dates";
+import { dollars } from "../../ui/money";
 
-const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-/** $212.40, and -$86.00 */
-export const dollars = (amount: number): string => `${amount < 0 ? "-" : ""}$${showMoney(toCents(Math.abs(amount)))}`;
+/** $1,050, and $1,050.50 where there are cents: for a maximum, which is mostly a round sum. */
+export const wholeDollars = (amount: number): string => dollars(amount).replace(/\.00$/, "");
 
 export interface Moment {
   day: Day;
@@ -31,25 +30,11 @@ export function momentOf(at: string | null | undefined, inPractice: Zone): Momen
   return { day: at.slice(0, 10), minutes: minutes || null };
 }
 
-/** 8:52 AM */
-export function timeWords(minutes: number): string {
-  const hour = Math.floor(minutes / 60);
-  return `${hour % 12 || 12}:${String(minutes % 60).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`;
-}
-
-/** Today, Dec 29, and Dec 29, 2025 in another year. */
-export function dayWords(day: Day, today: Day): string {
-  if (day === today) return "Today";
-  const at = parts(day);
-  const text = `${monthNames[at.month - 1]} ${at.day}`;
-  return at.year === parts(today).year ? text : `${text}, ${at.year}`;
-}
-
 /** Of a visit to come: Today, 9:00 AM; Tomorrow, 9:00 AM; Tue, Jan 12, 9:00 AM. */
 export function visitWords({ day, minutes }: Moment, today: Day): string {
   const near = day === today ? "Today" : day === addDays(today, 1) ? "Tomorrow" : null;
   const words = near ?? `${dayNames[weekday(day)]}, ${dayWords(day, today)}`;
-  return minutes === null ? words : `${words}, ${timeWords(minutes)}`;
+  return minutes === null ? words : `${words}, ${timeText(minutes)}`;
 }
 
 /** The first line that says something. */

@@ -4,6 +4,7 @@ import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { PracticeTime } from "../../app/clock";
 import { newMemory, takeChange } from "../../app/data";
 import { NoticeProvider } from "../../app/notice";
 import type { Permission } from "../../app/rights";
@@ -76,9 +77,11 @@ afterEach(() => {
 
 const Around = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={memory}>
-    <Today value={today}>
-      <NoticeProvider>{children}</NoticeProvider>
-    </Today>
+    <PracticeTime>
+      <Today value={today}>
+        <NoticeProvider>{children}</NoticeProvider>
+      </Today>
+    </PracticeTime>
   </QueryClientProvider>
 );
 const open = (PatNum = 912) =>
@@ -98,7 +101,7 @@ test("everything is there, and the patient was opened once", async () => {
   await settled(() => result.current);
   const { visit, status, lab, balance, insurance, activity, forms, tasks, family } = result.current;
   expect(visit).toMatchObject({ is: "There", facts: { next: { when: "Today, 9:00 AM" } } });
-  expect(status).toEqual({ is: "There", facts: "Arrived 8:52 AM" });
+  expect(status).toEqual({ is: "There", facts: { text: "Arrived 8:52 AM", isWaiting: true } });
   expect(lab).toMatchObject({ is: "There", facts: [{ text: "Lab Received" }] });
   expect(balance).toMatchObject({ is: "There", facts: { balance: "$212.40" } });
   expect(insurance).toMatchObject({ is: "There", facts: { coverages: [{ order: "Primary" }], discountPlan: null } });
@@ -217,7 +220,7 @@ test("without a visit to come nothing is asked about one; when visits can't be r
   answers["/patients/912/AppointmentsShown"] = visitsAnswer([]);
   const { result, unmount } = open();
   await settled(() => result.current);
-  expect(result.current.status).toEqual({ is: "There", facts: "" });
+  expect(result.current.status).toEqual({ is: "There", facts: null });
   expect(result.current.lab).toEqual({ is: "There", facts: [] });
   expect([...of("/appointments/0"), ...of("/labcases")]).toHaveLength(0);
   expect(of("/forms/due").map(({ query }) => query.get("AptNum"))).toEqual([null]);

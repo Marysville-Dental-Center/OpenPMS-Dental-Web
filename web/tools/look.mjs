@@ -25,6 +25,10 @@ const widths = [
   [820, 1180, "touch"],
 ];
 const addresses = [
+  "/patients/912/overview",
+  "/patients/1204/overview",
+  "/patients/105/overview",
+  "/patients/917/overview",
   "/patients/912/account",
   "/patients/912/treatment-plan",
   "/patients/913/treatment-plan",

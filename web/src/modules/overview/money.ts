@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The cards Balance and Insurance. The amounts are the API's.
 import { type Day, shortDate } from "../../ui/dates";
-import { toCents } from "../../ui/money";
+import { dollars, toCents } from "../../ui/money";
 import type { Account, Insurance } from "./answers";
-import { dollars } from "./words";
+import { wholeDollars } from "./words";
 
 export interface BalanceFacts {
   /** The patient's own, before insurance. */
@@ -69,8 +69,8 @@ export function coverageFacts({ Items }: Insurance): readonly CoverageFacts[] {
         state: ended || (PatPlan.IsPending ? "Pending" : ""),
         maximum: hasMaximum
           ? {
-              left: dollars(RemainingAfterPending),
-              of: dollars(AnnualMax),
+              left: wholeDollars(RemainingAfterPending),
+              of: wholeDollars(AnnualMax),
               used: AnnualMax > 0 ? Math.min(1, Math.max(0, 1 - RemainingAfterPending / AnnualMax)) : 1,
             }
           : null,

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The card Next visit: which one it is, and what is known of it. And the card Family, as both come with the same answer.
-import { type Day, shortDate } from "../../ui/dates";
+import { type Day, shortDate, timeText } from "../../ui/dates";
 import type { LabCase, Times, Visit, Visits } from "./answers";
 import { type Lists, type Stamp, stamps } from "./lists";
-import { joined, type Moment, momentOf, timeWords, visitWords, type Zone } from "./words";
+import { joined, type Moment, momentOf, visitWords, type Zone } from "./words";
 
 export interface NextVisit {
   AptNum: number;
@@ -88,11 +88,19 @@ export function stampsOf(times: Times, zone: Zone): readonly { stamp: Stamp; at:
   });
 }
 
-/** The practice's word for the status, with the time where the practice has tied one to it: "Arrived 8:52 AM". */
-export function statusWords(times: Times, lists: Lists, zone: Zone): string {
+export interface StatusFacts {
+  /** The practice's word, with the time where the practice has tied one to it: "Arrived 8:52 AM". */
+  text: string;
+  /** The patient is here, and nobody has taken them in yet. */
+  isWaiting: boolean;
+}
+
+/** Null where the practice has no word for it. */
+export function statusFacts(times: Times, lists: Lists, zone: Zone): StatusFacts | null {
   const name = lists.def(times.Confirmed);
   const tied = stampsOf(times, zone).find(({ stamp }) => lists.statusOf[stamp] === times.Confirmed);
-  return tied?.at.minutes ? `${name || tied.stamp} ${timeWords(tied.at.minutes)}` : name;
+  const text = tied?.at.minutes ? `${name || tied.stamp} ${timeText(tied.at.minutes)}` : name;
+  return text ? { text, isWaiting: times.Confirmed === lists.statusOf.Arrived } : null;
 }
 
 export interface LabFacts {

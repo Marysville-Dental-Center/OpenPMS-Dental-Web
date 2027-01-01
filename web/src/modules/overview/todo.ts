@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The card To do: the forms that are due, by the API's rules, and the open tasks about the patient.
-import { type Day, shortDate } from "../../ui/dates";
+import { type Day, dayWords, shortDate, timeText } from "../../ui/dates";
 import type { FormsDue, Task } from "./answers";
 import type { Lists } from "./lists";
-import { dayWords, firstLine, joined, momentOf, timeWords, type Zone } from "./words";
+import { firstLine, joined, momentOf, type Zone } from "./words";
 
 export interface FormToDo {
   EFormDefNum: number;
@@ -50,7 +50,7 @@ export function tasksToDo(tasks: readonly Task[], lists: Lists, today: Day, zone
       const at = momentOf(one.DateTimeEntry, zone);
       const isLater = at !== null && at.day > today;
       const user = lists.user(one.UserNum);
-      const time = at && (at.day === today && at.minutes !== null ? timeWords(at.minutes) : dayWords(at.day, today));
+      const time = at && (at.day === today && at.minutes !== null ? timeText(at.minutes) : dayWords(at.day, today));
       const from = [user && `from ${user}`, !isLater && time].filter(Boolean).join(", ");
       return {
         at: one.DateTimeEntry ?? "",

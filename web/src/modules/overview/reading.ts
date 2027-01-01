@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What the page reads. Each card has a read of its own and waits for no other: it shows its own content, its own trouble, or the permission
 // that is missing. When the API has one read for the whole page, only this file changes: `useOverview` gives the same cards.
-import { type UseQueryResult, useQuery } from "@tanstack/react-query";
-import { useCallback, useMemo } from "react";
-import { type Answer, ApiError, ask } from "../../api/client";
-import type { Operations } from "../../api/types";
-import { nowIn } from "../../app/clock";
+import type { UseQueryResult } from "@tanstack/react-query";
+import { useMemo } from "react";
+import { type Answer, ApiError } from "../../api/client";
+import { useInPractice } from "../../app/clock";
 import { useApi } from "../../app/data";
 import { useLists } from "../../app/lists";
 import { type Trouble, troubleOf } from "../../app/problems";
-import { type Permission, permissionName, type Rights, useRights } from "../../app/rights";
+import { type Permission, permissionName, useRights } from "../../app/rights";
+import { blockedText } from "../../ui/Button";
 import { addMonths, useToday } from "../../ui/dates";
 import { fromAccount, fromCommlogs, fromCommunications, fromVisits, type Happening, sorted } from "./activity";
 import { listNames, listsOf } from "./lists";
@@ -21,14 +21,11 @@ import {
   labFacts,
   type Member,
   nextOf,
-  statusWords,
+  type StatusFacts,
+  statusFacts,
   type VisitFacts,
   visitFacts,
 } from "./visit";
-
-type Name = keyof Operations;
-type Inputs<N extends Name> = Omit<Operations[N], "Answer">;
-type Read<N extends Name> = UseQueryResult<Answer<Operations[N]["Answer"]>>;
 
 /** What a card, or a part of one, has to show. */
 export type Card<Facts> =
@@ -52,8 +49,8 @@ export interface Overview {
    */
   refusal: { title: string; text: string } | null;
   visit: Card<VisitFacts>;
-  /** The practice's word for where the next visit is; "" without one. */
-  status: Card<string>;
+  /** Where the next visit is, in the practice's word; null without one. */
+  status: Card<StatusFacts | null>;
   lab: Card<readonly LabFacts[]>;
   balance: Card<BalanceFacts>;
   /** Null: the practice has insurance turned off. */
@@ -79,40 +76,16 @@ const allowedBy = {
   labCases: ["AppointmentsModule", "ChartModule", "TPModule"],
 } as const satisfies Record<string, readonly Permission[]>;
 
-const mayAny = ({ may }: Rights, any: readonly Permission[]): boolean => any.some((one) => may(one));
-const notAllowed = (any: readonly Permission[]) => ({ is: "NotAllowed", needs: any.map(permissionName) }) as const;
 const reading = { is: "Reading" } as const;
-
-/**
- * A read for which the specification names no events. It is old when an answer of `as` for this patient would be, or after events of these
- * `types`, whoever's they are.
- */
-function useBeside<N extends Name>(
-  name: N,
-  inputs: Inputs<N>,
-  old: { as: Name; PatNum: number } | { types: readonly string[] },
-  isOn: boolean,
-): Read<N> {
-  return useQuery({
-    queryKey: [name, inputs],
-    enabled: isOn,
-    meta: "as" in old ? { operation: old.as, shown: { PatNums: [old.PatNum] } } : { types: old.types },
-    queryFn: ({ client, queryKey, signal }) =>
-      (ask as (name: N, inputs: Inputs<N>, options: object) => Promise<Answer<Operations[N]["Answer"]>>)(name, inputs, {
-        signal,
-        background: client.getQueryData(queryKey) !== undefined,
-      }),
-  }) as Read<N>;
-}
 
 /** What a read has to show. What was read before stays when reading it again fails, unless the API says no. */
 function cardOf<Said, Facts>(
   { data, error, refetch }: Pick<UseQueryResult<Answer<Said>>, "data" | "error" | "refetch">,
-  isAllowed: boolean,
-  needs: readonly Permission[],
+  /** What the person lacks; nothing when the read may be made. */
+  needs: readonly string[],
   facts: (answer: Said) => Facts | undefined,
 ): Card<Facts> {
-  if (!isAllowed) return notAllowed(needs);
+  if (needs.length > 0) return { is: "NotAllowed", needs };
   const isNo = error instanceof ApiError && error.status === 403;
   if (isNo && error.problem.Permissions?.length)
     return { is: "NotAllowed", needs: error.problem.Permissions.map(permissionName) };
@@ -143,50 +116,49 @@ export function useOverview(PatNum: number): Overview {
   const rights = useRights();
   const { lists: all, error: listsError, refetch: readLists } = useLists(...listNames);
   const lists = useMemo(() => all && listsOf(all), [all]);
-  const timeZone = useApi("getCapabilities", {}).data?.data.TimeZone;
-  const zone = useCallback((at: number) => nowIn(timeZone, at), [timeZone]);
+  const zone = useInPractice();
+
+  /** What is missing where any one of these permissions is enough, by name. Nothing when one of them is there. */
+  const needed = (any: readonly Permission[]): readonly string[] => [rights.missingAny(any).needs ?? []].flat();
 
   // The page opens the patient by the account or the family. Who may see neither doesn't get the page, and nothing of the patient is asked.
-  const isClosed = rights.isKnown && !mayAny(rights, allowedBy.page);
+  const isClosed = rights.isKnown && needed(allowedBy.page).length > 0;
   const isOn = rights.isKnown && !isClosed;
-  const may = {
-    account: rights.may("AccountModule"),
-    appointment: mayAny(rights, allowedBy.appointment),
-    commlogs: mayAny(rights, allowedBy.commlogs),
-    formsDue: mayAny(rights, allowedBy.formsDue),
-    insurance: mayAny(rights, allowedBy.insurance),
-    labCases: mayAny(rights, allowedBy.labCases),
+  const lacks = {
+    account: needed(allowedBy.account),
+    appointment: needed(allowedBy.appointment),
+    commlogs: needed(allowedBy.commlogs),
+    formsDue: needed(allowedBy.formsDue),
+    insurance: needed(allowedBy.insurance),
+    labCases: needed(allowedBy.labCases),
   };
+  const ofPatient = { PatNums: [PatNum] };
   const visits = useApi("getPatientAppointments", { Path: { PatNum } }, { isOn });
   // To enter this page is to open the patient, and one read enters that in the audit trail: the account where the person may see it.
   const account = useApi(
     "getAccountModule",
     { Path: { PatNum }, Query: { DateFrom: from, Parts: ["CommLog", "Insurance", "Signatures"] } },
-    { isOn: isOn && may.account, opens: PatNum },
+    { isOn: isOn && !lacks.account.length, opens: PatNum },
   );
   const family = useApi(
     "getFamilyModule",
     { Path: { PatNum }, Query: { Parts: ["DiscountPlan"] } },
-    { isOn: isOn && !may.account, opens: PatNum },
+    { isOn: isOn && lacks.account.length > 0, opens: PatNum },
   );
-  const insurance = useBeside(
+  const insurance = useApi(
     "getPatientInsuranceSummary",
     { Query: { PatNum } },
-    { as: "getTreatPlanModule", PatNum },
-    isOn && may.insurance,
+    { isOn: isOn && !lacks.insurance.length, old: { as: "getTreatPlanModule" }, shown: ofPatient },
   );
-  const commlogs = useBeside(
-    "listCommlogs",
-    commlogsAsked(PatNum, from),
-    { as: "getAccountModule", PatNum },
-    isOn && may.commlogs,
-  );
-  const tasks = useBeside(
-    "listTasks",
-    tasksAsked(PatNum),
-    { types: ["task.created", "task.updated", "task.deleted"] },
-    isOn,
-  );
+  const commlogs = useApi("listCommlogs", commlogsAsked(PatNum, from), {
+    isOn: isOn && !lacks.commlogs.length,
+    old: { as: "getAccountModule" },
+    shown: ofPatient,
+  });
+  const tasks = useApi("listTasks", tasksAsked(PatNum), {
+    isOn: isOn,
+    old: { types: ["task.created", "task.updated", "task.deleted"] },
+  });
 
   // What belongs to the next visit is asked when it is known which one that is.
   const shown = given(visits);
@@ -194,32 +166,29 @@ export function useOverview(PatNum: number): Overview {
   const booked = given(account);
   const AptNum = shown && nextOf(shown, today)?.AptNum;
   const hasVisit = isOn && AptNum !== undefined;
-  const times = useBeside(
+  const times = useApi(
     "getAppointment",
     { Path: { AptNum: AptNum ?? 0 } },
-    { as: "getPatientAppointments", PatNum },
-    hasVisit && may.appointment,
+    { isOn: hasVisit && !lacks.appointment.length, old: { as: "getPatientAppointments" }, shown: ofPatient },
   );
   const visitTimes = given(times);
-  const labCases = useBeside(
+  const labCases = useApi(
     "listLabCases",
     { Query: { AptNum: AptNum ?? 0 } },
-    { types: ["labcase.*"] },
-    hasVisit && may.labCases,
+    { isOn: hasVisit && !lacks.labCases.length, old: { types: ["labcase.*"] } },
   );
   // Some forms are due only for a visit. When the visits can't be read, the others still show.
-  const formsDue = useBeside(
+  const formsDue = useApi(
     "listFormsDue",
     { Query: { PatNum, ...(AptNum !== undefined && { AptNum }) } },
-    { types: ["eform.*", "form.*", "sheet.*"] },
-    isOn && may.formsDue && !visits.isPending,
+    { isOn: isOn && !lacks.formsDue.length && !visits.isPending, old: { types: ["eform.*", "form.*", "sheet.*"] } },
   );
 
   const refusal = useMemo(() => {
     if (isClosed)
       return {
         title: "You may not do this",
-        text: `You need the permission ${allowedBy.page.map((one) => `"${permissionName(one)}"`).join(" or ")}.`,
+        text: blockedText({ needs: allowedBy.page.map(permissionName) }) ?? "",
       };
     const errors = [visits.error, account.error, family.error];
     if (errors.some(isArchived))
@@ -269,42 +238,42 @@ export function useOverview(PatNum: number): Overview {
       family: wait,
     };
   }
-  const visitCard = cardOf(visits, true, [], (answer) => visitFacts(answer, lists, today, zone));
+  const visitCard = cardOf(visits, [], (answer) => visitFacts(answer, lists, today, zone));
   /** What hangs on the next visit: nothing when there is none, and as the visits when those can't be read. */
   const ofVisit = <Facts>(card: Card<Facts>, nothing: Facts): Card<Facts> =>
     hasVisit ? card : visitCard.is === "There" ? { is: "There", facts: nothing } : visitCard;
-  const opened = may.account ? booked : given(family);
+  const opened = !lacks.account.length ? booked : given(family);
 
   const parts: readonly { what: string; card: Card<unknown> }[] = [
-    { what: "Visits", card: cardOf(visits, true, [], () => ofVisits) },
-    { what: "Commlogs", card: cardOf(commlogs, may.commlogs, allowedBy.commlogs, () => ofCommlogs) },
+    { what: "Visits", card: cardOf(visits, [], () => ofVisits) },
+    { what: "Commlogs", card: cardOf(commlogs, lacks.commlogs, () => ofCommlogs) },
     {
       what: "Treatment, claims, payments, e-mails and forms",
-      card: cardOf(account, may.account, allowedBy.account, () => ofAccount),
+      card: cardOf(account, lacks.account, () => ofAccount),
     },
   ];
   const gaps = parts.flatMap(({ what, card }): Gap[] => (card.is === "There" ? [] : [{ what, card }]));
   return {
     refusal: null,
     visit: visitCard,
-    status: ofVisit(
-      cardOf(times, may.appointment, allowedBy.appointment, (answer) => statusWords(answer, lists, zone)),
-      "",
+    status: ofVisit<StatusFacts | null>(
+      cardOf(times, lacks.appointment, (answer) => statusFacts(answer, lists, zone)),
+      null,
     ),
     lab: ofVisit(
-      cardOf(labCases, may.labCases, allowedBy.labCases, (answer) => labFacts(answer.Items)),
+      cardOf(labCases, lacks.labCases, (answer) => labFacts(answer.Items)),
       [],
     ),
-    balance: cardOf(account, may.account, allowedBy.account, balanceFacts),
+    balance: cardOf(account, lacks.account, balanceFacts),
     insurance: lists.hidesInsurance
       ? null
-      : cardOf(insurance, may.insurance, allowedBy.insurance, (answer) => ({
+      : cardOf(insurance, lacks.insurance, (answer) => ({
           coverages: coverageFacts(answer),
           discountPlan: discountPlanOf(opened, today),
         })),
     activity: gaps.length === parts.length && gaps[0] ? gaps[0].card : { is: "There", facts: { rows: activity, gaps } },
-    forms: cardOf(formsDue, may.formsDue, allowedBy.formsDue, (answer) => formsToDo(answer, zone)),
-    tasks: cardOf(tasks, true, [], (answer) => tasksToDo(answer.Items, lists, today, zone)),
-    family: cardOf(visits, true, [], (answer) => familyFacts(answer, today)),
+    forms: cardOf(formsDue, lacks.formsDue, (answer) => formsToDo(answer, zone)),
+    tasks: cardOf(tasks, [], (answer) => tasksToDo(answer.Items, lists, today, zone)),
+    family: cardOf(visits, [], (answer) => familyFacts(answer, today)),
   };
 }

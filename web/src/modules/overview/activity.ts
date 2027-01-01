@@ -2,10 +2,11 @@
 // The card Recent activity: what happened with the patient, the newest first, out of three answers. The words are those of the account and
 // of the commlog in the Windows app (AccountEntryWords.cs), shorter.
 import { type Day, shortDate } from "../../ui/dates";
+import { dollars } from "../../ui/money";
 import type { Account, Commlog, Entry, Times, Visit, Visits } from "./answers";
 import type { Lists } from "./lists";
 import { providersOf, stampsOf } from "./visit";
-import { dollars, firstLine, joined, type Moment, momentOf, type Zone } from "./words";
+import { firstLine, joined, type Moment, momentOf, type Zone } from "./words";
 
 export type Kind =
   | "Visit"
@@ -22,6 +23,12 @@ export type Kind =
   | "Statement"
   | "PayPlan";
 
+/** What a line leads to: one record, by its number. */
+export interface Found {
+  what: "appointment" | "claim" | "commlog" | "email" | "payment";
+  number: number;
+}
+
 export interface Happening {
   key: string;
   kind: Kind;
@@ -30,6 +37,7 @@ export interface Happening {
   detail: string;
   /** Who wrote it or did it; "" where nobody is named. */
   who: string;
+  opens?: Found;
 }
 
 export const filters = ["All", "Notes", "Messages", "Money"] as const;
@@ -78,8 +86,9 @@ export function fromVisits(visits: Visits, times: Times | undefined, lists: List
     const at = momentOf(visit.AptDateTime, zone);
     if (!title || !at) return [];
     const [kind, words] = title;
+    const opens: Found = { what: "appointment", number: visit.AptNum };
     const detail = kind === "Note" ? firstLine(visit.Note) : visit.ProcDescript;
-    return [{ key: `visit ${visit.AptNum}`, kind, at, title: words, detail, who: providersOf(visit, lists) }];
+    return [{ key: `visit ${visit.AptNum}`, kind, at, title: words, detail, who: providersOf(visit, lists), opens }];
   });
   const visit = visits.Items.find(({ AptNum }) => AptNum === times?.AptNum);
   const day = visit?.AptDateTime?.slice(0, 10);
@@ -93,6 +102,7 @@ export function fromVisits(visits: Visits, times: Times | undefined, lists: List
       title,
       detail: visit.ProcDescript,
       who: "",
+      opens: { what: "appointment", number: visit.AptNum },
     };
   });
   return [...now, ...over];
@@ -135,6 +145,7 @@ export const fromCommlogs = (
         title: `${way}${turn}${sent}`,
         detail: joined(way !== type && type, firstLine(one.Note)),
         who: lists.user(one.UserNum),
+        opens: { what: "commlog", number: one.CommlogNum ?? 0 },
       },
     ];
   });
@@ -155,6 +166,7 @@ export const fromCommunications = ({ CommLog = [], PatNum }: Account, zone: Zone
         title: isEmail ? (one.IsUnsent ? "E-mail (unsent)" : "E-mail") : one.Type === "Sheet" ? "Form" : one.Type,
         detail: firstLine(one.Note),
         who: "",
+        ...(isEmail && { opens: { what: "email", number: one.Number } as const }),
       },
     ];
   });
@@ -216,6 +228,7 @@ function fromClaim(claim: NonNullable<Entry["Claim"]>, day: Day, lists: Lists): 
       claim.ClaimStatus === "R" ? received : claimStates[claim.ClaimStatus],
     ),
     who: "",
+    opens: { what: "claim", number: claim.ClaimNum },
   };
 }
 
@@ -258,6 +271,7 @@ export function fromAccount(account: Account, lists: Lists): readonly Happening[
             firstLine(Payment.PayNote),
           ),
           who,
+          opens: { what: "payment", number: Payment.PayNum },
         },
       ];
     }
@@ -283,6 +297,7 @@ export function fromAccount(account: Account, lists: Lists): readonly Happening[
             InsPayment.IsNotFinalized && "needs to be finalized",
           ),
           who,
+          opens: { what: "claim", number: InsPayment.ClaimNum },
         },
       ];
     }
