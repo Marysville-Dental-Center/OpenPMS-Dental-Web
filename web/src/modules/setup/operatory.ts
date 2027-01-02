@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // An operatory while it is edited, and the providers that fit its clinic (FormOperatoryEdit.cs).
 import type { Schemas } from "../../api/types";
-import type { ListRows } from "../../app/lists";
+import type { ListRows, Lists } from "../../app/lists";
 
 export type Operatory = Schemas["Operatory"];
 export type Provider = ListRows["Providers"];
@@ -75,4 +75,15 @@ export const inOrder = (rows: readonly Operatory[], numbers: readonly number[]):
 export function placesOf(all: readonly number[], shown: readonly number[]): readonly number[] {
   const moving = [...shown];
   return all.map((one) => (shown.includes(one) ? (moving.shift() ?? one) : one));
+}
+
+/** One that would move and stands in a view without a clinic: its place counts there too. Of one clinic alone it isn't moved. */
+export function sharedOf(
+  before: readonly number[],
+  after: readonly number[],
+  { ApptViews, ApptViewItems }: Lists<"ApptViews" | "ApptViewItems">,
+): number | undefined {
+  const views = new Set(ApptViews.filter(({ ClinicNum }) => !ClinicNum).map(({ ApptViewNum }) => ApptViewNum));
+  const shared = new Set(ApptViewItems.filter((one) => views.has(one.ApptViewNum ?? 0)).map(({ OpNum }) => OpNum));
+  return before.find((one, at) => after[at] !== one && shared.has(one));
 }

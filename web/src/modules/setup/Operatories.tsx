@@ -22,7 +22,7 @@ import { faultText, useSaid, versionFor } from "./asking";
 import { changedSince, isLike, useNewest } from "./draft";
 import { type EditColumn, EditList } from "./EditList";
 import { type Conflicts, OperatoryConflicts } from "./OperatoryConflicts";
-import { changesOf, draftOf, faultOf, inOrder, type Operatory, placesOf, providersFor } from "./operatory";
+import { changesOf, draftOf, faultOf, inOrder, type Operatory, placesOf, providersFor, sharedOf } from "./operatory";
 import { nextOrder } from "./order";
 import { RecordPanel } from "./RecordPanel";
 import styles from "./Setup.module.css";
@@ -35,7 +35,15 @@ const noClinic = 0;
 
 export function Operatories() {
   const answer = useApi("getAllOperatorys", {});
-  const { lists, error, refetch } = useLists("Providers", "ProviderClinicLinks", "Clinics", "Defs", "Prefs");
+  const { lists, error, refetch } = useLists(
+    "Providers",
+    "ProviderClinicLinks",
+    "Clinics",
+    "Defs",
+    "Prefs",
+    "ApptViews",
+    "ApptViewItems",
+  );
   const clinics = useClinics(lists);
   const { missing } = useRights();
   const { open, close, panel } = useSidePanel();
@@ -81,6 +89,13 @@ export function Operatories() {
       />,
     ).then((isOpen) => isOpen && setNow(row ? keyOf(row) : null));
   const order = async (keys: readonly number[]) => {
+    const before = rows.map(keyOf);
+    const shared = clinic === everywhere ? undefined : sharedOf(before, keys, lists);
+    if (shared !== undefined) {
+      const name = items.find((one) => keyOf(one) === shared)?.Abbrev || `#${shared}`;
+      const text = `You cannot change the order here: ${name} also stands in an appointment view without a clinic. Choose All clinics to change it.`;
+      return void said(text);
+    }
     const numbers = placesOf(items.map(keyOf), keys);
     // newest: an order, of the rows that one sees
     said(await replace.save({ Body: { Items: inOrder(items, numbers) } }, { etag: answer.data?.etag, screens: [all] }));
@@ -172,6 +187,18 @@ export function Operatories() {
 }
 
 const inUse = "Operatory cannot be hidden if there are future appointments.";
+/** Of those in clinics that one can't open nothing is seen in the book, so it is said how many they are. */
+async function inUseText(OperatoryNum: number): Promise<string> {
+  try {
+    const { data } = await ask("listRecordUses", { Query: { Kind: "Operatory", Num: OperatoryNum, Limit: 1 } });
+    const use = data.Uses.find(({ Use }) => Use === "FutureAppointments");
+    return use?.CountElsewhere
+      ? `${inUse} Future appointments: ${use.Count}. Of these, in clinics that you cannot open: ${use.CountElsewhere}.`
+      : inUse;
+  } catch {
+    return inUse;
+  }
+}
 
 function OperatoryPanel({
   row,
@@ -211,7 +238,9 @@ function OperatoryPanel({
         ? await update.save({ Path, Body }, { etag: version.etag, screens: [all] })
         : await create.save({ Body: { ...draft, ItemOrder: place } }, { screens: [all] });
     if (saved.ok) return null;
-    return saved.error instanceof ApiError && saved.error.code === "in_use" ? inUse : faultText(saved.error);
+    return saved.error instanceof ApiError && saved.error.code === "in_use"
+      ? inUseText(Path.OperatoryNum)
+      : faultText(saved.error);
   };
   const updateAll = async () => {
     const { saved } = await asking((Answers) => providers.save({ Path, Body: { Answers } }));

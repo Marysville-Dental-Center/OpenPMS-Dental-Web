@@ -193,3 +193,43 @@ test("somebody who is limited to a clinic chooses only that one, and only where 
   await screen.findByRole("button", { name: "Combine" });
   expect(screen.queryByLabelText("Clinic")).toBeNull();
 });
+
+test("of one clinic, an operatory in a view without a clinic keeps its place", async () => {
+  const Clinics = [{ ClinicNum: 77, Abbr: "Harbor", IsHidden: false }];
+  const at = openAt("/setup/appointments/operatories", {
+    lists: {
+      Clinics,
+      Prefs: [{ PrefName: "EasyNoClinics", ValueString: "0" }],
+      ApptViewItems: [{ ApptViewItemNum: 1, ApptViewNum: 951, OpNum: 2 }],
+    },
+    clinics: { Enabled: true, ClinicNums: [77] },
+  });
+  for (const one of at.lists.Operatories as { ClinicNum: number }[]) one.ClinicNum = 77;
+  await table();
+  const choice = await screen.findByLabelText<HTMLSelectElement>("Clinic");
+  const Harbor = [...choice.options].find(({ textContent }) => textContent === "Harbor");
+  fireEvent.change(choice, { target: { value: Harbor?.value } });
+  const move = (name: RegExp) =>
+    fireEvent.keyDown(screen.getByRole("button", { name }), { key: "ArrowDown", altKey: true });
+  move(/^Move Op 1/);
+  await screen.findByText(/also stands in an appointment view without a clinic/);
+  expect(at.last("PUT /api/v1/operatories")).toBeUndefined();
+  move(/^Move Op 3/);
+  await waitFor(() => expect(at.last("PUT /api/v1/operatories")).toBeDefined());
+});
+
+test("one with future appointments can't be hidden, and those in other clinics are counted", async () => {
+  const { routes } = openAt("/setup/appointments/operatories");
+  routes["PUT /api/v1/operatories/{}"] = () => {
+    throw Object.assign(new Error("In use"), { status: 409, code: "in_use" });
+  };
+  routes["GET /api/v1/patients/RecordUses"] = () => ({
+    Uses: [{ Use: "FutureAppointments", Count: 5, CountElsewhere: 3, Items: [], HasMore: false }],
+  });
+  await table();
+  press("Op 3");
+  await screen.findByRole("heading", { name: "Edit Operatory" });
+  fireEvent.click(panel().getByRole("switch", { name: /^Is Hidden/ }));
+  press("Save");
+  await panel().findByText(/Future appointments: 5\. Of these, in clinics that you cannot open: 3\./);
+});

@@ -11,14 +11,14 @@ A view says which operatories and providers stand in the book, and what an appoi
 
 | | Rule | Read in |
 |---|---|---|
-| The list | In the order of the book, with clinic, provider, hygienist, Is Hygiene and hidden ones; by clinic. The order is saved with the whole list; a new one stands last | `FormOperatories:42`, `FormOperatories:456` |
+| The list | In the order of the book, with clinic, provider, hygienist, Is Hygiene and hidden ones; by clinic. The order is saved with the whole list; a new one stands last. With one clinic chosen, an operatory that also stands in an appointment view without a clinic isn't moved: that is done with all clinics shown | `FormOperatories:42`, `FormOperatories:456` |
 | One | The name can't be blank; at most 5 letters of abbreviation. Providers: those of the clinic and those of none | `FormOperatoryEdit:93`, `FormOperatoryEdit:232` |
-| Is Hidden | Not while it has future appointments; the server knows. Operatories are never deleted | `FormOperatoryEdit:237` |
+| Is Hidden | Not while it has future appointments; the server knows. Those in clinics that one can't open are counted. Operatories are never deleted | `FormOperatoryEdit:237` |
 | Update provs on future appts | The appointments from today on take the providers of the schedule. Needs `AppointmentEdit`. It says how many were changed and how many stayed | `FormOperatoryEdit:118` |
 | Combine | Two or more, and the one that stays. Two of the same name are told apart by the abbreviation. The server counts the appointments and asks. Nothing is combined when any would overlap | `FormOperatories:190` |
 | Appointment Conflicts | After that refusal the page lists those that would overlap, the first 200 of them: to print, to open, and to send to the pinboard, one or several. What is on the pinboard leaves the list | `FormApptConflicts:40`, `FormApptConflicts:111` |
 
-**Operations:** `getAllOperatorys`, `getOperatory`, `createOperatory`, `updateOperatory`, `replaceOperatorys`, `mergeOperatories`, `updateOperatoryAppointmentProviders`, `listAppointments`, `getRecordNames`, `logPrinting`.
+**Operations:** `getAllOperatorys`, `getOperatory`, `createOperatory`, `updateOperatory`, `replaceOperatorys`, `mergeOperatories`, `updateOperatoryAppointmentProviders`, `listRecordUses`, `listAppointments`, `getRecordNames`, `logPrinting`.
 Right: `Setup`; to read the appointments that overlap also `AppointmentsModule`.
 
 ## Types, rules, fields
