@@ -64,17 +64,20 @@ export const goToBanding = (isDone: boolean) => ({
   text: `You have selected an ortho auto procedure with consolidated insurance payments turned on. Payments for this procedure must be made to the claim with the original banding procedure. ${isDone ? "Here it is received with 0.00 already." : "Here it is then received with 0.00."}`,
   yes: "Go to that claim",
 });
-/** A claim of the patient's next insurance waits for this one. What follows a payment by itself asks about it; here nobody does. */
-export function hasNextClaim({ Claim, ClaimNum, OtherClaimProcs, PatPlans }: Data): boolean {
+/** The claims of the patient's next insurance that wait for this one. What follows a payment by itself asks about them; here nobody does. */
+export function nextClaims({ Claim, ClaimNum, OtherClaimProcs, PatPlans }: Data): readonly number[] {
   const ordinal = (InsSubNum: number | null | undefined) =>
     PatPlans.find((one) => one.InsSubNum === InsSubNum)?.Ordinal ?? 0;
-  return OtherClaimProcs.some(
+  const waiting = OtherClaimProcs.filter(
     (one) =>
       one.Status === "NotReceived" &&
       !!one.ClaimNum &&
       one.ClaimNum !== ClaimNum &&
       ordinal(one.InsSubNum) > ordinal(Claim.InsSubNum),
   );
+  const next = Math.min(...waiting.map((one) => ordinal(one.InsSubNum)));
+  const ofNext = waiting.filter((one) => ordinal(one.InsSubNum) === next);
+  return [...new Set(ofNext.flatMap((one) => one.ClaimNum ?? []))];
 }
 export const noBanding =
   "The claim with the original banding procedure was not marked as received or could not be found. Please manually add the payment to that claim.";

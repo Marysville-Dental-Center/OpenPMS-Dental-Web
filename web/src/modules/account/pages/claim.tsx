@@ -59,9 +59,9 @@ import {
   bandingAddress,
   bandingRows,
   goToBanding,
-  hasNextClaim,
   type Left,
   leftText,
+  nextClaims,
   noBanding,
   notHere,
   paidOnBanding,
@@ -262,6 +262,15 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
     const saved = await saves.save(body, fresh.Claim.ETag);
     if (!saved.ok) return isInDoubt(saved.error) ? "No answer came, so look at its status." : wordsOf(saved.error);
     await moveRest("The claim is received.");
+    if (!lists.isOn("ClaimPrimaryReceivedRecalcSecondary")) return undefined;
+    for (const next of nextClaims(fresh)) {
+      const again = await saves.recalculateNext(next);
+      if (!again.ok)
+        tell({
+          kind: "warning",
+          text: `The claim is received. The estimates of the next insurance's claim were not worked out anew: ${wordsOf(again.error)}`,
+        });
+    }
     return undefined;
   };
   /** The payment of an ortho treatment goes to the claim with its banding, where the practice or the carrier wants them together. */
@@ -291,7 +300,7 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
         const there = banding ? [{ text: "Go to the claim with the banding", address: bandingAddress(banding) }] : [];
         setMessage({ text: wrong.join(" "), isDoubt: left.some((one) => one.isDoubt), waitsFor: there });
       } else if (banding) {
-        const isNext = lists.isOn("PromptForSecondaryClaim") && rights.may("ClaimSend") && hasNextClaim(data);
+        const isNext = lists.isOn("PromptForSecondaryClaim") && rights.may("ClaimSend") && nextClaims(data).length > 0;
         const next = isNext ? " There is a claim of the next insurance for it: look at it in the account." : "";
         if (rows.length > 0)
           tell({ kind: next ? "warning" : "done", text: `Received there with 0.00. Enter the payment here.${next}` });

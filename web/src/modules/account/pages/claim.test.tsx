@@ -1396,8 +1396,9 @@ test("an ortho payment that belongs to the claim with the banding: received here
   ]);
 });
 
-test("a claim of the next insurance that waits is named, as nobody is asked about it then", async () => {
-  prefs = { ...prefs, ...consolidated, PromptForSecondaryClaim: "1" };
+test("a claim of the next insurance that waits is worked out anew and named, as nobody is asked about it then", async () => {
+  prefs = { ...prefs, ...consolidated, PromptForSecondaryClaim: "1", ClaimPrimaryReceivedRecalcSecondary: "1" };
+  others = { "/claims/15/Edit": dataOf({ claim: { ClaimNum: 15, ETag: '"n1"' } }) };
   claim = autoClaim({
     PatPlans: [
       { PatPlanNum: 1, InsSubNum: 71, Ordinal: 1 },
@@ -1410,6 +1411,12 @@ test("a claim of the next insurance that waits is named, as nobody is asked abou
   press("Enter Payment");
   await goThere();
   await screen.findByText(/There is a claim of the next insurance for it: look at it in the account\./);
+  const again = sent.find(({ name }) => name.startsWith("POST /claims/15/"));
+  expect([again?.name, again?.body, again?.etag]).toEqual([
+    "POST /claims/15/Save",
+    { Claim: {}, Recalculate: true },
+    '"n1"',
+  ]);
 });
 
 test("with another procedure still open this claim isn't received yet", async () => {

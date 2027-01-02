@@ -79,6 +79,17 @@ export function useClaimSaves({ ClaimNum, ETag }: { ClaimNum: number; ETag: stri
       /** The place of service and the prosthesis, which the claim's procedures keep. */
       changeProcedures: (Body: Operations["updateProcedures"]["Body"]) => toProcedures({ Body }, options()),
       recalculate: () => saveClaim(recalculateBody),
+      /** A claim of the next insurance, after this one was received: what it expects is worked out anew, and nothing else is changed. */
+      recalculateNext: async (next: number): Promise<{ ok: true } | { ok: false; error: unknown }> => {
+        try {
+          const row = { Path: { ClaimNum: next } };
+          const { data } = await askApi("getClaimEdit", row);
+          const Query = { Context: "NextInsuranceRecalc" as const };
+          return await save({ ...row, Query, Body: recalculateBody }, { etag: data.Claim.ETag, ...options() });
+        } catch (error) {
+          return { ok: false, error };
+        }
+      },
       send: async () =>
         (await asking((Answers) => send({ Body: { ClaimNums: [ClaimNum], Context: "EditClaim", Answers } }, options())))
           .saved,
