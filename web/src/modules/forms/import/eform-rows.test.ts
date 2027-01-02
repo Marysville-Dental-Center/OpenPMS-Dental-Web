@@ -295,8 +295,10 @@ test("None names each active one, and not what came after the form; None beside 
     ["Made-up pills", false],
     ["Made-up latex", false],
     ["Made-up gold", true],
+    ["No allergies", false],
   ]);
-  for (const { hint } of both) expect(hint).toMatch(/"None".*ask the patient/);
+  for (const { hint } of both.slice(0, 3)) expect(hint).toMatch(/"None".*ask the patient/);
+  expect(both[3]?.hint).toMatch(/names some.*ask the patient/);
 });
 
 test("typed names: what the chart has isn't added again, what it has and the form lacks is asked about, and never ticked", () => {
@@ -625,3 +627,138 @@ test("the list has no Other: the name can only be added to the list, and is name
   const decided: Edits = { [rowsOfEForm(strict)[0]?.key ?? ""]: { isTicked: false } };
   expect(leftOutIn(rowsOfEForm(strict, decided), decided)).toEqual([]);
 });
+
+// ---- A question of the practice's own, and how its choices are stored ---------------------------------------------------------------------
+
+/** What is shown, what is stored, the two answers as they are stored, and how each is read: Y, N, or ? for a person. */
+const ways: readonly (readonly [shown: string, stored: string, first: string, second: string, read: string])[] = [
+  ["Yes|No", "Y|N", "Y", "N", "YN"],
+  ["Yes|No", "Yes|No", "Yes", "No", "YN"],
+  ["Yes|No", "yes|no", "yes", "no", "YN"],
+  ["Yes|No", "YES|NO", "YES", "NO", "YN"],
+  ["Yes|No", "|", "Yes", "No", "YN"],
+  ["Yes|No", "", "Yes", "No", "YN"],
+  ["Yes|No", "1|0", "1", "0", "YN"],
+  ["No|Yes", "No|Yes", "Yes", "No", "YN"],
+  ["Yes|No", " Yes | No ", " Yes ", " No ", "YN"],
+  ["No|Yes", "Y|N", "Y", "N", "??"],
+  ["Si|No", "Si|No", "Si", "No", "?N"],
+  ["S\u00ed|No", "|", "S\u00ed", "No", "?N"],
+  ["Ja|Nein", "Ja|Nein", "Ja", "Nein", "??"],
+  ["Sometimes|Never", "", "Sometimes", "Never", "??"],
+  ["Yes|No|Not sure", "Y|N|U", "U", "N", "?N"],
+];
+const cases = ways.flatMap(([shown, stored, first, second, read]) =>
+  [first, second].flatMap((answer, at) =>
+    (["allergy:Made-up latex", "problem:Made-up asthma"] as const).map(
+      (link) => [shown, stored, answer, read[at] as string, link] as const,
+    ),
+  ),
+);
+const practiceOwn = (link: string, PickListVis: string, PickListDb: string, answer: string, more = {}) =>
+  yesNo(link, answer, { PickListVis, PickListDb, ValueLabel: "Do you have it?", AutoImport: true, ...more });
+const chartWith = (link: string): Partial<Chart> =>
+  link.startsWith("allergy:")
+    ? { Allergies: [allergy(1, "Made-up latex")] }
+    : {
+        Problems: [
+          {
+            DiseaseNum: 1,
+            DiseaseDefNum: 1,
+            Description: "Made-up asthma",
+            PatNote: "",
+            IsActive: true,
+            DateTStamp: before,
+          },
+        ] as never,
+      };
+
+test.each(cases)("shown %s, stored “%s”, answered “%s”: read as %s (%s)", (shown, stored, answer, read, link) => {
+  const given = practiceOwn(link, shown, stored, answer);
+  const nothing = aroundOf([given]);
+  // The chart doesn't have it. Every answer has its line, with the question and the patient's own word.
+  const [line, ...others] = rowsOfEForm(nothing);
+  expect(others).toEqual([]);
+  expect(line).toMatchObject({ name: link.split(":")[1], question: "Do you have it?", isTicked: read === "Y" });
+  expect(line?.given).toBeTruthy();
+  expect(line?.valueText).toBe(read === "N" ? "" : "Add");
+  expect(leftOutIn(rowsOfEForm(nothing), {})).toHaveLength(read === "?" ? 1 : 0);
+  if (read === "?") expect(line?.hint).toContain(`“${line?.given}”`);
+  // The chart has it: a No would stop it, and what nobody can tell does nothing by itself.
+  const there = aroundOf([given], chartWith(link));
+  expect(rowsOfEForm(there)).toMatchObject([
+    { valueText: read === "Y" ? "" : "Make inactive", isTicked: read === "N", question: "Do you have it?" },
+  ]);
+  expect(leftOutIn(rowsOfEForm(there), {})).toHaveLength(read === "?" ? 1 : 0);
+});
+
+test("a stored Y whose choice reads No is never offered as a Yes", () => {
+  const [line] = rowsOfEForm(aroundOf([practiceOwn("allergy:Made-up latex", "No|Yes", "Y|N", "Y")]));
+  expect(line).toMatchObject({ given: "No", isTicked: false });
+});
+
+test("None beside an answer that nobody can tell stops nothing, and both have a line", () => {
+  const around = aroundOf(
+    [
+      practiceOwn("allergy:Made-up latex", "Ja|Nein", "", "Ja"),
+      box("allergiesNone", "X", { ValueLabel: "No allergies" }),
+    ],
+    { Allergies: [allergy(1, "Made-up pills")] },
+  );
+  expect(short(around)).toEqual([
+    ["Made-up pills", "Make inactive", false],
+    ["Made-up latex", "Add", false],
+    ["No allergies", "", false],
+  ]);
+});
+
+test("what the server can't tell for certain waits here too, and what it says waits has a line", () => {
+  const sure = practiceOwn("allergy:Made-up latex", "Yes|No", "Y|N", "Y", { EFormFieldNum: 900 });
+  const waits = { Allergies: [{ EFormFieldNum: 900, Reason: "by_hand", Name: "Made-up latex" }] };
+  expect(short(aroundOf([sure], {}, { waits }))).toEqual([["Made-up latex", "Add", false]]);
+  // A question that isn't set to import by itself waits for that alone: its answer is clear.
+  expect(short(aroundOf([{ ...sure, AutoImport: false }], {}, { waits }))).toEqual([["Made-up latex", "Add", true]]);
+  const other = { Problems: [{ EFormFieldNum: 901, Reason: "by_hand", Name: "Made-up gout" }] };
+  const lines = rowsOfEForm(aroundOf([], {}, { waits: other }));
+  expect(lines).toMatchObject([{ section: "Problems", name: "Made-up gout", isWaiting: true, kind: "shown" }]);
+  expect(leftOutIn(lines, {})).toHaveLength(1);
+});
+
+/** Every reason of the specification (PatientFormWait and HealthWaiting), and one that this page doesn't know. */
+const reasons = [
+  ..."would_overwrite differs belongs_together would_make_inactive none_while_active none_and_named newer_in_chart".split(
+    " ",
+  ),
+  ..."not_on_form other not_in_list almost_in_list email_on_other_chart unreadable insurance_incomplete".split(" "),
+  ..."insurance_gone medication by_hand not_yet a_reason_of_tomorrow".split(" "),
+];
+const sections = ["Allergies", "Problems", "Medications"] as const;
+test.each(reasons.flatMap((reason) => sections.map((section) => [reason, section] as const)))(
+  "what waits as %s has a line among the %s, and is named before the form is closed",
+  (Reason, section) => {
+    const waits = { [section]: [{ EFormFieldNum: 999, Reason, Name: "Made-up thing" }] };
+    // Nothing else of the form speaks of it.
+    const alone = rowsOfEForm(aroundOf([], {}, { waits }));
+    expect(alone.map((row) => [row.section, row.name])).toEqual([[section, "Made-up thing"]]);
+    expect(leftOutIn(alone, {})).toHaveLength(1);
+    // Without a name too.
+    const unnamed = rowsOfEForm(aroundOf([], {}, { waits: { [section]: [{ EFormFieldNum: 999, Reason }] } }));
+    expect(leftOutIn(unnamed, {}).map(({ name }) => name)).toEqual(["An answer"]);
+    // The chart has it, and the form's own answers would do nothing with it.
+    const entry = { DateTStamp: before, IsActive: true };
+    const chart = {
+      Allergies: [allergy(5, "Made-up thing")],
+      Problems: [{ DiseaseNum: 5, DiseaseDefNum: 1, Description: "Made-up thing", PatNote: "", ...entry }] as never,
+      Medications: [medication(5, "Made-up thing")],
+    };
+    const given = [
+      text("allergiesOther", "Made-up thing"),
+      text("problemsOther", "Made-up thing"),
+      field("MedicationList", "", '[{"MedName":"Made-up thing","StrengthFreq":""}]', { ValueLabel: "{}" }),
+    ];
+    const there = aroundOf(given, chart, { waits });
+    expect(leftOutIn(rowsOfEForm(there), {}).map((row) => [row.section, row.name])).toEqual([
+      [section, "Made-up thing"],
+    ]);
+  },
+);

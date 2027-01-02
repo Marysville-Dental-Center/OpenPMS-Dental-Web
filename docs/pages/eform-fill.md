@@ -174,6 +174,12 @@ the browser back, in their name and only if they may; else the form waits in the
 ### Rules that are easily missed
 
 - "Other" on the form, and not what, is never ticked. Where the chart calls its own "Other" by a name, it has a line of its own all the same, to be looked at.
+- Every answer about an allergy, a problem or a medication has a line, with the question and the patient's own word. `saysOf` reads it as the API does: Yes, Y and X, and No and N, in any capitals, and a sign of
+  the practice's own whose choice reads so. Any other answer, and one whose sign and choice contradict each other, is set to nothing: a person decides.
+- Everything that the server says waits (`HealthWaiting` of `getMedicalHistory`) has a line, whatever its reason is, also one that the page doesn't know. A server that doesn't say it, or a person who may not read it: the
+  answers alone count, by the same rule.
+- What nobody has decided is named in a question before the form is imported or marked as imported.
+- The alert about a form opens the import of that form, and the one about a health history the patient's medical page.
 - What makes an allergy, a problem or a medication inactive is asked about once more before it is saved, all of it in one question and each by its name; also in the import of a sheet.
 - "None" beside a named allergy or problem: what is named counts, and "None" stops nothing. The staff is told.
 - A name that was typed and has a box of its own on the form: the box counts.

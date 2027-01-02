@@ -23,17 +23,59 @@ function englishItems({ PickListVis, PickListVisEnglish }: Field): readonly stri
   return PickListVisEnglish && english.length === shown.length ? english : shown;
 }
 
-/** What a patient reads, and what is stored for it: with a link the practice's own word, without one what they read. */
+const isOfHealth = (link: string): boolean => link.startsWith("allergy:") || link.startsWith("problem:");
+/**
+ * What a patient reads, and what is stored for it: with a link the practice's own word, without one what they read. So it is of an allergy or a
+ * problem for which the practice has no word: the answer is never stored as none.
+ */
 export function choicesOf({ DbLink, PickListVis, PickListDb }: Field): readonly { text: string; stored: string }[] {
   const stored = split(PickListDb);
-  return split(PickListVis).map((text, at) => ({ text, stored: DbLink ? (stored[at] ?? "") : text }));
+  return split(PickListVis).map((text, at) => ({
+    text,
+    stored: DbLink ? stored[at] || (isOfHealth(DbLink) ? text : "") : text,
+  }));
+}
+
+export type Says = "yes" | "no" | "unclear" | "";
+/** A word that is a Yes or a No wherever it stands. */
+const wordSays = (text: string): boolean | undefined => {
+  const word = text.trim().toLowerCase();
+  return ["x", "y", "yes"].includes(word) ? true : ["n", "no"].includes(word) ? false : undefined;
+};
+/** The places of the choices that are stored as this answer. Of one that has nothing stored its text is. */
+function chosenTexts(texts: readonly string[], list: string, answer: string): readonly string[] {
+  const stored = split(list).map((one) => one.trim());
+  const isIt = (text: string, at: number) => (stored[at] || text.trim()) === answer;
+  // The patient's own page leaves out a choice without a text, and counts the places without it.
+  return [...texts.filter(isIt), ...texts.filter(Boolean).filter(isIt)];
+}
+/**
+ * What an answer about one allergy or one problem says, as the API reads it. Yes, Y and X, and No and N, count in any capitals, and so does a sign of
+ * the practice's own whose choice reads so. Any other answer, and one whose sign and choice contradict each other, is for a person: never a No, and
+ * never nothing.
+ */
+export function saysOf(field: Field): Says {
+  const answer = field.ValueString.trim();
+  if (!answer) return field.FieldType === "CheckBox" ? "no" : "";
+  const said = [answer, ...chosenTexts(englishItems(field), field.PickListDb, answer)]
+    .map(wordSays)
+    .filter((one) => one !== undefined);
+  const [first] = said;
+  return first === undefined || said.some((one) => one !== first) ? "unclear" : first ? "yes" : "no";
+}
+/** The answer in the words that the patient chose. */
+export function wordsOf(field: Field): string {
+  const answer = field.ValueString.trim();
+  const [chosen] = chosenTexts(split(field.PickListVis), field.PickListDb, answer);
+  if (chosen?.trim()) return chosen.trim();
+  return ({ X: "Yes", Y: "Yes", N: "No" } as Readonly<Record<string, string>>)[answer] ?? answer;
 }
 
 /** The choice in English, as a condition names it. */
 function chosenIn(field: Field, answer: string): string {
   const english = englishItems(field);
   if (field.DbLink) {
-    const at = split(field.PickListDb).indexOf(answer);
+    const at = choicesOf(field).findIndex(({ stored }) => stored === answer);
     return at < 0 ? "" : english[at] || answer;
   }
   const at = split(field.PickListVis).indexOf(answer);

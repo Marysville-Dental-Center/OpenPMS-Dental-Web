@@ -80,6 +80,10 @@ export interface Row {
   isSettled?: boolean | undefined;
   /** A name that the practice's list of allergies or problems lacks. */
   unlisted?: Unlisted | undefined;
+  /** Of an eForm: the question as the patient read it, where the line has another name. */
+  question?: string | undefined;
+  /** Of an eForm: it waits for a person, and the line can't say what to do with it. */
+  isWaiting?: boolean | undefined;
   /** Of an eForm: what is sent when it is ticked. */
   does?: Does | undefined;
   /** Of an eForm: why a value can't be taken. */
@@ -585,11 +589,23 @@ const noPlace =
 const isCalled = ({ name, text }: Pick<Entry, "name" | "text">, wanted: string): boolean =>
   isSameName(name, wanted) || (isSameName(name, "Other") && !isSameName(wanted, "Other") && isSameName(text, wanted));
 
-/** Names that are left out although the form says Yes, and nobody has decided that. */
+const ofHealth: readonly (string | undefined)[] = ["Allergies", "Problems", "Medications"];
+/** An answer for a field of the chart that has something else. What is missing of an insurance is asked about by itself. */
+const isElse = ({ kind, given, nowText, valueText, isSettled, section }: Row): boolean =>
+  !["shown", "act", "family"].includes(kind) &&
+  !section.includes("Insurance") &&
+  !isSettled &&
+  Boolean(given?.trim()) &&
+  valueText.trim() !== nowText.trim();
+/** What a form says and would be left out, and nobody has decided that. */
 export const leftOutIn = (rows: readonly Row[], edits: Edits): readonly Row[] =>
-  rows.filter(
-    ({ key, unlisted, isTicked }) => unlisted && !unlisted.inChart && !isTicked && edits[key]?.isTicked === undefined,
-  );
+  rows.filter((row) => {
+    const { key, unlisted, isTicked, does, isWaiting } = row;
+    if (isTicked || edits[key]?.isTicked !== undefined) return false;
+    return (
+      (isWaiting && !unlisted?.toList) || ofHealth.includes(does?.to) || (unlisted && !unlisted.inChart) || isElse(row)
+    );
+  });
 
 /** Allergies and problems: a box for Yes, one for No, or both, of each name on the form. */
 function boxRows(

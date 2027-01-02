@@ -73,6 +73,20 @@ export function Shell({
   );
 }
 
+/** Why an answer would be left out, and what the chart has then. */
+function leftWords({ section, unlisted, given, does, isWaiting }: Row): string {
+  if (unlisted && !unlisted.inChart)
+    return unlisted.hasOther
+      ? ` isn't ticked (${section}): the chart won't have it.`
+      : ` can't be kept as it is (${section}): the practice's list doesn't have it, and has no “Other”. Tick “Add this name to the practice's list”.`;
+  const said = given ? ` (${section}), answered “${given}”,` : ` (${section})`;
+  if (unlisted?.inChart) return ` (${section}) is in the chart as “Other”, and not in the practice's list.`;
+  if (isWaiting) return `${said} still waits for a decision.`;
+  const isNew =
+    (does?.to === "Allergies" || does?.to === "Problems" || does?.to === "Medications") && does.item.Do === "Add";
+  return `${said} isn't ticked: ${isNew ? "the chart won't have it." : "the chart stays as it is."}`;
+}
+
 type Waiting = { row: Row; body: Schemas["InsPendingToCreate"] };
 type Message =
   | { is: "refused"; text: string }
@@ -279,21 +293,27 @@ export function ImportAnswers<A extends Around>({
     // Nobody finds out later that an allergy was on the form and isn't in the chart.
     const left = leftOutIn(rows, edits);
     if (left.length > 0) {
+      const one = left.length === 1;
+      const areNames = left.every(({ unlisted }) => unlisted && !unlisted.inChart);
       const isYes = await question({
-        title: left.length === 1 ? "Leave this name out?" : `Leave ${left.length} names out?`,
+        title: areNames
+          ? one
+            ? "Leave this name out?"
+            : `Leave ${left.length} names out?`
+          : one
+            ? "One answer isn't decided"
+            : `${left.length} answers aren't decided`,
         text: (
           <ul className={styles.stops}>
-            {left.map(({ key, name, section, unlisted }) => (
-              <li key={key}>
-                <strong>{name}</strong>
-                {unlisted?.hasOther
-                  ? ` isn't ticked (${section}): the practice doesn't take names that its list lacks.`
-                  : ` can't be kept as it is (${section}): the practice's list doesn't have it, and has no “Other”. Tick “Add this name to the practice's list”.`}
+            {left.map((row) => (
+              <li key={row.key}>
+                <strong>{row.name}</strong>
+                {leftWords(row)}
               </li>
             ))}
           </ul>
         ),
-        yes: "Import without it",
+        yes: areNames ? "Import without it" : count === 0 ? "Mark as imported all the same" : "Import the others",
         no: "Go back",
         isCareful: true,
       });
@@ -489,7 +509,7 @@ function Line({
 }) {
   const button = useRef<HTMLButtonElement>(null);
   const wasChanging = useRef(false);
-  const { name, kind, nowText, given, valueText, isTicked, why, fault, hint, unlisted } = row;
+  const { name, kind, nowText, given, valueText, isTicked, why, fault, hint, unlisted, question } = row;
   const isFixed = kind === "shown" || kind === "family" || kind === "act";
   // The keyboard comes back to where it was.
   useEffect(() => {
@@ -501,7 +521,10 @@ function Line({
     <tr className={isNew(row) ? styles.ticked : undefined}>
       <th scope="row">{name}</th>
       <td>{row.masked ? <Masked field={row.masked} text={nowText} PatNum={PatNum} /> : nowText || none}</td>
-      <td>{given === null ? <span className={styles.none}>Not asked</span> : given || none}</td>
+      <td>
+        {given === null ? <span className={styles.none}>Not asked</span> : given || none}
+        {question && <span className={styles.question}>{question}</span>}
+      </td>
       <td>
         {isFixed ? (
           valueText

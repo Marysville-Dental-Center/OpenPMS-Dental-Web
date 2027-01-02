@@ -147,6 +147,15 @@
   font-size: var(--text-small);
 }
 
+/* What the patient read, below their answer */
+.question {
+  display: block;
+  font-size: var(--text-small);
+  font-weight: normal;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
 /* A choice of its own, which begins without a tick */
 .toList {
   display: flex;
