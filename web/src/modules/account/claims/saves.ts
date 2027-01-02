@@ -178,6 +178,8 @@ export function useClaimSaves({ ClaimNum, ETag }: { ClaimNum: number; ETag: stri
     writeCheck,
     dropCheck,
     finish,
+    waitForSeat,
+    release,
   ]);
 }
 
