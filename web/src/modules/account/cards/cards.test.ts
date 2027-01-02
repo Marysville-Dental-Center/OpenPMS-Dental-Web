@@ -143,6 +143,44 @@ test("a second charge on a card begins without the first one's", () => {
   expect(body.PayPlanNum).toBeUndefined();
 });
 
+test("what is emptied or taken off a card that is used again is said, as the server begins with the first card", () => {
+  const first = card({
+    ...recurring,
+    Address: "12 Example Way",
+    Zip: "97201",
+    Note: "Of her mother",
+    PaymentType: 70,
+    Procedures: ["EX001", "EX002"],
+    ExcludeProcSync: true,
+    CanChargeWhenNoBal: true,
+  });
+  const mine = {
+    ...cardFields(withoutCharge(first)),
+    Address: "",
+    Zip: "",
+    Note: "",
+    PaymentType: null,
+    Procedures: [],
+    ExcludeProcSync: false,
+    CanChargeWhenNoBal: false,
+  };
+  const given = { copyOf: first, ClinicNum: 0 };
+  const plain = { Address: "", Zip: "", PaymentType: null, ExcludeProcSync: false, CanChargeWhenNoBal: false };
+  expect(newCardBody(1, mine, { ...given, canRecur: true })).toMatchObject({ ...plain, Note: "", Procedures: [] });
+  // Where nobody charges cards by themselves, the note and the procedures aren't on the screen.
+  const without = newCardBody(1, mine, { ...given, canRecur: false });
+  expect(without).toMatchObject(plain);
+  expect([without.Note, without.Procedures]).toEqual([undefined, undefined]);
+  // What was left as it was goes along just the same.
+  const kept = newCardBody(1, { ...mine, Procedures: ["EX002"], PaymentType: 70 }, { ...given, canRecur: true });
+  expect(kept).toMatchObject({ Procedures: ["EX002"], PaymentType: 70 });
+  // A card that is none's copy says only what it has.
+  const fresh = newCardBody(1, { ...cardFields({}), four: "0142", expires: "0830" }, { ClinicNum: 0, canRecur: true });
+  expect(Object.keys(fresh).sort()).toEqual(
+    ["CCExpiration", "CCNumberMasked", "ClinicNum", "IsRecurringActive", "PatNum"].sort(),
+  );
+});
+
 test("a procedure that another active card pays is known", () => {
   const cards = [card(), { ...recurring, CreditCardNum: 8, Procedures: ["EX001"] }];
   expect(otherCardFor("EX001", 7, cards, "2027-01-01")?.CreditCardNum).toBe(8);

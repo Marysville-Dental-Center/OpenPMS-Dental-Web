@@ -319,10 +319,21 @@ export function newCardBody(
     { ...cardFields({}), four: "none", expires: "", IsRecurringActive: !mine.IsRecurringActive },
     canRecur,
   );
+  const { Address, Zip, PaymentType, CanChargeWhenNoBal, ExcludeProcSync, Note, Procedures } = mine;
   return {
     PatNum,
     ...all,
     ClinicNum,
+    // Of a card that is used again the server keeps whatever isn't named. So each of these is said, also where it is empty now: a procedure that was taken
+    // off here would be paid by both cards.
+    ...(copyOf && {
+      Address,
+      Zip,
+      PaymentType,
+      CanChargeWhenNoBal,
+      ExcludeProcSync,
+      ...(canRecur && { Note, Procedures: [...Procedures] }),
+    }),
     // The same card once more, so its holder too.
     ...(copyOf?.CardHolderName && { CardHolderName: copyOf.CardHolderName }),
     ...(copyOf?.CreditCardNum && { CopyOfCreditCardNum: copyOf.CreditCardNum }),
