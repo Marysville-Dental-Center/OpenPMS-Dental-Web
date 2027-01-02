@@ -70,6 +70,13 @@ export function Erx({
     );
     if (sent.ok) onSaved();
   };
+  const generate = async () => {
+    const title = "Replace the account ID with a new one?";
+    const text = "Use a generated ID only if Ensora or the reseller accepts it.";
+    if (valueAt(whole, draft, 0, "NewCrop Account ID").trim() && !(await ask({ title, text, yes: "Replace it" })))
+      return;
+    onChange(withValue(whole, draft, 0, "NewCrop Account ID", newAccount()));
+  };
   const turn = async (NationalProviderID: string, IsEnabled: boolean) => {
     const sent = await enable.save({ Body: { NationalProviderID, IsEnabled, ErxType: "NewCrop" } });
     again("ProviderErxs");
@@ -87,10 +94,7 @@ export function Erx({
       {option !== "1" && (
         <>
           <div className={styles.line}>
-            <Button
-              {...missing("Setup")}
-              onPress={() => onChange(withValue(whole, draft, 0, "NewCrop Account ID", newAccount()))}
-            >
+            <Button {...missing("Setup")} onPress={() => void generate()}>
               Generate an Account ID
             </Button>
             {lists && prefOf(lists.Prefs, "NewCropAccountId") && (

@@ -192,6 +192,22 @@ test("the server keeps a token by itself, and it goes there first", async () => 
   expect(JSON.stringify(last("POST /api/v1/programs/Save")?.body)).not.toContain("t1");
 });
 
+test("eRx: the server contacts DoseSpot once it is turned on, and an account ID is replaced after a question", async () => {
+  const { last } = openAt("/setup/program-links", { has });
+  fireEvent.click(await screen.findByRole("button", { name: "Made-up eRx" }));
+  fireEvent.click(await screen.findByRole("switch", { name: /^The server contacts DoseSpot/ }));
+  press("Generate an Account ID");
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  press("Save");
+  await waitFor(() =>
+    expect(last("POST /api/v1/programs/Save")?.body).toEqual({
+      ProgramNum: 6958,
+      Properties: [{ PropertyDesc: "DoseSpot Through Service", ClinicNum: 0, Value: "1" }],
+    }),
+  );
+});
+
 test("CareCredit: its connection is whole before it is on, and the batch times go with it", () => {
   const good = {
     CareCreditApiBaseUrl: "https://api.example.com",

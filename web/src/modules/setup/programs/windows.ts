@@ -640,6 +640,10 @@ export const windows: Readonly<Record<string, Window>> = {
         items: [
           choice("DoseSpot Environment", "Environment", same("Production", "Staging"), { isShown: usesDoseSpot }),
           secret("DoseSpot Subscription Key", "Subscription Key", { isShown: usesDoseSpot }),
+          onOff("DoseSpot Through Service", "The server contacts DoseSpot", {
+            hint: "The web app needs it. The keys stay on the server, and staff without the permission Rx Create can record in Edit Patient that DoseSpot may share a patient's medication history. Off: each computer with the Windows app contacts DoseSpot itself",
+            isShown: usesDoseSpot,
+          }),
           text("DoseSpot Clinic ID", "Clinic ID", { byClinic: true, isShown: usesDoseSpot }),
           secret("DoseSpot Clinic Key", "Clinic Key", { byClinic: true, isShown: usesDoseSpot }),
         ],

@@ -21,6 +21,7 @@
 | Hidden clinics | **Show Hidden Clinics** offers them too, as in eRx Setup | `FormErxSetup:177` |
 | Hidden for clinics | Counts at once | `FormProgramLinkHideClinics` |
 | A new DoseSpot clinic | Is registered with the keys of one that is known; asked first, and never sent twice by itself | `registerErxClinic` |
+| DoseSpot by the server | **The server contacts DoseSpot** is the link's setting `DoseSpot Through Service`. While it is off the web app can't ask DoseSpot | `FormErxSetup:132` |
 | NewCrop | Who may prescribe, by national provider ID; needs `SecurityAdmin` | `NewCropConfig.SetProviderEnabled` |
 
 **Operations:** `ensureProgramLinks`, `getProgramWhole`, `saveProgramLink`, `deleteProgram`, `setProgramLinkHiddenClinics`, `getSystemProgramLink`, `setSystemProgramLinkCredentials`, `testSystemProgramLink`, `testPostalAddressCheck`, `testPostcardAccount`, `testPdmpSetup`, `importPdmpCertificate`, `testErxClinic`, `registerErxClinic`, `setProviderErxEnabled`.

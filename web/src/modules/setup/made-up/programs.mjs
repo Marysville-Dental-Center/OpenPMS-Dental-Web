@@ -63,7 +63,7 @@ export function makePrograms({ lists, refuse, check, touch }) {
       setting("eRx Option", "2"),
       setting("DoseSpot Clinic ID", ""),
       key("DoseSpot Clinic Key", false),
-      setting("NewCrop Account ID", ""),
+      setting("NewCrop Account ID", "A-1"),
     ]),
   ];
   const show = () => {
