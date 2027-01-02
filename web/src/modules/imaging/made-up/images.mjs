@@ -1128,7 +1128,9 @@ export function savesOf({ patients, change }) {
     },
     "DELETE /documents/{}/Analysis": ({ session, nums: [DocNum], request }) => {
       needs(session, "ImageEdit");
-      const one = anyOf({ DocNum, ETag: request.headers["if-match"] });
+      const one = documentOf(DocNum, patients)?.Document;
+      // The version asked for is that of the analysis, which no answer of a document has.
+      if (!one || request.headers["if-match"] !== "*") throw old();
       unsent.add(DocNum);
       drawnOnDocument(documentOf(DocNum, patients));
       for (const key of [`d${DocNum}`, ...(one.MountItemNum ? [`m${mountNumOf(one)}`] : [])])

@@ -120,10 +120,8 @@ export function useDrawn({ memory, view, inTurn, refused, doStep, forget }: Turn
   const deleteFindings = useCallback(
     (docNum: number) =>
       inTurn(async () => {
-        const saved = await saveNoFindings(
-          { Path: { DocNum: docNum } },
-          { etag: memory.image(docNum)?.ETag, screens: [view] },
-        );
+        // The version asked for is that of the analysis, which the page never reads, and not the document's. Who agreed means all that was found.
+        const saved = await saveNoFindings({ Path: { DocNum: docNum } }, { etag: "*", screens: [view] });
         if (!saved.ok) {
           refused(saved.error);
           return false;
@@ -131,7 +129,7 @@ export function useDrawn({ memory, view, inTurn, refused, doStep, forget }: Turn
         forget();
         return true;
       }),
-    [forget, inTurn, memory, refused, saveNoFindings, view],
+    [forget, inTurn, refused, saveNoFindings, view],
   );
 
   /**
