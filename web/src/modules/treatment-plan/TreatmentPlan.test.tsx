@@ -803,6 +803,33 @@ test("the discount goes with the versions of the fees that one read, not with th
   expect(saves()[0]?.body).toMatchObject({ ETags: { 1: '"1"' } });
 });
 
+test("Save TP names what has no fee and asks, beginning at Go back", async () => {
+  const noFee = { FeeAmt: 0, PatAmt: 0 };
+  answers[`${screens}912`] = anna({
+    TreatPlans: [
+      planAnswer(50, "Active", "First", {
+        Rows: [
+          plannedAnswer(1, { CodeNum: 2, ToothNum: "14", ...noFee }),
+          plannedAnswer(2, { ToothNum: "15", FeeAmt: 230, PatAmt: 230 }),
+          plannedAnswer(3, { CodeNum: 3, ToothNum: "", ...noFee }),
+        ],
+      }),
+    ],
+  });
+  answers["POST /api/v1/treatplans/50/Save"] = { TreatPlanNum: 40 };
+  await open();
+  press("Save TP");
+  const question = within(await screen.findByRole("dialog", { name: "No fee" }));
+  question.getByText("#14 Cap, Sample partial have no fee and would be shown as $0.00. Save anyway?");
+  expect(document.activeElement).toBe(question.getByRole("button", { name: "Go back" }));
+  fireEvent.click(question.getByRole("button", { name: "Go back" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(saves()).toEqual([]);
+  press("Save TP");
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Save anyway" }));
+  await waitFor(() => expect(saves()).toHaveLength(1));
+});
+
 test("Save TP asks for the heading where the practice wants it, saves the note first, and shows the new plan", async () => {
   answers["/api/v1/referencedata"] = listsAnswer({ TreatPlanPromptSave: "1" });
   answers["PUT /api/v1/treatplans/50"] = {};

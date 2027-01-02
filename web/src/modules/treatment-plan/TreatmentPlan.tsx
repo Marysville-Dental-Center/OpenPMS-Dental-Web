@@ -12,6 +12,7 @@ import { useRights } from "../../app/rights";
 import { consentEntry } from "../../app/sheets/consents";
 import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
+import { useAsk } from "../../ui/Dialog";
 import { type Day, readDate, shortDate } from "../../ui/dates";
 import type { Arrangement } from "../../ui/grid/arrange";
 import type { Key } from "../../ui/grid/select";
@@ -51,7 +52,7 @@ import { usePreAuthorizing } from "./preAuthorizing";
 import { decisionForAll, kindOf, type PredetMark, predetMark, useDecide } from "./predetermination";
 import { type Reading, refusalOf, useLists, usePlanRows, usePredeterminations, useScreen } from "./reading";
 import { labCase, numbersOf, planAppointment, plannedAlready, savedHeading, savedOtherwise } from "./requests";
-import { type ProcedureRow, rowsOf, sumOf, together } from "./rows";
+import { noFeeQuestion, type ProcedureRow, rowsOf, sumOf, together } from "./rows";
 import { SavedRowPanel } from "./SavedRowPanel";
 import { numberless, useInStep, usePlanSaves, useReport, useRowSaves } from "./saves";
 import { appointmentsOf, scheduleOf, useAppointments } from "./scheduled";
@@ -271,6 +272,7 @@ function Everything({
       );
   };
   const openVisit = useCallback((AptNum: number) => void openPanel("appointment", { AptNum }), [openPanel]);
+  const ask = useAsk();
   const savePlan = async (these: readonly ProcedureRow[], heading: string) => {
     if (!plan) return;
     const done = await rowSaves.savePlan(plan, these, heading, {
@@ -329,6 +331,9 @@ function Everything({
     else if (name === "Update Fees") await rowSaves.updateFees(plan, () => address.chooseDay(null));
     else if (name === "Save TP") {
       if (commitNote.current && !(await commitNote.current())) return;
+      const noFee = noFeeQuestion(some);
+      const words = { title: "No fee", yes: "Save anyway", no: "Go back", isCareful: true };
+      if (noFee && !(await ask({ ...words, text: noFee }))) return;
       if (lists.asksHeading) setForm({ is: "heading", rows: some });
       else await savePlan(some, plan.Heading);
     } else if (name === "Sign TP" || name === "Print TP" || name === "Email TP") {

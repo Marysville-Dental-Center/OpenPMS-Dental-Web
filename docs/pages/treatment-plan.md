@@ -354,6 +354,9 @@ module and when the program closes (`CT.UpdateTPNoteIfNeeded`).
    empty name is refused. Without the preference the heading is taken as it is.
 4. After it the new plan is selected.
 
+Where one of them has no fee, the web app asks first, and names them: "#14 Crown, #15 Build-up have no fee and would be shown as $0.00. Save anyway?" It begins at Go
+back. It is a question and no wall, as some procedures do cost nothing.
+
 In the web app the API makes the rows. The page sends the procedures by number, the patient's sum that is shown (`ExpectedPatAmt`), whether it is shown without the
 maximum and deductible, and the day (`AsOf`). If the sum isn't what the API works out, nothing is saved (409 `plan_changed`): the page shows the new amounts, says
 so, and waits for another click.
