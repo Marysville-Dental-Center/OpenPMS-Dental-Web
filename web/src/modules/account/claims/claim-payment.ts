@@ -308,8 +308,9 @@ const isDifferent = (one: PayLine): boolean => {
 
 /** What a row becomes, as the window sets it. It is sent with every row: of a total that is spread, this is what receives the procedures. */
 function statusAfter({ mode, isPreAuth }: Payment, { kind, of, more }: PayLine): EntryRow["Status"] {
-  if (more.Status) return more.Status;
-  if (kind !== "stored") return kind === "Total" ? "Received" : "Supplemental";
+  // The only one that can be chosen: a capitation plan's total is also a capitation claim.
+  if (kind === "Total") return more.Status ?? "Received";
+  if (kind === "Supplemental") return "Supplemental";
   if (isPreAuth) return "Preauth";
   if (of.Status === "Supplemental" || of.Status === "CapClaim") return of.Status;
   return mode === "ByProcedure" || of.Status === "NotReceived" || of.Status === "Received" ? "Received" : undefined;

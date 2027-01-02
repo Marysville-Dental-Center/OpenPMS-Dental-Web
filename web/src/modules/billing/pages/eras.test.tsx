@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { newer, savesMeanwhile } from "../../../app/colleague";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
-import { era, eraClaim, matched, message } from "../eras/invented";
+import { era, eraClaim, matched, message, preview, previewRow } from "../eras/invented";
 import { Refusal } from "../made-up/billing.mjs";
 import { open } from "../testing";
 
@@ -293,40 +293,41 @@ test("who enters this ERA's payment once more isn't told that the first was anot
   expect(words).not.toMatch(/another ERA/);
 });
 
-test("a row opens Edit Claim Procedure, which stores nothing and gives back what was changed", async () => {
-  const stored = (ClaimProcNum: number) => ({
+const stored = (ClaimProcNum: number) => ({
+  ClaimProcNum,
+  PatNum: 105,
+  ClaimProc: {
     ClaimProcNum,
+    ProcNum: 1,
     PatNum: 105,
-    ClaimProc: {
-      ClaimProcNum,
-      ProcNum: 1,
-      PatNum: 105,
-      ClaimNum: 48809,
-      PlanNum: 61,
-      InsSubNum: 71,
-      ProvNum: 23,
-      Status: "NotReceived",
-      AllowedOverride: -1,
-      DedEstOverride: -1,
-      WriteOffEstOverride: -1,
-      ETag: '"1"',
-    },
-    Claim: { ClaimNum: 48809, ClaimStatus: "W", ClaimType: "P" },
-    Procedure: { ProcNum: 1, CodeNum: 9004, ProcFee: 60 },
-    OtherClaimProcsOfClaim: [],
-    People: [],
-    PatPlans: [],
-    InsSubs: [],
-    InsPlans: [{ PlanNum: 61, PlanType: "", CarrierNum: 1 }],
-    Benefits: [],
-    SubstitutionLinks: [],
-    Fees: { FeeSched: null, PpoFeeSched: null, AllowedFeeSched: null, SubstCodeNum: null, CarrierAllowed: null },
-    OtherInsurance: { Paid: 0, BaseEst: 0, WriteOff: 0 },
-    PayPlans: [],
-    InsBlueBookLogs: [],
-    NextInsBlueBookLog: null,
-    IsOrthoLinked: false,
-  });
+    ClaimNum: 48809,
+    PlanNum: 61,
+    InsSubNum: 71,
+    ProvNum: 23,
+    Status: "NotReceived",
+    AllowedOverride: -1,
+    DedEstOverride: -1,
+    WriteOffEstOverride: -1,
+    ETag: '"1"',
+  },
+  Claim: { ClaimNum: 48809, ClaimStatus: "W", ClaimType: "P" },
+  Procedure: { ProcNum: 1, CodeNum: 9004, ProcFee: 60 },
+  OtherClaimProcsOfClaim: [],
+  People: [],
+  PatPlans: [],
+  InsSubs: [],
+  InsPlans: [{ PlanNum: 61, PlanType: "", CarrierNum: 1 }],
+  Benefits: [],
+  SubstitutionLinks: [],
+  Fees: { FeeSched: null, PpoFeeSched: null, AllowedFeeSched: null, SubstCodeNum: null, CarrierAllowed: null },
+  OtherInsurance: { Paid: 0, BaseEst: 0, WriteOff: 0 },
+  PayPlans: [],
+  InsBlueBookLogs: [],
+  NextInsBlueBookLog: null,
+  IsOrthoLinked: false,
+});
+
+test("a row opens Edit Claim Procedure, which stores nothing and gives back what was changed", async () => {
   const { of, asked } = open(one, {
     has: [...has, "InsPayEdit", "InsWriteOffEdit", "ClaimProcReceivedEdit", "ClaimProcFieldsBilledToInsEdit"],
     instead: ({ name, body }) => {
@@ -378,6 +379,65 @@ test("a row opens Edit Claim Procedure, which stores nothing and gives back what
   const [first, second] = of("POST /etranss/700/ReceiveClaim")[0]?.body.Payment.Procedures ?? [];
   expect(first).toMatchObject({ InsPayAmt: 40, AllowedOverride: 60, WriteOffEstOverride: 7 });
   expect(second).not.toHaveProperty("WriteOffEstOverride");
+});
+
+test("who may change payments of the last days only enters the one of an older claim all the same", async () => {
+  const { of } = open(one, {
+    has: [
+      ...has,
+      { PermType: "InsPayEdit", DateLimit: "2026-12-27" },
+      { PermType: "ClaimProcReceivedEdit", DateLimit: "2026-12-27" },
+    ],
+    instead: ({ name, body }) => {
+      if (name === "POST /claimprocs/Preview") return { Items: [{ ProcIndex: 0, ClaimProcs: body.ClaimProcs }] };
+      const num = /^GET \/claimprocs\/(\d+)\/EditData$/.exec(name)?.[1];
+      if (!num) return undefined;
+      const row = stored(Number(num));
+      return { ...row, ClaimProc: { ...row.ClaimProc, DateCP: "2026-12-16", DateEntry: "2026-12-16" } };
+    },
+  });
+  await claims();
+  await choose("Model, Carla", "Enter the payment");
+  const entry = await panel(/^Model, Carla, claim of/);
+  const line = (await within(entry).findByLabelText("Ins Pay, EX004")).closest("tr") as HTMLElement;
+  fireEvent.click(within(line).getByRole("button"));
+  await screen.findByLabelText("Insurance Paid");
+  const form = await panel("Edit Claim Procedure");
+  expect((within(form).getByRole("textbox", { name: "Payment Date" }) as HTMLInputElement).value).toBe("12/31/2026");
+  expect(within(form).queryByText(/^To read only/)).toBeNull();
+  press("Take into the payment", form);
+  await waitFor(() => expect(screen.queryByRole("complementary", { name: "Edit Claim Procedure" })).toBeNull());
+  press("Save", await panel(/^Model, Carla, claim of/));
+  await waitFor(() => expect(of("POST /etranss/700/ReceiveClaim")).toHaveLength(1));
+  // The day is the payment's own, so it isn't sent.
+  expect(of("POST /etranss/700/ReceiveClaim")[0]?.body.Payment.Procedures[0]).not.toHaveProperty("DateCP");
+});
+
+test("a 0 that somebody types for an amount that can't be read counts, and without it the field stays empty", async () => {
+  open(one, {
+    has: [...has, "InsPayEdit", "ClaimProcReceivedEdit"],
+    instead: ({ name, body }) => {
+      if (name === "POST /etranss/700/PreviewClaim")
+        return preview({ Rows: [previewRow(1, { InsPayAmt: 0, UnknownAmounts: ["InsPayAmt"] })] });
+      if (name === "POST /claimprocs/Preview") return { Items: [{ ProcIndex: 0, ClaimProcs: body.ClaimProcs }] };
+      const num = /^GET \/claimprocs\/(\d+)\/EditData$/.exec(name)?.[1];
+      return num ? stored(Number(num)) : undefined;
+    },
+  });
+  await claims();
+  await choose("Model, Carla", "Enter the payment");
+  const field = async () => (await screen.findByLabelText(/^Ins Pay,/)) as HTMLInputElement;
+  const take = async (amount?: string) => {
+    fireEvent.click(within((await field()).closest("tr") as HTMLElement).getByRole("button"));
+    const paid = await screen.findByLabelText("Insurance Paid");
+    if (amount !== undefined) fireEvent.change(paid, { target: { value: amount } });
+    press("Take into the payment", await panel("Edit Claim Procedure"));
+    await waitFor(() => expect(screen.queryByRole("complementary", { name: "Edit Claim Procedure" })).toBeNull());
+    return (await field()).value;
+  };
+  expect((await field()).value).toBe("");
+  expect(await take()).toBe("");
+  expect(await take("0")).toBe("0.00");
 });
 
 test("a claim without a match is picked, and a deductible goes on the row where one types", async () => {

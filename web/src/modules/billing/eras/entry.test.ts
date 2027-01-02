@@ -10,6 +10,7 @@ const open = (shown = preview(), all = [claim]) => {
 };
 const type = (rows: entry.Row[], at: number, more: Partial<entry.Row>): entry.Row[] =>
   rows.map((row, index) => (index === at ? { ...row, ...more } : row));
+const today = "2026-12-31";
 const which = { ClpSegmentIndex: 1, ClaimNum: 501 };
 
 test("as proposed, the sums are the payer's", () => {
@@ -244,7 +245,12 @@ test("only what Edit Claim Procedure changed goes with the payment, and nothing 
     WriteOffEstOverride: 5,
     ClaimPaymentTracking: 4,
   });
-  expect(entry.toEdit(changed)).toMatchObject({ ProvNum: 24, CodeSent: "EX009", InsPayAmt: 48, AllowedOverride: 48 });
+  expect(entry.toEdit(changed, window, today)).toMatchObject({
+    ProvNum: 24,
+    CodeSent: "EX009",
+    InsPayAmt: 48,
+    AllowedOverride: 48,
+  });
   const back = entry.edited(
     changed,
     { ProvNum: 23, CodeSent: "EX003", DateCP: "2026-12-16", WriteOffEstOverride: -1, ClaimPaymentTracking: null },
@@ -254,7 +260,7 @@ test("only what Edit Claim Procedure changed goes with the payment, and nothing 
 });
 
 test("in a preauthorization the estimate is the column, and a total payment has the day of the payment", () => {
-  const { rows } = open(
+  const { rows, window } = open(
     preview({
       Rows: [
         previewRow(1, { Status: "Preauth", InsPayAmt: 0, InsPayEst: 48 }),
@@ -263,7 +269,7 @@ test("in a preauthorization the estimate is the column, and a total payment has 
     }),
   );
   const [pre, total] = rows as [entry.Row, entry.Row];
-  expect(entry.toEdit(pre)).toMatchObject({ InsPayEst: 48, InsPayAmt: 0 });
+  expect(entry.toEdit(pre, window, today)).toMatchObject({ InsPayEst: 48, InsPayAmt: 0 });
   expect(entry.edited(pre, { InsPayEst: 40 }, { InsPayEst: 48 })).toMatchObject({ insPay: "40.00", other: 0 });
   const moved = entry.edited(total, { DateCP: "2026-12-29" }, { DateCP: "2026-12-31" });
   expect(entry.dayOf(moved)).toBe("2026-12-29");
@@ -274,5 +280,41 @@ test("an amount that can't be read stays empty after Edit Claim Procedure until 
   const { rows } = open(preview({ Rows: [previewRow(1, { InsPayAmt: 0, UnknownAmounts: ["InsPayAmt"] })] }));
   const [row] = rows as [entry.Row];
   expect(entry.edited(row, { ProvNum: 24 }, { ProvNum: 23 }).insPay).toBe("");
-  expect(entry.edited(row, { InsPayAmt: 31 }, { InsPayAmt: 0 }).insPay).toBe("31.00");
+  const typed = entry.edited(row, { InsPayAmt: 31 }, { InsPayAmt: 0 });
+  expect(typed.insPay).toBe("31.00");
+  // 0 is an amount as well.
+  expect(entry.edited(typed, { InsPayAmt: 0 }, { InsPayAmt: 31 }).insPay).toBe("0.00");
+  expect(entry.edited(row, { InsPayAmt: 0 }, { InsPayAmt: 0 }).insPay).toBe("0.00");
+  expect(entry.edited(row, { AllowedOverride: -1 }, { AllowedOverride: 48 }).allowed).toBe("");
+});
+
+test("Edit Claim Procedure opens with today, and with the payment plan that the payment takes", () => {
+  const own = { DateCP: today, DateEntry: today };
+  const { rows, window } = open(
+    preview({
+      InsPayPlanNum: 5,
+      Rows: [previewRow(1, { IsNew: false }), previewRow(0, { RowKey: "total", ProcNum: 0 })],
+    }),
+  );
+  const [stored, total] = rows as [entry.Row, entry.Row];
+  expect(entry.toEdit(stored, window, today)).toMatchObject({ ...own, PayPlanNum: 5 });
+  expect(entry.toEdit(total, window, today)).toMatchObject({ ...own, PayPlanNum: 5 });
+  const other = entry.edited(stored, { DateCP: "2026-12-30" }, { DateCP: today });
+  expect(entry.toEdit(other, window, today)).toMatchObject({ DateCP: "2026-12-30", DateEntry: today });
+  expect(entry.toEdit(stored, open().window, today).PayPlanNum).toBe(0);
+  // A further payment stays on the plan of the one that it follows.
+  const further = entry.toEdit({ ...stored, of: { ...stored.of, Status: "Supplemental" } }, window, today);
+  expect(further).toMatchObject(own);
+  expect(further).not.toHaveProperty("PayPlanNum");
+});
+
+test("of a claim that the payer split, a procedure beside the payment keeps its own day and plan", () => {
+  const parts = [eraClaim(1, { SplitWith: [2] }), eraClaim(2, { MatchKind: "Detached" })];
+  const { rows, window } = open(
+    preview({ InsPayPlanNum: 5, Rows: [previewRow(1), previewRow(2, { IsNew: false })] }),
+    parts,
+  );
+  const [paid, beside] = rows.map((row) => entry.toEdit(row, window, today));
+  expect(paid).toMatchObject({ DateCP: today, PayPlanNum: 5 });
+  for (const name of ["DateCP", "DateEntry", "PayPlanNum"]) expect(beside).not.toHaveProperty(name);
 });

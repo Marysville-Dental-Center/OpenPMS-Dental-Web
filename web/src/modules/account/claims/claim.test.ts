@@ -470,11 +470,11 @@ describe("a payment", () => {
     if (!first) throw new Error("no row");
     const given = toEdit(payment, first, today);
     expect(given).toMatchObject({ ClaimProcNum: 1, Status: "Received", DateCP: today });
-    const before = { Status: "Received", PayPlanNum: 0, FeeBilled: 60, WriteOffEstOverride: -1 } as const;
-    const once = edited(first, { Status: "CapClaim", PayPlanNum: 6, FeeBilled: 50, WriteOffEstOverride: 7 }, before);
+    const before = { PayPlanNum: 0, FeeBilled: 60, WriteOffEstOverride: -1 } as const;
+    const once = edited(first, { PayPlanNum: 6, FeeBilled: 50, WriteOffEstOverride: 7 }, before);
     expect(once.billed).toBe(5000);
     const bodyOf = (one: typeof once) => paymentBody({ ...payment, lines: [one] }).Procedures?.[0];
-    expect(bodyOf(once)).toMatchObject({ Status: "CapClaim", PayPlanNum: 6, FeeBilled: 50, WriteOffEstOverride: 7 });
+    expect(bodyOf(once)).toMatchObject({ Status: "Received", PayPlanNum: 6, FeeBilled: 50, WriteOffEstOverride: 7 });
     const back = bodyOf(
       edited(once, { FeeBilled: 60, WriteOffEstOverride: -1 }, { FeeBilled: 50, WriteOffEstOverride: 7 }),
     );
@@ -483,6 +483,26 @@ describe("a payment", () => {
     // None, where the payment has a plan, is none.
     const none = edited(first, { PayPlanNum: 0 }, { PayPlanNum: 5 });
     expect(paymentBody({ ...payment, PayPlanNum: 5, lines: [none] }).Procedures?.[0]?.PayPlanNum).toBe(0);
+  });
+
+  test("which status goes with each way: that of the way itself, and only a total can be another", () => {
+    const received = dataOf({ ClaimProcs: [row(1, 11, { Status: "Received" }), row(2, 12, { Status: "Received" })] });
+    const sent = (payment: Payment) => paymentBody(payment).Procedures?.map(({ Status }) => Status);
+    const changed = (payment: Payment): Payment => ({
+      ...payment,
+      lines: payment.lines.map((one) => edited(one, { Status: "CapClaim" }, { Status: "Received" })),
+    });
+    const ways: [Payment, string[]][] = [
+      [begin("ByProcedure"), ["Received", "Received"]],
+      [begin("Supplemental", received, { chosen: received.ClaimProcs }), ["Supplemental", "Supplemental"]],
+      [begin("ByTotal", dataOf(), { total: 12000 }, { ClaimPayByTotalSplitsAuto: "1" }), ["Received", "Received"]],
+    ];
+    for (const [payment, statuses] of ways) {
+      expect(sent(payment)).toEqual(statuses);
+      expect(sent(changed(payment))).toEqual(statuses);
+    }
+    expect(sent(begin("ByTotal"))).toEqual(["Received"]);
+    expect(sent(changed(begin("ByTotal")))).toEqual(["CapClaim"]);
   });
 
   test("a write-off below nothing only with a supplemental payment", () => {

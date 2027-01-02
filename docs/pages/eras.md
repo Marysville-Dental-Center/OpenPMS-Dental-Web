@@ -67,8 +67,10 @@ allowed, payment, write-off, status, payment attached, pay tracking with `ClaimE
 |---|---|
 | The sums | Deductible, allowed amount, payment, write-off and fee billed come back into the row, and the sums follow. The overrides of the estimate (deductible, other insurance, the estimate itself, its write-off) change the estimate alone, and no sum |
 | Limits | An allowed amount above the fee, and a deductible above the estimate, come back as the API limits them, where it works the row out anew (`InsEstRecalcReceived` for a received one) |
+| The days | It opens with today as the day of the payment and of its entry, as the payment gives them, and `InsPayEdit` and `ClaimProcReceivedEdit` are asked for today. Of a claim that the payer split, a procedure beside the payment keeps its own |
+| An amount that can't be read | Stays empty in the row until somebody types one; a 0 counts |
 | Provider, payment date, code sent, pay tracking, remarks | Go with the payment when they were changed, each with its own permission |
-| Only to read | Status and payment plan: the payment gives them. Copay and percentage: a payment doesn't take their overrides; they are changed on the claim |
+| Only to read | Status and payment plan: the payment gives them. The plan is the one that this payment takes; a further payment keeps that of the one it follows. Copay and percentage: a payment doesn't take their overrides; they are changed on the claim |
 | Write-off | Only while write-offs are included |
 | Delete | A row that the payment makes is left out of it, after a question. A stored row is deleted on the claim |
 | To open a row that the payment makes | Also needs `ClaimView` |

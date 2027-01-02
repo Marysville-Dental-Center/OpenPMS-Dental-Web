@@ -201,14 +201,24 @@ export interface OfPayment {
   isNew: boolean;
   /** Why no write-off can be typed. */
   writeOffWhy?: string | undefined;
-  /** The payment says of each row what it becomes, and on which plan it is paid. That of an ERA doesn't. */
-  takesStatusAndPlan?: boolean;
+  /** What each row becomes follows from the kind of payment. Only the total of a capitation plan is chosen. That of an ERA takes none. */
+  givesStatus?: boolean;
+  /** The payment says of each row on which plan it is paid. That of an ERA doesn't. */
+  takesPlan?: boolean;
 }
 /** What a row can become by a payment. */
 export const paymentStatuses: ReadonlySet<Status> = new Set(["Received", "Supplemental", "Preauth", "CapClaim"]);
 
 /** What a payment doesn't take with it, in the words of the Windows app. */
 const beforePayment = "Change this in Edit Claim, before the payment.";
+const byPayment = "The payment itself gives the status.";
+/** A capitation plan's total can be received or a capitation claim. */
+const isTotalOfCapitation = (window: Window): boolean =>
+  !window.ClaimProc.ProcNum && !window.ClaimProc.ClaimProcNum && isOfCapitation(window);
+function statusHoldIn(window: Window, { givesStatus }: OfPayment): string | undefined {
+  if (!givesStatus) return beforePayment;
+  return isTotalOfCapitation(window) ? statusHold(window) : byPayment;
+}
 
 export function rowHolds(
   window: Window,
@@ -246,7 +256,6 @@ export function rowHolds(
     ? { why: "It is part of an income transfer, and can only be deleted." }
     : {};
   const all = firstOf(isTransfer, received, sent, ofProcedure, payment);
-  const isGiven = ofPayment !== undefined && !ofPayment.takesStatusAndPlan;
   const isReadHere = from === "procedure" && Boolean(row.ClaimNum);
   const isAttached = status === "Received" || status === "NotReceived" || status === "CapClaim";
   const pays = row.InsPayAmt ? missing("InsPayEdit", day(row.DateCP)) : missing("InsPayCreate");
@@ -260,7 +269,7 @@ export function rowHolds(
       isOnCheck ? { why: "It is attached to an insurance check." } : payment,
       writeOff,
     ),
-    status: isGiven ? beforePayment : statusHold(window),
+    status: ofPayment ? statusHoldIn(window, ofPayment) : statusHold(window),
     noBill: Boolean(row.ClaimNum),
     provider: Boolean(row.ClaimNum) && isAttached && isOff(missing("ClaimProcClaimAttachedProvEdit")),
     paymentDay: isOnCheck,
@@ -270,7 +279,7 @@ export function rowHolds(
     writeOff: isReadHere || isOff(writeOff) || Boolean(ofPayment?.writeOffWhy),
     writeOffEst: isOff(writeOff),
     isOnCheck,
-    payPlan: isGiven ? beforePayment : undefined,
+    payPlan: ofPayment && !ofPayment.takesPlan ? beforePayment : undefined,
     copayAndPercent: ofPayment && beforePayment,
   };
 }

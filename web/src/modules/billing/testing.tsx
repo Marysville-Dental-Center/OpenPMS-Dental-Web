@@ -38,7 +38,8 @@ export function open(
     rows = {},
     features = {},
   }: {
-    has: readonly string[];
+    /** With a limit only what is newer than that day can be changed. */
+    has: readonly (string | { PermType: string; DateLimit: string })[];
     instead?: Instead;
     prefs?: Record<string, string>;
     /** What the server can do with cards. */
@@ -68,7 +69,7 @@ export function open(
     }),
     "GET /auth/me": () => ({
       User,
-      Permissions: has.map((PermType) => ({ PermType })),
+      Permissions: has.map((one) => (typeof one === "string" ? { PermType: one } : one)),
       ...(worksIn !== undefined && {
         Clinics: { Enabled: true, IsRestricted: false, ClinicNums: [], DefaultClinicNum: worksIn },
       }),

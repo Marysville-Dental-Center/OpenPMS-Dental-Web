@@ -3,6 +3,7 @@
 // have to be the payer's.
 import type { Operations, Schemas } from "../../../api/types";
 import type { InsideInputs } from "../../../app/Inside";
+import type { Day } from "../../../ui/dates";
 import { type Cents, readMoney, showMoney, toCents, toDollars } from "../../../ui/money";
 import { centsOf, sumOf } from "./amounts";
 import { type EraClaim, togetherWith } from "./era";
@@ -85,9 +86,9 @@ const memberOf = (
           : "InsPayAmt";
 
 /** An amount that can't be read leaves its field empty, for staff to fill. */
-function proposedText(row: Proposed, column: AmountColumn, from: Partial<Proposed> = row): string {
+function proposedText(row: Proposed, column: AmountColumn): string {
   const member = memberOf(row, column);
-  const value = from[member];
+  const value = row[member];
   if (value === null || value === undefined) return column === "allowed" ? "" : showMoney(0);
   return value === 0 && row.UnknownAmounts?.includes(member) ? "" : showMoney(toCents(value));
 }
@@ -326,16 +327,23 @@ export function withDeductibleOn(rows: readonly Row[], key: string | null): { ro
 const none = -1;
 type Given = InsideInputs["claim-procedure-of-payment"];
 
-/** The row as it stands here, as that form takes it. */
-export function toEdit(row: Row): Given["row"] {
+/**
+ * The row as it stands here, as that form takes it. What is entered with this payment is paid and entered today; of a claim that the payer
+ * split the other procedures stand beside it, and keep their own days and plan.
+ */
+export function toEdit(row: Row, { preview, isSplit }: Window, today: Day): Given["row"] {
   const { ClaimProcNum, ProcNum, Status, CodeSent, FeeBilled, ProvNum, ClaimAdjReasonCodes } = row.of;
   const pay = toDollars(typed(row.insPay) ?? 0);
   const other = toDollars(row.other);
   const allowed = typed(row.allowed);
+  const isEntered = !isSplit || row.of.IsNew === true;
   return {
     ClaimProcNum,
     ProcNum,
     Status,
+    ...(isEntered && { DateCP: today, DateEntry: today }),
+    // A further payment stays on the plan of the one that it follows.
+    ...(isEntered && Status === "Received" && { PayPlanNum: preview.InsPayPlanNum ?? 0 }),
     ...(CodeSent !== undefined && { CodeSent }),
     ...(FeeBilled !== undefined && { FeeBilled }),
     ...(ProvNum && { ProvNum }),
@@ -356,10 +364,16 @@ export function edited(row: Row, ...[changes, before]: Parameters<Given["onBack"
   const has = (name: string) => name in changes;
   const only = (of: typeof changes) =>
     Object.fromEntries(beside.filter((name) => has(name)).map((name) => [name, of[name]])) as Beside;
-  const given = { ...changes, AllowedOverride: changes.AllowedOverride === none ? null : changes.AllowedOverride };
+  // Somebody typed it, so 0 is an amount, also where the payer's can't be read.
+  const textOf = (column: AmountColumn): string => {
+    const value = changes[memberOf(row.of, column)];
+    return value === undefined || value === null || (column === "allowed" && value === none)
+      ? ""
+      : showMoney(toCents(value));
+  };
   const texts = amountColumns
     .filter((column) => has(memberOf(row.of, column)))
-    .map((column) => [column, proposedText(row.of, column, given as Partial<Proposed>)]);
+    .map((column) => [column, textOf(column)]);
   const other = isPreauth(row) ? changes.InsPayAmt : changes.InsPayEst;
   return {
     ...row,

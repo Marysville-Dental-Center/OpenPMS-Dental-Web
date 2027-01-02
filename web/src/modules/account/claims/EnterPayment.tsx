@@ -91,6 +91,10 @@ export function EnterPayment({
   const { open } = useSidePanel();
   const closeRow = useRef<(() => void) | undefined>(undefined);
   const isRowOpen = useRef(false);
+  /** Something came back from a row's form, which rows that begin anew don't have. */
+  const hasTaken = useRef(false);
+  /** With each the field for the total begins again with the amount that counts. */
+  const [refusals, setRefusals] = useState(0);
   useEffect(() => () => closeRow.current?.(), []);
   const openRow = (one: PayLine) => {
     if (wrong.size > 0) return setMessage("Please fix data entry errors first.");
@@ -104,8 +108,10 @@ export function EnterPayment({
             ClaimNum={data.ClaimNum}
             row={toEdit(payment, one, (one.kind === "Total" && day) || today)}
             isNew={one.kind !== "stored"}
-            takesStatusAndPlan
+            givesStatus
+            takesPlan
             onBack={(changes, before) => {
+              hasTaken.current = true;
               const { DateCP, ...others } = changes;
               const isDay = one.kind === "Total" && DateCP;
               if (isDay) setDay(DateCP);
@@ -116,7 +122,10 @@ export function EnterPayment({
                 ),
               }));
             }}
-            onDelete={() => setPayment((now) => ({ ...now, lines: now.lines.filter((line) => line.key !== one.key) }))}
+            onDelete={() => {
+              hasTaken.current = true;
+              setPayment((now) => ({ ...now, lines: now.lines.filter((line) => line.key !== one.key) }));
+            }}
             onClose={() => {
               setMessage(null);
               close();
@@ -128,27 +137,41 @@ export function EnterPayment({
     );
   };
 
+  /** Other rows take the place of these, without what Edit Claim Procedure changed in them. */
+  const replace = async (begin: () => void) => {
+    const beginAnew = () => {
+      hasTaken.current = false;
+      closeRow.current?.();
+      setMessage(null);
+      begin();
+    };
+    if (!hasTaken.current && !isRowOpen.current) return beginAnew();
+    const text = isRowOpen.current
+      ? "Edit Claim Procedure is open. It is closed, and what was changed there is lost."
+      : "What was changed in Edit Claim Procedure is lost.";
+    if (await ask({ title: "Begin the rows anew?", text, yes: "Begin anew" })) beginAnew();
+    else setRefusals((now) => now + 1);
+  };
   const start = (mode: Mode) => {
     const why = blockedText(blocks[mode]);
     const next = why ? { refusal: why } : beginPayment(mode, data, lists, { chosen });
     if ("refusal" in next) return setMessage(next.refusal);
-    setMessage(null);
-    closeRow.current?.();
-    setPayment(next.payment);
-    setBegun(next.payment);
-    setTotal(null);
-    setKey(null);
-    setWrong(new Set());
+    void replace(() => {
+      setPayment(next.payment);
+      setBegun(next.payment);
+      setTotal(null);
+      setKey(null);
+      setWrong(new Set());
+    });
   };
-  const spreadOut = (amount: Cents | null) => {
-    setTotal(amount);
-    closeRow.current?.();
-    const next = beginPayment("ByTotal", data, lists, { total: amount ?? 0 });
-    if ("refusal" in next) return setMessage(next.refusal);
-    setMessage(null);
-    setPayment(next.payment);
-    setWrong(new Set());
-  };
+  const spreadOut = (amount: Cents | null) =>
+    void replace(() => {
+      setTotal(amount);
+      const next = beginPayment("ByTotal", data, lists, { total: amount ?? 0 });
+      if ("refusal" in next) return setMessage(next.refusal);
+      setPayment(next.payment);
+      setWrong(new Set());
+    });
   const note = (field: string, fault: string | null) =>
     setWrong((before) => {
       if (before.has(field) === (fault !== null)) return before;
@@ -253,6 +276,7 @@ export function EnterPayment({
             {isTotalSpread && (
               <div className={styles.total}>
                 <MoneyField
+                  key={refusals}
                   label="Please enter an amount"
                   value={total}
                   min={0}

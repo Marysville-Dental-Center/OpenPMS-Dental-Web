@@ -562,6 +562,66 @@ test("as a total that is spread over the procedures", async () => {
   expect(sent).toEqual([]);
 });
 
+test("another total or another way asks first, where the rows have something of Edit Claim Procedure or it is open", async () => {
+  prefs = { ...prefs, ClaimPayByTotalSplitsAuto: "1" };
+  granted = [...all, "ClaimProcFieldsBilledToInsEdit"];
+  const [first] = claim.ClaimProcs;
+  others = {
+    "/claimprocs/1/EditData": {
+      ...besideRow(),
+      ClaimProcNum: 1,
+      ClaimProc: { ...first, ETag: '"r1"' },
+      Procedure: claim.Procedures[0],
+      InsBlueBookLogs: [],
+      NextInsBlueBookLog: null,
+    },
+  };
+  open("/claims/14?enter=payment");
+  await screen.findByRole("table", { name: "Payment by procedure" });
+  fireEvent.click(screen.getByRole("radio", { name: "As Total" }));
+  const total = () => screen.getByLabelText("Please enter an amount") as HTMLInputElement;
+  const paid = () => (screen.getByRole("textbox", { name: /^Ins Pay, EX001/ }) as HTMLInputElement).value;
+  const typeTotal = (value: string) => {
+    total().focus();
+    fireEvent.change(total(), { target: { value } });
+  };
+  typeTotal("40");
+  await waitFor(() => expect(paid()).toBe("40.00"));
+  const openRow = () => fireEvent.click(screen.getByRole("button", { name: /Desensitizing/ }));
+  const answer = async (name: string) =>
+    fireEvent.click(
+      within(await screen.findByRole("dialog", { name: "Begin the rows anew?" })).getByRole("button", { name }),
+    );
+  openRow();
+  let form = await rowForm();
+  // Only an amount is taken over here: that goes as well when the rows begin anew.
+  type(within(form).getByLabelText("Insurance Paid"), "30");
+  fireEvent.click(within(form).getByRole("button", { name: "Take into the payment" }));
+  await waitFor(() => expect(paid()).toBe("30.00"));
+  typeTotal("50");
+  await answer("Cancel");
+  await waitFor(() => expect(total().value).toBe("40.00"));
+  expect(paid()).toBe("30.00");
+  fireEvent.click(screen.getByRole("radio", { name: "By Procedure" }));
+  await answer("Cancel");
+  expect((screen.getByRole("radio", { name: "As Total" }) as HTMLInputElement).checked).toBe(true);
+  typeTotal("50");
+  await answer("Begin anew");
+  await waitFor(() => expect(paid()).toBe("50.00"));
+  openRow();
+  form = await rowForm();
+  typeTotal("45");
+  await answer("Begin anew");
+  await waitFor(() => expect(screen.queryByRole("complementary", { name: "Edit Claim Procedure" })).toBe(null));
+  await waitFor(() => expect(paid()).toBe("45.00"));
+  expect(form.isConnected).toBe(false);
+  // Nothing of it is left, so nobody is asked.
+  typeTotal("51");
+  await waitFor(() => expect(paid()).toBe("51.00"));
+  expect(screen.queryByRole("dialog")).toBe(null);
+  expect(sent.filter(({ name }) => name !== "POST /claimprocs/Preview")).toEqual([]);
+});
+
 test("a claim that waits is sent, and a sent one again after a question", async () => {
   claim = dataOf({ claim: { ClaimStatus: "W", DateSent: null, DateSentOrig: null } });
   open();

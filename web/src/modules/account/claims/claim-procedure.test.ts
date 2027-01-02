@@ -200,6 +200,19 @@ test("a row of a payment: its status, its plan, copay and percentage aren't chan
   expect(rowHolds(stored, "claim", rights())).toMatchObject({ payPlan: undefined, copayAndPercent: undefined });
 });
 
+test("on a claim the payment itself gives the status, but for a capitation plan's total; its plan can be chosen", () => {
+  const ofClaim = { isNew: true, givesStatus: true, takesPlan: true };
+  const capitation = { InsPlans: [{ PlanNum: 61, PlanType: "c" }] };
+  const holdsOf = (row: object, more: object = {}) =>
+    rowHolds(onClaim({ Status: "Received", ...row }, more), "claim", rights(), ofClaim);
+  const given = { status: "The payment itself gives the status.", payPlan: undefined };
+  expect(holdsOf({})).toMatchObject(given);
+  expect(holdsOf({}, capitation)).toMatchObject(given);
+  const total = { ClaimProcNum: 0, ProcNum: 0 };
+  expect(holdsOf(total, { Procedure: null })).toMatchObject(given);
+  expect(holdsOf(total, { Procedure: null, ...capitation })).toMatchObject({ status: undefined, payPlan: undefined });
+});
+
 test("the estimate of a payment's row is asked with all that stands in it", () => {
   const window = onClaim({ ClaimProcNum: 0, Status: "Supplemental", ProcDate: "2026-12-16" });
   const mine = { ...rowFields(window.ClaimProc), AllowedOverride: 15000, InsPayAmt: 12000 };

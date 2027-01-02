@@ -13,7 +13,7 @@ import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { useAsk } from "../../../ui/Dialog";
-import { shortDate } from "../../../ui/dates";
+import { shortDate, useToday } from "../../../ui/dates";
 import { CheckField, ChoiceField, TextField } from "../../../ui/Field";
 import { Status } from "../../../ui/Mark";
 import { MenuButton } from "../../../ui/Menu";
@@ -63,6 +63,7 @@ export function EnterPayment(props: Entering) {
   const { open, close } = useSidePanel();
   const ask = useAsk();
   const tell = useTell();
+  const today = useToday();
   const window = useMemo(() => entry.windowOf(preview, claims, claim), [preview, claims, claim]);
   const [rows, setRows] = useState(() => entry.rowsOf(preview));
   const [isChanged, setChanged] = useState(false);
@@ -154,7 +155,7 @@ export function EnterPayment(props: Entering) {
         <Inside
           id="claim-procedure-of-payment"
           ClaimNum={ClaimNum}
-          row={entry.toEdit(row)}
+          row={entry.toEdit(row, window, today)}
           isNew={row.of.IsNew ?? row.of.ClaimProcNum === 0}
           writeOffWhy={withWriteOffs ? undefined : entry.writeOffsLeftOut}
           onBack={(changes, before) =>

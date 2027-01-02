@@ -2,7 +2,7 @@
 // Edit Claim Procedure beside the claim, or beside the procedure: what was worked out stands next to what one types over it, and while one
 // types the API works it out anew.
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiError, ask as askApi } from "../../../api/client";
 import { useApi } from "../../../app/data";
 import { useForm } from "../../../app/form";
@@ -263,10 +263,13 @@ export function Form({
   const estimate = useEstimate(window, mine, changes, from, ofPayment);
   const parts = partsOf(window, mine);
 
+  /** Also as it was before: where the payer's amount can't be read, a 0 that somebody typed is an amount. */
+  const typedIn = useRef(new Set<Amount>());
   /** Also when nothing was typed: the payer may allow more than the fee. */
   const giveBack = async ({ onBack }: PaymentRow, typed: Partial<RowFields>) => {
     try {
-      const back = { ...typed, ...limited(mine, await estimateFor(mine, typed)) };
+      const again = Object.fromEntries([...typedIn.current].map((name) => [name, mine[name]]));
+      const back = { ...again, ...typed, ...limited(mine, await estimateFor(mine, typed)) };
       const names = Object.keys(back) as (keyof RowFields)[];
       onBack(rowBody(back), rowBody(Object.fromEntries(names.map((name) => [name, before[name]]))));
       return { ok: true, data: row, etag: null } as const;
@@ -369,7 +372,10 @@ export function Form({
       value={mine[name]}
       fault={faults[name]}
       readOnly={isHeld || readOnly}
-      onChange={(value, fault) => take(name)(value ?? 0, fault)}
+      onChange={(value, fault) => {
+        typedIn.current.add(name);
+        take(name)(value ?? 0, fault);
+      }}
     />
   );
   const of = estimate.row;
