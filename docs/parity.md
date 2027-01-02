@@ -6,7 +6,7 @@ in the web app, how large the work is, and in which phase it comes. The phases a
 **What parity means.** Everything a person can *do* in the Windows app can be done in the web app. It does not mean the same windows. Many
 windows become one page with sections ([ui.md](ui.md#pages-panels-dialogs)). Nothing is dropped without being named here.
 
-**Status.** 2026-12-31, for a web app that is designed and not built.
+**Status.** The places were named on 2026-12-31, before anything was built. The web app is built now, and being tested ([plan.md](plan.md)).
 
 ## Contents
 

@@ -20,7 +20,7 @@ const person = (PatNum: number, LName: string, FName: string, Birthdate: string)
   MayOpen: true,
 });
 const people = [
-  person(911, "Demo", "Jon", "1977-08-22"),
+  person(911, "Demo", "Jay", "1977-08-22"),
   person(912, "Demo", "Ines", "1979-03-14"),
   person(1204, "Model", "Eva", "1997-06-02"),
   person(105, "Pattern", "Dan", "1953-05-20"),
@@ -234,8 +234,8 @@ test("when its place has changed it is shown first, and the next click is for th
   open();
   await choose(6);
   await within(card()).findByText(/It is still empty/);
-  await isOn("Assign to Demo, Jon");
-  fireEvent.click(button("Assign to Demo, Jon"));
+  await isOn("Assign to Demo, Jay");
+  fireEvent.click(button("Assign to Demo, Jay"));
   await screen.findByText(/It goes to another place now/);
   within(card()).getByText(/slot 2 has an image by now/);
   expect(sent().map(({ body }) => body)).toEqual([{ To: "Slot" }]);

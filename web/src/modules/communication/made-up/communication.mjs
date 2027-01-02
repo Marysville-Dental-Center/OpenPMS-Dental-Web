@@ -52,7 +52,7 @@ let commlogs = [
 /** Ines Demo has a contact in the CRM that is linked, Eva Model none: her texts are filed under a contact of its own. */
 const contacts = [
   { ContactNum: 301, Phone: "+15035550142", DisplayName: "Ines Demo", PatNum: 912 },
-  { ContactNum: 302, Phone: "+15035550140", DisplayName: "Jon Demo, for Ines", PatNum: 912 },
+  { ContactNum: 302, Phone: "+15035550140", DisplayName: "Jay Demo, for Ines", PatNum: 912 },
 ];
 const other = { PatNum: 912, ContactNum: 301, Phone: "+15035550142" };
 const calls = [

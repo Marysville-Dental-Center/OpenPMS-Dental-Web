@@ -20,11 +20,11 @@ test("who pays, for whom, and by whom", () => {
     claim: { PatRelat: "Spouse", ClaimForm: 3, ProvBill: 91, ProvTreat: 91 },
     InsPlans: [{ PlanNum: 61, PlanType: "", CarrierNum: 1, GroupName: "Sample PPO" }],
     InsSubs: [{ InsSubNum: 71, Subscriber: 911 }],
-    People: [{ PatNum: 911, LName: "Demo", FName: "Jon", MiddleI: "", Preferred: "" }],
+    People: [{ PatNum: 911, LName: "Demo", FName: "Jay", MiddleI: "", Preferred: "" }],
   });
   expect(valuesOf(claimFacts(data, lists))).toMatchObject({
     "Insurance Plan": "Sample Insurance, Sample PPO",
-    Relationship: "Spouse of Jon Demo",
+    Relationship: "Spouse of Jay Demo",
     "Claim Type": "Primary",
     ClaimForm: "Sample form",
     "Other Coverage": "None",

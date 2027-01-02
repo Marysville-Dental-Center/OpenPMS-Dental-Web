@@ -61,6 +61,6 @@ cargo run -p web-server                          # http://127.0.0.1:8080
 | `tools/check_imports.py` | Checks that no module of the page imports from another |
 | `tools/check_days.py` | Checks that no page cuts the day out of a moment that comes in UTC: in the evening that is tomorrow's |
 | `tools/check_fields.py` | Checks that no page throws away that a date, a time or an amount can't be read |
-| `tools/wireframes.py` | Draws the wireframes |
+| `web/tools/pictures.mjs` | Makes the pictures in `docs/images` from the pages themselves, filled with the made-up world of `web/dev`. After a page has changed: `PICTURES_ONLY=chart node tools/pictures.mjs`, and look at it |
 
 A security problem is reported privately: [SECURITY.md](SECURITY.md).

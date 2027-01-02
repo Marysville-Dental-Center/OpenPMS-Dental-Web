@@ -94,14 +94,7 @@ increment. Right: `Setup`.
 
 ## The page
 
-```
-┌ Views   Clinic ▾     F1 Front desk   F2 Hygiene   F3 Dr. Example   + Add                                ┐
-├ Name …   Operatories ☑☑☐☑   Providers ☑☑☐        │  ┌───────────────┐                                  │
-│ An appointment shows                              │  │ Anna Sample  !│  How it looks, with invented     │
-│   Main ▾ [name] [procedures] [note] [+]           │  │ Cleaning, exam│  appointments                    │
-│   Upper right ▾ [!] [V]   Lower right ▾ [lab]     │  └───────────────┘                                  │
-│ More ▸  width, first hour, week, card, waiting room                                              [Save] │
-```
+![Setup of an appointment view, with an invented appointment that shows how it looks](../images/page-setup-views.png)
 
 - **New: the picture at the right** changes while one chooses. In the Windows app one sees the result only in the book.
 - Rows are dragged within an area, or moved with `Alt` and the arrow keys; "..." takes one to another area. The color stands beside each.

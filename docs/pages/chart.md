@@ -620,26 +620,7 @@ Address `/patients/{PatNum}/chart`. **Large** makes the teeth large within this 
 
 ### Wide screen
 
-```text
-+--------------------------------------------------------------------------------------------+
-| the patient's header (shared) with its tabs                                                |
-| Chart                                                      [New Rx] [Perio Chart] [...]    |
-+--------------------------+--------------------------------------------+--------------------+
-| TEETH [12 x][Large][...] | Enter Treatment | Missing/Primary | ...     | TREATMENT NOTE     |
-|                          | [ 12 do fil                     ] [Enter]  | .................  |
-|                          | Tooth 12, DO: Sample filling, TreatPlan    +--------------------+
-|  <---- date slider --->  | TreatPlan | Complete | ExstCurProv | ...   | PATIENT INFO       |
-|  text below              | M O D B L B5 L5   Date      [Dx, priority] | what else there is |
-|                          | categories | their buttons [Procedure List]| the rest in short  |
-+--------------------------+--------------------------------------------+--------------------+
-| Progress Notes | Treatment Plans    F1 Everything | F2 ...   [dates v] [boxes v] [search]  |
-| Date  Th Surf Dx Description                              Stat Prov Amount Code User Signed |
-|   ...                                                                                      |
-|            ( 2 selected  [Set Complete] [Group Note] [Sign Note] [Edit All] [Delete] ... )  |
-+--------------------------------------------------------------------------------------------+
-| Pictures: All | BW | Pano ...                                                       [^]    |
-+--------------------------------------------------------------------------------------------+
-```
+![The chart: the tooth chart, entering treatment, and the progress notes](../images/page-chart.png)
 
 - **Teeth above, notes below, both in view.** The upper row has one height (at most 330 pixels at 1280 and more), whatever stands in it: the buttons scroll by
   themselves, and diagnosis, prognosis and priority stand behind a button until one of them is chosen. The list has the rest and scrolls, not the page. A button above
@@ -688,6 +669,8 @@ click on that button, a code with its teeth and surfaces (C1).
 A comma with a space goes on to the next tooth, so that each can have its own surfaces: `11 b, 12, 13 mo fil`. `3,4` without a space are two teeth for one thing.
 
 ### Tablet
+
+![The chart on a tablet held upright](../images/page-chart-tablet.png)
 
 - Top: tooth chart over the whole width, tabs below it as a bar. Then the list with its most important columns (Date, Th, Surf, Description, Stat); the rest opens
   per row. Patient Info and treatment note are one line beside the title.

@@ -9,7 +9,7 @@
 //   911  archived: refused              anybody, as the user "No Rights": refused
 //   every other patient                  a few rows
 
-import { codes, inesDemo, staff } from "../../../../dev/people.mjs";
+import { allergiesOf, codes, inesDemo, staff, urgentNoteOf } from "../../../../dev/people.mjs";
 import { pass } from "../../../../dev/world.mjs";
 import { firstHardware, hardwareLists, hardwareRoutes } from "./hardware.mjs";
 
@@ -917,6 +917,7 @@ const chartOf = (number) => {
       ] ?? fewRows;
     const chart = make();
     made.set(number, {
+      Allergies: allergiesOf(number),
       ...chart,
       ProgressNotes: inOrder(chart.ProgressNotes ?? []),
       OrthoHardwares: firstHardware(number),
@@ -1680,7 +1681,7 @@ export function chartAnswers(patients, refuse, file, change, today) {
         return {
           PatNum,
           Premed: patient.Premed ?? false,
-          MedUrgNote: patient.MedUrgNote ?? "",
+          MedUrgNote: patient.MedUrgNote ?? urgentNoteOf(PatNum),
           Medical: "",
           Allergies: Allergies.map(({ Description, ...Allergy }) => ({
             Allergy: { ...Allergy, PatNum, StatusIsActive: true },

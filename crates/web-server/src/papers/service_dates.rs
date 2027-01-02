@@ -281,7 +281,7 @@ mod tests {
     use serde_json::{Value, json};
 
     fn account(is_family: bool, items: Value) -> Account {
-        let members = json!([{ "PatNum": 911, "FName": "Jon", "LName": "Demo" }, { "PatNum": 912, "FName": "Ines", "Preferred": "Ina", "MiddleI": "B", "LName": "Demo" }]);
+        let members = json!([{ "PatNum": 911, "FName": "Jay", "LName": "Demo" }, { "PatNum": 912, "FName": "Ines", "Preferred": "Ina", "MiddleI": "B", "LName": "Demo" }]);
         let account = json!({ "PatNum": 912, "IsFamily": is_family, "Family": { "Members": members }, "ServiceDateView": { "Items": items } });
         serde_json::from_value(account).expect("an account")
     }

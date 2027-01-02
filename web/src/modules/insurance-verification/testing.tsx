@@ -57,7 +57,7 @@ const lists: Record<string, readonly object[]> = {
     { CarrierNum: 2, CarrierName: "Example Dental", IsHidden: false },
   ],
 };
-const people = ["Anna", "Ben", "Carla", "Dan", "Eva", "Finn", "Gina", "Hanna", "Ines", "Jon"].map((FName, at) => ({
+const people = ["Anna", "Ben", "Carla", "Dan", "Eva", "Finn", "Gina", "Hanna", "Ines", "Jay"].map((FName, at) => ({
   PatNum: 700 + at,
   FName,
   LName: "Sample",

@@ -39,7 +39,7 @@ const session = {
 const people = [912, 911].map((PatNum) => ({
   PatNum,
   LName: "Demo",
-  FName: PatNum === 912 ? "Ines" : "Jon",
+  FName: PatNum === 912 ? "Ines" : "Jay",
   PatStatus: "Patient",
   Guarantor: 911,
 }));
@@ -133,7 +133,7 @@ test("each card says what it has, and leads to where more of it is", async () =>
     "/patients/912/forms",
   );
   const family = await card("Family");
-  expect(leadsTo(family, "Jon Demo")).toBe("/patients/911/overview");
+  expect(leadsTo(family, "Jay Demo")).toBe("/patients/911/overview");
   await within(family).findByRole("link", { name: "$318.90 together" });
   // One filled button on the whole page: that of the patient's header.
   expect([...document.querySelectorAll("button[class*=primary]")].map(({ textContent }) => textContent)).toEqual([

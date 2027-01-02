@@ -7,7 +7,7 @@ export const before = (day, count) =>
 
 const people = {
   "Demo, Ines": 912,
-  "Demo, Jon": 911,
+  "Demo, Jay": 911,
   "Demo, Leo": 913,
   "Test, Gina": 533,
   "Test, Ben": 655,
@@ -142,7 +142,7 @@ export function claimAnswers(today, Refusal, notOurs) {
     sent(8008, 1, "16:31", "ClaimPrinted", "Blank, Otto", "Paper Plan Ltd.", ""),
     sent(8009, 1, "16:52", "ClaimSent", "Model, Carla", "Pattern Mutual", "A"),
     sent(8010, 1, "16:52", "ClaimSent", "Sketch, Rita", "Example Dental", "R", { Note: "SubscriberID not found" }),
-    sent(8011, 1, "16:52", "ClaimSent", "Demo, Jon", "Sample Insurance", "A"),
+    sent(8011, 1, "16:52", "ClaimSent", "Demo, Jay", "Sample Insurance", "A"),
     sent(8012, 1, "16:52", "ClaimSent", "Demo, Ines", "Sample Insurance", "A"),
     sent(8013, 0, "07:40", "TextReport", "", "", "", { Note: "Report of yesterday" }),
     sent(8014, 0, "08:41", "ClaimSent", "Mock, Hugo", "Sample Insurance", ""),

@@ -165,6 +165,8 @@ export const begin = ({ today }) => {
   // Workflow has settings of its own behind the same address.
   const own = ["GET /app/hl7/definitions", "GET /app/printers/queues", "POST /app/scanners/test"];
   return (asked) => {
+    // The lists of tasks are those of the tasks' own made-up answers.
+    if (asked.path === "/tasklists/Tree") return undefined;
     const name = `${asked.method} ${asked.path}`;
     if (own.includes(name)) return { body: setup.routes[name](0, asked.given) };
     return asked.query.get("Part") === "Workflow" || isOfWorkflow(asked) ? undefined : answer(asked);

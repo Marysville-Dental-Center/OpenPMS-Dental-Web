@@ -2,6 +2,8 @@
 // A made-up practice for the appointment book: its lists, and the appointments of any day. Everything is invented, also the codes. The same
 // day always has the same appointments, until somebody changes one.
 
+import { allergiesOf, urgentNoteOf } from "../../../../dev/people.mjs";
+
 const argb = (hex) => 0xff000000 | Number.parseInt(hex, 16) | 0;
 const two = (number) => String(number).padStart(2, "0");
 const offset = (day) => {
@@ -574,7 +576,7 @@ const patientIn = (one) => ({
   CreditType: "",
   ImageFolder: "",
   ApptModNote: "",
-  MedUrgNote: one.PatNum % 13 === 0 ? "Allergic to made-up pills" : "",
+  MedUrgNote: urgentNoteOf(one.PatNum),
   Premed: one.PatNum % 17 === 0,
   HasMedicalAlert: one.PatNum % 13 === 0,
   FamFinUrgNote: "",
@@ -601,10 +603,12 @@ function waitingNow(patients) {
 
 const next = (day) => new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 
-/** By the number: an allergy, a problem, an entry for none, an entry by its name for none, and nobody who asked. */
+/** Whose allergy is known has it. The others by the number: an allergy, an entry for none, an entry by its name for none, and nobody who asked. */
 const medicalOf = (PatNum) => {
-  const kind = ["allergy", "none", "named"][PatNum % 5] ?? "empty";
-  const allergy = { Description: "Made-up latex", Reaction: "Hives", IsUnknown: false };
+  const [known] = allergiesOf(PatNum);
+  const kind = known ? "allergy" : (["allergy", "none", "named"][PatNum % 5] ?? "empty");
+  const { Description, Reaction } = known ?? { Description: "Made-up latex", Reaction: "Hives" };
+  const allergy = { Description, Reaction, IsUnknown: false };
   return {
     PatNum,
     AllergiesState: { allergy: "Listed", none: "None", named: "Listed", empty: "NotEntered" }[kind],
@@ -648,7 +652,7 @@ export function period({ DateFrom, DateTo, PinnedAptNums = "", ApptViewNum, Part
         Note: "",
       },
     ],
-    ProductionGoal: 22000,
+    ProductionGoal: 22000 * wanted.length,
     // With a later server: every second patient has some that are ready.
     ...(Parts.includes("ReadyComparisons") && {
       ReadyComparisons: PatNums.filter((_, at) => at % 2 === 0).map((PatNum) => ({ PatNum, Count: 2 })),

@@ -76,7 +76,7 @@ export function planName({ InsPlans }: Pick<Data, "InsPlans">, PlanNum: number |
   return plan ? [lists.carrier(plan.CarrierNum), plan.GroupName].filter(Boolean).join(", ") : "";
 }
 
-/** "Spouse of Jon Demo", and "Self" for somebody's own plan. */
+/** "Spouse of Jay Demo", and "Self" for somebody's own plan. */
 function relationOf(
   { InsSubs, People }: Data,
   InsSubNum: number | null | undefined,

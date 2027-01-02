@@ -252,17 +252,9 @@ The production of the day and of an operatory is added up in the page from `Prod
 
 Built: the day, the week and the list, moving, the appointment's menu, the pinboard, the card at the mouse, Find a time ([ui.md](../ui.md#the-appointment-book)).
 
-```
-┌ Date bar: ‹ M ‹ W ‹ D  Today  D › W › M ›  +3 +4 +6   Day|Week   View ▾   Lists ▾  Make ▾  Blockouts ▾  Find a time  Print ┐
-├──────────────────────────────────────────────────────────────┬──────────────────┬───────────────────────────────────────┤
-│ Hours │ bars │ Op 1      │ Op 2      │ Op 3      │ …         │ Side column      │ Panel, when something is selected      │
-│       │      │ boxes, blockouts, the line of now             │ Calendar         │ One appointment (appointment.md), or   │
-│       │      │                                               │ Pinboard         │ Find a time, or one blockout           │
-│       │      │                                               │ Waiting room     │                                        │
-│       │      │                                               │ Day: production, │                                        │
-│       │      │                                               │ goal, lab, staff │                                        │
-└───────┴──────┴───────────────────────────────────────────────┴──────────────────┴───────────────────────────────────────┘
-```
+![The appointment book of a full day: six operatories with their visits, and beside them the waiting room, the pinboard and the day in figures](../images/page-schedule.png)
+
+![The appointment book of a week, the operatories of each day side by side](../images/page-schedule-week.png)
 
 | Old | New |
 |---|---|

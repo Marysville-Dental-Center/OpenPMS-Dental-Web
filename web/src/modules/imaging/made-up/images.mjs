@@ -594,18 +594,34 @@ const strokes = [
   "1111111",
   "1111011",
 ];
-/** 0 to 1 for each point: dark at the edge, light shapes in rows, and the number. */
+/** 0 at `from`, 1 at `to`, and soft between them. */
+const soft = (from, to, value) => {
+  const part = Math.min(1, Math.max(0, (value - from) / (to - from)));
+  return part * part * (3 - 2 * part);
+};
+/** From 0 to 1, always the same for the same place. */
+const chance = (a, b) => {
+  const value = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+  return value - Math.floor(value);
+};
+/** How wide half a tooth is, in parts of its place in the row. `depth`: 0 where it bites, 1 at the end of the jaw. */
+function halfOf(depth) {
+  const round = depth < 0.1 ? Math.sqrt(Math.max(0, 1 - (1 - depth / 0.1) ** 2)) : 1;
+  return (0.47 - 0.1 * soft(0.2, 0.42, depth) - 0.06 * soft(0.42, 0.56, depth)) * (0.55 + 0.45 * round);
+}
+
+/** An X-ray of two rows of teeth, drawn by rule: nobody's. 0 to 1 for each point, with the number of the picture in a corner, as on a film. */
 function draw(width, height, number) {
   const points = new Float32Array(width * height);
   const text = String(number);
-  const size = width / (text.length * 2.2);
+  const size = Math.max(3, width / 62);
   const isInk = (x, y) => {
-    const column = Math.floor((x - width * 0.05) / (size * 1.6));
+    const column = Math.floor((x - width * 0.03) / (size * 1.6));
     const digit = strokes[Number(text[column])];
-    if (x < width * 0.05 || !digit) return false;
-    const u = (x - width * 0.05 - column * size * 1.6) / size;
-    const v = (y - height * 0.06) / size;
-    const near = (value, line) => Math.abs(value - line) < 0.1;
+    if (x < width * 0.03 || !digit) return false;
+    const u = (x - width * 0.03 - column * size * 1.6) / size;
+    const v = (y - height * 0.03) / size;
+    const near = (value, line) => Math.abs(value - line) < 0.12;
     const isIn = u > -0.1 && u < 1.1;
     return (
       (digit[0] === "1" && near(v, 0) && isIn) ||
@@ -617,13 +633,51 @@ function draw(width, height, number) {
       (digit[5] === "1" && near(u, 1) && v > 1 && v < 2)
     );
   };
+  const count = Math.max(2, Math.round((3.1 * width) / height));
   for (let y = 0; y < height; y++)
     for (let x = 0; x < width; x++) {
       const [u, v] = [x / width, y / height];
-      const crown = Math.max(0, 1 - ((((u * 4) % 1) - 0.5) / 0.42) ** 2 - ((v - 0.66) / 0.24) ** 2);
-      const value = 0.08 + 0.25 * v + 0.6 * Math.sqrt(crown) * (0.7 + 0.3 * Math.sin(number + u * 9));
+      // The rows bend a little, and the lower one stands half a tooth further.
+      const bite = 0.5 + 0.03 * Math.sin(u * 3 + number);
+      const isUpper = v < bite;
+      const depth = (Math.abs(v - bite) - 0.012) / 0.5;
+      const along = u * count + (isUpper ? 0.2 : 0.62) + chance(number, 1) * 0.5;
+      const tooth = Math.floor(along);
+      const across = along - tooth - 0.5;
+      const from = Math.abs(across);
+      const grain = chance(x, y) - 0.5;
+      // Cheek and air, then the bone with its fine net.
+      let value = 0.07 + 0.1 * soft(0, 0.5, depth) + 0.02 * grain;
+      const crest = 0.5 + 0.03 * Math.cos(along * 2 * Math.PI);
+      const net =
+        Math.sin(x * (95 / width) + 3 * Math.sin(y * (60 / height))) *
+        Math.sin(y * (80 / height) + 2 * Math.sin(x * (50 / width)));
+      value += soft(crest, crest + 0.05, depth) * (0.2 + 0.05 * net + 0.04 * grain);
+      // The tooth: a crown, and two roots that end in points.
+      const crown =
+        depth > 0 && depth < 0.56 ? halfOf(depth) - from - soft(0.44, 0.56, depth) * Math.max(0, 0.16 - from) : -1;
+      const long = Math.max(0, (depth - 0.4) / 0.56);
+      const root = depth >= 0.4 && long < 1 ? 0.15 * Math.sqrt(1 - long) - Math.abs(from - 0.19 - 0.03 * long) : -1;
+      const inside = Math.max(crown, root);
+      const body = soft(0, 0.035, inside);
+      let gray = 0.52 + 0.1 * soft(0, 0.2, inside);
+      // Enamel is the brightest, the nerve is dark.
+      const rim = (1 - soft(0.05, 0.1, crown)) * (1 - soft(0.3, 0.38, depth)) + (1 - soft(0.06, 0.12, depth));
+      gray += 0.24 * Math.min(1, Math.max(0, rim));
+      const chamber = 1 - soft(0.7, 1.1, Math.hypot(across / 0.15, (depth - 0.33) / 0.075));
+      const canal =
+        depth > 0.36 && long < 0.85
+          ? 1 - soft(0.012, 0.03, Math.abs(from - 0.17 * soft(0.33, 0.5, depth) - 0.02 * long))
+          : 0;
+      gray -= 0.2 * Math.max(chamber, 0.8 * canal);
+      // Some have a filling.
+      const isFilled = chance(tooth + (isUpper ? 0 : 40), number) > 0.62;
+      const filling = isFilled ? 1 - soft(0.85, 1, Math.max(Math.abs(across + 0.05) / 0.2, (depth - 0.02) / 0.15)) : 0;
+      value = value * (1 - body) + (gray * (1 - filling) + 0.97 * filling) * body;
       // The number isn't all of one gray, as that would be what most of the picture has.
-      points[y * width + x] = isInk(x, y) ? 1 - ((x + y) % 64) / 3200 : Math.min(0.97, value);
+      points[y * width + x] = isInk(x, y)
+        ? 1 - ((x + y) % 64) / 3200
+        : Math.min(0.98, Math.max(0, value + 0.02 * grain));
     }
   return points;
 }

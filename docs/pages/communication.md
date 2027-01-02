@@ -2,6 +2,8 @@
 
 **Address** `/patients/{PatNum}/communication` · **size** M · the window Communication of the CRM (`FrmCrmPatientComm` with its band Send a text, `CtrlCrmTextBox`), together with the patient's commlog, e-mails and letters.
 
+![The calls, texts, e-mails and notes of one patient, and a text to write](../images/page-communication.png)
+
 Read from the Windows app at 87620d5e0 (release 1.0.4), but for letters.
 
 **Status.** 2027-01-01. Built (`web/src/modules/communication`), against made-up answers; not yet tried with the API's trial server. What is missing is under [Left out](#left-out).

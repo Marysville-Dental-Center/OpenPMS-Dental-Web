@@ -191,7 +191,7 @@ let messages = [
       RawEmailIn: asItCame,
       FromAddress: "Ines Demo <ines@example.com>",
       ToAddress: office,
-      CcAddress: "jon@example.com",
+      CcAddress: "jay@example.com",
       RecipientAddress: office,
       HideIn: ["ApptEdit"],
       UserNum: null,
@@ -448,7 +448,7 @@ export function emailAnswers({ may, refuse, tell, file, family, people }) {
     [
       /^POST \/api\/v1\/emailmessages\/Contacts$/,
       (_, { Text = "" }) => ({
-        Items: ["Jon Trial <trial@example.com>", "lab@example.com", "jon@example.com"]
+        Items: ["Jay Trial <trial@example.com>", "lab@example.com", "jay@example.com"]
           .filter((one) => one.toLowerCase().includes(Text.toLowerCase()))
           .map((Address) => ({ Address, NumMessages: 1 })),
         HasMore: false,

@@ -50,12 +50,7 @@ Texts of the messages come from the practice's settings in `getReferenceData`. L
 
 ## The page
 
-```
-┌ Confirmations    [Mon Jan 11 – Tue Jan 12 ▾]  Kind ▾  Provider ▾  Clinic ▾  Status ▾   ☑ Families together ┐
-│ 23 appointments · 9 confirmed · 14 to do        E-mail (6)   Text (5)   Mail (1) ▾   Status ▾   Print ▾     │
-├ ☐ │ Time │ Patient, age │ Reach by │ Status │ Procedures │ Medical │ Notes │ Scheduled on                   ┤
-│ …                                                                                                            │
-```
+![Confirmations: who has a visit in the next days and hasn't confirmed, with buttons for texts, e-mails and mail](../images/page-confirmations.png)
 
 | Old | New |
 |---|---|

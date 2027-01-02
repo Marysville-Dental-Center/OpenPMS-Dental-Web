@@ -22,13 +22,13 @@ const autograph = (EmailAddress: string, AutographText = "Example Dental Practic
   ({ EmailAutographNum: 1, Description: "", EmailAddress, AutographText }) as ListRows["EmailAutographs"];
 
 test("several addresses in one line, with names that have a comma", () => {
-  expect(split('"Demo, Ines" <ines@example.com>; jon@example.com,, leo@example.com ')).toEqual([
+  expect(split('"Demo, Ines" <ines@example.com>; jay@example.com,, leo@example.com ')).toEqual([
     '"Demo, Ines" <ines@example.com>',
-    "jon@example.com",
+    "jay@example.com",
     "leo@example.com",
   ]);
   expect(split("")).toEqual([]);
-  expect(split(join(['"Demo, Ines" <ines@example.com>', "jon@example.com"]))).toHaveLength(2);
+  expect(split(join(['"Demo, Ines" <ines@example.com>', "jay@example.com"]))).toHaveLength(2);
   expect(simple("Ines Demo <ines@example.com>")).toBe("ines@example.com");
   expect(simple(" ines@example.com ")).toBe("ines@example.com");
   expect(nameIn('"Demo, Ines" <ines@example.com>')).toBe("Demo, Ines");

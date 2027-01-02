@@ -2,6 +2,8 @@
 
 **Address** `/patients/{PatNum}/prescriptions`, and two panels that any page can open · **size** M · **phase** 3 · [parity.md](../parity.md#chart)
 
+![A new prescription beside the list, with the warning that the patient is allergic to the drug](../images/page-prescriptions.png)
+
 A patient's prescriptions: **Rx Manage**, **New Rx** and **Edit Rx**, the monitoring service, and the way to the electronic prescribing service. Words and parts as in [ui.md](../ui.md).
 
 Read from the Windows app at 6db79b093, and compared with version 1.0.4: `FormRxManage`, `FormRxSelect`, `FormRxEdit`, `FormPharmacies`, `FormErx`, `Logic/RxAlertL`, `SheetFramework/SheetPrintingJob`, `WebBridges/PDMP`, and the

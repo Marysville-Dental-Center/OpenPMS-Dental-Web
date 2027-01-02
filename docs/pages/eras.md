@@ -2,6 +2,8 @@
 
 **Address** `/insurance/eras`, one ERA `/insurance/eras?era=…` · **size** L · **phase** 5 · [parity.md](../parity.md#manage)
 
+![An ERA with its eight claims; two that don't fit are named above the list](../images/page-era.png)
+
 What payers sent electronically about their payments. The list, one ERA with its claims, and the payment of one claim. The windows are
 `FormEtrans835s`, `FormEtrans835Edit`, `FormEtrans835ClaimEdit`, `FormEtrans835ClaimPay`, `FormEtrans835ClaimSelect`, `FormEtrans835ProcEdit` and
 the two lists to pick from, `FormEtrans835PickEob` and `FormEtrans835PickEra`.

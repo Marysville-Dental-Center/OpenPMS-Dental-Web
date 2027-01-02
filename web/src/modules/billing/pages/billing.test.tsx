@@ -51,7 +51,7 @@ test("an answer that is lost is no result: the very same send goes again", async
     },
   });
   await list();
-  mark("Demo, Jon");
+  mark("Demo, Jay");
   press("Send 1 statement");
   press("Send", await dialog());
   const panel = await screen.findByRole("complementary", { name: "1 statement" });
@@ -74,7 +74,7 @@ test("a send that began and can't be followed is looked at again, not sent again
     },
   });
   await list();
-  mark("Demo, Jon");
+  mark("Demo, Jay");
   press("Send 1 statement");
   press("Send", await dialog());
   const panel = await screen.findByRole("complementary", { name: "1 statement" });
@@ -117,7 +117,7 @@ test("marked ones go alone, and electronic ones with the whole account are asked
         : undefined,
   });
   await list();
-  mark("Demo, Jon");
+  mark("Demo, Jay");
   press("Send 1 statement");
   press("Send", await dialog());
   await screen.findByText(/could result in many pages/);

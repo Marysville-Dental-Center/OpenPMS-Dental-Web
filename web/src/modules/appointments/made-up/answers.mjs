@@ -456,6 +456,7 @@ export function begin({ patients, change, screen }) {
       if (!all) throw gone();
       return all;
     },
+    "GET /appointments/{}": ({ nums: [AptNum] }) => book.appointment(AptNum)?.one ?? pass,
     "GET /appointments/NewEdit": ({ query }) => book.newEdit(Number(query.get("PatNum")), patients),
     "POST /appointments/CancelUnsaved": () => undefined,
     "POST /appointments/{}/SetField": ({ nums: [AptNum], body: { FieldValue }, request }) => {

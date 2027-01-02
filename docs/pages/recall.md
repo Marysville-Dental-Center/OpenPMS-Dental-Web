@@ -47,11 +47,7 @@ With one row selected, the same family turns red (`FormRecallList:393–418`). W
 
 ## The page
 
-```
-┌ Recall   [Due ▾ | Reminded | Win back]     Dec 1 – Jan 31   Type ▾  Provider ▾  Reminders ▾   ☐ Families together ┐
-│ 48 due · 12 never reminded          Schedule ▾   E-mail (9)   Mail (4) ▾   Status ▾   Commlog   Print ▾            │
-├ ☐ │ Due │ Patient, age │ Type │ Reminded │ Reach by │ Status │ Note                                               ┤
-```
+![Recall: who is due, how often they were reminded, and how to reach them](../images/page-recall.png)
 
 - The bar with boxes, numbers on the buttons and the list of names before sending are those of [Confirmations](confirmations.md#the-page), built once.
 - The commlog of a status stands beside the status, in one save for all, with the text proposed.

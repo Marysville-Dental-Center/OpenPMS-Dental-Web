@@ -572,20 +572,7 @@ else of this page is there. Only the neighbor `predetermination` needs a new ope
 Address: `/patients/912/treatment-plan?plan=5531&asOf=2027-01-12`. Without `plan` the first one; `asOf` only where the practice checks frequencies. Title of the tab:
 "Treatment Plan 912". Boxes, sort order and selected rows are not in the address.
 
-```text
-+-the patient's header and tabs (the frame's) -----------------------------------------------------------+
-| ( Active Treatment Plan | With a splint | Crown on 14 )                       [New TP] [Columns v]     |
-| Tth  Procedure                                  Fee Insurance  Patient | Estimate                      |
-|      * 1  2 procedures  1/14/2027, 10:00 AM  410.00    275.00    75.00 | Fee, Insurance, Discount      |
-| 3    Sample filling                          230.00    140.00    60.00 | Patient              $532.00  |
-|      EX001 - MO                                                        | As of today ...  Change       |
-| 19   Sample filling  PreAuth on its way      180.00    135.00    15.00 | [Save TP]  [...]              |
-|      * Next  1 procedure         [Schedule]  120.00     48.00    72.00 | Benefits                      |
-| -    Sample cleaning                         120.00     48.00    72.00 | Pre Authorizations            |
-| Note  ...                                                              |                               |
-|          ( 2 selected  Patient $87.00  Set Priority v  Plan Appt  Schedule  ...  x )                   |
-+--------------------------------------------------------------------------------------------------------+
-```
+![A treatment plan by priority, with fees, insurance and the patient's part, and the estimate beside it](../images/page-treatment-plan.png)
 
 Beside a panel and on a tablet held upright the cards stand below the procedures.
 

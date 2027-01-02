@@ -39,11 +39,7 @@ with `Source` `UnscheduledList`, `setAppointmentsPriority` with `Source` `AsapLi
 
 ## The page
 
-```
-┌ Waiting for a time   [Unscheduled 31 | Planned 54 | ASAP 6 | Recalls ASAP 2]                            ┐
-│ Any date ▾   Provider ▾   Procedure ▾   ☑ Broken too            Find a time   Pinboard   …   Print      │
-├ ☐ │ Patient │ Was on │ Why │ Provider │ Procedures │ Length │ Note                                     ┤
-```
+![Waiting for a time: the unscheduled visits with their procedures and length](../images/page-worklist.png)
 
 - **Find a time** on a row is new: it opens the book with the openings that fit ([appointment-search.md](appointment-search.md)). The pinboard stays for those who like it.
 - **The other way round:** in the book, a free time that somebody left can ask "who could come?", which is the ASAP list with a length that fits. Length is a column in all three.

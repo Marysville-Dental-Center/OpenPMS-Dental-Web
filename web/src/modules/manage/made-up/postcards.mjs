@@ -34,7 +34,7 @@ export function makePostcards({ now, refuse }) {
   const patients = [
     patient(440, "Model", "Carla", "31 Pattern Lane", day(-200)),
     patient(912, "Demo", "Ines", "12 Example Street", day(-120)),
-    patient(913, "Demo", "Jon", "12 Example Street", day(-90), { Guarantor: 912 }),
+    patient(913, "Demo", "Jay", "12 Example Street", day(-90), { Guarantor: 912 }),
     patient(501, "Muster", "Paul", "", day(-60)),
   ];
   const designs = [

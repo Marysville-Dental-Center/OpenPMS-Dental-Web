@@ -137,8 +137,8 @@ test("what synchronizing did is said with the words of the practice, and only of
 });
 
 test("a family has the name of its guarantor", () => {
-  expect(familyName({ Guarantor: 1, Members: [{ PatNum: 2 }, { PatNum: 1, FName: "Jon", LName: "Demo" }] })).toBe(
-    "the family of Jon Demo",
+  expect(familyName({ Guarantor: 1, Members: [{ PatNum: 2 }, { PatNum: 1, FName: "Jay", LName: "Demo" }] })).toBe(
+    "the family of Jay Demo",
   );
 });
 

@@ -14,7 +14,7 @@ const field = (FieldType: "InputField" | "CheckBox", FieldName: string, FieldVal
 });
 const form = (place: 1 | 2, more: Record<string, string> = {}) =>
   Object.entries({
-    ...{ SubscriberNameF: "Jon", SubscriberID: "EX-47 11", CarrierName: "Made-up Dental", CarrierPhone: "5555550143" },
+    ...{ SubscriberNameF: "Jay", SubscriberID: "EX-47 11", CarrierName: "Made-up Dental", CarrierPhone: "5555550143" },
     ...{ EmployerName: "Sample Works", GroupName: "", GroupNum: "G9", ...more },
   }).map(([name, value]) => field("InputField", `ins${place}${name}`, value));
 const relat = (RadioButtonValue: string) => field("CheckBox", "ins1Relat", "X", { RadioButtonValue });
@@ -25,7 +25,7 @@ const aroundOf = (fields: object[], chart: object = {}): Around =>
     fields,
     chart: {
       ...{ PatNum: 912, Patient: {}, Note: {}, IsAddressSameForFamily: true, InsuranceCards: [], ReferredFrom: null },
-      ...{ Members: [person(912, "Ines"), person(911, "Jon")], OtherPatients: [], Coverages: [], InsPendings: [] },
+      ...{ Members: [person(912, "Ines"), person(911, "Jay")], OtherPatients: [], Coverages: [], InsPendings: [] },
       ...{ Allergies: [], Problems: [], Medications: [], ...chart },
     },
     lists: { Referrals: [], Medications: [], allergies: [], DiseaseDefs: [] },
@@ -67,8 +67,8 @@ test("who the subscriber is a person says where the name doesn't tell, and then 
 });
 
 test("a name is somebody only when there is one of that name", () => {
-  const people = [person(1, "Ines"), person(2, "Jon"), person(3, "Jon", "Sample")] as Schemas["PatientNames"][];
-  const named = ["ines", "Ines Demo", " demo,  ines", "Jon", "Jon Sample", "Nobody", ""];
+  const people = [person(1, "Ines"), person(2, "Jay"), person(3, "Jay", "Sample")] as Schemas["PatientNames"][];
+  const named = ["ines", "Ines Demo", " demo,  ines", "Jay", "Jay Sample", "Nobody", ""];
   expect(named.map((name) => subscriberNamed(name, people))).toEqual([1, 1, 1, null, 3, null, null]);
 });
 

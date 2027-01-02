@@ -2,6 +2,8 @@
 
 **Address** `/tasks?show=…&list=…` and `/tasks/{TaskNum}` · **size** L and M · **phase** 2 · [parity.md](../parity.md#family)
 
+![An inbox of tasks, the urgent ones marked](../images/page-tasks.png)
+
 Lists, inboxes and reminders; one task beside them or as a page; the search. The windows are `UserControlTasks`, `FormTaskEdit` with its notes, attachments, history and
 readers, `FormTaskListSelect`, `FormTaskListEdit`, `FormTaskOptions`, `FrmTaskFilter`, `FormTaskListBlock` and `FormTaskSearch`.
 

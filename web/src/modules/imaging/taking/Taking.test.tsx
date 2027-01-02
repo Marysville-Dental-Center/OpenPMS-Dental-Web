@@ -15,7 +15,7 @@ import { failed, image, ready, slot, state } from "./testing";
 giveSizes();
 
 const people = [
-  { PatNum: 911, LName: "Demo", FName: "Jon", Birthdate: "1977-08-22", Age: 49, PatStatus: "Patient", MayOpen: true },
+  { PatNum: 911, LName: "Demo", FName: "Jay", Birthdate: "1977-08-22", Age: 49, PatStatus: "Patient", MayOpen: true },
   { PatNum: 912, LName: "Demo", FName: "Ines", Birthdate: "1979-03-14", Age: 47, PatStatus: "Patient", MayOpen: true },
 ];
 const lists: Record<string, unknown[]> = {

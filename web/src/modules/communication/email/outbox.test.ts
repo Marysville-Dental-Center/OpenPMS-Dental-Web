@@ -165,7 +165,7 @@ test("one that failed is stored: the next try is the same message, corrected", a
   wire.send.mockResolvedValueOnce(yes({ ...row, SentOrReceived: "SendFailed", FailReason: "No such address" }));
   wire.read.mockResolvedValueOnce(now({ SentOrReceived: "SendFailed" }));
   expect(await outbox.send(draft, about)).toMatchObject({ is: "failed", reason: "No such address" });
-  await outbox.send({ ...draft, to: ["jon@example.com"] }, about);
+  await outbox.send({ ...draft, to: ["jay@example.com"] }, about);
   expect(wire.update.mock.calls[0]?.[0]).toBe(5);
   expect(wire.update.mock.calls[0]?.[2]).toBe("3");
   expect(wire.send.mock.calls[1]?.[0].EmailMessageNum).toBe(5);

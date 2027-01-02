@@ -130,20 +130,7 @@ table above, `getImageAnalysis`, `saveImageAnalysis`, `prepareDocumentImage`, `s
 
 ## How the page is divided
 
-```
-┌───────────────────────────────────────────────────────────────────────────────┐
-│ Crop Pan | Flip -90 +90 180 | Draw  Measure               Enhance  Layers ... │
-├─────────────────────────────────────────────────────────────┬─────────────────┤
-│ Image 3 of 18 | Taken 1/12/2027 | Teeth: 3, 4               │ Enhance         │
-│                                                             │  presets        │
-│                                                             │  brightness ... │
-│                   the image                                 │  filters        │
-│                                                             │  Reset          │
-│                                                             │                 │
-├─────────────────────────────────────────────────────────────┴─────────────────┤
-│ Small pictures of the mount, or of the category                               │
-└───────────────────────────────────────────────────────────────────────────────┘
-```
+![One invented X-ray, large, with the sliders for brightness and contrast beside it](../images/page-xray.png)
 
 ## Whose image it is
 

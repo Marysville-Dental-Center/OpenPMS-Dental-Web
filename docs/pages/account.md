@@ -593,22 +593,7 @@ In the order of preference of [CLAUDE.md](../../CLAUDE.md). Nothing here needs a
 
 The address carries the view: `/patients/912/account?family=1&from=2027-01-01&to=2027-01-31&claim=4471`. `claim` selects the claim's rows once the page is there (`:2870`).
 
-```
-+ Patient (shared) ---------------------------------------------------------------------------+
-| Account                            [New Claim|v]  [Statement|v]  [Take payment|v]  [...]   |
-+--------------------------------------------------------------------------------------------+
-| =Est Bal $ | Total | -InsEst | Pat Est Bal | Unearned | Ins Rem      | Family Aging, by age |
-+--------------------------------------------------------------------------+-----------------+
-| (bar: incomplete procedures on claims, above the balances)               | Patients        |
-| Patient Account  [All Charges Payments Claims Statements] [days] [...]   |  Entire Family  |
-|  the entries, at their end; a claim opens to its procedures              | Notes           |
-| Hidden Splits       (only if any)                                        |  Fam Urgent ... |
-| Repeat Charges      [+ Add]                                              |  Family Fin...  |
-| Payment Plans       [ ] Show Completed Pay Plans  [+ Add]                | Patient Inform. |
-| Auto Ortho, Ortho Cases   (for those who have them)                      |                 |
-| Communications Log  [ ] Family  [x] Automated   [+ Commlog]              |                 |
-+--------------------------------------------------------------------------+-----------------+
-```
+![The account of a patient: the balances with their aging, the entries, and the family beside them](../images/page-account.png)
 
 - **Buttons.** New Claim, Statement and Take payment, each with its menu beside it. All else stands under **...** in the order of the Windows app, the program links too. What one
   may not do is no button and stands there with the name of the permission.

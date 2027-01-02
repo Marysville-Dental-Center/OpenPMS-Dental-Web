@@ -2,6 +2,8 @@
 
 **Address** `/patients/{PatNum}/forms` · **size** M · the window Patient Forms (`FormPatientForms` with `PatientFormsList`), and the two windows that choose a new form (`FrmSheetPicker`, `FrmEFormPicker`).
 
+![The forms of a patient, with a line about answers that wait for somebody to look](../images/page-forms.png)
+
 Read from the Windows app at 87620d5e0 (release 1.0.4), but for eForms.
 
 **Status.** 2027-01-01. The list, the adding and the import of sheets are built (`web/src/modules/forms`), against made-up answers; not yet tried with the API's trial server. See [Left out](#left-out).

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What the made-up web server answers when a sheet is imported: what the chart has beside it, and the save, which it remembers.
-import { people } from "../../../../dev/people.mjs";
+import { allergiesOf, people } from "../../../../dev/people.mjs";
 import { refuse } from "../../../../dev/world.mjs";
 
 /** What an import by itself comes to, with some of the reasons why an answer waits. */
@@ -54,7 +54,7 @@ export function importAnswers({ sheets, tell, markEForm }) {
         ...known,
         PatNum: undefined,
       },
-      Note: { ICEName: isInes ? "Jon Demo" : "", ICEPhone: isInes ? "(503)555-0140" : "" },
+      Note: { ICEName: isInes ? "Jay Demo" : "", ICEPhone: isInes ? "(503)555-0140" : "" },
       IsAddressSameForFamily: true,
       Members: family.map(({ PatNum: number, LName, FName }) => ({
         PatNum: number,
@@ -76,9 +76,7 @@ export function importAnswers({ sheets, tell, markEForm }) {
             Read: null,
           }))
         : [],
-      Allergies: isInes
-        ? [{ AllergyNum: 1, AllergyDefNum: 1, Description: "Made-up pills", Reaction: "Rash", IsActive: true }]
-        : [],
+      Allergies: allergiesOf(PatNum).map((one) => ({ ...one, IsActive: true })),
       Problems: isInes
         ? [
             {

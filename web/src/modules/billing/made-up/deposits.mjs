@@ -11,7 +11,7 @@ export function depositAnswers(today, Refusal) {
     [105, "Pattern", "Dan"],
     [702, "Specimen", "Finn"],
     [533, "Test", "Gina"],
-    [1201, "Trial", "Jon"],
+    [1201, "Trial", "Jay"],
   ].map(([PatNum, LName, FName]) => ({ PatNum, LName, FName, MiddleI: "", Preferred: "" }));
   const patient = (PayNum, PatNum, back, PayType, PayAmt, CheckNum = "") => ({
     PayNum,

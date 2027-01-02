@@ -15,12 +15,12 @@ const claim = (Num: number, Name?: string, more: Partial<Reference> = {}): Refer
 });
 
 test("a record stands by its name, as a whole word, in capitals or not, and no name within another one", () => {
-  const all = [claim(12, "the claim of Ines"), claim(123, "the claim of Jon")];
+  const all = [claim(12, "the claim of Ines"), claim(123, "the claim of Jay")];
   expect(named("Claim 12 and claim 123 wait. Claim 12 first.", all)).toBe(
-    "The claim of Ines and the claim of Jon wait. The claim of Ines first.",
+    "The claim of Ines and the claim of Jay wait. The claim of Ines first.",
   );
   expect(named("claim 1234", all)).toBe("claim 1234");
-  expect(named("claim 1, claim 2", [claim(1, "Claim 2"), claim(2, "Jon")])).toBe("Claim 2, Jon");
+  expect(named("claim 1, claim 2", [claim(1, "Claim 2"), claim(2, "Jay")])).toBe("Claim 2, Jay");
 });
 
 test("without a name, or for who may not know it, the words stay", () => {

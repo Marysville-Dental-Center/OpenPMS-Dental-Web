@@ -2,6 +2,8 @@
 
 **Address** `/reports/graphs?tab=2` · **size** L · **phase** 6 · [parity.md](../parity.md#reports)
 
+![Graphic Reports: production, income, broken appointments, accounts receivable and new patients](../images/page-graphs.png)
+
 Tabs of graphs, as the practice arranged them (`FormDashboardEditTab`, `DashboardTabCtrl`, `DashboardPanelCtrl`, `GraphQuantityOverTimeFilter`, `GraphQuantityOverTime`). Here `web/src/modules/reports/graphs`.
 
 **Status.** 2027-01-01. Built, with its tests.

@@ -31,7 +31,7 @@ const lastNames = [
   "Draft",
   "Van Dummy",
 ];
-const firstNames = ["Anna", "Ben", "Carla", "Dan", "Eva", "Finn", "Gina", "Hugo", "Ines", "Jon", "Kira", "Leo", "Mona"];
+const firstNames = ["Anna", "Ben", "Carla", "Dan", "Eva", "Finn", "Gina", "Hugo", "Ines", "Jay", "Kira", "Leo", "Mona"];
 const two = (number) => String(number).padStart(2, "0");
 const year = new Date().getFullYear();
 

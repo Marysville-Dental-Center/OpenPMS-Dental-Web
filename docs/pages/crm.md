@@ -2,6 +2,8 @@
 
 **Address** `/crm`, `/crm?tab=Lead`, `/crm?contact=…` · **size** L · **phase** 5 · [parity.md](../parity.md)
 
+![The CRM's inbox: who called or wrote, why, and how long they have waited](../images/page-crm.png)
+
 Who called, wrote or left a message and still waits for an answer; everybody who ever did, by status; calls, voicemail, and whether they still come in. The CRM module of the Windows app (`CtrlCrm`,
 `FrmCrmAddContact`, `FrmCrmContact`, `CtrlCrmTextBox`, `FrmCrmPatientMatch`, `FrmCrmContactPick`, `FrmCrmNoteVersions`, and the rules in `CommFormat`, `CrmFlow` and `CrmTexts`), read at [OpenPMS-Dental](https://github.com/Marysville-Dental-Center/OpenPMS-Dental) `08423b383`.
 

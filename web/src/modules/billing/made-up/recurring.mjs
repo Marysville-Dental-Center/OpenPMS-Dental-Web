@@ -29,7 +29,7 @@ export function recurringAnswers(today, Refusal, start) {
     ...more,
   });
   let cards = [
-    due(501, 911, "Demo", "Jon", 212.4, 145, 145, "0042"),
+    due(501, 911, "Demo", "Jay", 212.4, 145, 145, "0042"),
     due(502, 667, "Dummy", "Paul", 130, 0, 32, "0042"),
     due(503, 821, "Example", "Eva", 1200, 100, 100, "0017"),
     due(504, 663, "Mock", "Hugo", 75.5, 0, 32, "0017", { InDoubtRecurringChargeNum: 61 }),
@@ -59,7 +59,7 @@ export function recurringAnswers(today, Refusal, start) {
     ...more,
   });
   let history = [
-    past(11, 911, "Demo", "Jon", "ChargeSuccessful", 145),
+    past(11, 911, "Demo", "Jay", "ChargeSuccessful", 145),
     past(12, 662, "Draft", "Lena", "ChargeDeclined", 32, { ErrorMsg: "Declined: the card has expired" }),
     past(13, 667, "Dummy", "Paul", "ChargeSuccessful", 32),
     past(14, 663, "Mock", "Hugo", "ChargeFailed", 32, { InDoubt: true }),

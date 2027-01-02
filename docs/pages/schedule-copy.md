@@ -113,11 +113,7 @@ with `logScheduleCopyUse`, by the person's next session, and after 7 days by any
 
 ## The page
 
-```
-┌ ! Copy of Monday, January 11, 10:42 AM. For reading only. …                                            ┐
-│ [Today ▾]   [By operatory ▾]   Find a name …                                                    Print  │
-├ Time │ Operatory │ Provider │ Patient │ Phone │ Procedures │ Status │ Medical │ Note                  ┤
-```
+![The copy of the schedule for reading, with a line that says from when it is](../images/page-schedule-copy.png)
 
 - The page comes from the web server, as its rows do, and asks nothing of the API. So it opens also when it is loaded anew while the API is away. The bar "Open PMS can't reach its server" leads to it.
 - **Find a name** is new: on the phone one looks for a person, not a time.

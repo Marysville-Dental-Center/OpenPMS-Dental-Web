@@ -159,7 +159,7 @@ function Handed({ onBack }: { onBack: () => void }) {
 
 const people = [
   { value: 912, text: "Demo, Ines", about: "3/14/1979 · #912" },
-  { value: 911, text: "Demo, Jon", about: "8/22/1977 · #911" },
+  { value: 911, text: "Demo, Jay", about: "8/22/1977 · #911" },
   { value: 440, text: "Model, Carla", about: "7/19/1974 · #440" },
 ];
 function Finding() {

@@ -53,7 +53,7 @@ const person = (PatNum, FName, LName, Birthdate, phone, more) => ({
 });
 
 export const people = [
-  person(911, "Jon", "Demo", "1977-08-22", "", { ...home, HmPhone: "(503)555-0140" }),
+  person(911, "Jay", "Demo", "1977-08-22", "", { ...home, HmPhone: "(503)555-0140" }),
   person(912, "Ines", "Demo", "1979-03-14", "555-0142", { ...home, HmPhone: "(503)555-0140", Guarantor: 911 }),
   person(913, "Leo", "Demo", "2014-05-09", "", { ...home, HmPhone: "(503)555-0140", Guarantor: 911, Email: "" }),
   person(105, "Dan", "Pattern", "1953-05-20", "555-0137"),
@@ -64,9 +64,16 @@ export const people = [
   person(702, "Finn", "Specimen", "1985-09-17", "555-0144"),
   person(821, "Eva", "Example", "1990-06-15", "555-0121"),
   person(871, "Gina", "Specimen", "1992-05-02", "555-0118"),
-  person(1201, "Jon", "Trial", "1965-02-08", "555-0155"),
+  person(1201, "Jay", "Trial", "1965-02-08", "555-0155"),
   person(1204, "Eva", "Model", "1997-06-02", "555-0112"),
 ];
+
+/** What is known of somebody's allergies, the same on every page: the urgent note names nothing that the list doesn't have. */
+export const urgentNoteOf = (PatNum) => (PatNum % 13 === 0 ? "Allergic to made-up pills" : "");
+export const allergiesOf = (PatNum) =>
+  PatNum === 912 || urgentNoteOf(PatNum)
+    ? [{ AllergyNum: 1, AllergyDefNum: 1, Description: "Made-up pills", Reaction: PatNum === 912 ? "Rash" : "" }]
+    : [];
 
 /** Ines Demo's account, insurance and visits, on December 31, 2026. */
 export const inesDemo = {

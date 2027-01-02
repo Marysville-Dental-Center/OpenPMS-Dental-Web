@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The copy of the schedule, for the made-up web server (dev/world.mjs): the made-up day's appointments as the real one would keep them.
+import { allergiesOf } from "../../../../../dev/people.mjs";
 import { refuse } from "../../../../../dev/world.mjs";
 import { at, lists, now, period } from "../../made-up/day.mjs";
 
@@ -26,6 +27,17 @@ const medical = [
     Problems: [{ DiseaseName: "Asthma", IsUnknown: false }],
   },
 ];
+
+/** Whose allergy is known has it here too. */
+const medicalOf = (PatNum) => {
+  const one = medical[PatNum % medical.length];
+  const Allergies = allergiesOf(PatNum).map(({ Description, Reaction }) => ({
+    Description,
+    Reaction,
+    IsUnknown: false,
+  }));
+  return Allergies.length > 0 ? { ...one, AllergiesState: "Listed", Allergies } : one;
+};
 
 /** The rows of a day. */
 export function rowsOf(day, patients) {
@@ -68,7 +80,7 @@ export function rowsOf(day, patients) {
       MedUrgNote: MedUrgNote ?? "",
       Premed: Premed ?? false,
       HasMedicalAlert: HasMedicalAlert ?? false,
-      Medical: { IsShown: true, ...medical[one.PatNum % medical.length] },
+      Medical: { IsShown: true, ...medicalOf(one.PatNum) },
     };
   });
 }

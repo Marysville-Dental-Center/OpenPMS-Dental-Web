@@ -7,7 +7,7 @@ type EmailAddress = ListRows["EmailAddresses"];
 type EmailAutograph = ListRows["EmailAutographs"];
 type Clinic = Pick<ListRows["Clinics"], "ClinicNum" | "EmailAddressNum" | "EmailAliasOverride">;
 
-/** `"Demo, Ines" <ines@example.com>; jon@example.com` as two. What stands in quotes or in `<>` isn't cut. */
+/** `"Demo, Ines" <ines@example.com>; jay@example.com` as two. What stands in quotes or in `<>` isn't cut. */
 export function split(text: string): string[] {
   const all: string[] = [];
   let one = "";

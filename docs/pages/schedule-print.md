@@ -42,15 +42,7 @@ Differently: with less color or gray, complete visits have a light ground in pla
 
 ## The page
 
-```
-┌ Print                                                   ✕ ┐
-│ (•) The book   ( ) Routing slips   ( ) Cards              │
-│ Day  Tue Jan 12     From 8 to 17     Gray ▾               │
-│ More ▸  font size, operatories on a page, upright, across │
-│ [ the first page, small ]                                 │
-│                                   Preview   [Print]       │
-└───────────────────────────────────────────────────────────┘
-```
+![The panel Print beside the appointment book, with the first page as it will be](../images/page-print-schedule.png)
 
 - One panel for all of it. From an appointment it opens with that one: slip, card, card for the family, label.
 - The book on paper is drawn by the web server from the same data as on the screen, not from the screen: so it has whole pages, heads on each, and the time it was printed.

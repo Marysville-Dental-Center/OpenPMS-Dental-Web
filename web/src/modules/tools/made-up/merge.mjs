@@ -149,7 +149,7 @@ export function mergeRoutes({ refuse, needs, lists = makeLists() }) {
   ];
   const whole = (PatNum) => people.find((one) => one.PatNum === PatNum);
   const nameOf = ({ PatNum, LName, FName }) => ({ PatNum, LName, FName, MiddleI: "", Preferred: "" });
-  /** Ines Sample (287) is the same person as Ines Demo (912), and Jon Demo (911) heads the family. */
+  /** Ines Sample (287) is the same person as Ines Demo (912), and Jay Demo (911) heads the family. */
   const fields = {
     287: { "Preferred day": "Friday", "Found us by": "Friend", School: "Example School" },
     912: { "Preferred day": "Thursday", "Found us by": "Friend" },

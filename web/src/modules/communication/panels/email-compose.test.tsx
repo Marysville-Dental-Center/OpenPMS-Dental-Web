@@ -118,7 +118,7 @@ async function serve(
   if (plain === "/patients/912/Family")
     return say(200, {
       Guarantor: 911,
-      Members: [{ PatNum: 911, FName: "Jon", LName: "Demo", Email: "jon@example.com" }, ines],
+      Members: [{ PatNum: 911, FName: "Jay", LName: "Demo", Email: "jay@example.com" }, ines],
     });
   if (plain === "/patients/912/Referrals") return say(200, { PatNum: 912, RefAttaches: [{ ReferralNum: 8 }] });
   if (plain === "/patients/912/ImagesToChoose")
@@ -370,9 +370,9 @@ test("addresses of the family, of a referral, of the mailbox, and typed ones", a
   await waitFor(() => expect(add.getAttribute("aria-disabled")).toBeNull());
   await waitFor(() => {
     fireEvent.click(add);
-    screen.getByRole("menuitem", { name: /Jon Demo, jon@example.com/ });
+    screen.getByRole("menuitem", { name: /Jay Demo, jay@example.com/ });
   });
-  fireEvent.click(screen.getByRole("menuitem", { name: /Jon Demo/ }));
+  fireEvent.click(screen.getByRole("menuitem", { name: /Jay Demo/ }));
   fireEvent.click(add);
   fireEvent.click(screen.getByRole("menuitem", { name: /Finn Specimen/ }));
   expect(field("Subject").value).toBe("RE: Ines Demo");
@@ -383,7 +383,7 @@ test("addresses of the family, of a referral, of the mailbox, and typed ones", a
   press("Send");
   await isGone();
   expect(sentOnes()[0]?.body?.ToAddress).toBe(
-    "ines@example.com, jon@example.com, finn@example.com, lab@example.com, eva@example.com",
+    "ines@example.com, jay@example.com, finn@example.com, lab@example.com, eva@example.com",
   );
 });
 
@@ -981,7 +981,7 @@ test("Reply All goes to everybody who had it, without oneself and each once", as
     SentOrReceived: "Read",
     FromAddress: "Ines Demo <ines@example.com>",
     ToAddress: '"Office" <Office@example.com>, lab@example.com',
-    CcAddress: "jon@example.com, LAB@example.com, ines@example.com",
+    CcAddress: "jay@example.com, LAB@example.com, ines@example.com",
     RecipientAddress: "office@example.com",
   };
   await open({ EmailMessageNum: 801 });
@@ -996,7 +996,7 @@ test("Reply All goes to everybody who had it, without oneself and each once", as
     EmailAddressNum: 1,
     Subject: "RE: Statement",
     ToAddress: "Ines Demo <ines@example.com>, lab@example.com",
-    CcAddress: "jon@example.com",
+    CcAddress: "jay@example.com",
   });
 });
 

@@ -37,13 +37,7 @@ Making one needs `AppointmentCreate`, and isn't for a patient with the restricti
 
 ## The page
 
-```
-┌ Anna Sample ▾ (family: Ben 12, due Mar 3 · Carl 9, scheduled)            [Schedule]  [Recall ▾]  [Note] ┐
-├ Coming     Tue Jan 12  9:00   60 min   Dr. Example   Cleaning, exam                                 … │
-├ Waiting    Planned #1  60 min  Crown, tooth 3          Unscheduled  30 min  Filling                  … │
-├ Past ▸     14 appointments                                                                              │
-└ Note of the appointment book: …                                                                         ┘
-```
+![The appointments of one patient, those to come and those that wait for a time, and the family's recall](../images/page-patient-appointments.png)
 
 - Three groups instead of colors alone. **Schedule** on a waiting one opens [Find a time](appointment-search.md) with it; so an unscheduled one is seen before a new one is made, and the question falls away.
 - Make Recall and Make Family Recall are one button with a menu. For a family, who is left out and why stands in the list before one confirms.

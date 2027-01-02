@@ -2,6 +2,8 @@
 
 Opened from [the account](account.md): a claim with its procedures, what it sends and what insurance paid. New Claim begins there ([2.3](account.md#23-each-action-in-its-order)).
 
+![A claim as one page: how far it is, its procedures, its history and its payments](../images/page-claim.png)
+
 **Status.** 2027-01-01. The Windows app's windows are read (`FormClaimEdit`, `ClaimL`, `ClaimPayEntry`, `FormClaimCreate`, `FormClaimResend`). Built in `web/src/modules/account`: the page,
 Enter Payment, Finalize Payment, and the panels Edit Claim and Add Status, against made-up answers; not yet tried with the API's trial server. New Claim and Create New Claim are built too.
 What is missing stands under [Not built](#not-built).

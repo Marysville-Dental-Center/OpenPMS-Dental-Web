@@ -68,7 +68,7 @@ const chartOf = (more: Partial<Chart> = {}): Chart =>
     },
     Note: { ICEName: "", ICEPhone: "" },
     IsAddressSameForFamily: true,
-    Members: [person(912, "Ines"), person(911, "Jon")],
+    Members: [person(912, "Ines"), person(911, "Jay")],
     OtherPatients: [],
     Coverages: [],
     InsPendings: [],
@@ -113,7 +113,7 @@ const aroundOf = (
   takenOn: "2026-12-29",
   family: {
     people: [
-      { PatNum: 911, name: "Jon Demo" },
+      { PatNum: 911, name: "Jay Demo" },
       { PatNum: 912, name: "Ines Demo" },
     ],
     insurances: [],
@@ -156,7 +156,7 @@ test("the patient's own: what differs is ticked, what is empty takes nothing awa
     yesNo("Position", "Married"),
     yesNo("StudentStatus", "F"),
     text("SSN", "xxx-xx-6789"),
-    text("ICEName", "Jon Demo"),
+    text("ICEName", "Jay Demo"),
     text("referredFrom", "carla sample"),
   ]);
   expect(
@@ -168,13 +168,13 @@ test("the patient's own: what differs is ticked, what is empty takes nothing awa
     ["E-mail", "ines.demo@example.com"],
     ["Referred From", "Carla Sample"],
     ["Student Status", "Full-time"],
-    ["ICE Name", "Jon Demo"],
+    ["ICE Name", "Jay Demo"],
   ]);
   expect(sent(around)).toEqual({
     Source: "EForm",
     EFormNum: 761,
     Patient: { Email: "ines.demo@example.com", Position: "Married", StudentStatus: "F" },
-    Note: { ICEName: "Jon Demo" },
+    Note: { ICEName: "Jay Demo" },
     ReferralNum: 31,
     IsImported: true,
   });
@@ -459,7 +459,7 @@ test("a new insurance waits with what hangs on the choice; without a relationshi
   expect(row).toMatchObject({
     kind: "relation",
     isTicked: false,
-    given: "Made-up Dental, subscriber: Jon Demo, ID: EX 47-11",
+    given: "Made-up Dental, subscriber: Jay Demo, ID: EX 47-11",
   });
   expect(row?.choices?.some(({ value }) => value === "Self")).toBe(false);
   const edits = { [row?.key ?? ""]: { value: "Spouse" } };

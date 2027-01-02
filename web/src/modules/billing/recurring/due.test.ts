@@ -6,7 +6,7 @@ import * as rules from "./due";
 const due = (CreditCardNum: number, more: Partial<rules.Due> = {}): rules.Due => ({
   CreditCardNum,
   PatNum: 911,
-  PatientName: { LName: "Demo", FName: "Jon", MiddleI: "", Preferred: "" },
+  PatientName: { LName: "Demo", FName: "Jay", MiddleI: "", Preferred: "" },
   Guarantor: 911,
   ClinicNum: 0,
   ChargeAmt: 145,

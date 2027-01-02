@@ -193,6 +193,6 @@ export function syncedOf({ Patients }: Schemas["PatientCloneSync"], lists: Lists
   })).filter((one) => one.lines.length > 0);
 }
 
-/** "the family of Jon Demo" */
+/** "the family of Jay Demo" */
 export const familyName = ({ Guarantor, Members }: Pick<Schemas["PatientFamily"], "Guarantor" | "Members">): string =>
   `the family of ${nameFL(Members.find((one) => one.PatNum === Guarantor) ?? {})}`;

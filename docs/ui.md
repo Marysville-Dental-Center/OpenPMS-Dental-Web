@@ -41,7 +41,7 @@ can still easily find things and low learning curve."* ("od" is Open Dental.)
 
 ## The frame
 
-![The appointment book in its frame, with the panel of one appointment](images/wire-appointments.svg)
+![The appointment book with one visit chosen: beside it its status, time, procedures, estimate and balance, with Mark as arrived](images/page-appointment.png)
 
 | Part | What |
 |---|---|
@@ -119,7 +119,7 @@ months". Saved lists stand at the top of their module. A bookmark in the browser
 
 ## Pages, panels, dialogs
 
-![A claim as one page with sections](images/wire-claim.svg)
+![A claim as one page: how far it is, its procedures, its history and its payments](images/page-claim.png)
 
 In the Windows app a window opens on a window on a window: Account, Edit Claim, the procedure's estimate, its override, and back. Here:
 
@@ -397,7 +397,7 @@ counted.
 
 ## Where the web way differs most
 
-![From the treatment plan to an appointment, side by side](images/wire-schedule-from-plan.svg)
+![The treatment plan with a new appointment beside it, which takes the procedures of the plan](images/page-plan-and-book.png)
 
 | Before | Now |
 |---|---|
@@ -426,6 +426,10 @@ turns, where the owner stopped to look, words that were searched for. What this 
 [plan.md](plan.md#the-test-with-the-owner).
 
 ## On a tablet
+
+| | |
+|---|---|
+| ![The appointment book on a tablet held upright, with the six ways at the foot](images/page-schedule-tablet.png) | ![The Overview of a patient on a phone](images/page-overview-phone.png) |
 
 - The same addresses and pages; the six ways of the header go to the bottom, panels come from below, targets are 44 pixels.
 - Made for chairside first: today's patients, chart, perio, images, signing, medical history, photos with the tablet's camera.

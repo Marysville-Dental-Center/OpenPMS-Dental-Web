@@ -501,7 +501,7 @@ test("insurance that can't be read leaves the rest of the page as it is, and Ret
     InsSub: { SubscriberID: "SI-004417" },
     InsPlan: { GroupName: "Sample PPO" },
     Carrier: { CarrierName: "Sample Insurance" },
-    SubscriberName: "Jon Demo",
+    SubscriberName: "Jay Demo",
     IsTerminated: true,
     AnnualMax: 1500,
     Remaining: 1177.4,

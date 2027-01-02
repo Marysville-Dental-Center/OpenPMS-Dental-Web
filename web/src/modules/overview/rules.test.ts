@@ -128,13 +128,13 @@ test("a lab case says how far it is", () => {
 test("the family without the patient, the guarantor named, a recall that nobody has scheduled marked", () => {
   const Recall = { RecallNum: 1, DateDue: "2026-12-01", DateScheduled: null, IsDisabled: false };
   const family = [
-    member(911, "Jon", { AgeYears: 49 }),
+    member(911, "Jay", { AgeYears: 49 }),
     member(912, "Ines", { Recall }),
     member(913, "Leo", { AgeYears: 12, Recall }),
     member(914, "Mia", { AgeYears: null, Recall: { ...Recall, DateScheduled: "2027-01-12" } }),
   ];
   expect(familyFacts(visitsAnswer([], { Family: family }), today)).toEqual([
-    { PatNum: 911, name: "Jon Demo", about: "49 · guarantor", isDue: false },
+    { PatNum: 911, name: "Jay Demo", about: "49 · guarantor", isDue: false },
     { PatNum: 913, name: "Leo Demo", about: "12 · due for recall", isDue: true },
     { PatNum: 914, name: "Mia Demo", about: "", isDue: false },
   ]);

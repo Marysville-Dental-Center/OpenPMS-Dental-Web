@@ -2,6 +2,8 @@
 
 Id `perio`, address `/patients/{PatNum}/perio`, phase 3, size L. It belongs to the patient's Chart. Parts and words as in [ui.md](../ui.md).
 
+![The perio chart of an exam with two earlier ones, and the indexes beside it](../images/page-perio.png)
+
 Read from the Windows app at 87620d5e0d, version 1.0.4. Files: **CP** = `OpenPmsDental/User Controls/ContrPerio.cs` with its parts `Direction` and `Voice`; **FP** = `OpenPmsDental/Forms/FormPerio.cs`
 with `AutoSave` and `VoiceCharting`; `FormPerioEdit`, `FormPerioGraphical`, `FormPerioSetup`; the rules in `PerioMeasures`, `PerioExams`, `PerioAutoSave`, `PerioSaves`.
 

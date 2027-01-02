@@ -115,18 +115,7 @@ who may choose for what, and every picture is asked for with the same words. It 
 
 ## How the page is divided
 
-```
- Imaging                                          Camera v  Import  Paste  Forms  Mount / Acquire
-╭────────────────╮ ╭───────────────────────────────────────────────────────────────────────────────╮
-│ Expand All ... │ │ Full mouth   11/20/2026 · provider · 17 images         Open large  Info  ...  │
-│ > Forms      2 │ ├───────────────────────────────────────────────────────────────────────────────┤
-│ v X-rays     3 │ │ Small pictures of the chosen category                                         │
-│   1/12: Bite.. │ ├───────────────────────────────────────────────────────────────────────────────┤
-│   1/12: Full.. │ │ The chosen item on a dark ground: viewer, mount, PDF, video                   │
-│ > Photos     3 │ ├───────────────────────────────────────────────────────────────────────────────┤
-│                │ │ Note and signature, or the unmounted images, if there are any                 │
-╰────────────────╯ ╰───────────────────────────────────────────────────────────────────────────────╯
-```
+![The Imaging page with a full mouth series of invented X-rays](../images/page-images.png)
 
 The image beside the list has the buttons for its size, **Brightness** and **Layers**; the filters, the buttons for turning, and measuring, are in the viewer (**Open large**, a double click on the image or in the list, or `Enter`). A mount shows whole,
 as large as there is room, with buttons and a menu for its slots ([mounts](mount.md)). Info stands above the image.

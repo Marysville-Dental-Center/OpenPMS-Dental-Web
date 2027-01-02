@@ -2,7 +2,7 @@
 // Made-up answers for the changes of a family: guarantor, move, delete, super family, clones. What one changes is kept until the program ends.
 //
 //   Carla Model, 440, heads a super family of two families; the family of Dan Pattern, 105, is with a collection agency.
-//   Jon Demo, 911, has appointments and images, so the patient can't be deleted.
+//   Jay Demo, 911, has appointments and images, so the patient can't be deleted.
 
 /** `rowOf` and `put` read and change a patient; `clones` is the group of clones that is there at first, the original first. */
 export function changeAnswers({ patients, clones, rowOf, familyOf, put, refuse, may, withScreen }) {

@@ -715,7 +715,7 @@ function makeFamily(patients) {
     if ([950, 951, 952].includes(row.PatNum)) Object.assign(row, { Guarantor: 950, SuperFamily: 950 });
   const ines = patients.find((one) => one.PatNum === 912);
   const guarantor = patients.find((one) => one.PatNum === ines.Guarantor);
-  guarantor.FamFinUrgNote = "Call Jon before sending a statement by mail.";
+  guarantor.FamFinUrgNote = "Call Jay before sending a statement by mail.";
 }
 
 /** What is asked, as `METHOD address`, and what answers it. `refuse` makes what is thrown for a refusal. */

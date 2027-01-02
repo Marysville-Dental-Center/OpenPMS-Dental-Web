@@ -24,7 +24,7 @@ const person = (PatNum: number, FName: string, LName: string, more = {}) => ({
 });
 const people = [
   person(912, "Ines", "Demo"),
-  person(911, "Jon", "Demo"),
+  person(911, "Jay", "Demo"),
   person(287, "Ines", "Sample", { MayOpen: false }),
   person(440, "Carla", "Model"),
 ];
@@ -124,8 +124,8 @@ test("the recent ones first, then whoever is found; the page's own patient stays
 test("Enter before the answer takes the only one who is found, and nobody when there are several", async () => {
   await start();
   for (const [typed, now] of [
-    ["jon", "Demo, Jon"],
-    ["demo", "Demo, Jon"],
+    ["jay", "Demo, Jay"],
+    ["demo", "Demo, Jay"],
   ] as const) {
     let answer = () => {};
     held = new Promise((done) => {
@@ -145,12 +145,12 @@ test("Enter before the answer takes the only one who is found, and nobody when t
 
 test("who is stored is named, and somebody of another clinic can't be taken", async () => {
   await start(911);
-  await waitFor(() => expect(field().textContent).toBe("Demo, Jon"));
+  await waitFor(() => expect(field().textContent).toBe("Demo, Jay"));
   fireEvent.click(field());
   type("sample");
   await waitFor(() => expect(names()).toHaveLength(1));
   key("Enter");
   expect(change).not.toHaveBeenCalled();
-  expect(field().textContent).toBe("Demo, Jon");
+  expect(field().textContent).toBe("Demo, Jay");
   expect(screen.getByText(/not authorized for/)).toBeTruthy();
 });

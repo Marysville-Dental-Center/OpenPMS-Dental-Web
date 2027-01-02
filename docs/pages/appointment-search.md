@@ -37,15 +37,7 @@ Then the appointment is put in place with `moveAppointment` or `schedulePlannedA
 
 ## The page
 
-```
-┌ Find a time for: Anna Sample, 60 min, cleaning          ✕ ┐
-│ Provider  [same hygienist ▾]   From [tomorrow]            │
-│ Any time · mornings · afternoons · after school           │
-│ More ▸  to, starting between, blockouts, clinic or view   │
-├ Tue Jan 12   9:00   Op 2   Dr. Example        [Take it]   │
-│ Wed Jan 13  14:30   Op 1   Dr. Example        [Take it]   │
-│ …                                             More days   │
-```
+![Find a time beside the appointment book: the provider, mornings or afternoons, and the next openings, each with Take it](../images/page-find-a-time.png)
 
 - It opens with what the appointment says: its provider, its length, its type's blockouts. So the common case is one click.
 - Resting on a row, or moving to it with the arrow keys, shows that day in the book with the place outlined. **Take it**, or Enter, puts it there; the questions of a move follow.

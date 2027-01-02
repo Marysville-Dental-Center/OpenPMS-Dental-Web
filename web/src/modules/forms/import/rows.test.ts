@@ -69,7 +69,7 @@ const chart = (more: Partial<Chart> = {}, patient: Partial<Chart["Patient"]> = {
     },
     Note: { ICEName: "", ICEPhone: "" },
     IsAddressSameForFamily: true,
-    Members: [member(912, "Ines"), member(911, "Jon")],
+    Members: [member(912, "Ines"), member(911, "Jay")],
     OtherPatients: [],
     Coverages: [],
     InsPendings: [],
@@ -143,11 +143,11 @@ test("only what is new is ticked, and an empty answer takes nothing away", () =>
 });
 
 test("staff can change a value, take one away, and leave one out", () => {
-  const all = around([input("Email", "x@example.com"), input("HmPhone", ""), input("ICEName", "Jon")]);
-  const edits = { HmPhone: { value: "" }, Email: { isTicked: false }, ICEName: { value: "Jon Demo" } };
+  const all = around([input("Email", "x@example.com"), input("HmPhone", ""), input("ICEName", "Jay")]);
+  const edits = { HmPhone: { value: "" }, Email: { isTicked: false }, ICEName: { value: "Jay Demo" } };
   expect(sent(all, edits)).toMatchObject({
     Patient: { HmPhone: "" },
-    Note: { ICEName: "Jon Demo" },
+    Note: { ICEName: "Jay Demo" },
     IsAddressSameForFamily: true,
   });
   expect(sent(all, { ...edits, family: { isTicked: false } })).not.toHaveProperty("IsAddressSameForFamily");

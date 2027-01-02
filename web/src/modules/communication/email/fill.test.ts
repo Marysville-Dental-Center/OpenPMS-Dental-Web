@@ -51,7 +51,7 @@ const filling: Filling = {
     MonthlyCardsOnFile: "",
     Guarantor: null,
     Family: [
-      { PatNum: 911, LName: "Demo", FName: "Jon", MiddleI: "", Preferred: "" },
+      { PatNum: 911, LName: "Demo", FName: "Jay", MiddleI: "", Preferred: "" },
       { PatNum: 912, LName: "Demo", FName: "Ines", MiddleI: "B", Preferred: "Nes" },
     ],
     ReferredFrom: [],
@@ -76,7 +76,7 @@ test("names, the next visit, the office and who writes", () => {
     "Example Dental Practice\n(503)555-0100\n1 Example Street #4\nSampletown, OR 97000",
   );
   expect(fill("[UserNameFL], [FamilyList], [DueDate], [CurrentMonth], [URL]")).toBe(
-    "Fran Dummy, Jon Demo,Nes B. Demo, 05/14/2027, January, https://portal.example.com",
+    "Fran Dummy, Jay Demo,Nes B. Demo, 05/14/2027, January, https://portal.example.com",
   );
 });
 

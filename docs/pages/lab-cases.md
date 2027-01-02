@@ -83,12 +83,7 @@ goes along by its number, as one that is left out is deleted.
 
 ## The page
 
-```
-┌ Lab Cases   [Open | All | Without a visit 1]                                             Print  … ┐
-├ From ▾  To ▾  Lab ▾                                                                                │
-│ Visit             │ Patient      │ Procedures │ Due    │ Status                  │ Next step │ Lab │
-│ Jan 3, 10:00      │ Gina Specimen│ 30 crown   │ Jan 1  │ ● Sent 12/16 (Not here) │ [Received]│     │
-```
+![Lab Cases with their due dates and status, and the next step as a button in each row](../images/page-lab-cases.png)
 
 - **The next step is a button in the row:** Sent, Received, Checked, in one click, with Undo. It is saved with what is stored at that moment; what somebody else has marked already
   isn't written over.

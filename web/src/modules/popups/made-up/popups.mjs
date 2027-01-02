@@ -32,7 +32,7 @@ export function makePopups({ today, offset = "-08:00", people }) {
       "Needs a ride home after longer visits. Ask who picks her up.",
       "2026-06-14T09:12:00-07:00",
     ),
-    popup(32, 911, 5, "Family", "Payment plan ends in March. Jon decides about money.", "2026-11-03T15:40:00-08:00"),
+    popup(32, 911, 5, "Family", "Payment plan ends in March. Jay decides about money.", "2026-11-03T15:40:00-08:00"),
     popup(33, 913, 5, "Patient", "Afraid of the chair. Let him sit up first.", "2026-09-09T11:05:00-07:00"),
     popup(34, 912, 1, "Patient", "Moved to 12 Example Street, check the address.", "2026-08-20T10:00:00-07:00", {
       DateTimeDisabled: "2026-10-08T00:00:00-07:00",

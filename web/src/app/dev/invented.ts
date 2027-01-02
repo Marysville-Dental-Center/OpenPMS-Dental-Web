@@ -4,7 +4,7 @@
 import type { Given } from "../AutoNote";
 
 const lastNames = ["Sample", "Example", "Muster", "Demo", "Trial", "Model", "Test", "Specimen", "Pattern", "Draft"];
-const firstNames = ["Anna", "Ben", "Carla", "Dan", "Eva", "Finn", "Gina", "Hugo", "Ines", "Jon", "Kira", "Leo"];
+const firstNames = ["Anna", "Ben", "Carla", "Dan", "Eva", "Finn", "Gina", "Hugo", "Ines", "Jay", "Kira", "Leo"];
 const kinds = ["Cleaning", "Filling", "Payment", "Adjustment", "Claim", "Exam", "Crown"];
 
 export interface Entry {

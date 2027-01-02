@@ -25,13 +25,13 @@ const names = (PatNum: number, FName: string) => ({ PatNum, LName: "Demo", FName
 const family = {
   PatNum: 912,
   PatPlans: [],
-  Family: [names(911, "Jon"), names(912, "Ines")],
+  Family: [names(911, "Jay"), names(912, "Ines")],
   InsSubs: [
     {
       InsSubNum: 7641,
       PlanNum: 7642,
       CarrierName: "Invented Dental Insurance",
-      SubscriberName: names(911, "Jon"),
+      SubscriberName: names(911, "Jay"),
       SubscriberID: "ID-004417",
       DateEffective: "2019-02-03",
       IsPlanGone: false,
@@ -184,7 +184,7 @@ test("the patient is opened first, then the form is read; page by page, with wha
   screen.getByText("Page 2 of 3");
   expect(screen.queryByText(/Pick insurance/)).toBeNull();
   await tick("Existing");
-  await tick(/^Invented Dental Insurance - subscriber: Jon Demo - ID: ID-004417/);
+  await tick(/^Invented Dental Insurance - subscriber: Jay Demo - ID: ID-004417/);
   await press("Next page");
   screen.getByRole("group", { name: "Your medications *" });
   await expectNoAxeFaults();

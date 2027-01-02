@@ -108,7 +108,7 @@ test("everything is there, and the patient was opened once", async () => {
   expect(activity).toMatchObject({ is: "There", facts: { rows: [{ title: "Arrived" }, { title: "Text" }], gaps: [] } });
   expect(forms).toMatchObject({ is: "There", facts: [{ title: "Sample history" }] });
   expect(tasks).toMatchObject({ is: "There", facts: [{ TaskNum: 5 }] });
-  expect(family).toMatchObject({ is: "There", facts: [{ name: "Jon Demo" }] });
+  expect(family).toMatchObject({ is: "There", facts: [{ name: "Jay Demo" }] });
   expect(openings().map(({ path }) => path)).toEqual(["/accountmodules/912"]);
   expect(of("/familymodules/912")).toHaveLength(0);
   expect(of("/accountmodules/912")[0]?.query.get("DateFrom")).toBe("2025-12-31");

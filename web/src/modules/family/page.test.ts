@@ -130,7 +130,7 @@ test("a coverage in short: what is left is the API's number, and a medical plan 
     InsSub: { SubscriberID: "SI-004417" },
     InsPlan: { GroupName: "Sample PPO", GroupNum: "1001" },
     Carrier: { CarrierName: "Sample Insurance" },
-    Subscriber: { PatNum: 912, LName: "Demo", FName: "Jon", MiddleI: "", Preferred: "" },
+    Subscriber: { PatNum: 912, LName: "Demo", FName: "Jay", MiddleI: "", Preferred: "" },
     IsTerminated: false,
     ...more,
   });
@@ -145,7 +145,7 @@ test("a coverage in short: what is left is the API's number, and a medical plan 
     [["Secondary"], "Sample PPO", undefined],
   ]);
   expect(cards[0]?.rows).toEqual([
-    { label: "Subscriber", value: "Jon Demo" },
+    { label: "Subscriber", value: "Jay Demo" },
     { label: "Subscriber ID", value: "SI-004417" },
     { label: "Rel'ship to Sub", value: "Life Partner" },
     { label: "Group Number", value: "1001" },

@@ -72,7 +72,7 @@ const nobody = {
 };
 const ines = {
   EmployerName: "Example Works",
-  Note: { ICEName: "Jon Demo", ICEPhone: "(503)555-0140", Pronoun: "SheHer", Consent: [] },
+  Note: { ICEName: "Jay Demo", ICEPhone: "(503)555-0140", Pronoun: "SheHer", Consent: [] },
   EhrPatient: {},
   Races: ["2106-3", "2186-5"],
   SpecialtyDefNum: 971,

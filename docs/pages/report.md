@@ -2,6 +2,8 @@
 
 **Address** `/reports/{Report}?from=…&to=…` · **size** L · **phase** 5 · [parity.md](../parity.md#reports)
 
+![The report Production and Income of a year, by month](../images/page-report.png)
+
 One page for the report windows of the Windows app: each has a window with questions, and a window with the result (`FormReportComplex`, or a list of its own). Read at
 [OpenPMS-Dental](https://github.com/Marysville-Dental-Center/OpenPMS-Dental) `08423b383`.
 

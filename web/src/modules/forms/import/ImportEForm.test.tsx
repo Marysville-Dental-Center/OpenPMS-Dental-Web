@@ -49,7 +49,7 @@ const startOf = () => ({
   },
   Note: { ICEName: "", ICEPhone: "" },
   IsAddressSameForFamily: true,
-  Members: [person(912, "Ines"), person(911, "Jon")],
+  Members: [person(912, "Ines"), person(911, "Jay")],
   OtherPatients: [],
   Coverages: [],
   InsPendings: [] as object[],
@@ -146,7 +146,7 @@ async function serve(address: string, { method = "GET", body, headers }: Request
       PatPlans: [],
       InsSubs: [],
       InsPendings: [],
-      Family: [person(911, "Jon"), person(912, "Ines")],
+      Family: [person(911, "Jay"), person(912, "Ines")],
     });
   if (path === "/allergydefs") return say(200, { Items: definitions });
   if (path === "/allergies/7") return say(200, entry);
@@ -449,7 +449,7 @@ test("a part that somebody leaves out is named as well, and the phone of the old
     text(10, "ICEName", "Otto Sample"),
   ];
   chart.Patient = { ...chart.Patient, Address: "1 Made-up Street", City: "Oldham Example" };
-  chart.Note = { ICEName: "Jon Demo", ICEPhone: "(555) 555-0142" };
+  chart.Note = { ICEName: "Jay Demo", ICEPhone: "(555) 555-0142" };
   openAt("/patients/912/forms?Import=761&Is=eForm");
   await screen.findByText(
     "Beside the new ICE Name the chart's own stays: ICE Phone “(555) 555-0142” (the form gives none).",

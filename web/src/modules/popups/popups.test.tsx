@@ -31,7 +31,7 @@ const person = (PatNum: number, FName: string) => ({
   Birthdate: "1979-03-14",
   Age: 47,
 });
-const people = [person(911, "Jon"), person(912, "Ines"), person(913, "Leo"), { ...person(920, "Eva"), Guarantor: 920 }];
+const people = [person(911, "Jay"), person(912, "Ines"), person(913, "Leo"), { ...person(920, "Eva"), Guarantor: 920 }];
 
 function openAt(address: string, { has = [] as readonly string[], pref = "" } = {}) {
   cleanup();
@@ -112,7 +112,7 @@ test("one after the other, until OK, and not again soon", async () => {
   expect(within(first).getByText("1 more")).toBeTruthy();
   await expectNoAxeFaults();
   press("OK");
-  const second = await card(/^Popup for the family of Jon Demo$/);
+  const second = await card(/^Popup for the family of Jay Demo$/);
   fireEvent.click(within(second).getByRole("button", { name: "OK" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   // Leo has a note of his own; the family's stays away for a while.
@@ -134,7 +134,7 @@ test("disabling it", async () => {
   expect(screen.getByText("Enter minutes between 1 and 1440.")).toBeTruthy();
   fireEvent.change(screen.getByLabelText("Minutes"), { target: { value: "30" } });
   press("Disable");
-  await card(/family of Jon/);
+  await card(/family of Jay/);
   expect(last("PUT /api/v1/popups/{}")).toBeUndefined();
 
   const other = openAt("/patients/912/chart", { has: ["PopupEdit"] });
@@ -149,7 +149,7 @@ test("disabling it", async () => {
   fireEvent.click(await screen.findByRole("menuitem", { name: /^For good/ }));
   await screen.findByText(/for good\?$/);
   press("End it");
-  await card(/family of Jon/);
+  await card(/family of Jay/);
   expect(other.last("PUT /api/v1/popups/{}")).toEqual({
     name: "PUT /api/v1/popups/{}",
     body: { DateTimeDisabled: expect.stringMatching(/^\d{4}-.*-0[78]:00$/) },
@@ -274,10 +274,10 @@ test("sorted by a column, with what automations have said to the family", async 
   // Two of the three are of no automation or of another family.
   expect(screen.getAllByText("Auto: ApptComplete")).toHaveLength(1);
   const line = lines()[where("made-up leaflet")] as HTMLElement;
-  expect(line.textContent).toMatch(/Demo, Jon.*last viewed \d+:\d\d [AP]M/);
+  expect(line.textContent).toMatch(/Demo, Jay.*last viewed \d+:\d\d [AP]M/);
   expect(where("made-up leaflet")).toBe(lines().length - 2);
   expect(where("Moved to 12 Example Street")).toBe(lines().length - 1);
-  const edit = within(line).getByRole("button", { name: /Open the automation's popup for Demo, Jon/ });
+  const edit = within(line).getByRole("button", { name: /Open the automation's popup for Demo, Jay/ });
   expect(edit.getAttribute("aria-disabled")).toBe("true");
   // Without Show Deleted there is no such column.
   const sort = screen.getByLabelText("Sort");

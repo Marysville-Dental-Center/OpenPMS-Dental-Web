@@ -114,21 +114,6 @@ Words, order and states are the same, as they come from the same answers. Each f
 
 ## The page
 
-```
-┌ Central Manager            Group [All ▾]  Find an office [         ]  Refresh Statuses ┐
-│ ☑ North Office    This office    Main street                                           │
-│ ☑ South Office    Ready          Two clinics                                  Open ↗   │
-│ ☑ East Office     No answer since 10:42 AM                                 Try again   │
-│ ☐ West Office     You have no user there                                      Open ↗   │
-├ Patients │ Production and Income │ Transfers (2) ──────────────────────────────────────┤
-│ Last Name [Sample ]  First Name [      ]  Phone [      ]  Birthdate [      ]  More ▸   │
-│ Office          PatNum   Last Name   First Name   Age   Phone                          │
-│ North Office       912   Sample      Anna          41   555-0134      Send…            │
-│ South Office        77   Sample      Ben           12   555-0151                       │
-│ Not searched: East Office, which doesn't answer. Try again                             │
-└────────────────────────────────────────────────────────────────────────────────────────┘
-```
-
 - **Offices.** Asked when the page opens and with Refresh Statuses. Edit, for who may, is beside the list: add, change, delete, order, groups, and **Test** before it is saved.
 - **Patients.** Begins with Search or Enter, in the offices that are ticked, or in all that can be asked when none is. Each list arrives by itself. 40 rows of each office, and the page says where
   there are more. Names go in the body of a request, never in an address. **Send** is there for the patients of one's own office; for another's, one opens that office.

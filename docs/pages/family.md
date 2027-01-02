@@ -477,23 +477,7 @@ In the order of preference of [CLAUDE.md](../../CLAUDE.md), "Few new operations"
 
 ## 6. How the page is divided
 
-```text
-Patient header (shell), then the page's title: Family     [Communication] [Edit patient] ...
-+------------------------------------------------------------------------------+
-| Family members                                                    [Add]  ... |
-|   a card for each member, the guarantor first, each with its own ...          |
-+-------------------------+-------------------------+--------------------------+
-| Contact          [Edit] | Insurance, in short     | Recall            [Open] |
-|   address, phones,      |   [Add insurance] ...   +--------------------------+
-|   e-mail, note          |   All of insurance      | Referrals         [Open] |
-+-------------------------+-------------------------+--------------------------+
-| Patient information             [Edit] ...  | Super family      [Add]  ...    |
-|   the other rows, without empty ones        | Patient clones    [Add]  ...    |
-|   Show all                                  | Patient fields, in place        |
-|                                             | Payor types       [Add]         |
-+---------------------------------------------+---------------------------------+
-Panel from the right, one at a time: patient-edit, family-changes, patient-recall, referrals-patient
-```
+![The Family page: the members, and the contact, insurance and recall of the chosen one](../images/page-family.png)
 
 - Each part is a card with its heading; the page scrolls as one. With less room, as on a tablet or beside an open panel, there are two columns, and at last
   one, in the same order.

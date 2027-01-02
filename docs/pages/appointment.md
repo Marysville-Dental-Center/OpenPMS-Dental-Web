@@ -143,17 +143,7 @@ patient note, not a patient with the restriction.
 
 As a panel, narrow; as a page, the same sections in two columns.
 
-```
-┌ Anna Sample · 34 · Tue Jan 12, 9:00–10:00 · Op 2                    … ✕ ┐
-│ [Confirmed ▾]   Arrived   Seated   Dismissed              ASAP          │
-│ ! Premedication   ! Medical history older than a year   ! Form missing  │
-├ Money       Balance 86.00 · expected from the patient today 42.00       │
-│ Insurance   Example Dental · checked Jan 8 · $ one limit reached        │
-├ Procedures  ☑ Cleaning   ☑ Exam   ☐ Crown, tooth 3   + Add              │
-├ Note        …                                                           │
-├ More ▸      Provider, type, length, color, lab, fields, communication   │
-├ Save    Complete    Break ▾    Pinboard                                 ┤
-```
+![The appointment book with one visit chosen: beside it its status, time, procedures, estimate and balance, with Mark as arrived](../images/page-appointment.png)
 
 | Old | New |
 |---|---|

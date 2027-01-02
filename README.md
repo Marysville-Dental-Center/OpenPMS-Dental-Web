@@ -3,14 +3,17 @@
 The web app version of [Open PMS - Dental](https://github.com/Marysville-Dental-Center/OpenPMS-Dental): schedule, patients, accounts, treatment plans, charts, images,
 insurance, reports and setup, in a browser on any computer or tablet of the practice.
 
-**Status (January 1, 2027): being built, in the open. Not yet for a practice.** Most places of the [plan](docs/parity.md#the-places) have their page. They are tried now, save
-by save, against a real server with made-up patients, and that still finds faults. There is no release. [How it will be set up](packaging/INSTALL.md) is being tried.
+**Status: built, and being tested now. Not released yet, so a practice can't use it yet.** It is tested save by save, against a real server with made-up patients, and that still
+finds faults. [How it will be set up](packaging/INSTALL.md) is being tested too. The [Central Manager](docs/pages/central.md) isn't built, and the few entries that are only
+in the Windows app yet are marked so in the menus.
 
 ![The appointment book of a full day: six operatories with their visits, and beside them the waiting room, the pinboard and the day in figures. All patients are invented.](docs/images/page-schedule.png)
 
 | | |
 |---|---|
-| ![The chart of an invented patient: the tooth chart, entering treatment, and the progress notes](docs/images/page-chart.png) | ![The account of an invented family: the balances with their aging, and the entries of one patient](docs/images/page-account.png) |
+| ![The Overview of a patient: the next visit, the balance, insurance, what happened last, and what is to do](docs/images/page-patient.png) | ![The chart: the tooth chart, entering treatment, and the progress notes](docs/images/page-chart.png) |
+| ![The account of a patient: the balances with their aging, the entries, and the family beside them](docs/images/page-account.png) | ![An ERA with its eight claims; two that don't fit are named above the list](docs/images/page-era.png) |
+| ![A new prescription beside the list, with the warning that the patient is allergic to the drug](docs/images/page-prescriptions.png) | ![One invented X-ray, large, with the sliders for brightness and contrast beside it](docs/images/page-xray.png) |
 
 ## In short
 

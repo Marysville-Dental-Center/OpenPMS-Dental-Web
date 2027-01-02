@@ -32,8 +32,8 @@ test("the lines of a label, without what is empty", () => {
     "Apt. 4",
   ]);
   expect(shortLinesOf(label({ address2: "Apt. 4" }))[1]).toBe("66 Sample Street, Apt. 4");
-  const person = { LName: "Demo", FName: "Jon", MiddleI: "", Address: "", Address2: "", City: "", State: "", Zip: "" };
-  expect(ofPerson(person).name).toBe("Jon Demo");
+  const person = { LName: "Demo", FName: "Jay", MiddleI: "", Address: "", Address2: "", City: "", State: "", Zip: "" };
+  expect(ofPerson(person).name).toBe("Jay Demo");
 });
 
 test("used labels stay free on the first sheet only, and each has its place on the paper", () => {

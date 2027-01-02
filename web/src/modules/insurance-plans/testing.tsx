@@ -28,7 +28,7 @@ export const lost = (): never => {
   throw new TypeError("Failed to fetch");
 };
 
-const people = ["Anna", "Ben", "Carla", "Dan", "Eva", "Finn", "Gina", "Hanna", "Ines", "Jon"].map((FName, at) => ({
+const people = ["Anna", "Ben", "Carla", "Dan", "Eva", "Finn", "Gina", "Hanna", "Ines", "Jay"].map((FName, at) => ({
   PatNum: 700 + at,
   FName,
   LName: "Sample",

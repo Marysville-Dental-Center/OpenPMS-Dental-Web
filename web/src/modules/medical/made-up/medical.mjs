@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The made-up medical history of Ines Demo, 912, with everything that the page can show, and an empty one for everybody else. Nothing here is a
-// real substance, code of a practice or finding: names say that they are made up. What is saved stays until the server ends.
+// The made-up medical history of Ines Demo, 912, with everything that the page can show, and for everybody else only the allergy that other
+// pages know of. Nothing here is a real substance, code of a practice or finding: names say that they are made up. What is saved stays until
+// the server ends.
+
+import { allergiesOf, urgentNoteOf } from "../../../../dev/people.mjs";
 
 /** What the practice's lists have for it. */
 export const medicalLists = {
@@ -118,10 +121,17 @@ const kinds = {
 
 const beginning = (PatNum, today) => {
   const empty = {
-    Patient: { Premed: false, MedUrgNote: "", SmokingSnoMed: "" },
+    Patient: { Premed: false, MedUrgNote: urgentNoteOf(PatNum), SmokingSnoMed: "" },
     PatientNote: { PatNum, Medical: "", MedicalComp: "", Service: "" },
     DocumentedToday: { EhrMeasureEventNum: null, EhrNotPerformedNum: null },
     ...Object.fromEntries(Object.keys(kinds).map((name) => [name, []])),
+    Allergies: allergiesOf(PatNum).map(({ AllergyDefNum, Reaction }) => ({
+      AllergyDefNum,
+      Reaction,
+      DateAdverseReaction: null,
+      StatusIsActive: true,
+      SnomedReaction: "",
+    })),
   };
   if (PatNum !== 912) return empty;
   const medication = (MedicationNum, PatNote, DateStart, DateStop = null, more = {}) => ({

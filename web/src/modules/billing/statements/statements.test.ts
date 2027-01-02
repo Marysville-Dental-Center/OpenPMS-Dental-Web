@@ -20,7 +20,7 @@ test("what waits is shown whole, what was sent begins with today", () => {
 });
 
 test("a row has its name and what is due, and the sums say how they go", () => {
-  expect(list.nameText(row(1, { MiddleI: "B", Preferred: "Jo" }))).toBe("Demo, 'Jo' Jon B");
+  expect(list.nameText(row(1, { MiddleI: "B", Preferred: "Jo" }))).toBe("Demo, 'Jo' Jay B");
   expect(list.nameText(row(1, { PatNum: 77, LName: "", FName: "", MiddleI: "", Preferred: "" }))).toBe(
     "No patient (77)",
   );
