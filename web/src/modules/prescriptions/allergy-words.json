@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "about": "The words by which a drug is held against the patient's allergies. The web app, the Windows app and the server's check read this same file; what the rule does with it stands in allergy-cases.json. The version is raised by one at each change, also when a group of families is approved, so that the three see when they differ.",
   "none": {
     "about": "An entry with one of these names, or called Other with one of them as its words, says that there are no known allergies. Capitals and a full stop at the end don't count. The practice's own entry for it (preference AllergiesIndicateNone) counts too.",
@@ -121,22 +121,23 @@
     ]
   },
   "families": {
-    "about": "Substances of one family: who is allergic to one may react to another. A group counts only when approved is true, which a dentist decides. The members are first words of sameSubstance, or words that have no others. Of two groups that hold the same pair the one with fewer members counts. The optional say is the end of the sentence in the question: {word} is the drug's member, or the allergy's when the drug's is the first one of the group; {drug} and {allergy} are the two members. A program may leave say out; the cases are written with it.",
+    "about": "Substances of one family: who is allergic to one may react to another. A group counts only when approved is true, which a dentist decides. The members are first words of sameSubstance, or words that have no others. Of two groups that hold the same pair the one with fewer members counts. The question ends with \"and amoxicillin is a penicillin\": the drug's member and oneOfThem. When oneOfThem has the drug's own word in it, as penicillin or aspirin, the allergy's member is said instead. The optional say of a mixed group stands for that sentence, with {drug} and {allergy} for the two members; a program may leave it out, and the cases are written with it.",
     "groups": [
       {
         "name": "Penicillins",
+        "oneOfThem": "a penicillin",
         "members": ["penicillin", "amoxicillin", "ampicillin", "dicloxacillin"],
-        "say": "{word} is a penicillin",
         "approved": false
       },
       {
         "name": "Cephalosporins",
+        "oneOfThem": "a cephalosporin",
         "members": ["cephalexin", "cefadroxil", "cefazolin", "cefuroxime", "cefdinir"],
-        "say": "{word} is a cephalosporin",
         "approved": false
       },
       {
         "name": "Penicillins and cephalosporins",
+        "oneOfThem": "a penicillin or a cephalosporin",
         "members": [
           "penicillin",
           "amoxicillin",
@@ -148,31 +149,31 @@
           "cefuroxime",
           "cefdinir"
         ],
-        "say": "some people who are allergic to {allergy} also react to {drug}",
-        "approved": false
+        "approved": false,
+        "say": "some people who are allergic to {allergy} also react to {drug}"
       },
       {
         "name": "Macrolides",
+        "oneOfThem": "a macrolide",
         "members": ["erythromycin", "azithromycin", "clarithromycin"],
-        "say": "{word} is a macrolide",
         "approved": false
       },
       {
         "name": "Sulfa antibiotics",
+        "oneOfThem": "a sulfa antibiotic",
         "members": ["sulfa", "sulfamethoxazole", "sulfadiazine"],
-        "say": "{word} is a sulfa antibiotic",
         "approved": false
       },
       {
         "name": "Aspirin and similar",
+        "oneOfThem": "a painkiller similar to aspirin",
         "members": ["aspirin", "ibuprofen", "naproxen", "ketorolac", "diclofenac", "ketoprofen", "indomethacin"],
-        "say": "{word} is a painkiller similar to aspirin",
         "approved": false
       },
       {
         "name": "Codeine-type opioids",
+        "oneOfThem": "an opioid of the codeine kind",
         "members": ["codeine", "hydrocodone", "oxycodone", "morphine", "hydromorphone"],
-        "say": "{word} is an opioid of the codeine group",
         "approved": false
       }
     ]

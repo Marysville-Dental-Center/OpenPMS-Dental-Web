@@ -64,9 +64,18 @@ const substancesOf = new Map<string, readonly string[]>();
 for (const all of data.sameSubstance.groups)
   for (const one of all) substancesOf.set(one, [...(substancesOf.get(one) ?? []), all[0] ?? one]);
 /** Related drugs, as amoxicillin and penicillin: only the groups that a dentist has approved, the narrower ones first. */
-export type Families = readonly Omit<(typeof data.families.groups)[number], "approved">[];
-export const familiesIn = (groups: typeof data.families.groups): Families =>
-  groups.filter((one) => one.approved).sort((one, other) => one.members.length - other.members.length);
+interface Family {
+  name: string;
+  /** "a penicillin" */
+  oneOfThem: string;
+  members: readonly string[];
+  approved: boolean;
+  /** Other words for a mixed group. */
+  say?: string;
+}
+export type Families = readonly Family[];
+export const familiesIn = (groups: Families): Families =>
+  groups.filter((one) => one.approved).toSorted((one, other) => one.members.length - other.members.length);
 const approved = familiesIn(data.families.groups);
 export const comparesFamilies = approved.length > 0;
 
@@ -97,14 +106,13 @@ function reasonFor(drug: string, allergy: string, families: Families): string | 
     return whole !== "" && whole === allWordsOf(allergy).join(" ") ? "" : null;
   }
   if ([...mine].some((word) => theirs.has(word))) return "";
-  for (const { members, say } of families) {
+  for (const { members, oneOfThem, say } of families) {
     const own = members.find((one) => mine.has(one));
     const other = members.find((one) => theirs.has(one));
-    if (own && other)
-      return say
-        .replace("{word}", own === members[0] ? other : own)
-        .replace("{drug}", own)
-        .replace("{allergy}", other);
+    if (!own || !other) continue;
+    if (say) return say.replace("{drug}", own).replace("{allergy}", other);
+    // Nobody is told that penicillin is a penicillin.
+    return `${oneOfThem.split(" ").includes(own) ? other : own} is ${oneOfThem}`;
   }
   return null;
 }

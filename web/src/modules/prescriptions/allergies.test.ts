@@ -4,6 +4,7 @@ import {
   allergiesOf,
   byNumber,
   comparesFamilies,
+  type Families,
   familiesIn,
   matchesOf,
   matchWords,
@@ -119,14 +120,15 @@ test("a group counts only once it is approved, and the narrower one first", () =
 
 test("the members are words as they are compared: the first of their group, and no brand", () => {
   const later = words.sameSubstance.groups.flatMap((all) => all.slice(1));
-  for (const { members, say } of words.families.groups) {
+  for (const { members, oneOfThem, say } of words.families.groups as Families) {
     expect(new Set(members).size).toBe(members.length);
     for (const one of members) {
       expect(one).toMatch(/^[a-z]{3,}$/);
       expect(one).not.toMatch(/s$/);
       expect([...later, ...words.common.words]).not.toContain(one);
     }
-    expect(say).toMatch(/\{word\}|\{drug\}.*\{allergy\}|\{allergy\}.*\{drug\}/);
+    expect(oneOfThem).toMatch(/^an? /);
+    if (say) expect([say.includes("{drug}"), say.includes("{allergy}")]).toEqual([true, true]);
   }
 });
 

@@ -10,6 +10,7 @@
     "Allergies that aren't active, and an entry for no known allergies, never ask.",
     "It is asked before a drug is saved, and before a stored prescription goes on paper (Print, Print Selected, the patient's instructions), also when the allergy was entered after the prescription. Once for the same drug and the same allergies as long as one is at it. Of several the ones that it is about are named, and No prints none.",
     "Related drugs, as penicillin and amoxicillin, count only where the group in allergy-words.json has approved true. Until then their cases have isUndecided and hold as asks and words say; wordsWhenApproved is what is asked afterwards. Who approves a group changes its cases in the same commit: asks becomes true, words becomes what wordsWhenApproved says, and isUndecided goes.",
+    "There is one question for a drug and its allergies, and one sentence for each allergy: the name's own first, the family's only without it.",
     "The question says what is known and no more. That there is no question doesn't say that a drug is safe, and no program says so."
   ],
   "cases": [
@@ -787,7 +788,7 @@
       "wordsWhenApproved": "Augmentin 875: this patient is allergic to Penicillin, and amoxicillin is a penicillin. Prescribe it anyway?"
     },
     {
-      "why": "Related, and not asked until the group is approved. When the drug is the first member of the group, the sentence is about the allergy.",
+      "why": "Related, and not asked until the group is approved. When the drug is the family's own name, the sentence is about the allergy.",
       "allergies": [
         {
           "name": "Amoxicillin",
@@ -944,7 +945,7 @@
       "group": "Codeine-type opioids",
       "asks": false,
       "words": null,
-      "wordsWhenApproved": "Hydrocodone 5 mg: this patient is allergic to Codeine, and hydrocodone is an opioid of the codeine group. Prescribe it anyway?"
+      "wordsWhenApproved": "Hydrocodone 5 mg: this patient is allergic to Codeine, and hydrocodone is an opioid of the codeine kind. Prescribe it anyway?"
     },
     {
       "why": "Related, and not asked until the group is approved. Codeine and a brand.",
@@ -960,7 +961,71 @@
       "group": "Codeine-type opioids",
       "asks": false,
       "words": null,
-      "wordsWhenApproved": "Percocet 5/325: this patient is allergic to Codeine (Hives), and oxycodone is an opioid of the codeine group. Prescribe it anyway?"
+      "wordsWhenApproved": "Percocet 5/325: this patient is allergic to Codeine (Hives), and oxycodone is an opioid of the codeine kind. Prescribe it anyway?"
+    },
+    {
+      "why": "Related, and not asked until the group is approved. The drug is the family's own name by an abbreviation.",
+      "allergies": [
+        {
+          "name": "Amoxicillin",
+          "reaction": "Rash",
+          "isActive": true
+        }
+      ],
+      "drug": "PCN VK 500",
+      "isUndecided": true,
+      "group": "Penicillins",
+      "asks": false,
+      "words": null,
+      "wordsWhenApproved": "PCN VK 500: this patient is allergic to Amoxicillin (Rash), and amoxicillin is a penicillin. Prescribe it anyway?"
+    },
+    {
+      "why": "Related, and not asked until the group is approved. Cephalexin isn't the family's name, so the sentence is about the drug.",
+      "allergies": [
+        {
+          "name": "Cefadroxil",
+          "reaction": "",
+          "isActive": true
+        }
+      ],
+      "drug": "Cephalexin 500 mg",
+      "isUndecided": true,
+      "group": "Cephalosporins",
+      "asks": false,
+      "words": null,
+      "wordsWhenApproved": "Cephalexin 500 mg: this patient is allergic to Cefadroxil, and cephalexin is a cephalosporin. Prescribe it anyway?"
+    },
+    {
+      "why": "Related, and not asked until the group is approved. Aspirin is in the words for the group, so the sentence is about the allergy.",
+      "allergies": [
+        {
+          "name": "Ibuprofen",
+          "reaction": "Hives",
+          "isActive": true
+        }
+      ],
+      "drug": "Aspirin 325 mg",
+      "isUndecided": true,
+      "group": "Aspirin and similar",
+      "asks": false,
+      "words": null,
+      "wordsWhenApproved": "Aspirin 325 mg: this patient is allergic to Ibuprofen (Hives), and ibuprofen is a painkiller similar to aspirin. Prescribe it anyway?"
+    },
+    {
+      "why": "Related, and not asked until the group is approved. Codeine is in the words for the group, so the sentence is about the allergy.",
+      "allergies": [
+        {
+          "name": "Morphine",
+          "reaction": "",
+          "isActive": true
+        }
+      ],
+      "drug": "Codeine 30 mg",
+      "isUndecided": true,
+      "group": "Codeine-type opioids",
+      "asks": false,
+      "words": null,
+      "wordsWhenApproved": "Codeine 30 mg: this patient is allergic to Morphine, and morphine is an opioid of the codeine kind. Prescribe it anyway?"
     },
     {
       "why": "Related, and not asked until the group is approved. The same name comes first, and each related one has a sentence of its own.",
