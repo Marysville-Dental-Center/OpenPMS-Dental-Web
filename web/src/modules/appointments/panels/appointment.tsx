@@ -180,6 +180,14 @@ function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
         <>
           <Button onPress={() => router.history.push(`/appointments/${AptNum}`)}>Open</Button>
           <Button
+            onPress={() =>
+              void select(patient.PatNum).then(() => router.history.push(`/patients/${patient.PatNum}/chart`))
+            }
+            {...missing("ChartModule")}
+          >
+            Chart
+          </Button>
+          <Button
             onPress={() => move?.(AptNum)}
             {...missing("AppointmentMove")}
             {...(!move && { why: "It is moved in the appointment book." })}

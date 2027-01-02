@@ -100,3 +100,11 @@
 .facts dd span {
   display: block;
 }
+
+/* On a tablet held upright it comes from below, and leaves the bar with Patients and the others in view (`.ways` in app/Shell.module.css) */
+@media (min-width: 34.01rem) and (max-width: 52rem) {
+  :global(aside[data-panel]):has(.marks) {
+    bottom: calc(3.25rem + 2 * var(--space-1) + 1px);
+    max-height: 75vh;
+  }
+}

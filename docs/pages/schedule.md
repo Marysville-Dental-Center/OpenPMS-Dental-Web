@@ -315,7 +315,7 @@ Nothing is left out. What is hardly used is one step further away, never in the 
 - Long press picks up; while holding, the book scrolls at its edges. Resizing has a handle of 44 pixels on the selected appointment only.
 - Long press on a free time offers New, Paste Blockout, Add Blockout. A tap on a free time selects it and shows **New here**, so that scrolling makes no appointments.
 - The side column is a sheet from the right with the pinboard and the waiting room. The number waiting stands on its button.
-- The card on resting isn't needed: a tap opens the panel.
+- The card on resting isn't needed: a tap opens the panel. Held upright it comes from below and leaves the bar at the foot in view.
 - As many operatories as fit at a readable width, the rest by swiping; the hours stay in place.
 
 **Phone:** moving, blockouts and the week don't fit. Useful there is a list of the day for one provider or one operatory: time, name, procedures, status, medical note, arrived since;

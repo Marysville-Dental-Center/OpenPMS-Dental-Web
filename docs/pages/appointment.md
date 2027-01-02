@@ -171,7 +171,7 @@ time from the API; answers already given are sent again with them.
 
 **Built** so, and differently here:
 
-- The panel beside the book is for looking and for the status; **Open** leads to the page, where all of it is changed. A new appointment opens at a right click or a double click on a free
+- The panel beside the book is for looking and for the status; **Open** leads to the page, where all of it is changed, **Chart** to the patient's Chart, and the name to where a patient opens. A new appointment opens at a right click or a double click on a free
   time, with all its fields beside the book; without a time it goes on the pinboard, and **Save and Find a Time** looks for one at once. Nothing is stored before either of them.
   Who opens it from another page can give it a note and a provider to begin with (`Note`, `ProvNum`), and hears when it was saved (`onMade`).
 - **For whom** a new one is, is the title of its panel: the name, large, with the year of birth, or the age for somebody who may not see birth dates. At a time of the book the button says "Book for" and the name, a long one cut off at its end, and
