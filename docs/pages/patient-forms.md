@@ -29,7 +29,7 @@ A patient's sheets (patient forms, medical histories; consents where the practic
 | Add Sheet | A panel with the practice's forms; **Fill here**, or **To Kiosk** |
 | Add eForm | A panel; the chosen one opens on its page |
 | Pre-Fill, Copy | In the row's menu. For sheets only |
-| Import | At a form that waits for it, and in the row's menu: [below](#import) |
+| Import | At a form that waits for it, beside its status, and in the row's menu: [below](#import). On a phone the description, Import and the status come first |
 | Kiosk, the entries of Setup | Under "…" |
 
 **Add Sheet.** Several can be ticked for the kiosk; they go there in one save, all or none. One at a time is filled here. The window let one choose several for both and opened only the last: here the button says so. A double click on one fills it here, as long as no other one is ticked.

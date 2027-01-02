@@ -11,6 +11,7 @@ import { useSidePanel } from "../../app/panel";
 import { troubleOf } from "../../app/problems";
 import { useRights } from "../../app/rights";
 import { useSave } from "../../app/saving";
+import { phone, useMedia } from "../../app/useMedia";
 import { Button } from "../../ui/Button";
 import { PageHead } from "../../ui/Card";
 import { shortDate } from "../../ui/dates";
@@ -126,11 +127,12 @@ function OfPatient({ PatNum }: { PatNum: number }) {
   }, [isThere]);
 
   const go = (to: string) => history.push(to);
+  const isPhone = useMedia(phone);
   const columns = useMemo((): readonly Column<FormRow>[] => {
     const categories = new Map(
       defsOf(lists?.Defs ?? [], "ImageCats", { withHidden: true }).map((def) => [def.DefNum, def.ItemName]),
     );
-    return [
+    const all: readonly Column<FormRow>[] = [
       { id: "type", head: "Type", width: 92, text: kindOf },
       {
         id: "when",
@@ -157,6 +159,18 @@ function OfPatient({ PatNum }: { PatNum: number }) {
           const status = statusOf(row);
           return status && <Status kind={status.kind}>{status.text}</Status>;
         },
+      },
+      {
+        id: "import",
+        head: "Import",
+        width: 92,
+        text: () => "",
+        show: (row) =>
+          awaitsImport(row) && (
+            <span className={styles.inRow}>
+              <Button onPress={() => importOf(row)}>Import</Button>
+            </span>
+          ),
       },
       {
         id: "kiosk",
@@ -188,20 +202,17 @@ function OfPatient({ PatNum }: { PatNum: number }) {
         text: ({ DateTEdited }) => shortDate(DateTEdited?.slice(0, 10)),
         sortBy: ({ DateTEdited }) => DateTEdited,
       },
-      {
-        id: "import",
-        head: "Import",
-        width: 92,
-        text: () => "",
-        show: (row) =>
-          awaitsImport(row) && (
-            <span className={styles.inRow}>
-              <Button onPress={() => importOf(row)}>Import</Button>
-            </span>
-          ),
-      },
     ];
-  }, [lists, importOf]);
+    if (!isPhone) return all;
+    // Which form it is and what is to be done with it, without going sideways.
+    const first = ["description", "import", "status"];
+    return [
+      ...first
+        .flatMap((id) => all.find((column) => column.id === id) ?? [])
+        .map((column) => ({ ...column, width: Math.min(column.width, 140) })),
+      ...all.filter(({ id }) => !first.includes(id)),
+    ];
+  }, [lists, importOf, isPhone]);
 
   const menu = ([row]: readonly FormRow[]): MenuEntries => {
     if (!row) return [];
