@@ -149,6 +149,13 @@ async function serve(address: string, { method = "GET", body, headers }: Request
   if (path === "/emailattaches/Files") return say(201, { ActualFileName: "b/78" });
   if (path === "/cardtransactions/Start") return say(201, { CardTransaction: cardTransaction });
   if (isCard) return say(200, { ...cardTransaction, State: "Sent" });
+  if (path === "/paysimple/achpayments/7/Check")
+    return say(200, {
+      PayNum: 7,
+      Checked: true,
+      PaymentStatusBefore: "PaySimpleAchPosted",
+      PaymentStatus: "PaySimpleAchSettled",
+    });
   return say(200, { Payment: { PayNum: 7 }, Splits: [], LedgerSaveNum: 1 });
 }
 
@@ -1370,4 +1377,23 @@ test("no payment is begun as long as the clinic one works in isn't known, where 
   open();
   await screen.findByText(/The clinic that you work in isn't known yet/);
   expect(screen.queryByLabelText("Amount")).toBeNull();
+});
+
+test("Check ACH status asks for this payment alone; refused, the page says why and nothing of it changes", async () => {
+  programs = [{ ProgramNum: 3, ProgName: "PaySimple", Enabled: true }];
+  const { Payment } = stored();
+  window = stored({
+    Payment: { ...Payment, PaymentStatus: "PaySimpleAchPosted", ExternalId: "made-up" } as typeof Payment,
+  });
+  const name = "POST /paysimple/achpayments/7/Check";
+  refusals[name] = [{ status: 502, code: "processor_refused", title: "Made-up refusal" }];
+  open("/payments/7");
+  await screen.findByText(/ACH status: Posted/);
+  const more = "More actions";
+  await choose(more, "Check ACH status");
+  expect(await screen.findByText(/Made-up refusal/)).toBeTruthy();
+  expect(screen.getByText(/ACH status: Posted/)).toBeTruthy();
+  await choose(more, "Check ACH status");
+  expect(await screen.findByText("The payment's status changed from Posted to Settled.")).toBeTruthy();
+  expect(sent.map((one) => [one.name, one.body])).toEqual(Array(2).fill([name, undefined]));
 });

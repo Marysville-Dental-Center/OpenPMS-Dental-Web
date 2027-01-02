@@ -54,6 +54,8 @@ let notes: { urgent: string; financial: string };
 let isAnswerLost = false;
 let noted: { name: string; body: unknown; etag: string | null }[] = [];
 let planVersion: string;
+/** What a save answers instead, by its name. */
+let refusals: Record<string, { status: number; title: string }>;
 /** What was sent for new claims. */
 let made: unknown[] = [];
 let rows: ReturnType<typeof rowsOf>;
@@ -157,8 +159,14 @@ async function serve(
     made.push(JSON.parse(String(body)));
     return say(200, { Deleted: [], NotDeleted: [{ PayPlanChargeNum: 8, Reason: "HasPayments" }] });
   }
+  const refused = refusals[name];
+  if (name.startsWith("POST /api/v1/orthocases")) {
+    made.push(name);
+    return refused ? say(refused.status, problem(refused.status, "refused", refused)) : say(200, { Warnings: [] });
+  }
   if (name.startsWith("POST /api/v1/statements")) {
     made.push([name.replace("POST /api/v1/statements", ""), JSON.parse(String(body))]);
+    if (refused) return say(refused.status, problem(refused.status, "refused", refused));
     return say(200, { StatementNum: 5 });
   }
   if (name === "GET /api/v1/adjustments/NewEdit") {
@@ -197,6 +205,7 @@ beforeEach(() => {
   asked = [];
   settings = [];
   made = [];
+  refusals = {};
   granted = ["AccountModule"];
   rows = rowsOf();
   module = (PatNum, say, query) => say(200, account(PatNum, query));
@@ -1008,4 +1017,41 @@ test("the menu of Statement: what is selected goes along, and a wrong selection 
   await choose("Limited");
   await waitFor(() => expect(made).toEqual([["/Limited", expect.objectContaining({ PatNum: 912, ProcNums: [1] })]]));
   expect(await screen.findByRole("heading", { name: "Statement" })).toBeTruthy();
+});
+
+test("an invoice of what is selected; one that is refused says why", async () => {
+  refusals = { "POST /api/v1/statements/Invoice": { status: 409, title: "Made-up refusal" } };
+  open("/patients/912/account");
+  press(row(await ledger(), /Made-up filling/));
+  const invoice = async () => {
+    fireEvent.click(screen.getByRole("button", { name: "More for Statement" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Invoice" }));
+  };
+  await invoice();
+  expect(await screen.findByText(/Made-up refusal/)).toBeTruthy();
+  expect(made).toEqual([["/Invoice", { PatNum: 912, ProcNums: [1], AdjNums: [], PayPlanChargeNums: [] }]]);
+});
+
+test("Make Active names the selected ortho case; refused, it says why and the case stays as it was", async () => {
+  rows = rowsOf({ prefs: { OrthoBandingCodes: "T1", OrthoDebondCodes: "T2", OrthoVisitCodes: "T3" } });
+  const one = (OrthoCaseNum: number) => ({ OrthoCaseNum, PatNum: 912, IsActive: false, ProcNums: [], Procedures: [] });
+  const Ortho = {
+    DateFirstProc: null,
+    MonthsTotal: 24,
+    MonthsInTreatment: null,
+    LastClaims: [],
+    OrthoCases: [one(31)],
+  };
+  module = (PatNum, say, query) => say(200, account(PatNum, query, { Ortho: Ortho as never }));
+  refusals = { "POST /api/v1/orthocases/31/Activate": { status: 409, title: "Made-up refusal" } };
+  open("/patients/912/account");
+  const cases = await list("Ortho Cases");
+  press(row(cases, "Debond Incomplete"));
+  fireEvent.click(screen.getByRole("button", { name: "Make Active" }));
+  expect(await screen.findByText(/Made-up refusal/)).toBeTruthy();
+  expect(within(cases).queryByText("X")).toBe(null);
+  refusals = {};
+  fireEvent.click(screen.getByRole("button", { name: "Make Active" }));
+  expect(await screen.findByText("The case is active now.")).toBeTruthy();
+  expect(made).toEqual(Array(2).fill("POST /api/v1/orthocases/31/Activate"));
 });

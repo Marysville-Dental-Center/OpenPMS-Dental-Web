@@ -38,6 +38,14 @@ const session = {
 };
 const works = vi.hoisted(() => ({ here: 0 as number | undefined }));
 vi.mock("../../../app/clinicHere", () => ({ useClinicHere: () => works.here }));
+/** Who is chosen in place of the search. */
+vi.mock("../../../app/SelectPatient", () => ({
+  SelectPatient: ({ onSelect }: { onSelect: (PatNum: number) => void }) => (
+    <button type="button" onClick={() => onSelect(2)}>
+      Ben Sample
+    </button>
+  ),
+}));
 let granted: string[];
 let prefs: Record<string, string>;
 let programs: object[];
@@ -385,6 +393,36 @@ test("another order names every card, also those that aren't shown", async () =>
   await waitFor(() => expect(sent[0]?.body).toEqual({ PatNum: 1, CreditCardNums: [8, 7, 9] }));
 });
 
+test("another order that is refused: the page says why, and the cards stand as they did", async () => {
+  refusals["POST /creditcards/Order"] = [{ status: 409, code: "refused", title: "Made-up refusal" }];
+  open();
+  await choose(/^More for •••• 0177/, "Up");
+  expect(await screen.findByText(/Made-up refusal/)).toBeTruthy();
+  expect(names()).toEqual(["POST /creditcards/Order"]);
+  const text = document.body.textContent ?? "";
+  expect(text.indexOf("0142")).toBeLessThan(text.indexOf("0177"));
+});
+
+test("a card goes to another patient after a question, with its version; refused, it stays and one reads why", async () => {
+  const name = "POST /creditcards/8/Move";
+  refusals[name] = [{ status: 412, code: "precondition_failed" }, "lost"];
+  open();
+  const move = async (answer: string) => {
+    await choose(/^More for •••• 0177/, "Move To Patient");
+    await press("Ben Sample");
+    await inDialog(answer);
+  };
+  await move("Cancel");
+  expect(sent).toEqual([]);
+  await move("Move");
+  expect(await screen.findByText(/Someone else changed this card meanwhile/)).toBeTruthy();
+  await move("Move");
+  expect(await screen.findByText(/No answer came, so it may be done already/)).toBeTruthy();
+  expect(sent).toEqual(Array(2).fill({ name, body: { PatNum: 2 }, etag: '"x1"' }));
+  await move("Move");
+  expect(await screen.findByText("Credit card moved successfully.")).toBeTruthy();
+});
+
 // ---- Charging one --------------------------------------------------------------------------------------------------------------------------
 
 const onApproved = vi.fn();
@@ -614,4 +652,31 @@ test("Void goes by the charge that is there", async () => {
   await waitFor(() => expect(sent[0]?.body).toMatchObject({ Kind: "Void", OriginalTransactionNum: 4, Amount: 85 }));
   await act(async () => {});
   expect(await screen.findByText("Voided", {}, { timeout: 8000 })).toBeTruthy();
+});
+
+test("the signature goes to the receipt by itself: refused, the charge stands and it can be sent again", async () => {
+  // No canvas draws here, so the picture is a made-up one.
+  const pen = new Proxy({}, { get: () => () => {}, set: () => true });
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(pen as never);
+  vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue("data:image/jpeg;base64,TWFkZSB1cA==");
+  features["/cardtransactions"]?.push("SignedByServer");
+  const name = "POST /cardtransactions/5/Sign";
+  refusals[name] = [{ status: 502, code: "processor_refused", title: "Made-up refusal" }];
+  looks = [approved];
+  charge();
+  await press("Charge $85.00");
+  const box = await screen.findByRole("img", { name: "Signature" }, { timeout: 12_000 });
+  expect((await button(/^Send signature/)).getAttribute("aria-disabled")).toBe("true");
+  fireEvent.pointerDown(box, { pointerId: 1, button: 0, clientX: 10, clientY: 10 });
+  fireEvent.pointerUp(box, { pointerId: 1, button: 0, clientX: 10, clientY: 10 });
+  await press("Send signature");
+  expect(await screen.findByText(/The signature did not arrive\. The charge stands\..*Made-up refusal/)).toBeTruthy();
+  ran = { ...approved, IsSigned: true };
+  await press("Send signature");
+  expect(await screen.findByText("Signed.")).toBeTruthy();
+  const signature = { name, body: { Signature: "TWFkZSB1cA==" }, etag: null };
+  expect(sent.slice(2)).toEqual([signature, signature]);
+  // Nothing was charged for it.
+  expect(names().filter((one) => one.endsWith("/Run"))).toHaveLength(1);
+  vi.restoreAllMocks();
 });

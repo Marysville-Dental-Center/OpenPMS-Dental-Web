@@ -123,6 +123,10 @@ async function serve(address: string, { method = "GET", body, headers }: Request
   }
   if (path.endsWith("EditLock")) {
     holds.push(path.slice("/claims/14/".length));
+    if (body) expect(JSON.parse(String(body))).toEqual({ ComputerName: "Web, FRONT-1" });
+    const refusal = refusals[`${method} ${path}`];
+    if (refusal) return say(refusal.status, { type: "about:blank", title: "Refused", ...refusal });
+    if (path.endsWith("ReleaseEditLock")) holder = null;
     const Holder = holder && {
       LockNum: holder === "Dr. Example" ? 3 : 4,
       UserNum: 9,
@@ -1115,6 +1119,45 @@ test("Release is for the one that the question named: who has taken the claim si
   fireEvent.click(within(dialog).getByRole("button", { name: "Release" }));
   await screen.findByText(/^Pat Model has this claim open since/);
   expect(holds).not.toContain("ReleaseEditLock");
+});
+
+test("Release lets go whom the question named, and then the claim is one's own; refused, they keep it", async () => {
+  granted = [...all, "SecurityAdmin"];
+  holder = "Dr. Example";
+  refusals = { "POST /claims/14/ReleaseEditLock": { status: 403, code: "refused" } };
+  open();
+  await list();
+  const release = async () => {
+    fireEvent.click(await screen.findByRole("button", { name: "Release" }));
+    const dialog = await screen.findByRole("dialog", { name: "Take the claim from Dr. Example?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Release" }));
+  };
+  await release();
+  await screen.findByText(/Refused/);
+  expect(screen.getByText(/^Dr\. Example has this claim open since/)).toBeTruthy();
+  expect(holds).toEqual(["TakeEditLock", "EditLock", "ReleaseEditLock"]);
+  refusals = {};
+  await release();
+  await waitFor(() => expect(screen.queryByText(/has this claim open since/)).toBe(null));
+  expect(holds.slice(3)).toEqual(["EditLock", "ReleaseEditLock", "TakeEditLock"]);
+});
+
+test("a claim that is open is kept from time to time; no answer changes nothing, and who has lost it reads that", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ["setInterval", "clearInterval"] });
+  open();
+  await list();
+  await waitFor(() => expect(holds).toEqual(["TakeEditLock"]));
+  const later = () => act(async () => void (await vi.advanceTimersByTimeAsync(30_000)));
+  refusals = { "POST /claims/14/KeepEditLock": { status: 503, code: "unavailable" } };
+  await later();
+  await waitFor(() => expect(holds).toEqual(["TakeEditLock", "KeepEditLock"]));
+  expect(screen.queryByText(/no longer held for you/)).toBe(null);
+  refusals = {};
+  holder = "Pat Model";
+  await later();
+  await screen.findByText(/This claim is no longer held for you/);
+  expect(holds).toEqual(["TakeEditLock", "KeepEditLock", "KeepEditLock"]);
+  vi.useRealTimers();
 });
 
 test("who may not change the claim keeps nobody else from it", async () => {
