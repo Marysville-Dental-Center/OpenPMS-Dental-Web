@@ -224,6 +224,17 @@ test("the history of a coverage and its plan", async () => {
   expect(history.getByText(/by pfront, assigned to Fran Dummy, Called, wait/)).toBeTruthy();
 });
 
+test("a row about eligibility opens its plan with the coverage, one about the benefits alone without it", async () => {
+  open(page);
+  fireEvent.doubleClick(await line("Sample, Ben"));
+  await waitFor(() => expect(window.location.pathname).toMatch(/\/601$/));
+  expect(window.location.search).toBe("?patplan=501&from=verification");
+  open(page);
+  fireEvent.doubleClick(await line("Sample, Carla"));
+  await waitFor(() => expect(window.location.pathname).toMatch(/\/602$/));
+  expect(window.location.search).toBe("");
+});
+
 test("what the server read from the payer stands in the row and beside it", async () => {
   const check = {
     AptNum: 801,
