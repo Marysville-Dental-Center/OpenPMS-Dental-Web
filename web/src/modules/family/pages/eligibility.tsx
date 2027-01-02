@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import type { PageProps } from "../../../app/built";
 import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
+import { elsewhere } from "../../../app/otherProgram";
 import { addressFor } from "../../../app/places";
 import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
@@ -20,7 +21,7 @@ import { EarlierCard, RequestCard } from "../eligibility/Requests";
 import { type Coverage, coveragesOf } from "../insurance/coverages";
 import { faultSentence, faultText } from "../insurance/FamilyPanel";
 import { NoPatient, OnePatient, type ShownPatient, Stale } from "../OnePatient";
-import { besideIn, planAddress } from "../plan/opened";
+import { besideIn, coverageIn, planAddress } from "../plan/opened";
 import { readOf } from "../plan/usePlan";
 import { nameFL } from "../words";
 
@@ -48,7 +49,7 @@ function Shown(given: ShownPatient) {
   const router = useRouter();
   const search = useLocation({ select: (location) => location.searchStr });
   const coverages = useMemo(() => coveragesOf(answer, undefined, lists, today), [answer, lists, today]);
-  const wanted = besideIn(search).PatPlanNum;
+  const { PatPlanNum: wanted, isVerifying } = besideIn(search);
   const coverage = coverages.find((one) => one.PatPlanNum === wanted) ?? coverages[0];
   const here = addressFor("eligibility", "", PatNum) ?? "";
   const insurance = addressFor("patient-insurance", "", PatNum);
@@ -64,14 +65,14 @@ function Shown(given: ShownPatient) {
       </div>
     );
   return (
-    <OfCoverage key={coverage.PatPlanNum} {...given} coverage={coverage}>
+    <OfCoverage key={coverage.PatPlanNum} {...given} {...{ coverage, isVerifying }}>
       {notes}
       {coverages.length > 1 && (
         <ChoiceField
           label="Insurance"
           value={coverage.PatPlanNum}
           choices={coverages.map((one) => ({ value: one.PatPlanNum, text: one.title }))}
-          onChange={(PatPlanNum) => router.history.replace(`${here}?patplan=${PatPlanNum}`)}
+          onChange={(PatPlanNum) => router.history.replace(`${here}${coverageIn(PatPlanNum, isVerifying)}`)}
         />
       )}
     </OfCoverage>
@@ -83,8 +84,9 @@ function OfCoverage({
   patient,
   lists,
   coverage,
+  isVerifying = false,
   children,
-}: ShownPatient & { coverage: Coverage; children: React.ReactNode }) {
+}: ShownPatient & { coverage: Coverage; isVerifying?: boolean | undefined; children: React.ReactNode }) {
   const { PatPlanNum, PlanNum, InsSubNum } = coverage;
   // After a save the coverage can be on another plan: what stands here stays until that one is read.
   const plan = useApi("getInsPlanEdit", readOf(PlanNum, { PatPlanNum, InsSubNum: null }), { keepsLast: true });
@@ -115,11 +117,16 @@ function OfCoverage({
   const subscriberNum = stored?.InsSub?.Subscriber ?? null;
   const isCanada = lists.region === "CA";
   const hasNobody = !Number(lists.text("ClearinghouseDefaultEligibility"));
-  const cannot: Blocked = isCanada
-    ? { why: "In Canada payers are asked from the Windows app." }
-    : hasNobody
-      ? { why: "No clearinghouse is set as default for eligibility." }
-      : {};
+  // The same as Save on the page of the plan.
+  const off: Blocked = lists.isFamilyElsewhere && !isVerifying ? { why: elsewhere } : {};
+  const planPage = planAddress(PlanNum, { PatPlanNum, isVerifying });
+  const cannot: Blocked = off.why
+    ? off
+    : isCanada
+      ? { why: "In Canada payers are asked from the Windows app." }
+      : hasNobody
+        ? { why: "No clearinghouse is set as default for eligibility." }
+        : {};
 
   const send = async () => {
     setFault(null);
@@ -211,7 +218,7 @@ function OfCoverage({
             <AnswerOfPayer
               // Another answer has other lines: no tick goes over to it.
               key={Ack.EtransNum}
-              {...{ PatNum, PatPlanNum, lists, about, aboutNum }}
+              {...{ PatNum, PatPlanNum, lists, about, aboutNum, planPage, off }}
               plan={stored}
               etag={plan.data?.etag ?? null}
               readPlan={() => plan.refetch()}
@@ -229,7 +236,7 @@ function OfCoverage({
                 { name: "Subscriber ID", value: stored?.InsSub?.SubscriberID },
                 { name: "Group number", value: stored?.Plan.GroupNum },
                 { name: "Electronic ID", value: stored?.Carrier?.ElectID },
-                { name: "Plan", value: <Link to={planAddress(PlanNum, { PatPlanNum })}>Open the plan</Link> },
+                { name: "Plan", value: <Link to={planPage}>Open the plan</Link> },
               ]}
             />
           </Card>

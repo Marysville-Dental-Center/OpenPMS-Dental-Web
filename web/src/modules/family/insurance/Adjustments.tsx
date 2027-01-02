@@ -4,11 +4,10 @@ import { useState } from "react";
 import type { Schemas } from "../../../api/types";
 import { useApi } from "../../../app/data";
 import { mayHaveGone } from "../../../app/open";
-import { useOnlyShown } from "../../../app/otherProgram";
 import { useUnsaved } from "../../../app/panel";
 import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
-import { Button } from "../../../ui/Button";
+import { type Blocked, Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { DateField } from "../../../ui/DateField";
 import { useAsk } from "../../../ui/Dialog";
@@ -51,6 +50,7 @@ export function Adjustments({
   coverage,
   whose,
   isCard = false,
+  off,
 }: {
   PatNum: number;
   coverage: Pick<Coverage, "PlanNum" | "PatPlanNum" | "InsSubNum">;
@@ -58,9 +58,10 @@ export function Adjustments({
   whose?: string;
   /** On a page, where it stands by itself. */
   isCard?: boolean;
+  /** Why they are only shown. */
+  off?: Blocked | undefined;
 }) {
   const { PlanNum, PatPlanNum, InsSubNum } = coverage;
-  const off = useOnlyShown();
   const read = useApi("getInsPlanEdit", { Path: { PlanNum }, Query: { PatPlanNum } }, { shown: { PatNums: [PatNum] } });
   /** The entry that is open; 0 is a new one. */
   const [open, setOpen] = useState<number | null>(null);

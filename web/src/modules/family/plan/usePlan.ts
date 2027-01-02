@@ -29,7 +29,7 @@ import {
   startOf,
 } from "./draft";
 import { type Fresh, forSame, isUnfinished, onMade } from "./fresh";
-import { isFinished, type Made, noteDoubt, noteMade } from "./opened";
+import { type Beside, isFinished, type Made, noteDoubt, noteMade } from "./opened";
 
 type Edit = Schemas["InsPlanEdit"];
 export type Read = Pick<Answer<Edit>, "data" | "etag">;
@@ -51,11 +51,6 @@ const names = [
 ] as const;
 export type PlanLists = Lists<(typeof names)[number]>;
 export const usePlanLists = () => useLists(...names);
-
-export interface Beside {
-  PatPlanNum: number | null;
-  InsSubNum: number | null;
-}
 
 /** As `useApi` has it, so that the answer that comes with a save takes the place of the one on the screen. */
 export const readOf = (PlanNum: number, { PatPlanNum, InsSubNum }: Beside): Screen<"getInsPlanEdit">["inputs"] => ({

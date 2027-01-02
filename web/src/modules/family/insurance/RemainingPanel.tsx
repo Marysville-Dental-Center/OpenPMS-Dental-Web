@@ -2,6 +2,7 @@
 // Insurance remaining: what each coverage has paid this year, what is pending and what is left, and how many services are still paid for.
 import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
+import { elsewhere } from "../../../app/otherProgram";
 import { addressFor } from "../../../app/places";
 import { Facts } from "../../../ui/Card";
 import { useToday } from "../../../ui/dates";
@@ -31,6 +32,7 @@ export const useSummary = ({ PatNum, Covers }: Given["answer"]) =>
 function Shown({ answer, lists, onClose, isAway }: Given & { isAway: boolean }) {
   const { PatNum } = answer;
   const today = useToday();
+  const off = lists.isFamilyElsewhere ? { why: elsewhere } : undefined;
   const summary = useSummary(answer);
   const items = summary.data?.data.Items;
   const coverages = coveragesOf(answer, items, lists, today);
@@ -61,7 +63,7 @@ function Shown({ answer, lists, onClose, isAway }: Given & { isAway: boolean }) 
                   </ul>
                 </Section>
               )}
-              <Adjustments PatNum={PatNum} coverage={one} whose={whose} />
+              <Adjustments PatNum={PatNum} coverage={one} whose={whose} off={off} />
             </Section>
           );
         })}

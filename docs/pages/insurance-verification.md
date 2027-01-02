@@ -48,7 +48,7 @@ Four parts of one list: **Mine**, **All**, **Past due** and **To assign**. It op
 | Mark Patient Eligibility Verified, Mark Ins Benefits Verified, Verify Both | **Verified**: with both due it asks which |
 | Assign to User, Set Verify Status to | In the bar for the marked rows, and by a right click, in all four parts |
 | The box for a note, and the question for one after each status | **Status and note**: whom, status and note together, for one row or for all that are marked. What isn't changed isn't sent |
-| Double click | The same, or Enter: the patient's insurance, or the plan where only its benefits are due |
+| Double click | The same, or Enter: the plan, with the patient's coverage where the eligibility is due |
 | Go to Patient | In the menu of the row |
 | Refresh | Not needed: what somebody else changes shows by itself |
 

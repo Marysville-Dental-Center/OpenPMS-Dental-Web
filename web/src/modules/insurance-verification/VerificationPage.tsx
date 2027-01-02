@@ -275,7 +275,7 @@ function List({ lists }: { lists: Named }) {
   const openPlan = (row: Row) =>
     router.history.push(
       (dueOf(row).eligibility
-        ? pageFor("patient-insurance", "", row.PatNum)
+        ? `${recordAt("insurance plan", row.PlanNum ?? 0)}?patplan=${row.PatPlanNum}&from=verification`
         : recordAt("insurance plan", row.PlanNum ?? 0)) ?? "/",
     );
   const openChange = (of: readonly Row[]) =>

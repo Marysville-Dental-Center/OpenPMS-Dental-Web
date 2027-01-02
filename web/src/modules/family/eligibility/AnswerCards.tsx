@@ -8,7 +8,6 @@ import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
 import { isPrefOn, useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
-import { useOnlyShown } from "../../../app/otherProgram";
 import { listOf, usePrintList } from "../../../app/PrintList";
 import { useSidePanel, useUnsaved } from "../../../app/panel";
 import { addressFor } from "../../../app/places";
@@ -16,7 +15,7 @@ import { isCancelled, useSaveAsking } from "../../../app/questions";
 import { useRights } from "../../../app/rights";
 import { isInDoubt, useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
-import { Button } from "../../../ui/Button";
+import { type Blocked, Button } from "../../../ui/Button";
 import { Card, Facts } from "../../../ui/Card";
 import { shortDate, useToday } from "../../../ui/dates";
 import { RadioField } from "../../../ui/Field";
@@ -27,7 +26,6 @@ import type { Lists } from "../lists";
 import { categoryNum } from "../plan/benefits";
 import type { Benefit } from "../plan/draft";
 import { EditBenefit } from "../plan/EditBenefit";
-import { planAddress } from "../plan/opened";
 import { usePlanLists } from "../plan/usePlan";
 import { isChanged } from "../useDraft";
 import { nameFL, spaced } from "../words";
@@ -68,6 +66,10 @@ interface Props {
   /** Whose answer it is, for the way to their page. */
   aboutNum: number | null;
   lists: Lists;
+  /** The plan as one came from it. */
+  planPage: string;
+  /** Why nothing of the answer is taken over. */
+  off: Blocked;
 }
 
 const needed = Object.values(services).flatMap(({ is }) => (is && is !== "None" ? [is] : []));
@@ -84,11 +86,10 @@ const fresh = ({ Plan }: Plan, lists: Parameters<typeof categoryNum>[0]): Benefi
   CovCatNum: categoryNum(lists, "General") ?? null,
 });
 
-export function AnswerOfPayer({ plan, etag, answer, ack, about, aboutNum, lists, ...props }: Props) {
+export function AnswerOfPayer({ plan, etag, answer, ack, about, aboutNum, lists, planPage, off, ...props }: Props) {
   const { PatNum, PatPlanNum, readPlan } = props;
   const today = useToday();
   const { may, missing } = useRights();
-  const onlyShown = useOnlyShown();
   const tell = useTell();
   const familyScreen = useFamilyScreen();
   const saveAsking = useSaveAsking();
@@ -513,7 +514,7 @@ export function AnswerOfPayer({ plan, etag, answer, ack, about, aboutNum, lists,
       {end && (
         <Bar kind="warning">
           {`This plan has ended on ${end.value}. To drop it, `}
-          <Link to={planAddress(plan.Plan.PlanNum ?? 0, { PatPlanNum })}>open the plan</Link>.
+          <Link to={planPage}>open the plan</Link>.
         </Bar>
       )}
       {unread.length > 0 && (
@@ -628,7 +629,7 @@ export function AnswerOfPayer({ plan, etag, answer, ack, about, aboutNum, lists,
             onPress={() => void save()}
             {...needs}
             {...(count === 0 && !isLocked && { why: "Nothing is ticked." })}
-            {...onlyShown}
+            {...off}
           >
             Save
           </Button>

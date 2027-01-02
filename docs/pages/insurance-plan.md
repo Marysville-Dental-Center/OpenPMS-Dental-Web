@@ -10,10 +10,11 @@ Read from the Windows app: `FormInsPlan`, `FrmInsPlanSelect`, and for the benefi
 | Address | What the page has |
 | --- | --- |
 | `?patplan={PatPlanNum}` | The plan, and the patient's coverage by it: subscriber, ID, dates, relationship, order |
+| `?patplan={PatPlanNum}&from=verification` | The same, opened from [Insurance Verification](insurance-verification.md). It makes a difference only where the other program has the families ([family.md](family.md)): from there it is saved, from the patient it is only shown |
 | `?sub={InsSubNum}` | The plan and a subscription, from Plans for family; nobody's coverage |
 | nothing | Only the plan |
 
-Only numbers stand in the address.
+Only numbers stand in the address, and the word of where it was opened.
 
 ## What it shows
 

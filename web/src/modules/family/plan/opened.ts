@@ -2,23 +2,41 @@
 // Where a plan is opened, and which coverages were made a moment ago and have to be finished or taken back.
 import type { Draft, Opened } from "./draft";
 
-/** Only numbers stand in an address: the plan, and the coverage or the subscription it is opened from. A new one has its own (fresh.ts). */
-export function planAddress(
-  PlanNum: number,
-  from: { PatPlanNum?: number | null; InsSubNum?: number | null } = {},
-): string {
-  const beside = from.PatPlanNum ? `?patplan=${from.PatPlanNum}` : from.InsSubNum ? `?sub=${from.InsSubNum}` : "";
+/** What stands beside the plan: the coverage or the subscription it is opened from. */
+export interface Beside {
+  PatPlanNum: number | null;
+  InsSubNum: number | null;
+  /**
+   * It was opened from Insurance Verification, and not from the patient. Where the other program has the families that way stays open, as the
+   * Windows app opens the plan from there too.
+   */
+  isVerifying?: boolean;
+}
+const verifying = "from=verification";
+
+/** A coverage, and the way it was opened, for the page of its plan and for that of its benefits. */
+export const coverageIn = (PatPlanNum: number, isVerifying = false): string =>
+  `?patplan=${PatPlanNum}${isVerifying ? `&${verifying}` : ""}`;
+
+/** Only numbers stand in an address, and where one came from. A new plan has its own (fresh.ts). */
+export function planAddress(PlanNum: number, from: Partial<Beside> = {}): string {
+  const beside = from.PatPlanNum
+    ? coverageIn(from.PatPlanNum, from.isVerifying)
+    : from.InsSubNum
+      ? `?sub=${from.InsSubNum}`
+      : "";
   return `/insurance/plans/${PlanNum}${beside}`;
 }
 
-/** The numbers beside it. Anything else there is nothing. */
-export function besideIn(search: string): { PatPlanNum: number | null; InsSubNum: number | null } {
+/** What stands beside it. Anything else there is nothing. */
+export function besideIn(search: string): Beside {
   const query = new URLSearchParams(search);
   const number = (name: string) => {
     const value = Number(query.get(name));
     return Number.isInteger(value) && value > 0 ? value : null;
   };
-  return { PatPlanNum: number("patplan"), InsSubNum: number("sub") };
+  const isVerifying = query.get("from") === "verification";
+  return { PatPlanNum: number("patplan"), InsSubNum: number("sub"), ...(isVerifying && { isVerifying }) };
 }
 
 export interface Made extends Pick<Opened, "isNewPlan" | "isNewCoverage"> {

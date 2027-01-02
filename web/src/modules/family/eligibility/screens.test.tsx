@@ -16,8 +16,10 @@ const first =
 const categories = `${first} Orthodontics Prosthodontics MaxillofacialProsth Accident Adjunctive`.split(" ");
 /** The ranges of the categories, where a test is about them. */
 let spans: { CovCatNum: number; FromCode: string; ToCode: string }[] = [];
+let HL7Defs: Made[] = [];
 const listRows = (clearinghouse: string) =>
   rowsOf({
+    HL7Defs: HL7Defs as never,
     CovSpans: spans as never,
     prefs: { EasyNoClinics: "1", InsurancePlansShared: "1", ClearinghouseDefaultEligibility: clearinghouse },
     CovCats: categories.map((EbenefitCat, at) => ({
@@ -230,6 +232,25 @@ test("the answer stands beside the plan with nothing ticked, and no payer was as
   // Who it is stands on the page and never in its address or title.
   expect(document.title + window.location.href).not.toMatch(/Anna|Sample|EX-777/);
   await expectNoAxeFaults(document.body);
+});
+
+test("where the other program has the families an answer is read; asking and saving go only from Insurance Verification", async () => {
+  HL7Defs = [{ HL7DefNum: 1, IsEnabled: true, InternalType: "HL7v2_6", ShowDemographics: "Hide" }];
+  const isOff = async (name: string) => (await button(name)).getAttribute("aria-disabled");
+  const way = async () => (await screen.findByRole("link", { name: "Open the plan" })).getAttribute("href");
+  try {
+    open();
+    await tick(/Restorative/);
+    expect([await isOff("Request benefits"), await isOff("Save")]).toEqual(["true", "true"]);
+    expect(await way()).toBe("/insurance/plans/5?patplan=9");
+    cleanup();
+    open("/patients/912/eligibility?patplan=9&from=verification");
+    await tick(/Restorative/);
+    expect([await isOff("Request benefits"), await isOff("Save")]).toEqual([null, null]);
+    expect(await way()).toBe("/insurance/plans/5?patplan=9&from=verification");
+  } finally {
+    HL7Defs = [];
+  }
 });
 
 test("a ticked line takes the place of the plan's one, in the version that was shown", async () => {

@@ -1,6 +1,6 @@
 # Eligibility
 
-Id `eligibility`, address `/patients/{PatNum}/eligibility`, with `?patplan={PatPlanNum}` for one of several coverages, size M. Parts and words as in [ui.md](../ui.md).
+Id `eligibility`, address `/patients/{PatNum}/eligibility`, with `?patplan={PatPlanNum}` for one of several coverages and `&from=verification` as [the plan](insurance-plan.md) has it, size M. Parts and words as in [ui.md](../ui.md).
 
 Read from the Windows app 1.0.4: `FormEtrans270Edit`, `FormEtrans270EBraw`, `FormBenefitElectHistory`, `FormInsPlan` (Request, History), `X271`, `EB271`, `DTP271`, `X12HsdFrequency`, `BenefitImport`.
 

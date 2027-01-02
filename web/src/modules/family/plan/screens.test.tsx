@@ -212,6 +212,17 @@ test("where the other program has the families, a patient's plan is shown and no
     expect(entry.getAttribute("aria-disabled")).toBe("true");
     expect(sent("POST /insplans/Save")).toEqual([]);
     cleanup();
+    // The way from Insurance Verification stays open, as in the Windows app, and goes on to what the payer says.
+    open("/insurance/plans/5?patplan=9&from=verification");
+    expect(await isOff("Save")).toBeNull();
+    expect(screen.queryByText(/only shown here/)).toBeNull();
+    await press("Request benefits");
+    await waitFor(() =>
+      expect(window.location.pathname + window.location.search).toBe(
+        "/patients/912/eligibility?patplan=9&from=verification",
+      ),
+    );
+    cleanup();
     edit = editOf({ InsSub: null, PatPlan: null, Patient: null, Subscriber: null, SubscriberFamily: [] });
     open("/insurance/plans/5");
     expect(await isOff("Save")).toBeNull();

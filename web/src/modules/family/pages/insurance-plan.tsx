@@ -37,7 +37,7 @@ import { CoverageCard, NoteCard, VerifiedFields } from "../plan/CoverageCards";
 import { isCovered } from "../plan/draft";
 import { unfinishedText, useDeletePlan, useDropCoverage, useRemoveUnfinished } from "../plan/endings";
 import { type Fresh, freshEdit, freshIn } from "../plan/fresh";
-import { besideIn, isFinished, type Made, madeNow, planAddress } from "../plan/opened";
+import { type Beside, besideIn, coverageIn, isFinished, type Made, madeNow, planAddress } from "../plan/opened";
 import { PickPlan } from "../plan/PickPlan";
 import styles from "../plan/Plan.module.css";
 import {
@@ -51,7 +51,7 @@ import {
 } from "../plan/PlanParts";
 import { SubstCodesCard } from "../plan/SubstCodes";
 import { useGoTo } from "../plan/useGoTo";
-import { type Beside, type PlanLists, type Read, readOf, usePlan, usePlanLists } from "../plan/usePlan";
+import { type PlanLists, type Read, readOf, usePlan, usePlanLists } from "../plan/usePlan";
 import { useTakeBack } from "../plan/useTakeBack";
 import { nameFL } from "../words";
 
@@ -254,7 +254,7 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld, fresh, given }
   const others = edit.OtherSubscriptionCount;
   // A plan that was opened from the list of all plans, without anybody's insurance, is the practice's own.
   const onlyShown = useOnlyShown();
-  const off = edit.InsSub ? onlyShown : {};
+  const off = edit.InsSub && !beside.isVerifying ? onlyShown : {};
 
   const save = async () => {
     if (off.why) return;
@@ -356,7 +356,12 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld, fresh, given }
         title={name}
         actions={
           <>
-            <Button {...askable} onPress={() => router.history.push(`${eligibility}?patplan=${opened.PatPlanNum}`)}>
+            <Button
+              {...askable}
+              onPress={() =>
+                router.history.push(`${eligibility}${coverageIn(opened.PatPlanNum ?? 0, beside.isVerifying)}`)
+              }
+            >
               Request benefits
             </Button>
             <Button kind="primary" busy={form.isSaving} onPress={() => void save()} {...off}>
@@ -535,7 +540,7 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld, fresh, given }
                   <Nothing>Save this insurance first.</Nothing>
                 </Card>
               ) : (
-                PatNum !== null && edit.InsSub && <Adjustments isCard PatNum={PatNum} coverage={coverage} />
+                PatNum !== null && edit.InsSub && <Adjustments isCard PatNum={PatNum} coverage={coverage} off={off} />
               )}
             </div>
           )}
