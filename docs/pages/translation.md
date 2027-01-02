@@ -12,7 +12,7 @@ The windows are `FormTranslationCat`, `FormTranslation` and `FormTranslationEdit
 | Language | Chosen on the page. At first the one into which most is translated |
 | Words | One category at a time, typed in the list. Beside them: the same language of another country, and the comments |
 | Left blank | A translation without a word and without a comment is deleted. The word is shown in English then |
-| Delete | The word leaves the list, its translations stay. **Delete Unused** takes those of the category that are translated into no language |
+| Delete | The word leaves the list, its translations stay. **Delete Unused** takes those of the category without a translation into the chosen language, whatever the country. The question names how many of them are translated into other languages, whose translations then show in no list |
 | Export All | All translations into the language, as a file for a spreadsheet |
 
 **Permission:** Setup. Without it one can read them.

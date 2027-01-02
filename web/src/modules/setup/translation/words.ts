@@ -44,14 +44,23 @@ export function linesOf(
     .toSorted((one, other) => one.word.English.localeCompare(other.word.English, "en-US"));
 }
 
-/** Words of a category that nobody has translated, into no language at all. */
-export function unusedOf(
+/** Words of a category that aren't translated into this language, in any country's form of it (FormTranslation.butDeleteUnused_Click). */
+export const unusedOf = (
   words: readonly Word[],
   translations: readonly Translation[],
   category: string,
-): readonly Word[] {
-  const used = new Set(translations.map(keyOf));
-  return words.filter((word) => word.ClassType === category && !used.has(keyOf(word)));
+  culture: string,
+): readonly Word[] =>
+  linesOf(words, translations, category, culture).flatMap(({ word, own, other }) => (own || other ? [] : [word]));
+
+/** How many of these words have a translation all the same, and into which languages. */
+export function elsewhere(some: readonly Word[], translations: readonly Translation[]) {
+  const keys = new Set(some.map(keyOf));
+  const theirs = translations.filter((one) => keys.has(keyOf(one)));
+  return {
+    count: new Set(theirs.map(keyOf)).size,
+    cultures: [...new Set(theirs.map(({ Culture }) => Culture))].sort(),
+  };
 }
 
 /** The language into which most was translated, which is the one that the practice works on. */

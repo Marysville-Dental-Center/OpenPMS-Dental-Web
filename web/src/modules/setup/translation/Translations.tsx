@@ -21,7 +21,16 @@ import { RecordPanel } from "../RecordPanel";
 import styles from "../Setup.module.css";
 import { type Table, useTable } from "../table";
 import { useWhole } from "../whole";
-import { categoriesOf, type Line, linesOf, type Translation, unusedOf, usualCulture, type Word } from "./words";
+import {
+  categoriesOf,
+  elsewhere,
+  type Line,
+  linesOf,
+  type Translation,
+  unusedOf,
+  usualCulture,
+  type Word,
+} from "./words";
 
 const table: Table<"LanguageForeignNum"> = {
   lists: [],
@@ -92,7 +101,13 @@ export function Translations() {
     }
     words.refetch();
   };
-  const unused = unusedOf(all, done, category);
+  const unused = unusedOf(all, done, category, culture);
+  const eraseUnused = () => {
+    const { count, cultures: others } = elsewhere(unused, done);
+    const text = `${countText(unused.length, "word")} of ${category} without a translation into ${nameOf(culture)} or the same language of another country.`;
+    const more = ` ${count} of them ${count === 1 ? "has a translation" : "have translations"} into another language: ${others.map(nameOf).join(", ")}. Those translations are kept, but then show in no list.`;
+    void erase(unused, count > 0 ? text + more : text);
+  };
   const edit = (line: Line) =>
     void open(
       <RecordPanel
@@ -154,9 +169,7 @@ export function Translations() {
           <Button
             {...allowed}
             {...(!readOnly && unused.length === 0 && { why: "All unused rows have already been deleted." })}
-            onPress={() =>
-              void erase(unused, `${countText(unused.length, "word")} of ${category} that nobody has translated.`)
-            }
+            onPress={eraseUnused}
           >
             Delete Unused
           </Button>
