@@ -21,6 +21,7 @@ import { MenuButton, type MenuEntry } from "../../ui/Menu";
 import { Empty, Failed, Loading, Nothing } from "../../ui/States";
 import { type Action, type ActionName, arrange } from "./actions";
 import { AdvanceSequence, ExamNotes, Exams, Index, NumberPad, NumbersInRed, PlaqueHistory } from "./Cards";
+import { allReadings } from "./chart";
 import { useClosing } from "./closing";
 import type { Entering } from "./entering";
 import { skipsAsked } from "./entering";
@@ -280,8 +281,23 @@ function Page({ perio, settings }: { perio: Everything; settings: Settings }) {
       isFiling.current = false;
     }
   };
+  /** A second press, as with gloves on, makes no second exam: the next numbers would stand in that one, from the first tooth on. */
+  const addNew = async () => {
+    if (exam?.ExamDate === today && entering?.canEdit && allReadings(entering.chart).length === 0)
+      return tell({ kind: "info", text: "Today's exam is still empty: enter its numbers here." });
+    const isMore =
+      !exams.some((one) => one.ExamDate === today) ||
+      (await ask({
+        title: "An exam of today is there. Add another one?",
+        text: "The next numbers go into the new one then, from its first tooth on.",
+        yes: "Add another",
+        isCareful: true,
+      }));
+    toChart();
+    if (isMore) say(await perio.add("New"));
+  };
   const run: Partial<Record<ActionName, () => void>> = {
-    Add: () => void perio.add("New").then(say),
+    Add: () => void addNew(),
     Copy: () =>
       void ask({
         title: "A copy will be made of the previous exam. Continue?",

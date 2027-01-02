@@ -352,3 +352,26 @@ test("on a tablet the numbers and the marks are typed by taps, and the chart goe
   await expectNoAxeFaults();
   went.mockRestore();
 });
+
+test("Add pressed again makes no second exam: an empty one of today is told, and beside one with numbers it is asked first", async () => {
+  known.exams = [exam(1, "2026-06-15", [reading("Probing", 3, 3, 2, 3)])];
+  await open();
+  const made = () => saves().filter(({ method, address }) => method === "POST" && address === "/api/v1/perioexams");
+  await press("Add");
+  await waitFor(() => expect(screen.getByRole("button", { name: /^12\/31\/2026/ })).toBeTruthy());
+  await press("Add");
+  await screen.findByText("Today's exam is still empty: enter its numbers here.");
+  expect(made()).toHaveLength(1);
+  key("3");
+  await press("Add");
+  const question = await screen.findByRole("dialog", { name: "An exam of today is there. Add another one?" });
+  expect(document.activeElement?.textContent).toBe("Cancel");
+  await act(async () => void fireEvent.click(within(question).getByRole("button", { name: "Cancel" })));
+  expect(made()).toHaveLength(1);
+  // What one types goes into the exam that was there.
+  key("4");
+  expect(cursor()?.getAttribute("aria-label")).toBe("Probing, tooth 1, facial, mesial, empty");
+  await press("Add");
+  await act(async () => void fireEvent.click(await screen.findByRole("button", { name: "Add another" })));
+  await waitFor(() => expect(made()).toHaveLength(2));
+});

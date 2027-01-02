@@ -98,6 +98,7 @@ can't be used. Nothing is asked and nothing is set up for it.
 | When | Check or question | Who |
 |---|---|---|
 | Add, Default, Copy | `PerioEdit` for today; Copy also `PerioEditCopy` | Page |
+| Add | While today's exam shows and is empty, no second one is made, and the page says so. Beside an exam of today with numbers: "An exam of today is there. Add another one?", beginning at Cancel | Page |
 | Typing, notes, Edit Perio Date, SkipTeeth, Delete | `PerioEdit` for the exam's date | Page, API |
 | Copy | No exam: "Please use the Add button to create an initial exam." Otherwise "A copy will be made of the previous exam. Continue?" It copies the last exam, whichever is shown | Page, API `no_exam` |
 | Default | "You have not set up a default exam. Please click Setup to set up a default exam." | Page, API `no_default_exam` |

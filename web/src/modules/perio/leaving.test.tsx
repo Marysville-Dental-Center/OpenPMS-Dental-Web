@@ -176,6 +176,7 @@ test("Add without an answer waits for a person, and the very same goes again: no
   await open();
   known.instead.push(["POST", "/perioexams", lost]);
   await press("Add");
+  await press("Add another");
   const question = within(await screen.findByRole("dialog"));
   question.getByText(/^No answer came, so the exam may be saved already\./);
   await act(async () => void fireEvent.click(question.getByRole("button", { name: "Save again" })));
