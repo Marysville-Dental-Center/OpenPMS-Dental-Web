@@ -145,7 +145,7 @@ which Windows account is set in the Windows app and later in Setup > Security he
 | | When | What happens |
 |---|---|---|
 | **1. Without a question** | An own computer in the practice's domain | The browser proves the Windows account with a Kerberos ticket at one address, `/signin/windows`, asked once. NTLM is refused |
-| **2. Name and password** | A tablet, a Mac, a computer outside the domain, a shared computer | The form sends them over HTTPS to the web server, which asks the practice's directory over LDAPS. The password is never stored, logged or sent to the API |
+| **2. Name and password** | A tablet, a Mac, a computer outside the domain, a shared computer | The form asks for the Windows account and its password, and sends them over HTTPS to the web server, which asks the practice's directory over LDAPS. The password is never stored, logged or sent to the API |
 | **3. A badge** | A shared computer with a badge reader | The badge finds the person; the password is still asked |
 
 After any of them the web server:

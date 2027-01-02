@@ -43,7 +43,7 @@ const press = async (name: string) => fireEvent.click(await screen.findByRole("b
 const windows = "Use this computer's Windows account";
 const windowsAsked = () => asked.filter(({ name }) => name.startsWith("GET /app/signin/windows"));
 const fill = async () => {
-  fireEvent.change(await screen.findByLabelText("User"), { target: { value: "frontdesk" } });
+  fireEvent.change(await screen.findByLabelText("Windows account"), { target: { value: "frontdesk" } });
   fireEvent.change(screen.getByLabelText("Password"), { target: { value: "invented" } });
 };
 

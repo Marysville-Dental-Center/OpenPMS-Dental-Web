@@ -179,7 +179,7 @@ const strokes = {
   BoxHeight: 79,
 };
 const signIn = async () => {
-  fireEvent.change(await screen.findByLabelText("User"), { target: { value: "fdummy" } });
+  fireEvent.change(await screen.findByLabelText("Windows account"), { target: { value: "fdummy" } });
   fireEvent.change(screen.getByLabelText("Password"), { target: { value: "invented" } });
   press("Sign in");
 };

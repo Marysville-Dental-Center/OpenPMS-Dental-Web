@@ -158,7 +158,7 @@ export function SignIn({
               <form onSubmit={submit} className={styles.form}>
                 <Fields>
                   {ways.IsNameTyped || ways.Users.length === 0 ? (
-                    <TextField label="User" value={name} onChange={setName} />
+                    <TextField label="Windows account" value={name} onChange={setName} />
                   ) : (
                     <ChoiceField
                       label="User"

@@ -65,7 +65,7 @@ export function SignerForm({ ways, onSignIn, onCancel }: SignerFormProps) {
       {!choice && ways.Ways.includes("Form") && (
         <>
           {ways.IsNameTyped || ways.Users.length === 0 ? (
-            <TextField ref={field} label="User" value={name} onChange={setName} />
+            <TextField ref={field} label="Windows account" value={name} onChange={setName} />
           ) : (
             <ChoiceField
               label="User"

@@ -168,7 +168,7 @@ const hand = async () => {
   return router;
 };
 const signIn = async () => {
-  fireEvent.change(await screen.findByLabelText("User"), { target: { value: "fdummy" } });
+  fireEvent.change(await screen.findByLabelText("Windows account"), { target: { value: "fdummy" } });
   fireEvent.change(screen.getByLabelText("Password"), { target: { value: "invented" } });
   fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 };

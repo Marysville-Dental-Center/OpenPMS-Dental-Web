@@ -73,8 +73,8 @@ const show = () =>
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 const password = () => screen.getByLabelText("Password") as HTMLInputElement;
 const fill = async () => {
-  await screen.findByLabelText("User");
-  fireEvent.change(screen.getByLabelText("User"), { target: { value: "example" } });
+  await screen.findByLabelText("Windows account");
+  fireEvent.change(screen.getByLabelText("Windows account"), { target: { value: "example" } });
   fireEvent.change(password(), { target: { value: "invented" } });
 };
 const names = () => asked.map(({ name }) => name);
