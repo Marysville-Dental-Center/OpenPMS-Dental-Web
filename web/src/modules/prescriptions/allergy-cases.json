@@ -4,12 +4,13 @@
     "Words of letters are compared. Capitals, accents and numbers don't count; anything that isn't a letter parts two words.",
     "Short words, and words that stand in many names (drug, allergy, tablet, sodium, acid, with ...), say nothing. Two names of such words alone are compared whole.",
     "One word in common is enough, whichever name it stands in. An s at the end of a word of five letters or more doesn't count.",
-    "Other words for the same substance count as that substance, as PCN for penicillin.",
+    "Other words for the same substance, and the brands that say it, count as that substance, as PCN for penicillin and Keflex for cephalexin. A brand of two substances counts as both.",
     "For an allergy called Other the reaction text counts like a name. For any other allergy the reaction doesn't count.",
     "The medication that the practice's list links to the allergy counts too, with its generic one, by name and by RxNorm number. A brand of the practice's medications that is typed whole stands for its generic one.",
     "Allergies that aren't active, and an entry for no known allergies, never ask.",
-    "Families of drugs are not compared. Those cases have isUndecided.",
-    "It is asked before a drug is saved, and before a stored prescription goes on paper (Print, Print Selected, the patient's instructions), also when the allergy was entered after the prescription. Once for the same drug and the same allergies as long as one is at it. Of several the ones that it is about are named, and No prints none."
+    "It is asked before a drug is saved, and before a stored prescription goes on paper (Print, Print Selected, the patient's instructions), also when the allergy was entered after the prescription. Once for the same drug and the same allergies as long as one is at it. Of several the ones that it is about are named, and No prints none.",
+    "Related drugs, as penicillin and amoxicillin, count only where the group in allergy-words.json has approved true. Until then their cases have isUndecided and hold as asks and words say; wordsWhenApproved is what is asked afterwards. Who approves a group changes its cases in the same commit: asks becomes true, words becomes what wordsWhenApproved says, and isUndecided goes.",
+    "The question says what is known and no more. That there is no question doesn't say that a drug is safe, and no program says so."
   ],
   "cases": [
     {
@@ -590,21 +591,171 @@
       "words": "Madeupin 30 mg: this patient is allergic to Codeine (Hives). Prescribe it anyway?"
     },
     {
-      "why": "Until a dentist has decided: one family, and no name says so. Penicillin and amoxicillin.",
+      "why": "A brand that says its substance is that substance.",
+      "allergies": [
+        {
+          "name": "Cephalexin",
+          "reaction": "Hives",
+          "isActive": true
+        }
+      ],
+      "drug": "Keflex 500 mg",
+      "asks": true,
+      "words": "Keflex 500 mg: this patient is allergic to Cephalexin (Hives). Prescribe it anyway?"
+    },
+    {
+      "why": "The other way round.",
+      "allergies": [
+        {
+          "name": "Augmentin",
+          "reaction": "Rash",
+          "isActive": true
+        }
+      ],
+      "drug": "Amoxicillin 500 mg",
+      "asks": true,
+      "words": "Amoxicillin 500 mg: this patient is allergic to Augmentin (Rash). Prescribe it anyway?"
+    },
+    {
+      "why": "Two brands of one substance.",
+      "allergies": [
+        {
+          "name": "Motrin",
+          "reaction": "",
+          "isActive": true
+        }
+      ],
+      "drug": "Advil 200 mg",
+      "asks": true,
+      "words": "Advil 200 mg: this patient is allergic to Motrin. Prescribe it anyway?"
+    },
+    {
+      "why": "A brand of two substances counts as both: the first.",
+      "allergies": [
+        {
+          "name": "Oxycodone",
+          "reaction": "Itching",
+          "isActive": true
+        }
+      ],
+      "drug": "Percocet 5/325",
+      "asks": true,
+      "words": "Percocet 5/325: this patient is allergic to Oxycodone (Itching). Prescribe it anyway?"
+    },
+    {
+      "why": "And the second.",
+      "allergies": [
+        {
+          "name": "Acetaminophen",
+          "reaction": "",
+          "isActive": true
+        }
+      ],
+      "drug": "Percocet 5/325",
+      "asks": true,
+      "words": "Percocet 5/325: this patient is allergic to Acetaminophen. Prescribe it anyway?"
+    },
+    {
+      "why": "Both at once.",
+      "allergies": [
+        {
+          "name": "Hydrocodone",
+          "reaction": "",
+          "isActive": true
+        },
+        {
+          "name": "Tylenol",
+          "reaction": "Rash",
+          "isActive": true
+        }
+      ],
+      "drug": "Norco 5/325",
+      "asks": true,
+      "words": "Norco 5/325: this patient is allergic to Hydrocodone and Tylenol (Rash). Prescribe it anyway?"
+    },
+    {
+      "why": "Two brands that share one of their substances.",
+      "allergies": [
+        {
+          "name": "Percocet",
+          "reaction": "Nausea",
+          "isActive": true
+        }
+      ],
+      "drug": "Vicodin",
+      "asks": true,
+      "words": "Vicodin: this patient is allergic to Percocet (Nausea). Prescribe it anyway?"
+    },
+    {
+      "why": "Left out of the families on purpose: celecoxib isn't asked about because of sulfa.",
+      "allergies": [
+        {
+          "name": "Sulfa drugs",
+          "reaction": "",
+          "isActive": true
+        }
+      ],
+      "drug": "Celecoxib 200 mg",
+      "asks": false,
+      "words": null
+    },
+    {
+      "why": "Left out of the families on purpose: nor because of aspirin.",
+      "allergies": [
+        {
+          "name": "Aspirin",
+          "reaction": "",
+          "isActive": true
+        }
+      ],
+      "drug": "Celecoxib 200 mg",
+      "asks": false,
+      "words": null
+    },
+    {
+      "why": "Left out of the families on purpose: tramadol.",
+      "allergies": [
+        {
+          "name": "Codeine",
+          "reaction": "",
+          "isActive": true
+        }
+      ],
+      "drug": "Tramadol 50 mg",
+      "asks": false,
+      "words": null
+    },
+    {
+      "why": "Trimethoprim alone is no sulfa antibiotic.",
+      "allergies": [
+        {
+          "name": "Sulfa",
+          "reaction": "",
+          "isActive": true
+        }
+      ],
+      "drug": "Trimethoprim 100 mg",
+      "asks": false,
+      "words": null
+    },
+    {
+      "why": "Related, and not asked until the group is approved. Penicillin and amoxicillin.",
       "allergies": [
         {
           "name": "Penicillin",
-          "reaction": "",
+          "reaction": "Rash",
           "isActive": true
         }
       ],
       "drug": "Amoxicillin 500 mg",
       "isUndecided": true,
+      "group": "Penicillins",
       "asks": false,
-      "words": null
+      "words": null,
+      "wordsWhenApproved": "Amoxicillin 500 mg: this patient is allergic to Penicillin (Rash), and amoxicillin is a penicillin. Prescribe it anyway?"
     },
     {
-      "why": "Until a dentist has decided: one family, and no name says so. Penicillin and ampicillin.",
+      "why": "Related, and not asked until the group is approved. By an abbreviation.",
       "allergies": [
         {
           "name": "PCN",
@@ -614,11 +765,61 @@
       ],
       "drug": "Ampicillin 250 mg",
       "isUndecided": true,
+      "group": "Penicillins",
       "asks": false,
-      "words": null
+      "words": null,
+      "wordsWhenApproved": "Ampicillin 250 mg: this patient is allergic to PCN, and ampicillin is a penicillin. Prescribe it anyway?"
     },
     {
-      "why": "Until a dentist has decided: one family, and no name says so. Penicillin and a cephalosporin.",
+      "why": "Related, and not asked until the group is approved. By a brand: what is in it is named.",
+      "allergies": [
+        {
+          "name": "Penicillin",
+          "reaction": "",
+          "isActive": true
+        }
+      ],
+      "drug": "Augmentin 875",
+      "isUndecided": true,
+      "group": "Penicillins",
+      "asks": false,
+      "words": null,
+      "wordsWhenApproved": "Augmentin 875: this patient is allergic to Penicillin, and amoxicillin is a penicillin. Prescribe it anyway?"
+    },
+    {
+      "why": "Related, and not asked until the group is approved. When the drug is the first member of the group, the sentence is about the allergy.",
+      "allergies": [
+        {
+          "name": "Amoxicillin",
+          "reaction": "Hives",
+          "isActive": true
+        }
+      ],
+      "drug": "Penicillin V 500 mg",
+      "isUndecided": true,
+      "group": "Penicillins",
+      "asks": false,
+      "words": null,
+      "wordsWhenApproved": "Penicillin V 500 mg: this patient is allergic to Amoxicillin (Hives), and amoxicillin is a penicillin. Prescribe it anyway?"
+    },
+    {
+      "why": "Related, and not asked until the group is approved. Two cephalosporins: the narrower group counts.",
+      "allergies": [
+        {
+          "name": "Keflex",
+          "reaction": "",
+          "isActive": true
+        }
+      ],
+      "drug": "Cefadroxil 500 mg",
+      "isUndecided": true,
+      "group": "Cephalosporins",
+      "asks": false,
+      "words": null,
+      "wordsWhenApproved": "Cefadroxil 500 mg: this patient is allergic to Keflex, and cefadroxil is a cephalosporin. Prescribe it anyway?"
+    },
+    {
+      "why": "Related, and not asked until the group is approved. Penicillin and a cephalosporin: softer words.",
       "allergies": [
         {
           "name": "Penicillin",
@@ -628,11 +829,45 @@
       ],
       "drug": "Cephalexin 500 mg",
       "isUndecided": true,
+      "group": "Penicillins and cephalosporins",
       "asks": false,
-      "words": null
+      "words": null,
+      "wordsWhenApproved": "Cephalexin 500 mg: this patient is allergic to Penicillin, and some people who are allergic to penicillin also react to cephalexin. Prescribe it anyway?"
     },
     {
-      "why": "Until a dentist has decided: one family, and no name says so. Sulfa drugs and sulfamethoxazole.",
+      "why": "Related, and not asked until the group is approved. The other way round.",
+      "allergies": [
+        {
+          "name": "Keflex",
+          "reaction": "Rash",
+          "isActive": true
+        }
+      ],
+      "drug": "Amoxicillin 500 mg",
+      "isUndecided": true,
+      "group": "Penicillins and cephalosporins",
+      "asks": false,
+      "words": null,
+      "wordsWhenApproved": "Amoxicillin 500 mg: this patient is allergic to Keflex (Rash), and some people who are allergic to cephalexin also react to amoxicillin. Prescribe it anyway?"
+    },
+    {
+      "why": "Related, and not asked until the group is approved. Erythromycin and azithromycin.",
+      "allergies": [
+        {
+          "name": "Erythromycin",
+          "reaction": "",
+          "isActive": true
+        }
+      ],
+      "drug": "Zithromax 250 mg",
+      "isUndecided": true,
+      "group": "Macrolides",
+      "asks": false,
+      "words": null,
+      "wordsWhenApproved": "Zithromax 250 mg: this patient is allergic to Erythromycin, and azithromycin is a macrolide. Prescribe it anyway?"
+    },
+    {
+      "why": "Related, and not asked until the group is approved. Sulfa drugs and sulfamethoxazole.",
       "allergies": [
         {
           "name": "Sulfa drugs",
@@ -642,11 +877,29 @@
       ],
       "drug": "Sulfamethoxazole/Trimethoprim",
       "isUndecided": true,
+      "group": "Sulfa antibiotics",
       "asks": false,
-      "words": null
+      "words": null,
+      "wordsWhenApproved": "Sulfamethoxazole/Trimethoprim: this patient is allergic to Sulfa drugs, and sulfamethoxazole is a sulfa antibiotic. Prescribe it anyway?"
     },
     {
-      "why": "Until a dentist has decided: one family, and no name says so. Aspirin and another of its kind.",
+      "why": "Related, and not asked until the group is approved. Sulfa and a brand.",
+      "allergies": [
+        {
+          "name": "Sulfa",
+          "reaction": "Hives",
+          "isActive": true
+        }
+      ],
+      "drug": "Bactrim DS",
+      "isUndecided": true,
+      "group": "Sulfa antibiotics",
+      "asks": false,
+      "words": null,
+      "wordsWhenApproved": "Bactrim DS: this patient is allergic to Sulfa (Hives), and sulfamethoxazole is a sulfa antibiotic. Prescribe it anyway?"
+    },
+    {
+      "why": "Related, and not asked until the group is approved. Aspirin and ibuprofen.",
       "allergies": [
         {
           "name": "Aspirin",
@@ -656,11 +909,29 @@
       ],
       "drug": "Ibuprofen 600 mg",
       "isUndecided": true,
+      "group": "Aspirin and similar",
       "asks": false,
-      "words": null
+      "words": null,
+      "wordsWhenApproved": "Ibuprofen 600 mg: this patient is allergic to Aspirin, and ibuprofen is a painkiller similar to aspirin. Prescribe it anyway?"
     },
     {
-      "why": "Until a dentist has decided: one family, and no name says so. Codeine and another opioid.",
+      "why": "Related, and not asked until the group is approved. Two brands.",
+      "allergies": [
+        {
+          "name": "Aleve",
+          "reaction": "Wheezing",
+          "isActive": true
+        }
+      ],
+      "drug": "Motrin 800",
+      "isUndecided": true,
+      "group": "Aspirin and similar",
+      "asks": false,
+      "words": null,
+      "wordsWhenApproved": "Motrin 800: this patient is allergic to Aleve (Wheezing), and ibuprofen is a painkiller similar to aspirin. Prescribe it anyway?"
+    },
+    {
+      "why": "Related, and not asked until the group is approved. Codeine and hydrocodone.",
       "allergies": [
         {
           "name": "Codeine",
@@ -670,8 +941,47 @@
       ],
       "drug": "Hydrocodone 5 mg",
       "isUndecided": true,
+      "group": "Codeine-type opioids",
       "asks": false,
-      "words": null
+      "words": null,
+      "wordsWhenApproved": "Hydrocodone 5 mg: this patient is allergic to Codeine, and hydrocodone is an opioid of the codeine group. Prescribe it anyway?"
+    },
+    {
+      "why": "Related, and not asked until the group is approved. Codeine and a brand.",
+      "allergies": [
+        {
+          "name": "Codeine",
+          "reaction": "Hives",
+          "isActive": true
+        }
+      ],
+      "drug": "Percocet 5/325",
+      "isUndecided": true,
+      "group": "Codeine-type opioids",
+      "asks": false,
+      "words": null,
+      "wordsWhenApproved": "Percocet 5/325: this patient is allergic to Codeine (Hives), and oxycodone is an opioid of the codeine group. Prescribe it anyway?"
+    },
+    {
+      "why": "Related, and not asked until the group is approved. The same name comes first, and each related one has a sentence of its own.",
+      "allergies": [
+        {
+          "name": "Penicillin",
+          "reaction": "Rash",
+          "isActive": true
+        },
+        {
+          "name": "Codeine",
+          "reaction": "Hives",
+          "isActive": true
+        }
+      ],
+      "drug": "Codeine and amoxicillin, made-up",
+      "isUndecided": true,
+      "group": "Penicillins",
+      "asks": true,
+      "words": "Codeine and amoxicillin, made-up: this patient is allergic to Codeine (Hives). Prescribe it anyway?",
+      "wordsWhenApproved": "Codeine and amoxicillin, made-up: this patient is allergic to Codeine (Hives). This patient is also allergic to Penicillin (Rash), and amoxicillin is a penicillin. Prescribe it anyway?"
     }
   ],
   "printing": [

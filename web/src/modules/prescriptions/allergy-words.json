@@ -1,5 +1,6 @@
 {
-  "about": "The words by which a typed drug is held against the patient's allergies. The web app, the Windows app and the server's check read this same file; what the rule does with it stands in allergy-cases.json.",
+  "version": 2,
+  "about": "The words by which a drug is held against the patient's allergies. The web app, the Windows app and the server's check read this same file; what the rule does with it stands in allergy-cases.json. The version is raised by one at each change, also when a group of families is approved, so that the three see when they differ.",
   "none": {
     "about": "An entry with one of these names, or called Other with one of them as its words, says that there are no known allergies. Capitals and a full stop at the end don't count. The practice's own entry for it (preference AllergiesIndicateNone) counts too.",
     "names": [
@@ -102,17 +103,78 @@
     ]
   },
   "sameSubstance": {
-    "about": "Other words for one and the same substance. Only what is beyond doubt stands here.",
+    "about": "Other words for one and the same substance, and the brands that say it. The first word of a group is the one that counts. A word that stands in two groups, as a brand of two substances, counts as the first words of both. Only what is beyond doubt stands here.",
     "groups": [
       ["penicillin", "pcn"],
+      ["amoxicillin", "augmentin"],
+      ["cephalexin", "keflex"],
+      ["azithromycin", "zithromax"],
+      ["clarithromycin", "biaxin"],
+      ["sulfamethoxazole", "smx", "smz", "bactrim", "septra"],
+      ["trimethoprim", "tmp", "bactrim", "septra"],
       ["aspirin", "asa", "acetylsalicylic"],
-      ["acetaminophen", "apap", "paracetamol"],
-      ["trimethoprim", "tmp"],
-      ["sulfamethoxazole", "smx", "smz"]
+      ["ibuprofen", "advil", "motrin"],
+      ["naproxen", "aleve", "naprosyn"],
+      ["acetaminophen", "apap", "paracetamol", "tylenol", "norco", "vicodin", "percocet"],
+      ["hydrocodone", "norco", "vicodin"],
+      ["oxycodone", "percocet"]
     ]
   },
   "families": {
-    "about": "Substances of one family: who is allergic to one may react to another. Which ones are asked about is for a dentist to decide, so there are none yet. Each is written with the first word of its group above.",
-    "groups": []
+    "about": "Substances of one family: who is allergic to one may react to another. A group counts only when approved is true, which a dentist decides. The members are first words of sameSubstance, or words that have no others. Of two groups that hold the same pair the one with fewer members counts. The optional say is the end of the sentence in the question: {word} is the drug's member, or the allergy's when the drug's is the first one of the group; {drug} and {allergy} are the two members. A program may leave say out; the cases are written with it.",
+    "groups": [
+      {
+        "name": "Penicillins",
+        "members": ["penicillin", "amoxicillin", "ampicillin", "dicloxacillin"],
+        "say": "{word} is a penicillin",
+        "approved": false
+      },
+      {
+        "name": "Cephalosporins",
+        "members": ["cephalexin", "cefadroxil", "cefazolin", "cefuroxime", "cefdinir"],
+        "say": "{word} is a cephalosporin",
+        "approved": false
+      },
+      {
+        "name": "Penicillins and cephalosporins",
+        "members": [
+          "penicillin",
+          "amoxicillin",
+          "ampicillin",
+          "dicloxacillin",
+          "cephalexin",
+          "cefadroxil",
+          "cefazolin",
+          "cefuroxime",
+          "cefdinir"
+        ],
+        "say": "some people who are allergic to {allergy} also react to {drug}",
+        "approved": false
+      },
+      {
+        "name": "Macrolides",
+        "members": ["erythromycin", "azithromycin", "clarithromycin"],
+        "say": "{word} is a macrolide",
+        "approved": false
+      },
+      {
+        "name": "Sulfa antibiotics",
+        "members": ["sulfa", "sulfamethoxazole", "sulfadiazine"],
+        "say": "{word} is a sulfa antibiotic",
+        "approved": false
+      },
+      {
+        "name": "Aspirin and similar",
+        "members": ["aspirin", "ibuprofen", "naproxen", "ketorolac", "diclofenac", "ketoprofen", "indomethacin"],
+        "say": "{word} is a painkiller similar to aspirin",
+        "approved": false
+      },
+      {
+        "name": "Codeine-type opioids",
+        "members": ["codeine", "hydrocodone", "oxycodone", "morphine", "hydromorphone"],
+        "say": "{word} is an opioid of the codeine group",
+        "approved": false
+      }
+    ]
   }
 }

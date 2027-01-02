@@ -1,6 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { expect, test } from "vitest";
-import { allergiesOf, byNumber, matchesOf, matchWords, printQuestion, question } from "./allergies";
+import { describe, expect, test } from "vitest";
+import {
+  allergiesOf,
+  byNumber,
+  comparesFamilies,
+  familiesIn,
+  matchesOf,
+  matchWords,
+  printQuestion,
+  question,
+} from "./allergies";
 import { cases, printing } from "./allergy-cases.json";
 import words from "./allergy-words.json";
 
@@ -18,6 +27,9 @@ interface Case {
   medications?: Linked[];
   asks: boolean;
   words: string | null;
+  /** Of related drugs: what is asked once the list is approved. */
+  isUndecided?: boolean;
+  wordsWhenApproved?: string;
 }
 
 /** As the practice's list would have them, and the patient's allergies with them. */
@@ -41,16 +53,27 @@ function read({ allergies, medications = [] }: Case) {
   return { medications: all, allergies: allergiesOf({ Allergies }, all, 0) };
 }
 
-test.each((cases as Case[]).map((one) => [`${one.allergies.map(({ name }) => name).join(", ")} | ${one.drug}`, one]))(
-  "%s",
-  (_, one) => {
-    const { allergies, medications } = read(one as Case);
-    const { drug, drugRxNorm, words: asked, asks } = one as Case;
-    const said = matchWords(drug, matchesOf({ name: drug, RxCui: drugRxNorm }, allergies, medications));
-    expect(said ? question(said) : null).toBe(asked);
-    expect(said !== "").toBe(asks);
-  },
-);
+/** As it will be when a dentist has approved every group. */
+const all = familiesIn(words.families.groups.map((one) => ({ ...one, approved: true })));
+
+describe.each(
+  (cases as Case[]).map((one) => [`${one.allergies.map(({ name }) => name).join(", ")} | ${one.drug}`, one]),
+)("%s", (_, given) => {
+  const one = given as Case;
+  const { allergies, medications } = read(one);
+  const drug = { name: one.drug, RxCui: one.drugRxNorm };
+  const asked = (families?: typeof all) => {
+    const said = matchWords(one.drug, matchesOf(drug, allergies, medications, families));
+    return said ? question(said) : null;
+  };
+  test("with what is approved now", () => {
+    expect(asked()).toBe(one.words);
+    expect(asked() !== null).toBe(one.asks);
+  });
+  test("with every group approved", () => {
+    expect(asked(all)).toBe(one.isUndecided ? one.wordsWhenApproved : one.words);
+  });
+});
 
 test.each(printing.map((one) => [one.why, one] as const))("on paper: %s", (_, { allergies, drugs, words: asked }) => {
   const all = allergiesOf(historyOf(allergies), new Map(), 0);
@@ -86,19 +109,36 @@ test("one whose entry is gone from the practice's list is still said", () => {
   expect(matchesOf({ name: "Codeine" }, { all, isNone: false }, new Map())).toHaveLength(1);
 });
 
-test("a family of drugs is one line in a table, once somebody has decided it", () => {
-  const Allergies = [of("PCN", { AllergyDefNum: 2 })];
-  const allergies = allergiesOf({ Allergies }, new Map(), 0);
-  const drug = { name: "Amoxicillin 500 mg" };
-  expect(matchesOf(drug, allergies, new Map())).toEqual([]);
-  expect(matchesOf(drug, allergies, new Map(), [["penicillin", "amoxicillin"]])).toHaveLength(1);
+test("a group counts only once it is approved, and the narrower one first", () => {
+  const { groups } = words.families;
+  expect(familiesIn(groups.map((one) => ({ ...one, approved: false })))).toEqual([]);
+  expect(comparesFamilies).toBe(groups.some((one) => one.approved));
+  const sizes = all.map((one) => one.members.length);
+  expect(sizes).toEqual(sizes.toSorted((one, other) => one - other));
+});
+
+test("the members are words as they are compared: the first of their group, and no brand", () => {
+  const later = words.sameSubstance.groups.flatMap((all) => all.slice(1));
+  for (const { members, say } of words.families.groups) {
+    expect(new Set(members).size).toBe(members.length);
+    for (const one of members) {
+      expect(one).toMatch(/^[a-z]{3,}$/);
+      expect(one).not.toMatch(/s$/);
+      expect([...later, ...words.common.words]).not.toContain(one);
+    }
+    expect(say).toMatch(/\{word\}|\{drug\}.*\{allergy\}|\{allergy\}.*\{drug\}/);
+  }
 });
 
 test("the words are written as they are compared: small letters, no accents, each once, and no common one stands for a substance", () => {
-  const { common, sameSubstance, families, none } = words;
-  const groups = [...sameSubstance.groups, ...(families.groups as string[][])];
-  for (const word of [...common.words, ...groups.flat()]) expect(word).toMatch(/^[a-z]{3,}$/);
+  const { common, sameSubstance, none } = words;
+  for (const word of [...common.words, ...sameSubstance.groups.flat()]) expect(word).toMatch(/^[a-z]{3,}$/);
   for (const name of none.names) expect(name).toBe(name.toLowerCase().trim());
-  const all = [...common.words, ...sameSubstance.groups.flat()];
-  expect(new Set(all).size).toBe(all.length);
+  const firsts = sameSubstance.groups.map(([one]) => one);
+  expect(new Set(firsts).size).toBe(firsts.length);
+  const others = new Set(sameSubstance.groups.flatMap((all) => all.slice(1)));
+  // A brand may stand in two groups, but never for a substance and as one.
+  for (const one of firsts) expect(others.has(one ?? "")).toBe(false);
+  for (const one of common.words) expect([...firsts, ...others]).not.toContain(one);
+  expect(new Set(common.words).size).toBe(common.words.length);
 });

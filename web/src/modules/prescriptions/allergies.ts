@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What the patient is allergic to, for whoever prescribes: read above the drug, and held against its name. Names and RxNorm numbers are all that can be
-// compared here. Whether two drugs are of one family, as penicillin and amoxicillin, no name says: so nothing ever says that a drug is safe.
+// compared here, and the related drugs that a dentist has approved. Nobody knows all of them: so nothing ever says that a drug is safe.
 // The rule stands as cases in allergy-cases.json, by which the Windows app asks the same.
 import type { Schemas } from "../../api/types";
 import data from "./allergy-words.json";
@@ -59,12 +59,16 @@ export function allergiesOf({ Allergies }: History, medications: Medications, no
 
 // The words stand in allergy-words.json, which the Windows app and the server's check read too.
 const common = new Set(data.common.words);
-const substanceOf = new Map(
-  data.sameSubstance.groups.flatMap((all) => all.map((one) => [one, all[0] ?? one] as const)),
-);
-/** Substances of one family, as amoxicillin and penicillin. There are none until a dentist has decided which. */
-export type Families = readonly (readonly string[])[];
-const decided: Families = data.families.groups;
+/** The first words of its groups: a brand of two substances stands in two. */
+const substancesOf = new Map<string, readonly string[]>();
+for (const all of data.sameSubstance.groups)
+  for (const one of all) substancesOf.set(one, [...(substancesOf.get(one) ?? []), all[0] ?? one]);
+/** Related drugs, as amoxicillin and penicillin: only the groups that a dentist has approved, the narrower ones first. */
+export type Families = readonly Omit<(typeof data.families.groups)[number], "approved">[];
+export const familiesIn = (groups: typeof data.families.groups): Families =>
+  groups.filter((one) => one.approved).sort((one, other) => one.members.length - other.members.length);
+const approved = familiesIn(data.families.groups);
+export const comparesFamilies = approved.length > 0;
 
 /** Small letters without accents; whatever isn't a letter parts two words. Short ones say nothing. */
 const allWordsOf = (name: string): readonly string[] =>
@@ -81,19 +85,28 @@ const wordsOf = (name: string): ReadonlySet<string> =>
     allWordsOf(name)
       .filter((one) => !common.has(one))
       .map((one) => (one.length >= data.plural.letters ? one.replace(/s$/, "") : one))
-      .map((one) => substanceOf.get(one) ?? one),
+      .flatMap((one) => substancesOf.get(one) ?? one),
   );
 
-function isAlike(one: string, other: string, families: Families): boolean {
-  const [mine, theirs] = [wordsOf(one), wordsOf(other)];
+/** What stands between two names. `""`: a word of one is in the other, which needs no explanation. `null`: nothing that is known here. */
+function reasonFor(drug: string, allergy: string, families: Families): string | null {
+  const [mine, theirs] = [wordsOf(drug), wordsOf(allergy)];
   // Two that have only common words are compared whole: "Potassium" and "potassium".
   if (mine.size === 0 && theirs.size === 0) {
-    const whole = allWordsOf(one).join(" ");
-    return whole !== "" && whole === allWordsOf(other).join(" ");
+    const whole = allWordsOf(drug).join(" ");
+    return whole !== "" && whole === allWordsOf(allergy).join(" ") ? "" : null;
   }
-  return [...mine].some(
-    (word) => theirs.has(word) || families.some((all) => all.includes(word) && all.some((kin) => theirs.has(kin))),
-  );
+  if ([...mine].some((word) => theirs.has(word))) return "";
+  for (const { members, say } of families) {
+    const own = members.find((one) => mine.has(one));
+    const other = members.find((one) => theirs.has(one));
+    if (own && other)
+      return say
+        .replace("{word}", own === members[0] ? other : own)
+        .replace("{drug}", own)
+        .replace("{allergy}", other);
+  }
+  return null;
 }
 
 export interface Drug {
@@ -101,13 +114,18 @@ export interface Drug {
   /** Its RxNorm number, where the template or the stored prescription has one. */
   RxCui?: number | null | undefined;
 }
-/** Those whose name has a word of the drug's, or the other way round; and those of the same RxNorm number. */
+/** An allergy that is asked about, and why, where the names alone don't say it. */
+export interface Match {
+  allergy: Allergy;
+  why: string;
+}
+/** Those whose name has a word of the drug's, or the other way round; those of the same RxNorm number; and those of a related drug. */
 export function matchesOf(
   { name, RxCui }: Drug,
   { all }: Allergies,
   medications: Medications,
-  families = decided,
-): readonly Allergy[] {
+  families = approved,
+): readonly Match[] {
   // A brand of the practice's list stands for its generic drug too: the whole of its name has to be there.
   const own = wordsOf(name);
   const listed = [...medications.values()].filter((one) => {
@@ -118,18 +136,29 @@ export function matchesOf(
   const same = listed.flatMap((one) => withGeneric(one.MedicationNum, medications));
   const names = [name, ...same.map((one) => one.MedName ?? "")];
   const numbers = new Set([RxCui, ...same.map((one) => one.RxCui)].filter(Boolean));
-  return all.filter(
-    (one) =>
-      one.numbers.some((number) => numbers.has(number)) ||
-      one.names.some((theirs) => names.some((mine) => isAlike(theirs, mine, families))),
-  );
+  return all.flatMap((allergy) => {
+    if (allergy.numbers.some((number) => numbers.has(number))) return { allergy, why: "" };
+    const reasons = allergy.names
+      .flatMap((theirs) => names.map((mine) => reasonFor(mine, theirs, families)))
+      .filter((one) => one !== null);
+    return reasons.length > 0 ? { allergy, why: reasons.includes("") ? "" : (reasons[0] ?? "") } : [];
+  });
 }
 
-/** "Codeine 30 mg: this patient is allergic to Codeine (Hives)." Nothing without a match. */
-export const matchWords = (drug: string, matches: readonly Allergy[]): string =>
-  matches.length === 0
+/**
+ * "Codeine 30 mg: this patient is allergic to Codeine (Hives)." Of a related drug it says what is known, and no more: "... is allergic to Penicillin
+ * (Rash), and amoxicillin is a penicillin." Nothing without a match.
+ */
+export function matchWords(drug: string, matches: readonly Match[]): string {
+  const same = matches.filter((one) => !one.why).map((one) => one.allergy.text);
+  const sentences = [
+    ...(same.length > 0 ? [`allergic to ${same.join(" and ")}.`] : []),
+    ...matches.filter((one) => one.why).map(({ allergy, why }) => `allergic to ${allergy.text}, and ${why}.`),
+  ];
+  return sentences.length === 0
     ? ""
-    : `${drug.trim() || "This drug"}: this patient is allergic to ${matches.map(({ text }) => text).join(" and ")}.`;
+    : `${drug.trim() || "This drug"}: ${sentences.map((one, at) => (at === 0 ? `this patient is ${one}` : `This patient is also ${one}`)).join(" ")}`;
+}
 export const question = (words: string): string => `${words} Prescribe it anyway?`;
 /** Before stored ones go on paper, a paragraph each: `found` are the sentences about them, `count` is how many would be printed. */
 export const printQuestion = (found: readonly string[], count: number): readonly string[] =>

@@ -29,7 +29,7 @@ import { PickField } from "../../ui/PickField";
 import { Failed, Loading } from "../../ui/States";
 import type { Numbering } from "../../ui/tooth-chart/teeth";
 import { AuditTrail } from "./AuditTrail";
-import { type Allergies, question } from "./allergies";
+import { type Allergies, comparesFamilies, question } from "./allergies";
 import { DrugField } from "./DrugField";
 import styles from "./Prescriptions.module.css";
 import {
@@ -129,6 +129,10 @@ export function RxPanel({ inputs, onClose }: PanelProps<"prescriptions">) {
   );
 }
 
+/** What one still has to know oneself. */
+const compared = comparesFamilies
+  ? "Names and some related drugs are compared. Whether another drug is related to one of these you have to know."
+  : "Only names are compared. Whether a drug is of the same family as one of these you have to know.";
 /**
  * In the head of the panel, so that it stays in view whatever one scrolls or types, and whole. That nobody has asked yet is something else than that
  * there are none, and it is never said that a drug is safe.
@@ -160,7 +164,7 @@ function OfPatient({
     return (
       <>
         {warned(`Allergies: ${allergies.all.map(({ text }) => text).join(", ")}`)}
-        {quiet("Only names are compared. Whether a drug is of the same family as one of these you have to know.")}
+        {quiet(compared)}
       </>
     );
   return allergies.isNone ? quiet("No known allergies") : warned("Allergies not recorded. Ask the patient.");
