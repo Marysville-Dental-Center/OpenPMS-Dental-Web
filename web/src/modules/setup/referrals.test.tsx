@@ -233,7 +233,7 @@ test("a patient who is inactive is found in Select Patient, and becomes a source
   routes["GET /api/v1/patients/{}"] = () => person;
   await screen.findByRole("button", { name: "Website" });
   press("Add");
-  fireEvent.click(await screen.findByRole("button", { name: "Select Patient..." }));
+  fireEvent.click(await screen.findByRole("button", { name: "Select Patient" }));
   fireEvent.click(await screen.findByRole("button", { name: "More fields" }));
   const select = within(screen.getByRole("complementary", { name: "Select Patient" }));
   fireEvent.click(await select.findByLabelText("Show Inactive Patients"));
