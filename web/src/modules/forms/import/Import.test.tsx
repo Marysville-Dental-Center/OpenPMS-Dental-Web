@@ -59,6 +59,7 @@ const startOf = () => ({
 });
 
 let fields: object[];
+let sheetType: string;
 let chart: ReturnType<typeof startOf>;
 /** What becomes of the saves, one after the other. "lost": no answer. */
 let fates: (number | "lost")[];
@@ -104,7 +105,7 @@ async function serve(
   if (plain === "/patients/912/FormImport") return say(200, chart);
   if (plain === "/patients/912/ShowField") return say(200, { SSN: "000126789" });
   if (plain === "/sheets/7/Whole") {
-    const Sheet = { SheetNum: 7, PatNum: 912, SheetType: "PatientForm", Description: "Registration" };
+    const Sheet = { SheetNum: 7, PatNum: 912, SheetType: sheetType, Description: "Registration" };
     return say(200, {
       Sheet: { ...Sheet, DateTimeSheet: "2027-01-11T09:00:00-08:00" },
       Fields: fields.map((field, SheetFieldNum) => ({ SheetFieldNum, ...field })),
@@ -125,6 +126,7 @@ async function serve(
       });
     return say(fate, { type: "about:blank", title: "It went wrong", status: fate, code });
   }
+  if (plain === "/allergydefs") return say(200, { Items: [] });
   if (plain === "/inspendings") return say(201, { InsPendingNum: 7 });
   if (path === "/documents/31/File")
     return new Response(new Uint8Array([0xff, 0xd8, 0xff]), { headers: { "Content-Type": "image/jpeg" } });
@@ -134,6 +136,7 @@ async function serve(
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2027-01-12T17:05:30Z") });
   fields = [input("Email", "ines.demo@example.com"), input("WirelessPhone", "5035550142"), input("SSN", "")];
+  sheetType = "PatientForm";
   chart = startOf();
   granted = ["AccountModule", "PatientSSNView"];
   fates = [];
@@ -307,6 +310,119 @@ test("insurance that nobody can add yet keeps the form among those to import, un
   press("Import 1 answer");
   await atList();
   expect(saves()[1]?.body).toHaveProperty("IsImported", true);
+});
+
+/** A box of a medical history that no field of the chart belongs to. */
+const ownBox = (UiLabelMobile: string, FieldValue: string) => ({ ...input("misc", FieldValue), UiLabelMobile });
+const otherAllergies = "Other allergies not listed above:";
+
+test("a medical history: what the patient wrote into a box of its own is shown, and asked about before the form is closed", async () => {
+  sheetType = "MedicalHistory";
+  fields = [
+    ownBox("Name of Medical Doctor:", "Dr. Example"),
+    ownBox(otherAllergies, "Kiwi"),
+    ownBox("Other conditions not listed above:", "  "),
+    ownBox("Are you in pain?", "No"),
+    ownBox("", "Faints easily"),
+  ];
+  await open();
+  const line = within(lineOf(otherAllergies));
+  line.getByText("Kiwi");
+  line.getByText(/doesn't go into the chart by itself/);
+  // There is nothing to tick: a person enters it by hand.
+  expect(line.queryByRole("checkbox")).toBeNull();
+  within(lineOf("In a box without a name")).getByText("Faints easily");
+  within(lineOf("Are you in pain?")).getByText("No");
+  expect(screen.queryByRole("rowheader", { name: "Other conditions not listed above:" })).toBeNull();
+  await expectNoAxeFaults();
+  press("Mark as imported");
+  const box = await screen.findByRole("dialog", { name: "The patient also wrote" });
+  // Kiwi isn't lost among the rest: a doctor's name is no question of health, and a plain No is no news. Of a box without a name nobody can know.
+  expect(
+    within(box)
+      .getAllByRole("listitem")
+      .map((one) => one.textContent),
+  ).toEqual(["Other allergies not listed above: “Kiwi”", "In a box without a name: “Faints easily”"]);
+  await expectNoAxeFaults();
+  const back = within(box).getByRole("button", { name: "Go back" });
+  expect(document.activeElement).toBe(back);
+  fireEvent.click(back);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(saves()).toEqual([]);
+  press("Mark as imported");
+  fireEvent.click(await screen.findByRole("button", { name: "I've read it: mark as imported" }));
+  await atList();
+  expect(saves()[0]?.body).toEqual({ Source: "Sheet", SheetNum: 7, IsImported: true });
+});
+
+test("only what may be about health is asked about, or the question would be clicked away unread", async () => {
+  sheetType = "MedicalHistory";
+  const plain = [
+    ownBox("Name of Medical Doctor:", "Dr. Example"),
+    ownBox("City/State:", "Salem"),
+    ownBox("Reason for today's visit:", "Checkup"),
+  ];
+  fields = plain;
+  await open();
+  within(lineOf("City/State:")).getByText("Salem");
+  press("Mark as imported");
+  await atList();
+  expect(saves()).toHaveLength(1);
+  const ofHealth = [
+    otherAllergies,
+    "Unusual reaction to dental injections?",
+    "Other conditions:",
+    "Heart problems",
+    "Past illness",
+    "Diseases in the family",
+    "Medications",
+    "Last surgery",
+    "In hospital for",
+    "If pregnant, since when?",
+  ];
+  for (const label of ofHealth) {
+    cleanup();
+    history.replaceState(null, "", "/patients/912/forms?Import=7");
+    fields = [...plain, ownBox(label, "Kiwi")];
+    await open();
+    press("Mark as imported");
+    const box = await screen.findByRole("dialog", { name: "The patient also wrote" });
+    expect(
+      within(box)
+        .getAllByRole("listitem")
+        .map((one) => one.textContent?.endsWith("“Kiwi”")),
+      label,
+    ).toEqual([true]);
+  }
+});
+
+test("a box without a label of its own has the words beside it on the paper", async () => {
+  sheetType = "MedicalHistory";
+  const at = (XPos: number) => ({ XPos, YPos: 100, Width: 200, Height: 16 });
+  fields = [
+    { FieldType: "StaticText", FieldName: "", FieldValue: "Any other allergy", ...at(50) },
+    { ...input("misc", "Kiwi"), ...at(260) },
+  ];
+  await open();
+  lineOf("Any other allergy");
+  press("Mark as imported");
+  await screen.findByRole("dialog", { name: "The patient also wrote" });
+});
+
+test("the same box on another sheet is none of the import's business, and one that says no asks nothing", async () => {
+  fields = [input("Email", "ines@example.com"), ownBox(otherAllergies, "Kiwi")];
+  await open();
+  expect(screen.queryByText("Kiwi")).toBeNull();
+  press("Mark as imported");
+  await atList();
+  cleanup();
+  history.replaceState(null, "", "/patients/912/forms?Import=7");
+  sheetType = "MedicalHistory";
+  fields = [ownBox(otherAllergies, "none")];
+  await open();
+  press("Mark as imported");
+  await atList();
+  expect(saves()).toHaveLength(2);
 });
 
 test("a form with nothing new is marked as imported", async () => {

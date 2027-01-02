@@ -160,6 +160,9 @@ const wasShown = (around: AroundEForm, changedAt: string | null | undefined): bo
 const whichOne = "The patient has several of this name: choose which one is meant.";
 const newerWords = "It was entered or changed in the chart after the form.";
 const noneToo = 'The form says "None" as well: ask the patient.';
+/** The question says No, and the patient wrote the name all the same. */
+const writtenHint = "The form says both: ask the patient. Until then the chart stays as it is.";
+const andWritten = (answer: string, typed: string) => `${answer}, and written: ${typed}`;
 /** An answer that is neither Yes nor No for certain. */
 const unclearWords = (answer: string, isInChart: boolean) =>
   `The patient's answer is “${answer}”, and the form doesn't say for certain whether that is a Yes or a No. Look at the form, or ask the patient: ${
@@ -191,6 +194,10 @@ const acting = (row: Row, valueText: string, does: Row["does"], isTicked: boolea
   isTicked,
   hint,
 });
+
+const ofNone =
+  (none: "stops" | "keeps") =>
+  (row: Row): Row => ({ ...row, none });
 
 const splitTyped = (text: string) =>
   text
@@ -224,6 +231,7 @@ function namedRows(around: AroundEForm, group: Group): Row[] {
     );
     if (!field) return [];
     const says = saidOf(around, group.list, field);
+    const isHidden = around.hidden.has(field.key);
     return [
       {
         name,
@@ -234,15 +242,22 @@ function namedRows(around: AroundEForm, group: Group): Row[] {
         // No answer to Yes or No says nothing. A box that isn't checked does, when the patient saw the check mark.
         isEmpty: says === "",
         isNo: says === "no" && Boolean(field.ValueString.trim()),
+        // What stands in a question that isn't shown any more is no answer beside what the patient typed.
+        isClearNo: says === "no" && Boolean(field.ValueString.trim()) && !isHidden,
         isUnclear: says === "unclear",
       },
     ];
   });
+  // A form may have several: the built-in medical history asks for the type of tobacco in one, and for other problems in the other.
+  const typedFields = given.filter(({ DbLink, FieldType }) => DbLink === group.typed && FieldType === "TextField");
   const typedField = linked(around, group.typed, "TextField");
   const noneField = linked(around, group.none, "CheckBox");
   if (boxes.length === 0 && !typedField && !noneField) return [];
 
-  const typed = splitTyped(typedField?.ValueString ?? "");
+  const written = typedFields.flatMap((field) => splitTyped(field.ValueString).map((name) => ({ name, field })));
+  const inSight = written.filter(({ field }) => !around.hidden.has(field.key));
+  // What stands in a field that isn't shown any more is offered, and says nothing of its own where another one is answered.
+  const typed = (inSight.length > 0 ? inSight : written).map(({ name }) => name);
   const named = [...boxes.filter(({ isYes }) => isYes).map(({ name }) => name), ...typed];
   const saysNone = noneField?.ValueString.trim().toUpperCase() === "X";
   // What the form names counts then, and "None" stops nothing. So may an answer that nobody can tell.
@@ -267,10 +282,12 @@ function namedRows(around: AroundEForm, group: Group): Row[] {
         acting({ ...row, given: said }, "Make inactive", group.stop(entry.number), isTicked, hint),
       );
     const isLater = isNewer(around, entry.changedAt);
-    if (saysNone && !saysBoth) return stop(noneField, "None", !isLater, isLater ? newerWords : undefined);
-    const isTypedToo = typed.some((one) => !boxNames.includes(one) && isSameName(one, entry.name));
+    if (saysNone && !saysBoth)
+      return stop(noneField, "None", !isLater, isLater ? newerWords : undefined).map(ofNone("stops"));
+    const typedToo = typed.find((one) => isSameName(one, box?.name ?? entry.name));
+    if (box?.isClearNo && typedToo) return stop(box.field, andWritten(box.words, typedToo), false, writtenHint);
     if (box?.isUnclear) return stop(box.field, box.words, false, unclearWords(box.words, true));
-    if (box && !box.isYes && !box.isEmpty && !isTypedToo) {
+    if (box && !box.isYes && !box.isEmpty && !typedToo) {
       const same = group.active.filter(({ name }) => isSameName(name, entry.name));
       const isUnknown = isSameName(box.name, "Other") && new Set(same.map(({ text }) => plainText(text))).size > 1;
       if (isUnknown) return stop(box.field, box.isNo ? box.words : "Not checked", false, whichOne);
@@ -280,7 +297,9 @@ function namedRows(around: AroundEForm, group: Group): Row[] {
     }
     if (box && !box.isEmpty) return [row];
     if (saysBoth && !isNamed(entry))
-      return stop(noneField, "None", false, `The form says "None", and names others: ask the patient.`);
+      return stop(noneField, "None", false, `The form says "None", and names others: ask the patient.`).map(
+        ofNone("keeps"),
+      );
     if (!typedField || box || isNamed(entry)) return [box ? { ...row, given: row.given ?? "" } : row];
     // The box holds names between commas, so one with a comma in it was never there.
     const own = isOther(entry) ? entry.text : entry.name;
@@ -294,17 +313,22 @@ function namedRows(around: AroundEForm, group: Group): Row[] {
     listed: group.listed,
     isMedication: false,
   };
-  const add = (field: Field | undefined, name: string, box?: (typeof boxes)[number]): Row[] => {
+  const add = (field: Field | undefined, name: string, box?: (typeof boxes)[number], no?: string): Row[] => {
     const unlisted = unlistedIn(group.known, name);
     const isVague = isSameName(name, "Other");
     const hints = [
       isVague && vagueWords([]),
       box?.isUnclear && unclearWords(box.words, false),
+      no && writtenHint,
       hintFor(name, names),
       saysBoth && noneToo,
     ].filter(Boolean);
     const row: Row = {
-      ...entryRow(group, { number: 0, name, text: "", changedAt: null }, box?.words ?? "Yes"),
+      ...entryRow(
+        group,
+        { number: 0, name, text: "", changedAt: null },
+        box?.words ?? (no ? andWritten(no, name) : "Yes"),
+      ),
       key: `${group.list} add ${name.toLowerCase()}`,
       name,
       question: box?.question,
@@ -312,7 +336,7 @@ function namedRows(around: AroundEForm, group: Group): Row[] {
       nowText: "",
       entry: null,
     };
-    const isTicked = !isVague && !box?.isUnclear && (!unlisted || group.asOther);
+    const isTicked = !isVague && !no && !box?.isUnclear && (!unlisted || group.asOther);
     const line = acting(row, "Add", group.add(name), isTicked, hints.join(" ") || undefined);
     return marked(around, field, { ...line, unlisted });
   };
@@ -338,15 +362,17 @@ function namedRows(around: AroundEForm, group: Group): Row[] {
       ? said("none", group.list === "Allergies" ? "No allergies" : "No problems", "Yes", noneField, {
           question: questionOf(noneField, group.list === "Allergies" ? "No allergies" : "No problems"),
           hint: saysBoth ? "The form names some as well: ask the patient." : undefined,
+          none: saysBoth
+            ? [...named, ...boxes.filter(({ isUnclear }) => isUnclear).map(({ name }) => name)]
+            : undefined,
         })
       : [];
-  const fromText = typed.filter(
-    (name, at) =>
-      // The box of that name counts, and not what was typed as well.
-      !boxNames.includes(name) &&
-      !boxes.some((box) => box.isYes && isSameName(box.name, name)) &&
+  const fromText = written.filter(
+    ({ name }, at) =>
+      // A ticked box of that name has its line, and so has one whose answer nobody can tell. Beside an empty one the patient wrote it.
+      !boxes.some((box) => (box.isYes || box.isUnclear) && isSameName(box.name, name)) &&
       !ofChart(name) &&
-      typed.findIndex((one) => isSameName(one, name)) === at,
+      written.findIndex((one) => isSameName(one.name, name)) === at,
   );
   // The chart's own "Other" isn't the one of the form. It would vanish with nothing to do, so it has a line of its own to be looked at.
   const vague =
@@ -367,7 +393,9 @@ function namedRows(around: AroundEForm, group: Group): Row[] {
         ]
       : []),
     ...fromBoxes.flatMap((box) => add(box.field, box.name, box)),
-    ...fromText.flatMap((name) => add(typedField, name)),
+    ...fromText.flatMap(({ name, field }) =>
+      add(field, name, undefined, boxes.find((box) => box.isClearNo && isSameName(box.name, name))?.words),
+    ),
     ...saidNo,
     ...saidNone,
   ];
@@ -502,12 +530,13 @@ const isInNote = (note: string, strength: string): boolean =>
 const longestName = 255;
 
 function medicationRows(around: AroundEForm): Row[] {
-  const field = pick(
-    around,
-    around.given.filter(({ FieldType }) => FieldType === "MedicationList"),
-  );
+  const all = around.given.filter(({ FieldType }) => FieldType === "MedicationList");
+  const field = pick(around, all);
   if (!field) return [];
-  const rules = medicationRules(field.ValueLabel);
+  // Of several that show each counts. The layout is the first one's.
+  const inSight = all.filter(({ key }) => !around.hidden.has(key));
+  const lists = inSight.length > 0 ? inSight : [field];
+  const rules = medicationRules((inSight[0] ?? field).ValueLabel);
   const ofChart = around.chart.Medications.map((one) => ({
     number: one.MedicationPatNum,
     name: one.MedName,
@@ -516,7 +545,14 @@ function medicationRows(around: AroundEForm): Row[] {
     isActive: one.IsActive,
   }));
   const active = ofChart.filter(({ isActive }) => isActive);
-  const lines = medicationsIn(field.ValueString);
+  const lines = lists
+    .flatMap(({ ValueString }) => medicationsIn(ValueString))
+    .filter(
+      (one, at, every) =>
+        every.findIndex(
+          (other) => isSameName(other.MedName, one.MedName) && isSameName(other.StrengthFreq, one.StrengthFreq),
+        ) === at,
+    );
   const { matches, added } = matchMedications(
     active.map(({ name, text }) => ({ name, note: text })),
     lines,
@@ -552,7 +588,7 @@ function medicationRows(around: AroundEForm): Row[] {
         ),
       );
     }
-    if (!isList(field.ValueString) || !entry.name.trim()) return [row];
+    if (!lists.every(({ ValueString }) => isList(ValueString)) || !entry.name.trim()) return [row];
     const isNameThere = has(
       lines.map(({ MedName }) => MedName),
       entry.name,

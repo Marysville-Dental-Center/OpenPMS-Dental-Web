@@ -231,6 +231,7 @@ test("its lines beside the chart; the insurance goes first, then all the rest in
   const box = within(await screen.findByRole("dialog", { name: "Make it inactive?" }));
   box.getByText("Made-up pills");
   box.getByText(/becomes inactive in the chart/);
+  expect(box.queryByText(/The form says/)).toBeNull();
   await expectNoAxeFaults();
   fireEvent.click(box.getByRole("button", { name: "Cancel" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -285,6 +286,114 @@ test("an answer that is neither Yes nor No stands there in the patient's words, 
   fireEvent.click(await screen.findByRole("button", { name: "Import the others" }));
   await atList();
   expect(saves()[0]?.body).toMatchObject({ Health: { Allergies: [{ Do: "Add", Name: "Made-up latex" }] } });
+});
+
+const inChart = (AllergyNum: number, Description: string) => ({
+  AllergyNum,
+  AllergyDefNum: AllergyNum,
+  Description,
+  Reaction: "",
+  IsActive: true,
+  DateTStamp: "2026-11-02T09:00:00-08:00",
+});
+const noAllergies = field(1, "CheckBox", "I have no allergies", "X", { DbLink: "allergiesNone" });
+const aboutLatex = (answer: string) =>
+  field(2, "RadioButtons", "Are you allergic to latex?", answer, {
+    DbLink: "allergy:Made-up latex",
+    PickListVis: "Yes|No",
+    PickListDb: "Yes|No",
+  });
+const wrongForm = () => screen.findByRole("dialog", { name: "Is the form wrong?" });
+const goBack = async (box: HTMLElement) => {
+  const back = within(box).getByRole("button", { name: "Go back" });
+  // Who presses Enter without reading changes nothing.
+  expect(document.activeElement).toBe(back);
+  fireEvent.click(back);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(saves()).toEqual([]);
+  expect(location.search).toContain("Import=761");
+};
+
+test("the form says None and the chart keeps what it has: it isn't closed before somebody says that the form is wrong", async () => {
+  form.Fields = [noAllergies];
+  chart.Allergies = [inChart(1, "Made-up pills"), inChart(2, "Made-up latex")];
+  await open();
+  for (const name of ["Made-up pills", "Made-up latex"]) fireEvent.click(within(lineOf(name)).getByRole("checkbox"));
+  press("Mark as imported");
+  const box = await wrongForm();
+  within(box).getByText(
+    "The form says that the patient has no allergies, but the chart keeps: Made-up pills, Made-up latex.",
+  );
+  await expectNoAxeFaults();
+  await goBack(box);
+  press("Mark as imported");
+  fireEvent.click(within(await wrongForm()).getByRole("button", { name: "Yes, the form is wrong" }));
+  await atList();
+  expect(saves().map(({ body }) => body)).toEqual([{ Source: "EForm", EFormNum: 761, IsImported: true }]);
+});
+
+test("one of two kept: what becomes inactive is asked about, and then whether the form is wrong", async () => {
+  form.Fields = [noAllergies];
+  chart.Allergies = [inChart(1, "Made-up pills"), inChart(2, "Made-up latex")];
+  await open();
+  fireEvent.click(within(lineOf("Made-up latex")).getByRole("checkbox"));
+  press("Import 1 answer");
+  // Nobody has answered about this one by itself: it is because of the form's "None".
+  const stops = within(await screen.findByRole("dialog", { name: "Make it inactive?" }));
+  stops.getByText("The form says that the patient has no allergies.");
+  fireEvent.click(stops.getByRole("button", { name: "Import, and make inactive" }));
+  const box = await wrongForm();
+  within(box).getByText("The form says that the patient has no allergies, but the chart keeps: Made-up latex.");
+  await goBack(box);
+});
+
+test("a form that says None and names one is not closed without the same question", async () => {
+  form.Fields = [noAllergies, aboutLatex("Yes")];
+  chart.Allergies = [inChart(1, "Made-up pills"), inChart(2, "Made-up latex")];
+  await open();
+  press("Mark as imported");
+  const box = await wrongForm();
+  within(box).getByText(
+    "The form says that the patient has no allergies, and names all the same: Made-up latex. The chart keeps: Made-up pills.",
+  );
+  await expectNoAxeFaults();
+  await goBack(box);
+  press("Mark as imported");
+  fireEvent.click(within(await wrongForm()).getByRole("button", { name: "Yes, the form is wrong" }));
+  await atList();
+  expect(saves()).toHaveLength(1);
+});
+
+test("the same where the named one goes into the chart, and for problems", async () => {
+  form.Fields = [noAllergies, aboutLatex("Yes"), field(3, "CheckBox", "None", "X", { DbLink: "problemsNone" })];
+  definitions = [{ AllergyDefNum: 2, Description: "Made-up latex" }];
+  chart.Allergies = [];
+  chart.Problems = [
+    {
+      DiseaseNum: 4,
+      DiseaseDefNum: 4,
+      Description: "Made-up gout",
+      PatNote: "",
+      IsActive: true,
+      DateTStamp: "2026-11-02T09:00:00-08:00",
+    },
+  ] as never;
+  await open();
+  fireEvent.click(within(lineOf("Made-up gout")).getByRole("checkbox"));
+  press("Import 1 answer");
+  const box = await wrongForm();
+  within(box).getByText("The form says that the patient has no allergies, and names all the same: Made-up latex.");
+  within(box).getByText("The form says that the patient has no problems, but the chart keeps: Made-up gout.");
+  await goBack(box);
+});
+
+test("None where the chart has nothing asks nothing", async () => {
+  form.Fields = [noAllergies];
+  chart.Allergies = [];
+  await open();
+  press("Mark as imported");
+  await atList();
+  expect(saves()).toHaveLength(1);
 });
 
 test("an insurance without an answer goes again as it was, with its key, before anything else", async () => {

@@ -24,15 +24,18 @@ import { Cards } from "./Cards";
 import styles from "./Import.module.css";
 import {
   type Around,
+  againstNone,
   changedSince,
   type Edits,
   isNew,
   leftOutIn,
   mixedOf,
   type Row,
+  stoppedByNone,
   stopsOf,
   toCompare,
   unlistedText,
+  writtenTooOf,
 } from "./rows";
 import { type ToList, toListOf, useToList } from "./toList";
 import { insuranceLeft } from "./typed-insurance";
@@ -276,17 +279,33 @@ export function ImportAnswers<A extends Around>({
       const isYes = await question({
         title: stops.length === 1 ? "Make it inactive?" : `Make ${stops.length} entries inactive?`,
         text: (
-          <ul className={styles.stops}>
-            {stops.map(({ key, name, section }) => (
-              <li key={key}>
-                <strong>{name}</strong>
-                {` becomes inactive in the chart (${section}).`}
-              </li>
+          <>
+            {stoppedByNone(stops).map((why) => (
+              <p key={why}>{why}</p>
             ))}
-          </ul>
+            <ul className={styles.stops}>
+              {stops.map(({ key, name, section }) => (
+                <li key={key}>
+                  <strong>{name}</strong>
+                  {` becomes inactive in the chart (${section}).`}
+                </li>
+              ))}
+            </ul>
+          </>
         ),
         yes: "Import, and make inactive",
         isDanger: true,
+      });
+      if (!isYes) return;
+    }
+    const against = againstNone(rows);
+    if (against.length > 0) {
+      const isYes = await question({
+        title: "Is the form wrong?",
+        text: against.map((sentence) => <p key={sentence}>{sentence}</p>),
+        yes: "Yes, the form is wrong",
+        no: "Go back",
+        isCareful: true,
       });
       if (!isYes) return;
     }
@@ -314,6 +333,29 @@ export function ImportAnswers<A extends Around>({
           </ul>
         ),
         yes: areNames ? "Import without it" : count === 0 ? "Mark as imported all the same" : "Import the others",
+        no: "Go back",
+        isCareful: true,
+      });
+      if (!isYes) return;
+    }
+    const also = writtenTooOf(rows);
+    if (also.length > 0) {
+      const isYes = await question({
+        title: "The patient also wrote",
+        text: (
+          <>
+            <ul className={styles.stops}>
+              {also.map(({ key, name, given }) => (
+                <li key={key}>
+                  {`${name}${/[:?]$/.test(name) ? "" : ":"} `}
+                  <strong>{`“${given}”`}</strong>
+                </li>
+              ))}
+            </ul>
+            <p>None of it goes into the chart by itself, and nobody is told of it once the form is imported.</p>
+          </>
+        ),
+        yes: count === 0 ? "I've read it: mark as imported" : "I've read it: import",
         no: "Go back",
         isCareful: true,
       });

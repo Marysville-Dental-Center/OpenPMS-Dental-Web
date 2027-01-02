@@ -3,6 +3,7 @@
 import type { Schemas } from "../../../api/types";
 import type { ListRows } from "../../../app/lists";
 import { type Day, shortDate } from "../../../ui/dates";
+import { fieldOf, nameOf } from "../fill/paper";
 import { hintFor, isSameName, type Names } from "./alike";
 import {
   type Answers,
@@ -84,6 +85,13 @@ export interface Row {
   question?: string | undefined;
   /** Of an eForm: it waits for a person, and the line can't say what to do with it. */
   isWaiting?: boolean | undefined;
+  /**
+   * Of an eForm that says "None" of the line's section. "stops": an entry of the chart, where the form names none. "keeps": one that stays, as the form
+   * names others all the same. A list: the line of that "None" itself, with those others.
+   */
+  none?: "stops" | "keeps" | readonly string[] | undefined;
+  /** Of a medical history: the patient wrote it into a box that no field of the chart belongs to. */
+  isWrittenToo?: boolean | undefined;
   /** Of an eForm: what is sent when it is ticked. */
   does?: Does | undefined;
   /** Of an eForm: why a value can't be taken. */
@@ -597,11 +605,34 @@ const isElse = ({ kind, given, nowText, valueText, isSettled, section }: Row): b
   !isSettled &&
   Boolean(given?.trim()) &&
   valueText.trim() !== nowText.trim();
-/** What a form says and would be left out, and nobody has decided that. */
+const saysNone = (section: string) => `The form says that the patient has no ${section.toLowerCase()}`;
+/** Why these become inactive, where the patient didn't answer about them one by one but ticked "None". */
+export const stoppedByNone = (stops: readonly Row[]): readonly string[] => [
+  ...new Set(stops.flatMap(({ none, section }) => (none === "stops" ? [`${saysNone(section)}.`] : []))),
+];
+
+/**
+ * Where the form says "None" and the chart keeps one all the same, or the form names one itself. One of the two is wrong, and a person says which before
+ * the form is closed: afterwards nothing tells of it any more.
+ */
+export const againstNone = (rows: readonly Row[]): readonly string[] =>
+  ["Allergies", "Problems"].flatMap((section) => {
+    const own = rows.filter((row) => row.section === section && row.none);
+    const namesOf = (none: Row["none"]) =>
+      own.flatMap((row) => (row.none === none && !row.isTicked ? [row.name] : [])).join(", ");
+    const says = saysNone(section);
+    const named = own.flatMap(({ none }) => (typeof none === "object" ? none : []));
+    const [kept, others] = [namesOf("stops"), namesOf("keeps")];
+    if (named.length > 0)
+      return [`${says}, and names all the same: ${named.join(", ")}.${others && ` The chart keeps: ${others}.`}`];
+    return kept ? [`${says}, but the chart keeps: ${kept}.`] : [];
+  });
+
+/** What a form says and would be left out, and nobody has decided that. What stands against a "None" is asked about by itself. */
 export const leftOutIn = (rows: readonly Row[], edits: Edits): readonly Row[] =>
   rows.filter((row) => {
     const { key, unlisted, isTicked, does, isWaiting } = row;
-    if (isTicked || edits[key]?.isTicked !== undefined) return false;
+    if (isTicked || row.none || edits[key]?.isTicked !== undefined) return false;
     return (
       (isWaiting && !unlisted?.toList) || ofHealth.includes(does?.to) || (unlisted && !unlisted.inChart) || isElse(row)
     );
@@ -738,8 +769,49 @@ function healthRows(around: Around, form: Answers): Row[] {
     ...boxRows("allergy:", "Allergies", entries.allergies, around.known.allergies, form),
     ...medicationRows(entries.medications, form),
     ...boxRows("problem:", "Problems", entries.problems, around.known.problems, form),
+    ...writtenToo(around.fields),
   ];
 }
+
+const nameless = "In a box without a name";
+/** A box that says nothing by its words. */
+const isNoNews = (text: string) => /^(?:no|none|nothing|n\/?a|-+)\.?$/i.test(text.trim());
+/**
+ * "Other allergies not listed above" is a box of the practice's own, and the chart has no field for it. So each that is filled has a line, by its label on
+ * the paper, and is asked about before the form is closed.
+ */
+function writtenToo(fields: readonly SheetField[]): Row[] {
+  const onPaper = fields.map((field) => fieldOf(field, ""));
+  return onPaper
+    .filter(
+      ({ FieldType, FieldName, FieldValue }) => FieldType === "InputField" && FieldName === "misc" && FieldValue.trim(),
+    )
+    .map((field) => {
+      const name = nameOf(field, onPaper);
+      return {
+        ...shown(
+          `also ${field.SheetFieldNum}`,
+          "Also written by the patient",
+          name === "Field" ? nameless : name,
+          "",
+          field.FieldValue.trim(),
+        ),
+        hint: "It doesn't go into the chart by itself. Enter by hand what belongs there.",
+        isWrittenToo: true,
+      };
+    });
+}
+const ofHealthWords =
+  /allerg|reaction|condition|problem|illness|disease|medication|medicine|surger|operation|hospital|pregnan/i;
+/**
+ * What is asked about before the form is closed: only what may be about health, or else the doctor's name would bring the question at nearly every
+ * history, and it would be clicked away unread. Of a box without a name nobody can know.
+ */
+export const writtenTooOf = (rows: readonly Row[]): readonly Row[] =>
+  rows.filter(
+    ({ isWrittenToo, name, given }) =>
+      isWrittenToo && !isNoNews(given ?? "") && (name === nameless || ofHealthWords.test(name)),
+  );
 
 // ---- All of them, with what somebody has changed ----------------------------------------------------------------------------------------
 

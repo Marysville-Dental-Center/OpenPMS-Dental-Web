@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The lines of an eForm in the import window: what is ticked at the start, what waits for a person, and what is sent.
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { openedOf } from "../eform/draft";
 import { type AroundEForm, bodyOfEForm, matchMedications, pendingOf, rowsOfEForm, vitalIn } from "./eform-rows";
 import { type Chart, changedSince, type Edits, isNew, leftOutIn, stopsOf } from "./rows";
@@ -329,17 +329,88 @@ test("typed names: what the chart has isn't added again, what it has and the for
   ]);
 });
 
-test("a name typed beside its own box: the box counts, unless it was typed in another spelling", () => {
-  const Allergies = [allergy(1, "Made-up pills")];
-  const empty = box("allergy:Made-up pills", "");
-  expect(short(aroundOf([empty, text("allergiesOther", "Made-up pills")], { Allergies }))).toEqual([
-    ["Made-up pills", "Make inactive", true],
+describe("a name typed beside its own box or question", () => {
+  const pills = "Made-up pills";
+  const inChart = { Allergies: [allergy(1, pills)] };
+  const given = (around: AroundEForm) =>
+    rowsOfEForm(around).map((row) => [row.name, row.valueText, row.isTicked, row.given]);
+
+  test.each([pills, "made-up PILLS"])("the box is empty: %s counts as any name that was typed", (typed) => {
+    for (const empty of [box(`allergy:${pills}`, ""), yesNo(`allergy:${pills}`, "")]) {
+      expect(short(aroundOf([empty, text("allergiesOther", typed)]))).toEqual([[typed, "Add", true]]);
+      // The patient wrote it, so nothing offers to take it away.
+      expect(short(aroundOf([empty, text("allergiesOther", typed)], inChart))).toEqual([[pills, "", false]]);
+    }
+  });
+
+  test.each([pills, "made-up PILLS"])("the question says No: %s is shown with both, and a person decides", (typed) => {
+    const around = aroundOf([yesNo(`allergy:${pills}`, "N"), text("allergiesOther", typed)]);
+    expect(given(around)).toEqual([[typed, "Add", false, `No, and written: ${typed}`]]);
+    const has = aroundOf([yesNo(`allergy:${pills}`, "N"), text("allergiesOther", typed)], inChart);
+    expect(given(has)).toEqual([[pills, "Make inactive", false, `No, and written: ${typed}`]]);
+    for (const one of [around, has]) expect(rowsOfEForm(one)[0]?.hint).toMatch(/says both.*ask the patient/i);
+  });
+
+  test("its question isn't shown any more: the No that stands in it is no answer", () => {
+    const question = yesNo(`allergy:${pills}`, "N");
+    const around = aroundOf([question, text("allergiesOther", pills)], {}, { hidden: [question.EFormFieldNum] });
+    expect(short(around)).toEqual([[pills, "Add", true]]);
+    const has = aroundOf([question, text("allergiesOther", pills)], inChart, { hidden: [question.EFormFieldNum] });
+    expect(short(has)).toEqual([[pills, "", false]]);
+  });
+
+  test("the box is ticked, or its answer can't be told: one line, the box's own", () => {
+    const Gold = box("allergy:Made-up gold", "X");
+    expect(short(aroundOf([Gold, text("allergiesOther", "made-up gold")]))).toEqual([["Made-up gold", "Add", true]]);
+    const unclear = { ...yesNo("allergy:Made-up gold", "Ja"), PickListVis: "Ja|Nein", PickListDb: "Ja|Nein" };
+    expect(short(aroundOf([unclear, text("allergiesOther", "Made-up gold")]))).toEqual([
+      ["Made-up gold", "Add", false],
+    ]);
+  });
+
+  test("what was typed into a field that isn't shown any more is offered with a word, and never ticked", () => {
+    const type = text("problemsOther", "Made-up tobacco");
+    const rows = rowsOfEForm(
+      aroundOf([type, text("problemsOther", "Made-up cough")], {}, { hidden: [type.EFormFieldNum] }),
+    );
+    expect(rows.map(({ name, isTicked }) => [name, isTicked])).toEqual([
+      ["Made-up tobacco", false],
+      ["Made-up cough", true],
+    ]);
+    expect(rows[0]?.hint).toMatch(/doesn't show this question any more/);
+  });
+
+  test("a form with two fields for other problems: what stands in each has its line", () => {
+    const first = text("problemsOther", "Made-up tobacco");
+    const second = text("problemsOther", "Made-up cough, Made-up TOBACCO");
+    const own = box("problem:Made-up cough", "");
+    expect(short(aroundOf([first, own, second]))).toEqual([
+      ["Made-up tobacco", "Add", true],
+      ["Made-up cough", "Add", true],
+    ]);
+    expect(short(aroundOf([text("problemsOther", ""), own, second])).map(([name]) => name)).toEqual([
+      "Made-up cough",
+      "Made-up TOBACCO",
+    ]);
+  });
+});
+
+test("a form with two lists of medications: what stands on either is there, and each is added once", () => {
+  const list = (names: readonly string[]) =>
+    field("MedicationList", "", JSON.stringify(names.map((MedName) => ({ MedName, StrengthFreq: "" }))), {
+      ValueLabel: "{}",
+    });
+  const Medications = [medication(1, "Made-up one"), medication(2, "Made-up two"), medication(3, "Made-up three")];
+  const two = aroundOf([list(["Made-up one", "Made-up new"]), list(["Made-up TWO", "made-up NEW"])], { Medications });
+  expect(short(two).map(([name, does]) => [name, does])).toEqual([
+    ["Made-up one", ""],
+    ["Made-up two", ""],
+    ["Made-up three", "Make inactive"],
+    ["Made-up new", "Add"],
   ]);
-  expect(short(aroundOf([empty, text("allergiesOther", "made-up pills")], { Allergies }))).toEqual([
-    ["Made-up pills", "", false],
-  ]);
-  const checked = box("allergy:Made-up gold", "X");
-  expect(short(aroundOf([checked, text("allergiesOther", "made-up gold")]))).toEqual([["Made-up gold", "Add", true]]);
+  // A text instead of a list doesn't say what was left out.
+  const words = field("MedicationList", "", "as before", { ValueLabel: "{}" });
+  expect(short(aroundOf([list(["Made-up one"]), words], { Medications }))[2]?.[1]).toBe("");
 });
 
 test("problems go the same way, by their own numbers", () => {
