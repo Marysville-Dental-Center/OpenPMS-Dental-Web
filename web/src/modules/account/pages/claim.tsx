@@ -250,28 +250,33 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
     const said = isInDoubt(failed.error) ? "No answer came." : wordsOf(failed.error);
     tell({ kind: "warning", text: `The payment is saved. Not all procedures were marked received: ${said}` });
   };
-  /** As after a payment: once no row is open the claim is received, and what the patient paid too much on it is moved. Why it isn't, or nothing. */
-  const receiveClaim = async (): Promise<string | undefined> => {
+  /** As after a payment: once no row is open the claim is received, and what the patient paid too much on it is moved. `open`: why it isn't. `hasNext`: a claim of the next insurance waits for it. */
+  const receiveClaim = async (): Promise<{ open?: string | undefined; hasNext?: boolean }> => {
     const { data: fresh } = await askApi("getClaimEdit", { Path: { ClaimNum } });
     const isOpen = fresh.ClaimProcs.some((one) => one.Status === "NotReceived" && !one.IsOverpay);
-    if (isOpen || fresh.Claim.ClaimStatus === "R") return undefined;
+    if (isOpen || fresh.Claim.ClaimStatus === "R") return {};
     const received = { ClaimStatus: "R" };
     const fault = saveFault(fresh, received, lists);
     const body = saveBody(fresh, received, { today });
-    if (fault || !body) return fault;
+    if (fault || !body) return { open: fault };
     const saved = await saves.save(body, fresh.Claim.ETag);
-    if (!saved.ok) return isInDoubt(saved.error) ? "No answer came, so look at its status." : wordsOf(saved.error);
+    if (!saved.ok)
+      return { open: isInDoubt(saved.error) ? "No answer came, so look at its status." : wordsOf(saved.error) };
     await moveRest("The claim is received.");
-    if (!lists.isOn("ClaimPrimaryReceivedRecalcSecondary")) return undefined;
+    const isToCount = lists.isOn("ClaimPrimaryReceivedRecalcSecondary");
+    const isAsked = lists.isOn("PromptForSecondaryClaim") && rights.may("ClaimSend");
+    let hasNext = false;
+    if (!isToCount && !isAsked) return {};
     for (const next of nextClaims(fresh)) {
-      const again = await saves.recalculateNext(next);
-      if (!again.ok)
+      const again = await saves.recalculateNext(next, isToCount);
+      if (again.ok) hasNext ||= again.isHeld && isAsked;
+      else
         tell({
           kind: "warning",
           text: `The claim is received. The estimates of the next insurance's claim were not worked out anew: ${wordsOf(again.error)}`,
         });
     }
-    return undefined;
+    return { hasNext };
   };
   /** The payment of an ortho treatment goes to the claim with its banding, where the practice or the carrier wants them together. */
   const payOnBanding = async (rows: readonly ClaimProc[]) => {
@@ -290,7 +295,10 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
       }
       const nameOf = (number: number) =>
         data.ClaimProcs.find((one) => one.ClaimProcNum === number)?.CodeSent || "A procedure";
-      const open = left.length === 0 ? await receiveClaim().catch((error: unknown) => wordsOf(error)) : undefined;
+      const { open, hasNext = false } =
+        left.length === 0
+          ? await receiveClaim().catch((error: unknown) => ({ open: wordsOf(error), hasNext: false }))
+          : { open: undefined };
       const wrong = [
         left.length > 0 && leftText(rows.length, left, nameOf),
         open && `The procedures are received with 0.00, but the claim is not marked as received: ${open}`,
@@ -300,8 +308,7 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
         const there = banding ? [{ text: "Go to the claim with the banding", address: bandingAddress(banding) }] : [];
         setMessage({ text: wrong.join(" "), isDoubt: left.some((one) => one.isDoubt), waitsFor: there });
       } else if (banding) {
-        const isNext = lists.isOn("PromptForSecondaryClaim") && rights.may("ClaimSend") && nextClaims(data).length > 0;
-        const next = isNext ? " There is a claim of the next insurance for it: look at it in the account." : "";
+        const next = hasNext ? " There is a claim of the next insurance for it: look at it in the account." : "";
         if (rows.length > 0)
           tell({ kind: next ? "warning" : "done", text: `Received there with 0.00. Enter the payment here.${next}` });
         router.history.push(bandingAddress(banding));

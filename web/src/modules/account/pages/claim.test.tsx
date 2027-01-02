@@ -1398,7 +1398,7 @@ test("an ortho payment that belongs to the claim with the banding: received here
 
 test("a claim of the next insurance that waits is worked out anew and named, as nobody is asked about it then", async () => {
   prefs = { ...prefs, ...consolidated, PromptForSecondaryClaim: "1", ClaimPrimaryReceivedRecalcSecondary: "1" };
-  others = { "/claims/15/Edit": dataOf({ claim: { ClaimNum: 15, ETag: '"n1"' } }) };
+  others = { "/claims/15/Edit": dataOf({ claim: { ClaimNum: 15, ClaimStatus: "H", ETag: '"n1"' } }) };
   claim = autoClaim({
     PatPlans: [
       { PatPlanNum: 1, InsSubNum: 71, Ordinal: 1 },
@@ -1417,6 +1417,25 @@ test("a claim of the next insurance that waits is worked out anew and named, as 
     { Claim: {}, Recalculate: true },
     '"n1"',
   ]);
+});
+
+test("a claim of the next insurance that went out already stays as it is, and isn't named", async () => {
+  prefs = { ...prefs, ...consolidated, PromptForSecondaryClaim: "1", ClaimPrimaryReceivedRecalcSecondary: "1" };
+  others = { "/claims/15/Edit": dataOf({ claim: { ClaimNum: 15, ClaimStatus: "S" } }) };
+  claim = autoClaim({
+    PatPlans: [
+      { PatPlanNum: 1, InsSubNum: 71, Ordinal: 1 },
+      { PatPlanNum: 2, InsSubNum: 72, Ordinal: 2 },
+    ],
+    OtherClaimProcs: [row(9, 11, { ClaimNum: 15, InsSubNum: 72 })],
+  });
+  const router = open();
+  await list();
+  press("Enter Payment");
+  await goThere();
+  await waitFor(() => expect(router.history.location.href).toBe("/claims/40?enter=banding"));
+  expect(screen.queryByText(/claim of the next insurance/)).toBeNull();
+  expect(sent.filter(({ name }) => name.startsWith("POST /claims/15/"))).toEqual([]);
 });
 
 test("with another procedure still open this claim isn't received yet", async () => {
