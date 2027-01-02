@@ -666,7 +666,8 @@ function pickedRows(around: AroundEForm): Row[] {
           Phone: saidOf("CarrierPhone"),
         };
       } else from = around.picked.get(answer);
-      if (!from) return [{ ...row("Existing"), hint: "The insurance that was picked isn't there any more." }];
+      const gone = "The insurance that was picked isn't there any more.";
+      if (!from) return [{ ...row("Existing"), hint: gone, isWaiting: true }];
       const { PatNumSubscriber, CarrierName, SubscriberID, ...others } = from;
       const subscriber = nameIn(PatNumSubscriber);
       const said = [

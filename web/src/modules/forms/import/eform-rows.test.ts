@@ -487,6 +487,7 @@ test("an insurance that lacks something, is there already or is gone can't be ti
   expect(hintOf([choice("New"), self])).toMatch(/subscriber ID is blank/);
   expect(hintOf([choice("New"), text("ins1CarrierName", "Made-up Dental", under)])).toMatch(/No subscriber/);
   expect(hintOf([choice("InsSubNum:12")])).toMatch(/isn't there any more/);
+  expect(leftOutIn(rowsOfEForm(aroundOf([choice("InsSubNum:12")])), {})).toHaveLength(1);
   const picked = new Map([
     ["InsSubNum:12", { PatNumSubscriber: 911, CarrierName: "Made-up Dental", SubscriberID: "EX1", GroupNum: "G7" }],
   ]);
