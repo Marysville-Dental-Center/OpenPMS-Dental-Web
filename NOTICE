@@ -376,6 +376,12 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       from OpenPmsDental/User Controls/ControlImageDisplay.cs
       (CopyToClipboard, ToolBarPasteTypeAndKey)
       (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
+  web/src/modules/imaging/taking/AlwaysRotate.tsx
+    each later image for a slot comes turned like the one that was turned,
+    written anew
+      from ImagingCapture/Session/CaptureSessionController.Retake.cs
+      (CanAlwaysRotateSlot, SetSlotRotation) and CaptureSessionText.cs beside
+      it (GetAlwaysRotateText), the fork's own part, AGPL-3.0-or-later
   web/src/modules/imaging/taking/useWanted.ts and useStart.ts beside it
     a slot of a mount is taken again from Imaging: its image moves when the
     series begins, written anew

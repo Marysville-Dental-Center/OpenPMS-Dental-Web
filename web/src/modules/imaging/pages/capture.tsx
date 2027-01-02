@@ -76,12 +76,14 @@ function OnePatient({ patNum, module }: { patNum: number; module: Schemas["Image
   if (module.Family.Members.find((one) => one.PatNum === patNum)?.PatStatus === "Deleted")
     return <Empty title="This patient was deleted" />;
   if (!lists || !own) return answer.error ? <NotRead error={answer.error} onRetry={answer.refetch} /> : <Loading />;
+  const madeOf = lists.MountDefs.find((one) => one.MountDefNum === running?.layout);
   if (running)
     return (
       <Running
         key={running.series}
         series={running.series}
         of={running.of}
+        madeOf={madeOf && { number: madeOf.MountDefNum, name: madeOf.Description }}
         patient={patient}
         lists={own}
         about={aboutOf(running.of, lists)}

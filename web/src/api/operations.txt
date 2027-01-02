@@ -1360,6 +1360,7 @@ setReactivationStatus
 setRecallStatuses
 setRecallTypeTriggers
 setRequiredFieldConditions
+setSlotRotation
 setSpeechDevices
 setSpeechReviewAssistants
 setSupplyOnHand

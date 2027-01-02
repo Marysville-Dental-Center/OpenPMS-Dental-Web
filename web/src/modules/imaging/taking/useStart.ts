@@ -19,6 +19,8 @@ export type Into =
 export interface Begun {
   series: string;
   of: SeriesOf;
+  /** The layout of which its mount was made just now. */
+  layout?: number;
 }
 
 export function useStart(patNum: number, onBegun: (begun: Begun) => void) {
@@ -82,6 +84,7 @@ export function useStart(patNum: number, onBegun: (begun: Begun) => void) {
       const from = { PatNum: patNum, ImagingDeviceNum: device, ...(provider !== 0 && { ProvNum: provider }) };
       const of = { PatNum: patNum, ImagingDeviceNum: device, ProvNum: provider || null, IsOver: false };
       const before = (await readBeside()).Series;
+      const made = into.is === "layout" && { layout: into.number };
       let MountNum: number | null = null;
       let target: { MountNum: number; Next: number[] } | { DocCategory: number };
       if (into.is === "single") target = { DocCategory: into.category };
@@ -98,13 +101,14 @@ export function useStart(patNum: number, onBegun: (begun: Begun) => void) {
       try {
         const { Series, Slots, Why8Bits } = await beginSeries({ ...from, ...target });
         const DocCategory = into.is === "single" ? into.category : null;
-        onBegun({ series: Series, of: { ...of, MountNum, DocCategory, Slots, Why8Bits } });
+        onBegun({ series: Series, of: { ...of, MountNum, DocCategory, Slots, Why8Bits }, ...made });
       } catch (error) {
         if (error instanceof ApiError && error.status < 500 && error.status > 0) throw error;
         // Nobody knows. What the web server says now does.
         const now = await readBeside().catch(() => null);
         const isOurs = now?.Of?.PatNum === patNum && now.Of.MountNum === MountNum && !now.Of.IsOver;
-        if (now?.Series && now.Series !== before && now.Of && isOurs) onBegun({ series: now.Series, of: now.Of });
+        if (now?.Series && now.Series !== before && now.Of && isOurs)
+          onBegun({ series: now.Series, of: now.Of, ...made });
         // One that has begun and can't be told for this one is no reason to say that none has.
         else
           throw new Stop(

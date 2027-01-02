@@ -23,6 +23,7 @@ import { lieChange, lieOf, rotate } from "../changes/lie";
 import { imageIn } from "../changes/mounts";
 import { toEdit, toRetake } from "../changes/rights";
 import { numberingOf, teethWords } from "../teeth";
+import { AlwaysRotate, type MadeOf } from "./AlwaysRotate";
 import { Large, useSingle } from "./Large";
 import { MountNow } from "./MountNow";
 import { only, skip, takeLast, takeNext } from "./order";
@@ -42,6 +43,8 @@ import { incompleteWords, saidOf, type Way, whyNotNow } from "./words";
 interface RunningProps {
   series: string;
   of: SeriesOf;
+  /** Undefined: the mount was there before, or the page was opened anew. */
+  madeOf: MadeOf | undefined;
   patient: PatientRow | undefined;
   lists: Lists;
   /** "Dr. Example · Sensor in Room 2" */
@@ -52,7 +55,7 @@ interface RunningProps {
 
 const orders = new Set(["Opening", "Ready", "Receiving", "Storing", "AllTaken"]);
 
-export function Running({ series, of, patient, lists, about, onOver }: RunningProps) {
+export function Running({ series, of, madeOf, patient, lists, about, onOver }: RunningProps) {
   const { PatNum, MountNum } = of;
   const memory = useQueryClient();
   const router = useRouter();
@@ -404,6 +407,9 @@ export function Running({ series, of, patient, lists, about, onOver }: RunningPr
                   >
                     Retake
                   </Button>
+                )}
+                {shownSlot && madeOf && MountNum !== null && isRunning && (
+                  <AlwaysRotate slot={shownSlot} madeOf={madeOf} mountNum={MountNum} />
                 )}
               </div>
             )}

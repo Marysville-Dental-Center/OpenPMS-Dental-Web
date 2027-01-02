@@ -1262,6 +1262,14 @@ export function savesOf({ patients, change }) {
       tellMount(MountNum, "created");
       return mountOf(MountNum);
     },
+    "POST /mountitems/{}/RotateOnAcquire": ({ nums: [slot], session, given: { MountDefNum, DegreesRotated } }) => {
+      needs(session, "Setup");
+      const item = [...made.values()].flatMap(({ slots }) => slots).find((one) => one.MountItemNum === slot);
+      const ofLayout = layouts.get(MountDefNum)?.find((one) => one.ItemOrder === item?.ItemOrder);
+      if (!ofLayout) throw refuse(409, "not_in_layout", "The layout has no such slot");
+      for (const one of [item, ofLayout]) one.RotateOnAcquire = DegreesRotated;
+      return item;
+    },
     "GET /mountdefs/{}/Whole": ({ nums: [MountDefNum] }) => {
       const def = lists.MountDefs.find((one) => one.MountDefNum === MountDefNum);
       if (!def) throw refuse(404, "not_found", "There is no such layout");

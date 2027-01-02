@@ -40,6 +40,8 @@ Single images stand one after the other, and above them which teeth the next one
 | A click on an empty slot | It is taken next. Also when its turn has passed |
 | A click on a filled slot | Its image shows large. Nothing is ordered by this |
 | **Retake** (Image Create and Image Edit) | The image goes out of its slot first and stays beside the mount, called "Retake:" and its slot (`retakeMountImage`); only when that is done the slot is ordered, after the others. **Put the image back** takes the order back: first the helper's word that the slot isn't taken, then the image goes into it again, with its description |
+| **Rotate** | The image is turned by 90 degrees |
+| **Always rotate this slot** (Setup) | Only after the image was turned, and only if its mount was made from a layout for this series: after a reload the page doesn't know the layout any more. From now on each new image for the slot comes turned like this one, in this mount and in new ones of the layout (`setSlotRotation`). Images that are there stay as they are |
 | **Skip** | The slot is left empty. When all others are taken, the empty ones are offered |
 | **End** | Tells the helper once. What the second press means the helper decides, so the button rests a moment after each press and never sends one again by itself |
 | Arrow keys | From slot to slot |
@@ -84,4 +86,4 @@ No name stands in the address of a request, in the title or in the browser's sto
 - **The camera** has a [place of its own](camera.md). Quick photos and the Video window aren't there yet.
 - **An image file into a slot:** the page leads to Imaging and names the slot.
 - **Recover recent captures:** a helper keeps no image once it is filed.
-- **A second exposure for a filled slot without Retake**, teeth for single images, "Always rotate this slot", "Request undelivered images again" outside a failure.
+- **A second exposure for a filled slot without Retake**, "Request undelivered images again" outside a failure.

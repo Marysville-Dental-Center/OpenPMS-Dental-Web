@@ -173,7 +173,7 @@ async function serve(address: string, { method = "GET", body }: RequestInit = {}
       Capture: { ProvNumRadiograph: 21 },
     });
   }
-  if (path === "/mounts/7/View") return json(200, view());
+  if (path === "/mounts/7/View") return json(200, (views[path] ?? view)());
   if (name.startsWith("PUT /documents/")) return json(200, { DocNum: Number(path.split("/")[2]), ...given });
   const other = views[path];
   if (other) return json(200, other());
@@ -663,6 +663,65 @@ test("End twice in one moment is one End, and its lost answer isn't sent again",
   fireEvent.click(button("End"));
   await screen.findByText(/nobody knows whether the helper was told/);
   expect(sent("/stop")).toHaveLength(1);
+});
+
+test("an image that was turned: the slot can turn each later one, if the mount was made for this series", async () => {
+  granted = ["ImageCreate", "ImageEdit", "ImagingModule", "Setup"];
+  let lies = 0;
+  let turns = 0;
+  const made = view();
+  views = {
+    "/mounts/7/View": () => ({
+      ...made,
+      Items: made.Items.map((one) => (one.MountItemNum === 702 ? { ...one, RotateOnAcquire: turns } : one)),
+      Documents: [documentOf(5002, 702)].map(({ Document, ...one }) => ({
+        ...one,
+        Document: { ...Document, DegreesRotated: lies },
+      })),
+    }),
+  };
+  open();
+  await choose(/Bitewings, 4/);
+  await choose(/Sensor in Room 2/);
+  await press(START);
+  const now = await stream();
+  act(() => now.onopen?.());
+  now.say({ Is: "Helper", IsConnected: true }, image(2, "Filed"), ready());
+  await screen.findByRole("button", { name: "Rotate" });
+  expect(screen.queryByRole("button", { name: "Always rotate this slot" })).toBeNull();
+  lies = 90;
+  instead = [["POST /mountitems/702/RotateOnAcquire", no(409, "not_in_layout")]];
+  await press("Rotate");
+  await press("Always rotate this slot");
+  await screen.findByText(/^Always rotate this slot: /);
+  await expectNoAxeFaults();
+  instead = [
+    [
+      "POST /mountitems/702/RotateOnAcquire",
+      () => {
+        turns = 90;
+        return json(200, { MountItemNum: 702, RotateOnAcquire: 90 });
+      },
+    ],
+  ];
+  await press("Always rotate this slot");
+  await screen.findByText('Slot 2 of "Bitewings, 4" now turns 90 degrees on acquire.');
+  expect(sent("/RotateOnAcquire").at(-1)?.body).toEqual({ MountDefNum: expect.any(Number), DegreesRotated: 90 });
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Always rotate this slot" })).toBeNull());
+});
+
+test("a mount that was there before: nobody knows its layout, so no slot of it is set", async () => {
+  granted = ["ImageCreate", "ImageEdit", "ImagingModule", "Setup"];
+  views = {
+    "/mounts/7/View": () => {
+      const made = view();
+      const { Document, ...one } = documentOf(5002, 702);
+      return { ...made, Documents: [{ ...one, Document: { ...Document, DegreesRotated: 90 } }] };
+    },
+  };
+  await running(image(2, "Filed"), ready());
+  await screen.findByRole("button", { name: "Rotate" });
+  expect(screen.queryByRole("button", { name: "Always rotate this slot" })).toBeNull();
 });
 
 test("a retake: the image goes out of its slot first, then the slot is ordered; it can be taken back", async () => {

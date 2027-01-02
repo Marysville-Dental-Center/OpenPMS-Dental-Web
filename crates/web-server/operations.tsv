@@ -1360,6 +1360,7 @@ POST	/reactivations/SetStatus	setReactivationStatus	save
 POST	/recalls/SetStatus	setRecallStatuses	save
 POST	/recalltypes/{RecallTypeNum}/Triggers	setRecallTypeTriggers	save
 PUT	/requiredfields/{RequiredFieldNum}/Conditions/{ConditionType}	setRequiredFieldConditions	save
+POST	/mountitems/{MountItemNum}/RotateOnAcquire	setSlotRotation	save
 PUT	/speech/devices	setSpeechDevices	save
 PUT	/speech/reviewassistants	setSpeechReviewAssistants	save
 POST	/supplies/{SupplyNum}/SetOnHand	setSupplyOnHand	save
