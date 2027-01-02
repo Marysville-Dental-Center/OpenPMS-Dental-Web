@@ -46,11 +46,14 @@ export function open(
     instead,
     prefs = {},
     has = ["FamilyModule"],
+    can = [],
   }: {
     instead?: (asked: Asked) => object | undefined;
     prefs?: Record<string, string>;
     /** What somebody may do. */
     has?: readonly string[];
+    /** What this server lists beside what every one can. */
+    can?: readonly (readonly [Path: string, feature: string])[];
   } = {},
 ) {
   cleanup();
@@ -82,7 +85,7 @@ export function open(
     }),
     "GET /capabilities": () => ({
       TimeZone: "America/Los_Angeles",
-      Parts: [],
+      Parts: [{ Name: "x", Resources: can.map(([Path, feature]) => ({ Path, Since: "1.1", Features: [feature] })) }],
       Implementation: "Made up",
       Version: "1.2.3",
       ApiVersion: "1.0",

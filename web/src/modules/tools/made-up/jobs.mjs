@@ -117,7 +117,16 @@ export function jobRoutes({ today, needs, refuse }) {
         Object.assign(run, { Done: run.Total, State: "Done", SubscribersMoved: 4 });
       }),
     "POST /workflow/billingcharges/FamilyBalancer": ({ body }) =>
-      begin({ JobNum: 1, JobType: "FamilyBalancer", Tool: body.Tool, State: "Running", Output: [], PaymentsMade: 0 }),
+      body.PreviewOnly
+        ? { Families: 4, TransfersToDelete: body.DeleteTransfers ? 6 : 0, PaymentsKept: 1 }
+        : begin({
+            JobNum: 1,
+            JobType: "FamilyBalancer",
+            Tool: body.Tool,
+            State: "Running",
+            Output: [],
+            PaymentsMade: 0,
+          }),
     "GET /workflow/billingchargeruns/{}": ({ nums: [RunNum], pass }) => {
       if (!runs.has(RunNum)) return pass;
       return look(RunNum, (run) => {

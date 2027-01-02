@@ -31,6 +31,23 @@ export function faultOf(tool: Request["Tool"], draft: Draft, today: Day): string
 export const deletes = (tool: Request["Tool"], draft: Draft): boolean =>
   tool === "RecreateSplits" ? draft.recreateDeletes : tool !== "InsuranceOverpayments" && draft.deletes;
 
+/** What is deleted, in numbers, before anybody says yes. */
+export function previewText({
+  Families,
+  TransfersToDelete,
+  PaymentsKept,
+}: Schemas["WorkflowFamilyBalancerPreview"]): string {
+  const many = (count: number, one: string, more: string) =>
+    `${count.toLocaleString("en-US")} ${count === 1 ? one : more}`;
+  return [
+    `${many(TransfersToDelete, "income transfer", "income transfers")} of ${many(Families, "family", "families")} would be deleted now.`,
+    PaymentsKept > 0 &&
+      `${many(PaymentsKept, "payment that looks like one stays", "payments that look like one stay")}.`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
 /** Only what the tool has: the server refuses anything else. */
 export function requestOf(Tool: Request["Tool"], draft: Draft, PatNum: number | null): Request {
   const own = { Tool, ...(PatNum && { PatNum }) };

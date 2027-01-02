@@ -329,6 +329,20 @@ test("without the permission it says which one; without a kind one chooses", asy
   expect(links.map((one) => one.getAttribute("href"))).toEqual(Array(2).fill("/tools/merge/insurance-plans"));
 });
 
+test("combining employers needs the permission only where the server asks for it", async () => {
+  const address = "/tools/merge/employers?from=92&into=91";
+  const can = [["/employers/Combine", "AsksPermission"]] as const;
+  open(address, { has: ["Setup"], can });
+  expect((await screen.findByText(/You need the permission/)).textContent).toContain("Insurance Carrier Combine");
+  expect(screen.queryByRole("button", { name: "Merge" })).toBeNull();
+  const { of } = open(address, { has: ["InsCarrierCombine"], can });
+  await merge();
+  await screen.findByText(/Employers combined/);
+  expect(of("POST /employers/Combine")).toHaveLength(1);
+  open(address, { has: ["Setup"] });
+  await ready();
+});
+
 test("an insurance plan that isn't there any more is no silent gap", async () => {
   open("/tools/merge/insurance-plans?from=899&into=801", { has });
   await screen.findByText("This insurance plan can't be found");

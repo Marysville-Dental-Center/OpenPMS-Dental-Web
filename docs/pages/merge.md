@@ -35,7 +35,7 @@ The two stand in the address by number, never by name, so that a list can lead h
 | `problems` | Deleted | Problem, ICD-10, SNOMED CT | After the merge | `ProblemDefEdit` | `mergeDiseaseDefs` |
 | `insurance-plans` | Deleted | Every field of Edit Insurance Plan, and the benefits, each with both values | Subscribers | `InsPlanMerge` | `listInsPlansShown`, `getInsPlan`, `listBenefits`, `mergeInsPlans` |
 | `carriers` | Deleted | The twelve that the window compares. What only the one that stays has is no difference | Subscribers | `InsCarrierCombine` | `listRecordUses`, `combineCarriers` |
-| `employers` | Deleted | Employer | Patients, subscribers | | `listRecordUses`, `combineEmployers` |
+| `employers` (needs `InsCarrierCombine` where the server lists `AsksPermission`) | Deleted | Employer | Patients, subscribers | | `listRecordUses`, `combineEmployers` |
 
 ## Rules of single kinds
 

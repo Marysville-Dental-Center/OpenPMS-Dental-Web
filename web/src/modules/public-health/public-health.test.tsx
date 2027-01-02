@@ -258,6 +258,21 @@ test("a deletion goes with the version the question was about: what a colleague 
   await screen.findByRole("heading", { name: "Class 2A" });
 });
 
+test("deleting a group needs the permission only where the server asks for it, and not for an empty one of today", async () => {
+  const can = [["/screengroups/{ScreenGroupNum}", "AsksPermission"]] as const;
+  const at = async (group: number, more: object) => {
+    open(`/public-health?group=${group}`, { has: [], ...more });
+    await screen.findByRole("heading", { name: group === 11 ? "Class 2A" : "Class 2B" });
+    return within(screen.getByRole("main")).getByRole("button", { name: /^Delete/ });
+  };
+  const isOff = (button: HTMLElement) => button.getAttribute("aria-disabled") === "true";
+  const closed = await at(11, { can });
+  await waitFor(() => expect(isOff(closed)).toBe(true));
+  expect(isOff(await at(12, { can }))).toBe(false);
+  expect(isOff(await at(11, {}))).toBe(false);
+  expect(isOff(await at(11, { can, has: ["SheetDelete"] }))).toBe(false);
+});
+
 test("a colleague saves the group while one types: another field stays theirs, the same one is told before it is replaced", async () => {
   const { of, colleague } = open("/public-health?group=11");
   await screen.findByRole("heading", { name: "Class 2A" });

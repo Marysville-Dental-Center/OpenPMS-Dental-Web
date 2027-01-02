@@ -19,7 +19,7 @@ The groups of some days, at first today's, with date, description, screener and 
 | Start Screens | From the chosen patient on, round to the beginning: each who is Allowed and wasn't screened yet. What was changed in the group is saved first | `StartScreensForPats` |
 | Add Anonymous | Screenings without a name, one after the other | `AddAnonymousScreens` |
 | Screenings | In their order, with grade, age, race, sex, urgency, the six findings and the comments. A medical practice has no findings on teeth | `ShowScreens` |
-| Delete | After a question, with all screenings of the group | `butDelete_Click` |
+| Delete | After a question, with all screenings of the group. Where the server lists `AsksPermission` it needs `SheetDelete`, but for a group of today without a screening | `butDelete_Click` |
 
 Save sends what was changed and the whole list of patients, with the version that was read.
 

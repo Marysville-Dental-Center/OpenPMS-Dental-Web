@@ -48,6 +48,7 @@ export function open(
     prefs = {},
     rows = {},
     checksTransfers = false,
+    can = [],
   }: {
     has: readonly string[];
     instead?: (asked: Asked) => object | undefined;
@@ -55,6 +56,8 @@ export function open(
     rows?: Record<string, Record<string, unknown>[]>;
     /** The server looks at each payment before it deletes transfers. */
     checksTransfers?: boolean;
+    /** What else this server lists: `["/employers/Combine", "AsksPermission"]`. */
+    can?: readonly (readonly [Path: string, feature: string])[];
   },
 ) {
   cleanup();
@@ -102,6 +105,7 @@ export function open(
               Since: "1.0",
               Features: checksTransfers ? ["TransfersChecked"] : [],
             },
+            ...can.map(([Path, feature]) => ({ Path, Since: "1.1", Features: [feature] })),
           ],
         },
       ],

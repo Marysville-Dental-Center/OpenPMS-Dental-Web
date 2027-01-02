@@ -12,6 +12,9 @@ const press = (name: string) => fireEvent.click(screen.getByRole("button", { nam
 const answer = async (name: string) =>
   fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name }));
 
+const wholeOnly = ["/patients/ReformatPhoneNumbers", "WholeNumbersOnly"] as const;
+const newOnes = ["/insplans/{PlanNum}/MoveSubscribers", "NewSubscriptions"] as const;
+
 test("the first page has every entry of the old menu: here, somewhere else, or no longer needed", async () => {
   open("/tools", { has });
   const link = async (name: string) => (await screen.findByRole("link", { name })).getAttribute("href");
@@ -28,13 +31,33 @@ test("the first page has every entry of the old menu: here, somewhere else, or n
 });
 
 test("Telephone Numbers asks, runs once and counts", async () => {
-  const { of } = open("/tools/telephone-numbers", { has });
-  await screen.findByRole("button", { name: "Reformat" });
-  screen.getByText(/also one from abroad.*442079460123 becomes 442-079460123/);
+  const { of } = open("/tools/telephone-numbers", { has, can: [wholeOnly] });
+  await screen.findByText(/any other number stays as it is/);
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Reformat" }).getAttribute("aria-disabled")).toBeNull(),
+  );
   press("Reformat");
   await answer("Reformat");
   await screen.findByText(/reformatted: 12 patients, 1 emergency contact, 0 carriers/);
   expect(of("POST /patients/ReformatPhoneNumbers")).toHaveLength(1);
+});
+
+test("a tool that waits for a later server is closed until then, with the reason", async () => {
+  const later = "This comes with a later version of the server.";
+  const button = (name: string) => screen.getByRole("button", { name });
+  for (const [address, name, one] of [
+    ["/tools/telephone-numbers", "Reformat", wholeOnly],
+    ["/tools/move-subscribers?from=802&into=801", "Move", newOnes],
+  ] as const) {
+    const { asked } = open(address, { has });
+    const why = () => document.getElementById(button(name).getAttribute("aria-describedby") ?? "")?.textContent;
+    await waitFor(() => expect(why()).toContain(later));
+    press(name);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(asked.some(({ name: sent }) => sent.startsWith("POST"))).toBe(false);
+    open(address, { has, can: [one] });
+    await waitFor(() => expect(button(name).getAttribute("aria-disabled")).toBeNull());
+  }
 });
 
 test("Close Payment Plans goes on until the server has looked at all, and says where it stopped", async () => {
@@ -129,7 +152,7 @@ test("the status setter: a list on demand, a question, and who could not be chan
 });
 
 test("Move Subscribers is followed to its end, by a number that stands in the address", async () => {
-  const { of } = open("/tools/move-subscribers?from=802&into=801", { has });
+  const { of } = open("/tools/move-subscribers?from=802&into=801", { has, can: [newOnes] });
   await waitFor(() => expect(screen.getByRole("button", { name: "Move" }).getAttribute("aria-disabled")).toBeNull());
   press("Move");
   await answer("Move");
@@ -172,6 +195,7 @@ test("a move that runs already is shown, and nothing new begins", async () => {
   const run = { RunNum: 70, State: "Done", Done: 9, Total: 9, SubscribersMoved: 9, Message: "" };
   open("/tools/move-subscribers?from=802&into=801", {
     has,
+    can: [newOnes],
     instead: ({ name }) => {
       if (name === "GET /insplans/MoveRuns/70") return run;
       if (name.endsWith("/MoveSubscribers"))
@@ -185,11 +209,15 @@ test("a move that runs already is shown, and nothing new begins", async () => {
   await screen.findByText("Count of Subscribers Moved: 9.");
 });
 
-test("the Family Balancer: deleting transfers looks for a backup first, and going on without one is entered", async () => {
+test("the Family Balancer: deleting transfers says how many, looks for a backup first, and going on without one is entered", async () => {
   const { of } = open("/tools/family-balancer", {
     has,
     checksTransfers: true,
-    instead: ({ name }) => (name === "GET /backups/Status" ? { IsRecentEnough: false, LastGoodAt: null } : undefined),
+    instead: ({ name, body }) => {
+      if (name.endsWith("/FamilyBalancer") && (body as { PreviewOnly?: boolean }).PreviewOnly)
+        return { Families: 4, TransfersToDelete: 6, PaymentsKept: 1 };
+      return name === "GET /backups/Status" ? { IsRecentEnough: false, LastGoodAt: null } : undefined;
+    },
   });
   await waitFor(() =>
     expect(screen.getByLabelText<HTMLInputElement>(/Delete All Transfers, regardless of date/).disabled).toBe(false),
@@ -198,11 +226,15 @@ test("the Family Balancer: deleting transfers looks for a backup first, and goin
   press("Start FIFO");
   const question = within(await screen.findByRole("dialog"));
   expect(question.getByText(/No good backup is known\. It is not recent/)).toBeTruthy();
+  const counts = /^6 income transfers of 4 families would be deleted now\. 1 payment that looks like one stays\./;
+  expect(question.getByText(counts)).toBeTruthy();
   fireEvent.click(question.getByRole("button", { name: "Start FIFO" }));
   await screen.findByText("4 families, 2 payments.");
   expect(of("POST /backups/StepsWithout").map(({ body }) => body)).toEqual([{ Step: "FamilyBalancer" }]);
+  const body = { DateIncomeTransfer: "2026-12-31", DateAsOf: "2026-12-31", DeleteTransfers: true };
   expect(of("POST /workflow/billingcharges/FamilyBalancer").map(({ body }) => body)).toEqual([
-    { Tool: "IncomeTransferFifo", DateIncomeTransfer: "2026-12-31", DateAsOf: "2026-12-31", DeleteTransfers: true },
+    { Tool: "IncomeTransferFifo", ...body, PreviewOnly: true },
+    { Tool: "IncomeTransferFifo", ...body },
   ]);
   expect(screen.getByRole("region", { name: "Output" }).textContent).toContain("Guarantor 911: 2 transfers");
   await expectNoAxeFaults();

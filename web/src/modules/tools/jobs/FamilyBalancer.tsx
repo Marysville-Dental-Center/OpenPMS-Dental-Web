@@ -24,7 +24,17 @@ import styles from "../Tools.module.css";
 import { ToolsFrame, Trouble } from "../ToolsFrame";
 import { AutomationPanel } from "./AutomationPanel";
 import { useBackupBefore } from "./backup";
-import { type Draft, deletes, faultOf, isGoing, type Request, type Run, requestOf, stateText } from "./balancer";
+import {
+  type Draft,
+  deletes,
+  faultOf,
+  isGoing,
+  previewText,
+  type Request,
+  type Run,
+  requestOf,
+  stateText,
+} from "./balancer";
 import { counted, Ended, endingOf, useEnding } from "./Job";
 import { runIn, useFollow } from "./useFollow";
 import { useMayDelete } from "./useMayDelete";
@@ -57,6 +67,8 @@ function Balancer({ lists }: { lists: Lists<"Defs" | "Prefs"> }) {
   const { missing } = useRights();
   const { ending, setEnding, clear } = useEnding();
   const { save } = useSave("runFamilyBalancer");
+  // It does nothing, so one without an answer leaves nobody in doubt.
+  const { save: preview } = useSave("runFamilyBalancer", { hasOwnRule: true });
   const mayDelete = useMayDelete();
   const cancel = useSave("cancelWorkflowRun");
   const ask = useAsk();
@@ -95,7 +107,13 @@ function Balancer({ lists }: { lists: Lists<"Defs" | "Prefs"> }) {
       yes: `Start ${words[Tool]}`,
     };
     if (!deletes(Tool, draft)) return ask({ ...question, isDanger: true });
-    const decided = await before("FamilyBalancer", question);
+    const seen = await preview({ Body: { ...requestOf(Tool, draft, PatNum), PreviewOnly: true } });
+    if (!seen.ok) {
+      setEnding(endingOf(seen.error, "Nothing was started."));
+      return false;
+    }
+    const text = ["TransfersToDelete" in seen.data && previewText(seen.data), question.text].filter(Boolean).join(" ");
+    const decided = await before("FamilyBalancer", { ...question, text });
     if (decided.is === "failed") setEnding(endingOf(decided.error, "Nothing was started."));
     return decided.is === "yes";
   };

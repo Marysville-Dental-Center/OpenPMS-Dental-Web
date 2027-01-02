@@ -24,12 +24,12 @@ UTC = frozenset(
     DateTimeAsked DateTimeBegun DateTimeChanged DateTimeCharge DateTimeChecked DateTimeClosed DateTimeCompleted DateTimeConfirmed DateTimeCreated
     DateTimeDelivered DateTimeDue DateTimeEnd DateTimeEnded DateTimeEnds DateTimeEnrolled DateTimeExhausted DateTimeExpected DateTimeExpires
     DateTimeFirstLook DateTimeLastActive DateTimeLastActivity DateTimeLastError DateTimeLastEvent DateTimeLastHeard DateTimeLastInbound DateTimeLastLook
-    DateTimeLastOccurred DateTimeLastRun DateTimeLastSeen DateTimeLastSuccess DateTimeLastUsed DateTimeLastWarning DateTimeLeft DateTimeModified
+    DateTimeLastOccurred DateTimeLastRun DateTimeLastSeen DateTimeLastSuccess DateTimeLastUsed DateTimeLastWarning DateTimeLeft DateTimeMade DateTimeModified
     DateTimeNotified DateTimeOccurred DateTimeOpened DateTimePrinted DateTimeProbed DateTimeQueued DateTimeRaised DateTimeRead DateTimeRecorded
     DateTimeReleased DateTimeReopened DateTimeReplaced DateTimeResolved DateTimeResult DateTimeRevoked DateTimeSent DateTimeSet DateTimeSettled
     DateTimeShared DateTimeStart DateTimeStarted DateTimeTested DateTimeWaitEnds DateTimeWaitingSince EndedAt ExpiresAt FollowUpAt LastElsewhereAt
-    LastGoodAt LastReceivedAt LastRunAt LastTrialAt LeaseExpires LockedUntil LookedForUntil ModifiedAt NextRunAt NotAfter NotBefore OldestWaiting
-    ProspectSince ScheduledFor ServerDateTime StartAt StartedAt TranscriberLastSeen Until
+    LastGoodAt LastReceivedAt LastRunAt LastSentAt LastTrialAt LeaseExpires LockedUntil LookedForUntil ModifiedAt NextRunAt NotAfter NotBefore OldestWaiting
+    ProspectSince ScheduledFor ServerDateTime SignInValidUntil StartAt StartedAt TranscriberLastSeen Until
     """.split()
 )
 

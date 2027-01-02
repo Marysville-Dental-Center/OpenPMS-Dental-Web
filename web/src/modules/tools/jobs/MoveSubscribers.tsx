@@ -14,6 +14,7 @@ import { useChosen } from "../merge/Merge";
 import { PlanField, planText, usePlanRow } from "../merge/plans";
 import styles from "../Tools.module.css";
 import { ToolsFrame, Trouble } from "../ToolsFrame";
+import { useOnlyWith } from "../useCan";
 import { useBackupBefore } from "./backup";
 import { counted, Ended, endingOf, useEnding } from "./Job";
 import { runIn, useFollow } from "./useFollow";
@@ -33,12 +34,14 @@ export function MoveSubscribers() {
   const [one, other] = [usePlanRow(from), usePlanRow(into)];
   const [isStarting, setStarting] = useState(false);
   const before = useBackupBefore();
+  /** Everybody gets a new subscription: for that the page needs the server that lists it. */
+  const closed = useOnlyWith("/insplans/{PlanNum}/MoveSubscribers", "NewSubscriptions");
   const isBusy = isStarting || (run !== null && isGoing(run));
   const begin = async () => {
     if (!one || !other) return;
     const question = {
       title: `Move the subscribers of ${planText(one)} (#${from}) to ${planText(other)} (#${into})?`,
-      text: `${counted(one.SubscriberCount, "subscriber")}. Moving subscribers is irreversible. Patient specific benefits, subscriber notes, benefit notes, and effective dates will not be copied to the other plan. It can take several minutes, so it is better done after business hours.`,
+      text: `${counted(one.SubscriberCount, "subscriber")}. Everybody gets a new subscription; one that somebody had with the other plan before stays as it is. Moving subscribers is irreversible. Patient specific benefits, subscriber notes, benefit notes, and effective dates will not be copied to the other plan. It can take several minutes, so it is better done after business hours.`,
       yes: "Move",
     };
     setStarting(true);
@@ -64,13 +67,14 @@ export function MoveSubscribers() {
     }
   };
   const why =
-    from === null || !one
+    closed.why ??
+    (from === null || !one
       ? "Please pick a valid plan to move subscribers from."
       : into === null || !other
         ? "Please pick a valid plan to move subscribers to."
         : from === into
           ? "Can not move a plan into itself."
-          : undefined;
+          : undefined);
   return (
     <ToolsFrame
       title="Move Subscribers"

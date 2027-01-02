@@ -14,6 +14,7 @@ import { useTell } from "../../app/notice";
 import { PatientField } from "../../app/PatientField";
 import { useSidePanel } from "../../app/panel";
 import { nameOf, type PatientRow } from "../../app/patient";
+import { hasFeature } from "../../app/picking/server";
 import { troubleOf } from "../../app/problems";
 import { useRights } from "../../app/rights";
 import { useSave } from "../../app/saving";
@@ -200,6 +201,11 @@ function Loaded({ whole, like, lists }: { whole: Whole | null; like: Group; list
     Boolean(ScreenPatNum) && screenings.some((one) => one.ScreenPatNum === ScreenPatNum);
 
   const { missing, may } = useRights();
+  const parts = useApi("getCapabilities", {}).data?.data.Parts ?? [];
+  // One of today without a screening goes without the permission, as the server has it.
+  const isEmpty = whole?.Group.SGDate === today && screenings.length === 0;
+  const mayDelete =
+    hasFeature(parts, "/screengroups/{ScreenGroupNum}", "AsksPermission") && !isEmpty ? missing("SheetDelete") : {};
   const editPatient = useEditPatient((PatNum) => {
     const numbers = people.filter((one) => one.PatNum === PatNum).map(({ ScreenPatNum }) => ScreenPatNum);
     return screenings.flatMap(({ ScreenNum, ScreenPatNum }) =>
@@ -353,7 +359,7 @@ function Loaded({ whole, like, lists }: { whole: Whole | null; like: Group; list
         actions={
           <>
             {num !== null && (
-              <Button kind="danger" onPress={() => void remove()}>
+              <Button kind="danger" {...mayDelete} onPress={() => void remove()}>
                 Delete
               </Button>
             )}

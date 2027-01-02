@@ -10,6 +10,7 @@ import { useAsk } from "../../../ui/Dialog";
 import { addDays, type Day, shortDate, useToday } from "../../../ui/dates";
 import { CheckField } from "../../../ui/Field";
 import styles from "../Tools.module.css";
+import { useOnlyWith } from "../useCan";
 import { counted, endingOf, Job, useEnding } from "./Job";
 
 /** Where no operation counts beforehand. */
@@ -33,6 +34,8 @@ export function TelephoneNumbers() {
   const { missing } = useRights();
   const { ending, setEnding, clear } = useEnding();
   const { save, isSaving } = useSave("reformatPhoneNumbers");
+  /** Only what is one whole number of the United States is changed: for that the page needs the server that lists it. */
+  const closed = useOnlyWith("/patients/ReformatPhoneNumbers", "WholeNumbersOnly");
   const ask = useAsk();
   const run = async () => {
     const isSure = await ask({
@@ -59,12 +62,12 @@ export function TelephoneNumbers() {
   return (
     <Job
       title="Telephone Numbers"
-      does="Gives the phone numbers of patients, their emergency contacts and the insurance carriers the form (###)###-####, in whichever of the usual ways their ten digits are written. What begins with seven digits or more without a break is taken for a number of the United States, also one from abroad or one with words behind it: 442079460123 becomes 442-079460123. A number in any other form, such as +44 20 7946 0123, stays as it is."
+      does="Gives all phone numbers the form (###)###-####. Only what is one whole number of the United States is changed; any other number stays as it is, as one from abroad, or one with an extension or words behind it."
       blocked={missing("Setup")}
       ending={ending}
       onClose={clear}
       actions={
-        <Button kind="primary" busy={isSaving} onPress={() => void run()}>
+        <Button kind="primary" busy={isSaving} {...closed} onPress={() => void run()}>
           Reformat
         </Button>
       }

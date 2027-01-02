@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { type Draft, faultOf, requestOf } from "./balancer";
+import { type Draft, faultOf, previewText, requestOf } from "./balancer";
 
 const today = "2026-12-31";
 const draft: Draft = {
@@ -44,4 +44,13 @@ test("only what a tool has is sent, and one family has no day since which it was
     DatePay: today,
     PayTypeDefNum: 5,
   });
+});
+
+test("what would be deleted, in numbers", () => {
+  const text = (Families: number, TransfersToDelete: number, PaymentsKept: number) =>
+    previewText({ Families, TransfersToDelete, PaymentsKept });
+  expect(text(1, 1, 0)).toBe("1 income transfer of 1 family would be deleted now.");
+  expect(text(1200, 0, 2)).toBe(
+    "0 income transfers of 1,200 families would be deleted now. 2 payments that look like one stay.",
+  );
 });

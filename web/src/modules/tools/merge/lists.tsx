@@ -7,6 +7,7 @@ import { defsOf, type ListName, type Lists, prefOf, useLists } from "../../../ap
 import { useSave } from "../../../app/saving";
 import { Loading } from "../../../ui/States";
 import { ToolsFrame, Trouble } from "../ToolsFrame";
+import { useCan } from "../useCan";
 import { Merge, useChosen } from "./Merge";
 import {
   countOf,
@@ -583,6 +584,7 @@ export const Employers = withLists("Combine Employers", ["Employers"], ({ lists 
   const chosen = useChosen();
   const again = useListAgain();
   const { save } = useSave("combineEmployers", { hasOwnRule: true });
+  const asks = useCan("/employers/Combine", "AsksPermission");
   const rows = lists.Employers;
   const all = useMemo(
     () => rows.map(({ EmployerNum, EmpName }) => ({ num: EmployerNum, text: EmpName, about: `#${EmployerNum}` })),
@@ -603,6 +605,7 @@ export const Employers = withLists("Combine Employers", ["Employers"], ({ lists 
     <Merge
       title="Combine Employers"
       words={["employer", "employers"]}
+      {...(asks && { right: "InsCarrierCombine" as const })}
       from={sideOf("Employer", all, from, chosen.setFrom, show)}
       into={sideOf("Employer", all, into, chosen.setInto, show)}
       goes="It goes into the other and is then deleted."
