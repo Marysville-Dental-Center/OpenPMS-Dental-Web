@@ -956,6 +956,7 @@ const all: readonly Page[] = [
           }),
           onOff("ProcEditRequireAutoCodes", "Require use of suggested auto codes"),
           onOff("ClaimProcsAllowedToBackdate", "Allow estimates to be created for backdated completed procedures", {
+            hint: "Turning it on needs the permission Security Admin too",
             ask: {
               on: "Insurance estimates are then also made for completed procedures with an earlier date. Changing or adding such a procedure can change what patients owe for visits that were settled long ago. Allow it?",
             },

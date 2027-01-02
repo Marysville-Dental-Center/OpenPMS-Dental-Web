@@ -9,12 +9,15 @@ export const encounterSystems = [
   ["CDT", "CDT"],
   ["CPT", "CPT"],
 ] as const;
-const problemSystems = [
+export const problemSystems = [
   ["", "None"],
   ["SNOMEDCT", "SNOMED CT"],
   ["ICD9CM", "ICD-9 CM"],
   ["ICD10CM", "ICD-10 CM"],
 ] as const;
+
+/** They are picked together, in cards of their own (EhrCode.tsx). */
+const apart = { needs: "SecurityAdmin", isApart: true } as const;
 
 export const ehrPage: Page = {
   id: "ehr",
@@ -24,8 +27,10 @@ export const ehrPage: Page = {
     {
       title: "Global Settings",
       rows: [
-        onOff("EhrRxAlertHighSeverity", "Only show high significance Rx alerts"),
-        choice("MeaningfulUseTwo", "Meaningful use", ["Stage 1", "Stage 2", "Modified Stage 2"]),
+        onOff("EhrRxAlertHighSeverity", "Only show high significance Rx alerts", { needs: "SecurityAdmin" }),
+        choice("MeaningfulUseTwo", "Meaningful use", ["Stage 1", "Stage 2", "Modified Stage 2"], {
+          needs: "SecurityAdmin",
+        }),
         onOff("AutomaticSummaryOfCareWebmail", "Automatically send Summary of Care webmails"),
         onOff("EhrEmergencyNow", "Emergency Now", {
           hint: "As long as it is on, those with the permission for it may open what they otherwise can't.",
@@ -34,18 +39,18 @@ export const ehrPage: Page = {
     },
     {
       title: "Default Encounter Code",
-      hint: "A patient counts for the quality measures only with an encounter of a code that they know. The recommended ones are SNOMED CT codes of the value sets for encounters.",
+      hint: "A patient counts for the quality measures only with an encounter of a code that they know. The recommended ones are SNOMED CT codes of the value sets for encounters. None makes no encounters by itself.",
       rows: [
-        choice("CQMDefaultEncounterCodeSystem", "Code system", encounterSystems),
-        words("CQMDefaultEncounterCodeValue", "Code", { hint: '"none" makes no encounters by itself' }),
+        choice("CQMDefaultEncounterCodeSystem", "Code system", encounterSystems, apart),
+        words("CQMDefaultEncounterCodeValue", "Code", { ...apart, without: "none" }),
       ],
     },
     {
       title: "Default Pregnancy Diagnosis Code",
-      hint: "A pregnant patient is left out of some measures only with a code that they know.",
+      hint: "A pregnant patient is left out of some measures only with a code that they know. None makes no diagnosis by itself.",
       rows: [
-        choice("PregnancyDefaultCodeSystem", "Code system", problemSystems),
-        words("PregnancyDefaultCodeValue", "Code", { hint: '"none" makes no diagnosis by itself' }),
+        choice("PregnancyDefaultCodeSystem", "Code system", problemSystems, apart),
+        words("PregnancyDefaultCodeValue", "Code", { ...apart, without: "none" }),
       ],
     },
     {

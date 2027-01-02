@@ -6,6 +6,7 @@ const icd10 = [
   ["E11.9", "Example diabetes"],
   ["E11.65", "Example diabetes with more words"],
 ];
+const snomed = [["999001", "Example visit"]];
 const rxnorm = [
   ["900001", "Samplium 10 MG Example Tablet"],
   ["900007", "Testamol 5 MG Example Capsule"],
@@ -115,7 +116,8 @@ export function makeClinical({ lists, refuse, check, touch, table }) {
       VersionCur: Version,
     }),
     "GET /api/v1/icd9s": () => ({ Items: [], Next: null }),
-    "GET /api/v1/snomeds": () => ({ Items: [], Next: null }),
+    "GET /api/v1/snomeds": (_user, _given, _number, _ifMatch, query) =>
+      found(snomed, query, ["SnomedCode", "Description"]),
     "GET /api/v1/icd10s": (_user, _given, _number, _ifMatch, query) =>
       found(icd10, query, ["Icd10Code", "Description"]),
     "GET /api/v1/rxnorms": (_user, _given, _number, _ifMatch, query) => found(rxnorm, query, ["RxCui", "Description"]),

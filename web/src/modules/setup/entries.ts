@@ -3,7 +3,7 @@
 
 import { addressFor, allPlaces, isBuilt, menuOf, type OldEntry, slug } from "../../app/places";
 import type { Permission } from "../../app/rights";
-import { accountPages } from "./account/pages";
+import { accountPages, electronicBillingPage } from "./account/pages";
 import { categories } from "./categories";
 import { chartPages } from "./chart/pages";
 import { addressOf } from "./definitions";
@@ -262,7 +262,12 @@ const settings: readonly Found[] = [
     address,
   })),
   ...chartPages.map(({ page, address }) => ({ page, where: `Setup > Chart > ${page.name}`, address })),
-  ...accountPages.map(({ page, address }) => ({ page, where: `Setup > Account > ${page.name}`, address })),
+  ...accountPages.map(({ page, address }) => ({
+    page,
+    where: `Setup > Account > ${page.name}`,
+    address,
+    ...(page === electronicBillingPage && { right: "Billing" as const }),
+  })),
   ...formsPages.map(({ page, address }) => ({ page, where: `Setup > Forms and Notes > ${page.name}`, address })),
   { page: ehrPage, where: "Setup > Chart > EHR > EHR Settings", address: "/setup/ehr?view=settings" },
   ...managePages.map((one) => (one.page === featuresPage ? { ...one, right: "ShowFeatures" as const } : one)),
@@ -278,7 +283,7 @@ const settings: readonly Found[] = [
               address,
               about: [title, row.hint].filter((one) => one && one !== row.text).join(". "),
               setting: row.name,
-              right: "right" in own ? own.right : "Setup",
+              right: row.needs ?? ("right" in own ? own.right : "Setup"),
             },
           ],
     ),

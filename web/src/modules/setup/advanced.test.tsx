@@ -90,7 +90,7 @@ test("a folder that the server doesn't reach is asked about", async () => {
 });
 
 test("clinics are turned on only after a question", async () => {
-  const { last } = openAt("/setup/advanced/show-features", { has: ["ShowFeatures"] });
+  const { last } = openAt("/setup/advanced/show-features", { has: ["ShowFeatures", "SecurityAdmin"] });
   const clinics = await screen.findByRole("switch", { name: /^Clinics/ });
   await expectNoAxeFaults();
   fireEvent.click(clinics);

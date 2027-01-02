@@ -36,7 +36,7 @@ export function Rows({ group: { hint, rows }, settings }: { group: Group; settin
 }
 
 function Choice({ row, settings }: { row: Row; settings: Settings }) {
-  const { lists, draft, faults, see, isLocked, valueNow, change } = settings;
+  const { lists, draft, faults, isLocked, lockOf, valueNow, change } = settings;
   const info = useInfos()[row.name];
   if (!lists) return null;
   const none = rowOf(noLanguage) as Row;
@@ -47,7 +47,7 @@ function Choice({ row, settings }: { row: Row; settings: Settings }) {
         value={valueNow(row)}
         before={draft[row.name] && (draft[row.name]?.before ?? row.without ?? "")}
         fault={faults[row.name]}
-        why={isLocked ? "You may look at it only" : row.why?.(see)}
+        why={lockOf(row)}
         practice={lists}
         info={info}
         onChange={(value) => void change(row, value)}

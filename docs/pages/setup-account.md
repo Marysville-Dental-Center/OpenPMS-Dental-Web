@@ -44,7 +44,7 @@ How a page of settings works: [Setup](setup.md).
 | URL Override | Another server than before gets the stored sign-ins only when each is typed once more; they go with that save (`EbillSignIns`), and without them nothing is saved | `FormEbillSetup.AskSignIns` |
 
 **Operations:** `savePreferences`, `setDefaultCardProcedures`, `listPayPlanTemplates`, `getPayPlanTemplate`, `createPayPlanTemplate`, `updatePayPlanTemplate`, `listDunnings`, `getDunning`, `createDunning`, `updateDunning`, `deleteDunning`, `listEbills`, `getEbill`, `createEbill`, `updateEbill`, `setEbillCredentials`.
-**Permission:** `Setup`.
+**Permission:** `Setup`; for the settings of Electronic Billing `Billing`, as they are opened from the Billing List in the Windows app.
 
 ## What is missing
 

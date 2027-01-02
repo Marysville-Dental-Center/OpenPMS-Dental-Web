@@ -2,6 +2,7 @@
 // The kinds of settings in Preferences, and what each has in the database. A setting is edited as the text that is stored, so that one that
 // nobody touched is never written in another way.
 import { type ListRows, prefOf } from "../../../app/lists";
+import type { Permission } from "../../../app/rights";
 import { timeFrom, timeTo } from "../../../ui/times";
 
 /** What a setting may depend on: the others, as they stand on the page now. */
@@ -31,6 +32,8 @@ interface Common {
   /** It stays there, but can't be changed: why. */
   why?: (see: See) => string | undefined;
   fault?: (value: string, see: See) => string | null;
+  /** The permission that it needs beside that of its page. */
+  needs?: Permission;
 }
 
 export type Row =

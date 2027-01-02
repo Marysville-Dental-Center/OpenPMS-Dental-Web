@@ -7,7 +7,7 @@ import { FindField } from "../../../ui/FindField";
 import { faultText } from "../asking";
 import { rxNormAsked } from "./clinical";
 
-export type System = "icd9" | "icd10" | "snomed" | "rxnorm";
+export type System = "icd9" | "icd10" | "snomed" | "rxnorm" | "cpt" | "hcpcs";
 
 /** They change only when the practice imports them. */
 const old = { types: ["codesystem.updated"] };
@@ -17,7 +17,7 @@ interface Found {
   text: string;
 }
 
-/** What is asked: these words, or this one code. All four stand here, so that the hooks stay the same. */
+/** What is asked: these words, or this one code. All of them stand here, so that the hooks stay the same. */
 function useCodes(system: System, asked: { Search?: string; code?: string }) {
   const { Search = "", code = "" } = asked;
   const isOn = (one: System) => one === system && (Search.length >= 2 || code !== "");
@@ -37,12 +37,16 @@ function useCodes(system: System, asked: { Search?: string; code?: string }) {
     },
     how("rxnorm"),
   );
-  const answer = { icd9, icd10, snomed, rxnorm }[system];
+  const cpt = useApi("listCpts", { Query: { ...words, ...(code && { CptCode: code }) } }, how("cpt"));
+  const hcpcs = useApi("listHcpcses", { Query: { ...words, ...(code && { HcpcsCode: code }) } }, how("hcpcs"));
+  const answer = { icd9, icd10, snomed, rxnorm, cpt, hcpcs }[system];
   const found: readonly Found[] | undefined = {
     icd9: icd9.data?.data.Items.map((one) => ({ code: one.ICD9Code ?? "", text: one.Description ?? "" })),
     icd10: icd10.data?.data.Items.map((one) => ({ code: one.Icd10Code ?? "", text: one.Description ?? "" })),
     snomed: snomed.data?.data.Items.map((one) => ({ code: one.SnomedCode ?? "", text: one.Description ?? "" })),
     rxnorm: rxnorm.data?.data.Items.map((one) => ({ code: one.RxCui ?? "", text: one.Description ?? "" })),
+    cpt: cpt.data?.data.Items.map((one) => ({ code: one.CptCode ?? "", text: one.Description ?? "" })),
+    hcpcs: hcpcs.data?.data.Items.map((one) => ({ code: one.HcpcsCode ?? "", text: one.DescriptionShort ?? "" })),
   }[system];
   return { found, error: answer.error, isCurrent: !answer.isFetching && !answer.isPlaceholderData };
 }

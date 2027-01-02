@@ -205,7 +205,7 @@ export const featuresPage: Page = {
         shows("EasyHideClinical", "Clinical (computers in operatories)", { without: "0" }),
         onOff("EasyBasicModules", "Basic Modules Only"),
         shows("EasyNoClinics", "Clinics (multiple office locations)", {
-          hint: "It needs the permission Security Admin too",
+          needs: "SecurityAdmin",
           ask: {
             on: "Turning clinics on changes the whole program on every computer: schedules, reports, fees, setup windows and what each user can see are then by clinic, and everything entered so far belongs to no clinic until it is assigned to one.",
             off: "Turning clinics off changes the whole program on every computer: the clinics, and the settings, schedules and user limits made for each of them, are no longer used.",

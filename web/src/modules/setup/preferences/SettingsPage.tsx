@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A page with cards of settings that are saved together: where it stands, the cards, what it has beside them, and the bar that saves.
 import type { ReactNode } from "react";
+import type { Permission } from "../../../app/rights";
 import { Loading } from "../../../ui/States";
 import { faultText } from "../asking";
 import styles from "../Setup.module.css";
@@ -12,18 +13,20 @@ import { type Preferences as Settings, usePreferences } from "./usePreferences";
 export function SettingsPage({
   page,
   where,
+  right = "Setup",
   actions,
   children,
 }: {
   page: Page;
   /** "Setup > Account" */
   where: string;
+  right?: Permission;
   /** Below the title. */
   actions?: (settings: Settings) => ReactNode;
   /** Below the cards. */
   children?: (settings: Settings) => ReactNode;
 }) {
-  const settings = usePreferences("Setup");
+  const settings = usePreferences(right);
   if (!settings.lists) return settings.error ? <p role="alert">{faultText(settings.error)}</p> : <Loading />;
   return (
     <>

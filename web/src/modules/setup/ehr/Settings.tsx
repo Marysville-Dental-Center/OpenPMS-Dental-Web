@@ -10,19 +10,40 @@ import { Card } from "../../../ui/Card";
 import { DateField } from "../../../ui/DateField";
 import { useAsk } from "../../../ui/Dialog";
 import { type Day, shortDate } from "../../../ui/dates";
-import { ChoiceField, Fields, TextField } from "../../../ui/Field";
+import { Fields } from "../../../ui/Field";
 import { ifRead } from "../../../ui/wrong";
 import { faultText } from "../asking";
+import { rowOf } from "../preferences/edit";
 import { SettingsPage } from "../preferences/SettingsPage";
-import { ehrPage, encounterSystems } from "./pages";
+import type { Preferences } from "../preferences/usePreferences";
+import { DefaultCode, EhrCode } from "./EhrCode";
+import { ehrPage, encounterSystems, problemSystems } from "./pages";
+
+const hintOf = (title: string) => ehrPage.groups.find((one) => one.title === title)?.hint ?? "";
+const encounter = ["CQMDefaultEncounterCodeSystem", "CQMDefaultEncounterCodeValue"] as const;
+const codes = [
+  { title: "Default Encounter Code", choices: encounterSystems, names: encounter },
+  {
+    title: "Default Pregnancy Diagnosis Code",
+    choices: problemSystems,
+    names: ["PregnancyDefaultCodeSystem", "PregnancyDefaultCodeValue"] as const,
+  },
+].map((one) => ({ ...one, hint: hintOf(one.title) }));
 
 export const Settings = () => (
   <SettingsPage page={ehrPage} where="Setup > Chart > EHR">
-    {() => <Encounters />}
+    {(settings) => (
+      <>
+        {codes.map((one) => (
+          <DefaultCode key={one.title} {...one} settings={settings} />
+        ))}
+        <Encounters settings={settings} />
+      </>
+    )}
   </SettingsPage>
 );
 
-function Encounters() {
+function Encounters({ settings: { see, change } }: { settings: Preferences }) {
   const { missing } = useRights();
   const ask = useAsk();
   const tell = useTell();
@@ -32,39 +53,48 @@ function Encounters() {
   const [CodeSystem, setSystem] = useState("SNOMEDCT");
   const [CodeValue, setCode] = useState("");
   const why =
-    !from || !to || from > to
-      ? "Please enter a valid date range."
-      : CodeValue.trim()
-        ? undefined
-        : "Please select a code.";
+    !from || !to || from > to ? "Please enter a valid date range." : CodeValue ? undefined : "Please select a code.";
   const insert = async () => {
     if (!from || !to) return;
     const isSure = await ask({
       title: `Insert encounters from ${shortDate(from)} to ${shortDate(to)}?`,
-      text: `One with the code ${CodeValue.trim()} for each patient, provider and day with a completed procedure, unless there is one already.`,
+      text: `One with the code ${CodeValue} for each patient, provider and day with a completed procedure, unless there is one already.`,
       yes: "Insert",
     });
     if (!isSure) return;
-    const saved = await save({ Body: { DateFrom: from, DateTo: to, CodeValue: CodeValue.trim(), CodeSystem } });
+    const saved = await save({ Body: { DateFrom: from, DateTo: to, CodeValue, CodeSystem } });
     tell(
       saved.ok
         ? { kind: "done", text: `Number of encounters inserted: ${saved.data.Count}` }
         : { kind: "danger", text: faultText(saved.error) },
     );
+    if (!saved.ok || see.now(encounter[1]) !== "none") return;
+    const text = `New encounters then get the code ${CodeValue} by themselves. It counts once the settings are saved.`;
+    if (!(await ask({ title: "Set this code as the default encounter code?", text, yes: "Set it" }))) return;
+    for (const [name, value] of [
+      [encounter[0], CodeSystem],
+      [encounter[1], CodeValue],
+    ] as const) {
+      const row = rowOf(name);
+      if (row) void change(row, value);
+    }
   };
   return (
     <Card title="Encounters for days that are over">
       <Fields>
         <DateField label="From" value={from} onChange={ifRead(setFrom)} />
         <DateField label="To" value={to} onChange={ifRead(setTo)} />
-        <ChoiceField
-          label="Code system"
-          value={CodeSystem}
-          choices={encounterSystems.slice(1).map(([value, text]) => ({ value, text }))}
-          onChange={setSystem}
-        />
-        <TextField label="Code" maxLength={30} value={CodeValue} onChange={setCode} />
       </Fields>
+      <EhrCode
+        label="Code"
+        choices={encounterSystems.slice(1)}
+        system={CodeSystem}
+        code={CodeValue}
+        onChange={(system, code) => {
+          setSystem(system);
+          setCode(code);
+        }}
+      />
       <div>
         <Button busy={isSaving} {...missing("SecurityAdmin")} {...(why && { why })} onPress={() => void insert()}>
           Insert Encs

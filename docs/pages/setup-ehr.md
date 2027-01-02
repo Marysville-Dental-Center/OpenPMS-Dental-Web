@@ -30,6 +30,8 @@ that changed are sent.
 **Who may:** whoever has Security Admin, or Edit CDS in their line of CDS Users. Instructions and bibliography are for those with Source. When somebody who may change them looks at the list, the measures of the EHR get a line
 with the number of rules. In the Windows app the line comes when the window is closed.
 
+**EHR Settings** need Setup, and for the alerts of prescriptions, the stage and the two default codes Security Admin too.
+
 **Where they show:** before a problem, a medication, an allergy, a lab result or a vital sign is saved, in [Medical](medical.md), [Labs](labs.md) and the prescriptions.
 
 ## Operations
@@ -50,7 +52,7 @@ with the number of rules. In the Windows app the line comes when the window is c
 
 | What | Why |
 |---|---|
-| The list of recommended codes for encounters and pregnancy | They are worked out in the Windows app from the imported value sets. Here a code is typed |
+| The list of recommended codes for encounters and pregnancy | They are worked out in the Windows app from the imported value sets. Here a code is sought in the imported code systems, or picked from the procedure codes |
 | Vaccines as a condition of a rule | The Windows app can't add them either. Those that are there stay |
 
 **Tablet:** the same. **Phone:** not made for it.

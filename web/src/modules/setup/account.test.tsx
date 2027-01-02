@@ -132,7 +132,7 @@ test("Default Procedures go to the cards that are there when one says so", async
 });
 
 test("Electronic Billing: the fields of the way of sending, and a sign-in that is never shown", async () => {
-  const { last } = openAt("/setup/account/electronic-billing");
+  const { last } = openAt("/setup/account/electronic-billing", { has: ["Setup", "Billing"] });
   const user = await screen.findByLabelText<HTMLInputElement>("User Name");
   expect(user.value).toBe("");
   await expectNoAxeFaults();
@@ -160,7 +160,7 @@ test("Electronic Billing: the fields of the way of sending, and a sign-in that i
 });
 
 test("another server for the statements: the stored sign-in is typed again, and goes with the save", async () => {
-  const { last, asked } = openAt("/setup/account/electronic-billing");
+  const { last, asked } = openAt("/setup/account/electronic-billing", { has: ["Setup", "Billing"] });
   fireEvent.change(await screen.findByLabelText("User Name"), { target: { value: "sample" } });
   fireEvent.change(screen.getByLabelText("Password"), { target: { value: "made-up" } });
   press("Save the account");
@@ -180,7 +180,7 @@ test("another server for the statements: the stored sign-in is typed again, and 
     Items: [{ PrefName: "BillingElectStmtUploadURL", ValueString: "https://statements.example" }],
     EbillSignIns: [{ UserName: "sample", Password: "made-up 2" }],
   });
-  await screen.findByText("The preferences are saved.");
+  await screen.findByText("The settings are saved.");
 });
 
 test("a dunning message is changed, and stands there twice after Duplicate", async () => {
@@ -234,4 +234,11 @@ test("a dunning message in HTML has its tools and shows what it becomes", async 
   await waitFor(() =>
     expect(last("PUT /api/v1/dunnings/{}")?.body).toEqual({ EmailType: "Html", EmailBody: "Please <b>call</b>" }),
   );
+});
+
+test("Electronic Billing: the settings need Billing, and an account Setup", async () => {
+  openAt("/setup/account/electronic-billing", { has: ["Billing"] });
+  const user = await screen.findByLabelText<HTMLInputElement>("User Name");
+  expect(user.readOnly).toBe(true);
+  expect(screen.queryByText("You may look at it only.")).toBeNull();
 });

@@ -71,9 +71,7 @@ function Sync({ ProcCodes, isLocked }: { ProcCodes: string[]; isLocked: boolean 
 }
 
 export const ElectronicBilling = () => (
-  <SettingsPage page={electronicBillingPage} where={where}>
-    {({ see, isLocked }) => (
-      <BillingAccounts hasClinics={see.hasClinics} usesSignIn={usesSignIn(see)} isLocked={isLocked} />
-    )}
+  <SettingsPage page={electronicBillingPage} where={where} right="Billing">
+    {({ see }) => <BillingAccounts hasClinics={see.hasClinics} usesSignIn={usesSignIn(see)} />}
   </SettingsPage>
 );

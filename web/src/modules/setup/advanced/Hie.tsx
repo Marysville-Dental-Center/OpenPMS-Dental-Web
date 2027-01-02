@@ -71,7 +71,9 @@ export function HieSetup() {
   const all = (answer.data?.data.Items ?? []) as readonly Hie[];
   const of = (clinic: number) => all.find(({ ClinicNum }) => (ClinicNum ?? 0) === clinic);
   const jobOf = ({ hie }: Row) =>
-    jobs?.find(({ JobType, Settings }) => JobType === "HieExport" && Settings["HieClinicNum"] === hie?.HieClinicNum);
+    jobs?.find(
+      ({ JobType, Settings: { HieClinicNum } }) => JobType === "HieExport" && HieClinicNum === hie?.HieClinicNum,
+    );
   const rows: readonly Row[] = [
     ...(clinics?.isRestricted ? [] : [{ clinic: 0, name: "Practice", hie: of(0) }]),
     ...(clinics?.isOn && lists

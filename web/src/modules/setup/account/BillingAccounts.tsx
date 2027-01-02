@@ -9,6 +9,7 @@ import { useApi } from "../../../app/data";
 import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { useUnsaved } from "../../../app/panel";
+import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
@@ -24,7 +25,6 @@ import { addresses, type Draft, draftOf, type Ebill, rowOf } from "./ebill";
 interface Props {
   hasClinics: boolean;
   usesSignIn: boolean;
-  isLocked: boolean;
 }
 
 export function BillingAccounts(props: Props) {
@@ -91,11 +91,12 @@ function Account({
   own,
   hasClinics,
   usesSignIn,
-  isLocked,
   onSaved,
 }: Props & { clinic: number; practice: Ebill; own: Ebill | undefined; onSaved: () => void }) {
   const first = draftOf(own, practice, hasClinics);
   const { mine: draft, isChanged, set: put, newest, reset } = useTyping<Draft>(first);
+  // The server wants it for an account, while the settings above need Billing.
+  const isLocked = !useRights().may("Setup");
   const create = useSave("createEbill");
   const update = useSave("updateEbill");
   const signIn = useSave("setEbillCredentials");

@@ -3,6 +3,7 @@
 // what was changed goes to the server, each with what stood there before.
 import { accountPages } from "../account/pages";
 import { chartPages } from "../chart/pages";
+import { ehrPage } from "../ehr/pages";
 import { insurancePages } from "../insurance/pages";
 import { managePages } from "../manage/pages";
 import { practicePage } from "../practice/page";
@@ -29,6 +30,7 @@ const byName = new Map(
       ...pages,
       securityPage,
       practicePage,
+      ehrPage,
       ...[...reminderPages, ...accountPages, ...insurancePages, ...chartPages, ...managePages, ...formsPages].map(
         ({ page }) => page,
       ),

@@ -266,6 +266,12 @@ export function usePreferences(right: Permission = "Setup", within?: string) {
     see,
     isSaving,
     isLocked: Boolean(permission.needs || permission.why),
+    /** Why it can't be changed. */
+    lockOf: (row: Row): string | undefined => {
+      if (permission.needs || permission.why) return "You may look at it only";
+      const own = row.needs && missing(row.needs);
+      return own?.needs ? `It needs the permission ${own.needs}` : (own?.why ?? row.why?.(see));
+    },
     valueNow: (row: Row) => valueNow(row, draft, storedOf),
     change,
     save,

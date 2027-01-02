@@ -257,8 +257,8 @@ test("a provider key needs the names of a provider, letter for letter", async ()
 });
 
 test("encounters for days that are over: after a question, and it says how many", async () => {
-  const { sent } = open("/setup/ehr?view=settings");
-  await screen.findByRole("heading", { name: "Encounters for days that are over" });
+  const { sent, last } = open("/setup/ehr?view=settings");
+  const title = await screen.findByRole("heading", { name: "Encounters for days that are over" });
   const field = (label: string, value: string) => {
     const one = screen.getAllByLabelText(label).at(-1) as HTMLElement;
     fireEvent.change(one, { target: { value } });
@@ -266,11 +266,32 @@ test("encounters for days that are over: after a question, and it says how many"
   };
   field("From", "01/01/2026");
   field("To", "12/31/2026");
-  field("Code", "99999");
+  fireEvent.click(within(title.closest("section") as HTMLElement).getByLabelText("Code"));
+  await screen.findByRole("listbox");
+  fireEvent.change(document.activeElement as HTMLElement, { target: { value: "visit" } });
+  fireEvent.click(await screen.findByRole("option", { name: /Example visit/ }));
   press("Insert Encs");
   press("Insert", within(await screen.findByRole("dialog")));
   await screen.findByText("Number of encounters inserted: 12");
   expect(sent("POST /encounters/CreateFromProcedures")).toEqual([
-    { DateFrom: "2026-01-01", DateTo: "2026-12-31", CodeValue: "99999", CodeSystem: "SNOMEDCT" },
+    { DateFrom: "2026-01-01", DateTo: "2026-12-31", CodeValue: "999001", CodeSystem: "SNOMEDCT" },
   ]);
+  // None is the default yet, so it can become this one.
+  press("Set it", within(await screen.findByRole("dialog")));
+  fireEvent.click(await screen.findByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(last("POST /api/v1/preferences/Save")?.body).toMatchObject({
+      Items: expect.arrayContaining([expect.objectContaining({ ValueString: "999001" })]),
+    }),
+  );
+});
+
+test("what needs Security Admin says so, and the rest can be changed", async () => {
+  openAt("/setup/ehr?view=settings", { has: ["Setup"] });
+  const alerts = await screen.findByRole("switch", { name: /^Only show high significance Rx alerts/ });
+  expect(alerts.getAttribute("aria-disabled") ?? alerts.hasAttribute("disabled")).toBeTruthy();
+  expect(screen.getAllByText(/It needs the permission Security Admin/).length).toBeGreaterThan(0);
+  const now = screen.getByRole("switch", { name: /^Emergency Now/ });
+  fireEvent.click(now);
+  expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
 });

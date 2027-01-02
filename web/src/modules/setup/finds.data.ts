@@ -254,7 +254,7 @@ export const finds: readonly Finds[] = [
     address: "/setup/ehr?view=settings",
     right: "SecurityAdmin",
     files: ["ehr/Settings.tsx"],
-    words: ["Code system"],
+    words: ["Encounters for days that are over"],
   },
   {
     where: "Setup > Chart > EHR > Reminder Rules",
