@@ -706,40 +706,42 @@ function RulePanel({
           kind: "own",
           label: "Hours",
           show: ({ hours, before, after, clockIn }, set) => (
-            <Fields>
-              <TextField
-                label="Overtime if over Hours Per Day"
-                hint="8:00 or 8.5. Not together with Rate 2"
-                letters={7}
-                value={hours}
-                readOnly={readOnly}
-                onChange={(next) => set({ hours: next, ...(next && { before: null, after: null }) })}
-              />
-              <TimeField
-                label="Earliest Clock in Time"
-                value={clockIn}
-                readOnly={readOnly}
-                onChange={ifRead((next) => set({ clockIn: next }))}
-              />
-              <TimeField
-                label="Rate 2 before"
-                value={before}
-                readOnly={readOnly}
-                onChange={ifRead((next) => set({ before: next, ...(next !== null && { hours: "" }) }))}
-              />
-              <TimeField
-                label="Rate 2 after"
-                value={after}
-                readOnly={readOnly}
-                onChange={ifRead((next) => set({ after: next, ...(next !== null && { hours: "" }) }))}
-              />
+            <div className={styles.stack}>
+              <Fields>
+                <TextField
+                  label="Overtime if over Hours Per Day"
+                  hint="8:00 or 8.5. Not together with Rate 2"
+                  letters={7}
+                  value={hours}
+                  readOnly={readOnly}
+                  onChange={(next) => set({ hours: next, ...(next && { before: null, after: null }) })}
+                />
+                <TimeField
+                  label="Earliest Clock in Time"
+                  value={clockIn}
+                  readOnly={readOnly}
+                  onChange={ifRead((next) => set({ clockIn: next }))}
+                />
+                <TimeField
+                  label="Rate 2 before"
+                  value={before}
+                  readOnly={readOnly}
+                  onChange={ifRead((next) => set({ before: next, ...(next !== null && { hours: "" }) }))}
+                />
+                <TimeField
+                  label="Rate 2 after"
+                  value={after}
+                  readOnly={readOnly}
+                  onChange={ifRead((next) => set({ after: next, ...(next !== null && { hours: "" }) }))}
+                />
+              </Fields>
               {!readOnly && (
                 <div className={styles.line}>
                   <Button onPress={() => set({ before: 6 * 60, hours: "" })}>Before 6 AM</Button>
                   <Button onPress={() => set({ after: 17 * 60, hours: "" })}>After 5 PM</Button>
                 </div>
               )}
-            </Fields>
+            </div>
           ),
         },
         { kind: "switch", name: "IsOvertimeExempt", label: "Is Overtime Exempt" },
