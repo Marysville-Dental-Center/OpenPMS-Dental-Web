@@ -28,7 +28,12 @@ export const calendarSchema: JsonObject = {
         },
       },
     },
-    Channels: { type: "array", title: "Channels they cover", items: { type: "string", enum: channels } },
+    Channels: {
+      type: "array",
+      title: "Channels they cover",
+      // A task is no message, so it doesn't wait.
+      items: { type: "string", enum: channels.filter((one) => one !== "Task") },
+    },
     QuietDates: {
       type: "array",
       title: "Extra quiet days",
@@ -66,7 +71,8 @@ export const sendingSchema: JsonObject = {
 
 export const templateSchema = (isNew: boolean): JsonObject => ({
   type: "object",
-  required: ["Channel", "Body"],
+  // Without a language the server would keep the one before.
+  required: ["Channel", "Body", ...(isNew ? [] : ["Language"])],
   properties: {
     Name: { type: "string", maxLength: 100, title: "Name" },
     Channel: { type: "string", title: "Channel", enum: channels, ...(!isNew && { readOnly: true }) },

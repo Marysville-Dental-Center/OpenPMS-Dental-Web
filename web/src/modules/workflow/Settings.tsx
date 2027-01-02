@@ -13,7 +13,6 @@ import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
 import { useAsk } from "../../ui/Dialog";
-import { ChoiceField } from "../../ui/Field";
 import { Loading } from "../../ui/States";
 import { ApartFields, useWrongFields } from "../../ui/wrong";
 import { type Records, useRecords } from "./data";
@@ -25,11 +24,11 @@ import styles from "./Workflow.module.css";
 import { faultsOf, wordsFor } from "./words";
 
 export function Settings() {
-  const { records, hasClinics } = useRecords();
+  const { records } = useRecords();
   return (
     <div className={styles.sections}>
       <Sending records={records} />
-      <QuietHours records={records} hasClinics={hasClinics} />
+      <QuietHours records={records} />
       <Catalog records={records} />
     </div>
   );
@@ -164,78 +163,31 @@ function Sending({ records }: { records: Records }) {
 /** Said at the field, and nothing is sent. */
 const noReason = { Reason: "Say why sending is turned off." };
 
-function QuietHours({ records, hasClinics }: { records: Records; hasClinics: boolean }) {
-  const [clinic, setClinic] = useState<number | null>(null);
-  const ClinicNum = clinic ?? undefined;
-  const inputs = ClinicNum === undefined ? {} : { Query: { ClinicNum } };
-  const answer = useApi("getWorkflowCalendar", inputs, { old: { types: ["workflow.calendar.*"] } });
+/** One calendar for the whole practice: the API has none for a single clinic. */
+function QuietHours({ records }: { records: Records }) {
+  const answer = useApi("getWorkflowCalendar", {}, { old: { types: ["workflow.calendar.*"] } });
   const { may } = useRights();
   const { save } = useSave("updateWorkflowCalendar");
-  const ask = useAsk();
   const data = answer.data?.data;
   const value = useMemo(() => {
     const { QuietHours = [], Channels = [], QuietDates = [] } = data ?? {};
     return { QuietHours, Channels, QuietDates } as unknown as JsonObject;
   }, [data]);
-  const isOwn = clinic !== null && data?.ClinicNum === clinic && !data.UsePracticeCalendar;
-  const send = async (Body: Schemas["WorkflowCalendarUpdate"], etag = answer.data?.etag) => {
-    const saved = await save({ ...inputs, Body }, { etag });
-    await answer.refetch();
-    return saved;
-  };
-  const tell = useTell();
+  if (!data) return <State title="Quiet hours" error={answer.error} onRetry={() => void answer.refetch()} />;
   return (
-    <>
-      {hasClinics && (
-        <div className={styles.line}>
-          <ChoiceField
-            label="Quiet hours of"
-            value={clinic === null ? "" : String(clinic)}
-            choices={[
-              { value: "", text: "The whole practice" },
-              ...records.clinic.map(({ value: number, text }) => ({ value: String(number), text })),
-            ]}
-            onChange={(next) => setClinic(next ? Number(next) : null)}
-          />
-          {clinic !== null && data && (
-            <span className={styles.quiet}>
-              {isOwn ? "This clinic has its own." : "This clinic has the practice's. A change gives it its own."}
-            </span>
-          )}
-          {isOwn && may("WorkflowSetup") && (
-            <Button
-              onPress={async () => {
-                const isSure = await ask({
-                  title: "Use the practice's quiet hours here?",
-                  text: "The clinic's own are removed.",
-                  yes: "Use the practice's",
-                  no: "Keep its own",
-                });
-                if (!isSure) return;
-                const saved = await send({ UsePracticeCalendar: true });
-                if (!saved.ok) tell({ kind: "danger", text: wordsFor(saved.error) });
-              }}
-            >
-              Use the practice's
-            </Button>
-          )}
-        </div>
-      )}
-      {data ? (
-        <Part
-          key={clinic ?? 0}
-          title="Quiet hours"
-          schema={calendarSchema}
-          value={value}
-          records={records}
-          isFixed={!may("WorkflowSetup")}
-          etag={answer.data?.etag}
-          onSave={(changes, _, etag) => send(changes as Schemas["WorkflowCalendarUpdate"], etag)}
-        />
-      ) : (
-        <State title="Quiet hours" error={answer.error} onRetry={() => void answer.refetch()} />
-      )}
-    </>
+    <Part
+      title="Quiet hours"
+      schema={calendarSchema}
+      value={value}
+      records={records}
+      isFixed={!may("WorkflowSetup")}
+      etag={answer.data?.etag}
+      onSave={async (changes, _, etag) => {
+        const saved = await save({ Body: changes as Schemas["WorkflowCalendarUpdate"] }, { etag });
+        await answer.refetch();
+        return saved;
+      }}
+    />
   );
 }
 
