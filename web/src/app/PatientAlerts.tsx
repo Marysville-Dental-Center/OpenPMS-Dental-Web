@@ -42,17 +42,35 @@ const useHistory = (PatNum: number, isOn: boolean) =>
     { isOn, old: { types: ["patient.*", "patientnote.*", "allergy.*", "allergydef.*"], PatNum } },
   );
 
-export function PatientAlerts({ PatNum, isSmall }: { PatNum: number; isSmall: boolean }) {
+/** The API tells them by name only to who may see the chart or the family. */
+export function useMaySeeAlerts(): boolean {
   const { missingAny, isKnown } = useRights();
-  const openPanel = useOpenPanel();
-  // The API tells them only to who may see the chart or the family.
-  const isAllowed = isKnown && !missingAny(["ChartModule", "FamilyModule"]).needs;
-  const { data, error, isPending, refetch } = useHistory(PatNum, isAllowed);
-  const popups = useApi("listFamilyPopups", { Query: { PatNum } }).data?.data?.Items;
-  const count = popups?.filter((one) => one.IsForPatient && !one.IsArchived && !one.IsOver).length ?? 0;
+  return isKnown && !missingAny(["ChartModule", "FamilyModule"]).needs;
+}
+
+/** The alerts of a patient as their header has them, for where they stand elsewhere. */
+export function useAlerts(PatNum: number | null) {
+  const isAllowed = useMaySeeAlerts();
+  const { data, error, isPending, refetch } = useHistory(PatNum ?? 0, isAllowed && PatNum !== null);
   // An answer that isn't one is none: "no alerts" is said by nobody who doesn't know it.
   const read = data?.data?.Allergies ? data.data : null;
-  const alerts = read ? alertsOf(read) : [];
+  return {
+    isAllowed,
+    /** `null`: not read, or not yet. */
+    alerts: read && alertsOf(read),
+    /** By name. They are no alerts, and the header doesn't have them. */
+    problems: read?.Problems.flatMap(({ DiseaseDef }) => DiseaseDef?.DiseaseName || []) ?? [],
+    isFailed: isAllowed && !read && (error !== null || !isPending),
+    readAgain: () => void refetch(),
+  };
+}
+
+export function PatientAlerts({ PatNum, isSmall }: { PatNum: number; isSmall: boolean }) {
+  const openPanel = useOpenPanel();
+  const { isAllowed, alerts: read, isFailed, readAgain } = useAlerts(PatNum);
+  const popups = useApi("listFamilyPopups", { Query: { PatNum } }).data?.data?.Items;
+  const count = popups?.filter((one) => one.IsForPatient && !one.IsArchived && !one.IsOver).length ?? 0;
+  const alerts = read ?? [];
   // 1: there is no room beside the name for all of them in one line, so they have lines of their own below it.
   const { step, box } = useRoom(1, `${isSmall} ${JSON.stringify(alerts)}`);
   const { isFolded, unfold } = useLongAlerts(box, alerts.length > 0);
@@ -63,8 +81,8 @@ export function PatientAlerts({ PatNum, isSmall }: { PatNum: number; isSmall: bo
       data-place={place}
     >
       <div ref={box} className={styles.box}>
-        {isAllowed && !read && (error || !isPending) ? (
-          <Button kind="danger" icon="warning" onPress={() => void refetch()}>
+        {isFailed ? (
+          <Button kind="danger" icon="warning" onPress={readAgain}>
             Alerts couldn't be read: try again
           </Button>
         ) : (

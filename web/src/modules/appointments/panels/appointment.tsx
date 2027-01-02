@@ -10,6 +10,7 @@ import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
 import { isPrefOn, prefOf, useLists } from "../../../app/lists";
 import { NotRead } from "../../../app/NotRead";
+import { type Alert, useAlerts } from "../../../app/PatientAlerts";
 import { useSidePanel } from "../../../app/panel";
 import { type PanelProps, useOpenPanel } from "../../../app/panels";
 import { nameOf, usePatient } from "../../../app/patient";
@@ -31,6 +32,7 @@ import { TasksPanel } from "../act/TasksPanel";
 import { useActs } from "../act/useActs";
 import { useCalls } from "../act/useCalls";
 import { hasTime, minutesOf, type Period } from "../book/answers";
+import { alertOf } from "../book/facts";
 import { useReadyCount } from "../book/ready";
 import { useMove, useShows } from "../book/selected";
 import { ConfirmText } from "../confirm/ConfirmText";
@@ -55,8 +57,8 @@ const steps = [
   { name: "Dismissed", next: "Dismiss", time: "DateTimeDismissed", pref: "AppointmentTimeDismissedTrigger" },
 ] as const;
 
-/** What the book's own read says about the patient, and the window's read doesn't: premedication and the urgent medical note. */
-function useAlerts(PatNum: number | null | undefined) {
+/** What the book's own read knows of the patient's alerts, until they are read, or where that fails. */
+function useDaysPatient(PatNum: number | null | undefined) {
   const memory = useQueryClient();
   const days = memory.getQueriesData<Answer<Period>>({ queryKey: ["getAppointmentPeriod"] });
   return days.map(([, day]) => day?.data.Patients?.find((one) => one.PatNum === PatNum)).find(Boolean);
@@ -81,7 +83,8 @@ function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
   const { open: openAny } = useSidePanel();
   const window = answer.data?.data;
   const appointment = window?.Appointment;
-  const alerts = useAlerts(appointment?.PatNum);
+  const inDay = useDaysPatient(appointment?.PatNum);
+  const { alerts, problems, isAllowed, isFailed, readAgain } = useAlerts(appointment?.PatNum ?? null);
   const ready = useReadyCount(appointment?.PatNum ?? null, AptNum);
   if (!window || !appointment || !lists) {
     return (
@@ -97,6 +100,10 @@ function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
     );
   }
   const { Patient: patient, Balances, PatientPortion, LabCases = [] } = window;
+  const known: readonly Alert[] = [
+    ...(inDay?.Premed ? [{ name: "", text: "Premedicate" }] : []),
+    ...(inDay?.MedUrgNote.trim() ? [{ name: "Med Urgent", text: inDay.MedUrgNote.trim() }] : []),
+  ];
   const name = nameOf(patient);
   const time = appointment.AptDateTime;
   const start = minutesOf(time);
@@ -230,12 +237,32 @@ function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
       <div className={styles.marks}>
         {appointment.AptStatus === "Broken" && <Mark kind="danger">Broken</Mark>}
         {appointment.AptStatus === "Complete" && <Mark kind="good">Complete</Mark>}
-        {alerts?.Premed && <Mark kind="attention">Premedicate</Mark>}
-        {alerts?.HasMedicalAlert && <Mark kind="danger">Medical alert</Mark>}
+        {/* The words are for those who may see the chart or the family; others learn that there is something. */}
+        {!isAllowed && alertOf(inDay, false) && <Mark kind="danger">Medical alert</Mark>}
         {appointment.Priority === "ASAP" && <Mark kind="accent">ASAP</Mark>}
         {appointment.IsNewPatient && <Mark kind="accent">New patient</Mark>}
       </div>
-      {alerts?.MedUrgNote && <p className={styles.alert}>{alerts.MedUrgNote}</p>}
+      {isAllowed && (
+        <div className={styles.alerts}>
+          {(alerts ?? known).map((one) => (
+            <p key={one.name} data-alert="">
+              {one.name && <span>{one.name}</span>}
+              <strong>{one.text}</strong>
+            </p>
+          ))}
+          {problems.length > 0 && (
+            <p>
+              <span>Problems</span>
+              {problems.join(", ")}
+            </p>
+          )}
+          {isFailed && (
+            <Button kind="danger" icon="warning" onPress={readAgain}>
+              Alerts couldn't be read: try again
+            </Button>
+          )}
+        </div>
+      )}
       {!isNote && (
         <>
           <PickField

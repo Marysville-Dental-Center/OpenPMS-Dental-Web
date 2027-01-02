@@ -7,7 +7,7 @@ import { longDate, shortDate, timeText } from "../../../ui/dates";
 import { dollars } from "../../../ui/money";
 import { onItsWay } from "../payer/words";
 import { type BookLists, lengthOf, minutesOf, type Patient } from "./answers";
-import { type About, ageOf, insuranceOf, labOf, nameIn, providersOf, textOf } from "./facts";
+import { type About, ageOf, alertOf, insuranceOf, labOf, nameIn, providersOf, textOf } from "./facts";
 
 export type CardLine =
   { kind: "line" } | { kind: "text"; field: string; text: string; tone: "plain" | "danger" | "note"; color?: number };
@@ -76,6 +76,8 @@ export interface CardAbout extends Omit<About, "patient"> {
   patient: Patient;
   lists: BookLists;
   referrals: Referrals;
+  /** The alerts by name; for others the card says only that there is one. */
+  maySeeAlerts: boolean;
 }
 
 function textFor(name: string, about: CardAbout): string {
@@ -195,6 +197,9 @@ export function cardOf(fields: readonly string[], about: CardAbout): Card {
     return [{ kind: "text", field, text, tone }];
   });
   // Always there, whatever the practice has chosen for the card.
+  const isSaid = (text: string) => lines.some((line) => line.kind === "text" && line.text === text);
+  const alerts = alertOf(about.patient, about.maySeeAlerts)?.words.filter((text) => !isSaid(text)) ?? [];
+  lines.unshift(...alerts.map((text): CardLine => ({ kind: "text", field: `Alert ${text}`, text, tone: "danger" })));
   if (mark?.historyLine) lines.push({ kind: "text", field: "Payer history", text: mark.historyLine, tone: "danger" });
   return {
     title: fields.includes("Patient Name")

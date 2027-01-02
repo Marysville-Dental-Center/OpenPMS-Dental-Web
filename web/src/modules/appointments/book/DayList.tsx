@@ -2,6 +2,7 @@
 // The day in words: who is waiting, who is seated, who comes later and who is done. For the front desk, for a small screen, and for those who
 // can't see or don't want the drawing. The same can be done with each appointment.
 import { useMemo } from "react";
+import { useMaySeeAlerts } from "../../../app/PatientAlerts";
 import { fromArgb } from "../../../ui/colors";
 import { timeText } from "../../../ui/dates";
 import type { Column } from "../../../ui/grid/arrange";
@@ -9,7 +10,7 @@ import { Grid } from "../../../ui/grid/Grid";
 import { Status } from "../../../ui/Mark";
 import type { MenuEntries } from "../../../ui/Menu";
 import { type Appointment, type BookLists, hasTime, isNote, lengthOf, minutesOf, type Patient } from "./answers";
-import { labOf, nameIn, providersOf } from "./facts";
+import { alertOf, labOf, nameIn, providersOf } from "./facts";
 import type { View } from "./view";
 
 export function DayList({
@@ -32,7 +33,8 @@ export function DayList({
   menu: (appointment: Appointment) => MenuEntries;
 }) {
   const rows = useMemo(() => grouped(appointments, view), [appointments, view]);
-  const columns = useMemo(() => columnsOf(patients, lists, view), [patients, lists, view]);
+  const maySeeAlerts = useMaySeeAlerts();
+  const columns = useMemo(() => columnsOf(patients, lists, view, maySeeAlerts), [patients, lists, view, maySeeAlerts]);
   return (
     <Grid
       label={label}
@@ -94,7 +96,12 @@ function statusText(one: Appointment, lists: BookLists): string {
   return time ? `${name} ${timeText(minutesOf(time), { isShort: true })}` : name;
 }
 
-function columnsOf(patients: ReadonlyMap<number, Patient>, lists: BookLists, view: View): readonly Column<Row>[] {
+function columnsOf(
+  patients: ReadonlyMap<number, Patient>,
+  lists: BookLists,
+  view: View,
+  maySeeAlerts: boolean,
+): readonly Column<Row>[] {
   const of = (say: (one: Appointment) => string) => (row: Row) => ("AptNum" in row ? say(row) : "");
   const by = (say: (one: Appointment) => number) => (row: Row) => ("AptNum" in row ? say(row) : 0);
   const patientOf = (one: Appointment) => patients.get(one.PatNum ?? 0);
@@ -160,8 +167,7 @@ function columnsOf(patients: ReadonlyMap<number, Patient>, lists: BookLists, vie
       grow: 2,
       text: of((one) =>
         [
-          patientOf(one)?.MedUrgNote,
-          patientOf(one)?.Premed && "Premedicate",
+          ...(alertOf(patientOf(one), maySeeAlerts)?.words ?? []),
           one.Priority === "ASAP" && "ASAP",
           one.IsNewPatient && "New patient",
           labOf(one),

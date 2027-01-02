@@ -8,7 +8,7 @@ import { Status } from "../../../ui/Mark";
 import { onItsWay } from "../payer/words";
 import { type Appointment, type BookLists, isNote, lengthOf, minutesOf, type Patient } from "./answers";
 import styles from "./Book.module.css";
-import { coloredProcedures, insuranceOf, nameIn, textOf } from "./facts";
+import { alertOf, coloredProcedures, insuranceOf, nameIn, textOf } from "./facts";
 import { type BookColors, colorOf, stripOf, timeBar } from "./look";
 import type { Fact, View } from "./view";
 
@@ -30,12 +30,16 @@ export interface BoxProps {
   isHeld: boolean;
   /** In the week: the name, what is done, and the dot of the status. */
   isSmall: boolean;
+  /** The alerts by name; for others the mark alone. */
+  maySeeAlerts: boolean;
+  /** The practice has no card on resting: then the mark says its words by itself. */
+  hasCard: boolean;
 }
 
 /** These name the patient: the first of them is the title. */
 const names = new Set(["PatientName", "PatientNameF", "PatientNamePref", "ChartNumAndName", "PatNumAndName"]);
 const procedures = new Set(["Procs", "ProcsColored"]);
-/** Nothing of these is ever cut: what doesn't fit as a whole is not there, and the red mark before the name says that there is something. */
+/** Nothing of these is ever cut: what doesn't fit as a whole is not there. The mark before the name is there in any case. */
 const medical = new Set(["MedUrgNote", "PremedFlag"]);
 /** These stand on their color, the other letters in it. */
 const onColor = new Set(["MedOrPremed_plus", "HasIns_I", "InsToSend_excl", "RecallPastDue_R", "ProphyPerioPastDue_P"]);
@@ -61,7 +65,12 @@ const initialAndLast = ({ FName, Preferred, LName }: Patient): string =>
   [(Preferred || FName).slice(0, 1), LName].filter(Boolean).join(". ");
 
 /** What stands in the box, for those who hear the page. */
-export function sentence({ appointment, patient, lists }: Pick<BoxProps, "appointment" | "patient" | "lists">): string {
+export function sentence({
+  appointment,
+  patient,
+  lists,
+  maySeeAlerts,
+}: Pick<BoxProps, "appointment" | "patient" | "lists" | "maySeeAlerts">): string {
   const start = minutesOf(appointment.AptDateTime);
   return [
     `${timeText(start)} to ${timeText(start + lengthOf(appointment))}`,
@@ -71,8 +80,7 @@ export function sentence({ appointment, patient, lists }: Pick<BoxProps, "appoin
     appointment.ProcDescript,
     appointment.mark?.preAuth,
     appointment.mark?.historyLine,
-    patient?.Premed && "Premedicate",
-    patient?.MedUrgNote,
+    ...(alertOf(patient, maySeeAlerts)?.words ?? []),
   ]
     .filter(Boolean)
     .join("; ");
@@ -98,7 +106,7 @@ export const Box = memo(function Box(props: BoxProps) {
   const title = main.find((one) => names.has(one.name)) ?? main[0];
   const does = main.find((one) => procedures.has(one.name));
   const rest = main.filter((one) => one !== title && one !== does);
-  const alerts = main.flatMap((fact) => (medical.has(fact.name) && textOf(fact, about)) || []);
+  const alert = isPlain ? null : alertOf(patient, props.maySeeAlerts);
   const marks = (corner: "UR" | "LR") =>
     view.facts
       .filter((one) => one.at === corner && one.name !== "ConfirmedColor")
@@ -157,7 +165,14 @@ export const Box = memo(function Box(props: BoxProps) {
         {/* Where the name needs the line, the time goes before what is done. */}
         <span className={`${styles.top} ${lines < 2 ? styles.single : ""}`}>
           <strong style={{ color: title && inkOf(title.color) }}>
-            {alerts.length > 0 && <b className={styles.alarm}>!</b>}
+            {alert && (
+              <b
+                className={`${styles.alarm} ${alert.mark === "+" ? styles.onFile : ""}`}
+                title={props.hasCard ? undefined : alert.words.join("\n")}
+              >
+                {alert.mark}
+              </b>
+            )}
             {isSmall && patient && title && names.has(title.name)
               ? initialAndLast(patient)
               : title && textOf(title, about)}

@@ -7,6 +7,7 @@ import * as made from "../made-up/day.mjs";
 import { Practice, patients, Stream } from "../testing";
 import type { Appointment, BookLists, Patient } from "./answers";
 import { type CardAbout, cardFields, cardOf, hasCards, lengthText } from "./card";
+import { alertOf } from "./facts";
 
 giveSizes();
 
@@ -46,10 +47,23 @@ const about = (own: Partial<Appointment> = {}, their: Partial<Patient> = {}): Ca
   patient: { ...patient, BillingType: 2, ...their },
   lists,
   isLate: false,
+  maySeeAlerts: true,
   referrals: [{ ReferralNum: 5, LName: "Muster", FName: "Kim", Telephone: "" }] as unknown as CardAbout["referrals"],
 });
 const texts = (fields: readonly string[], ...rest: Parameters<typeof about>) =>
   cardOf(fields, about(...rest)).lines.map((line) => (line.kind === "line" ? "----" : line.text));
+
+test("alerts stand first whatever the practice has chosen, by name only for who may see them", () => {
+  const their = { Premed: true, MedUrgNote: "Made-up note", HasMedicalAlert: true };
+  expect(texts(["Note"], {}, their).slice(0, 2)).toEqual(["Premedicate", "Made-up note"]);
+  // Not twice, where the practice has the field.
+  expect(texts(["Med Note"], {}, their)).toEqual(["Premedicate", "Made-up note"]);
+  const others = cardOf([], { ...about({}, their), maySeeAlerts: false }).lines;
+  expect(others).toEqual([expect.objectContaining({ text: "Medical alert", tone: "danger" })]);
+  const onFile = { Premed: false, MedUrgNote: " ", HasMedicalAlert: true };
+  expect(alertOf({ ...about({}, onFile).patient }, true)).toEqual({ mark: "+", words: ["Allergy or problem on file"] });
+  expect(alertOf({ ...about({}, onFile).patient, HasMedicalAlert: false }, true)).toBeNull();
+});
 
 test("the card has the practice's fields in their order, or the usual ones", () => {
   const row = (InternalName: string, ItemOrder: number, Category = "AppointmentBubble") =>

@@ -17,10 +17,25 @@
   display: none;
 }
 
-.alert {
-  color: var(--danger);
-  font-size: var(--text-small);
+/* Whole, as in the patient's header. */
+.alerts {
+  display: grid;
+  gap: var(--space-1);
   overflow-wrap: anywhere;
+}
+
+.alerts:empty {
+  display: none;
+}
+
+.alerts strong {
+  color: var(--danger);
+}
+
+.alerts span {
+  margin-right: 0.375rem;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
 }
 
 .steps {

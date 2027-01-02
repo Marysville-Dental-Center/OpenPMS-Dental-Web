@@ -169,3 +169,19 @@ export function textOf({ name, field }: Fact, about: About): string {
   const say = always[name] ?? (isNote(appointment) ? undefined : onlyReal[name]);
   return say?.({ ...about, patient }) ?? "";
 }
+
+/**
+ * What the day's answer knows of a patient's alerts, whatever the view shows. Of allergies and problems it has only that there is something on
+ * file (`HasMedicalAlert`). `maySee`: whether this person may read them by name; others see the mark alone.
+ */
+export function alertOf(patient: Patient | undefined, maySee: boolean): { mark: "!" | "+"; words: string[] } | null {
+  if (!patient) return null;
+  const note = patient.MedUrgNote.trim();
+  const isUrgent = patient.Premed || note !== "";
+  if (!isUrgent && !patient.HasMedicalAlert) return null;
+  const words = isUrgent ? [patient.Premed && "Premedicate", note] : ["Allergy or problem on file"];
+  return {
+    mark: isUrgent ? "!" : "+",
+    words: maySee ? (words.filter((one) => one !== false && one !== "") as string[]) : ["Medical alert"],
+  };
+}

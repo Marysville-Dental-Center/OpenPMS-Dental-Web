@@ -3,6 +3,7 @@
 // panel, so it is for the eyes only.
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { isPrefOn, type ListName, useLists } from "../../../app/lists";
+import { useMaySeeAlerts } from "../../../app/PatientAlerts";
 import { PatientPicture } from "../../../app/PatientPicture";
 import { fromArgb, textOn } from "../../../ui/colors";
 import type { Appointment, BookLists, Patient } from "./answers";
@@ -79,7 +80,9 @@ function Shown({
   const fields = cardFields(useLists("DisplayFields").lists?.DisplayFields ?? []);
   const wanted: readonly ListName[] = hasReferrals(fields) ? ["Referrals"] : [];
   const more = useLists(...wanted).lists as { Referrals?: Parameters<typeof cardOf>[1]["referrals"] } | undefined;
-  const card = cardOf(fields, { appointment, patient, lists, referrals: more?.Referrals ?? [], isLate: false });
+  const maySeeAlerts = useMaySeeAlerts();
+  const referrals = more?.Referrals ?? [];
+  const card = cardOf(fields, { appointment, patient, lists, referrals, isLate: false, maySeeAlerts });
   const ready = useReadyLine(patient.PatNum);
   const box = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<{ left: number; top: number } | null>(null);
