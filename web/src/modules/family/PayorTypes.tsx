@@ -36,7 +36,8 @@ const columns: readonly Column<PayorTypeRow>[] = [
     width: 66,
     grow: 1,
     isWrapped: true,
-    text: (row) => row.description || row.code,
+    // Some practices have the code itself as its description.
+    text: ({ code, description }) => [code, description !== code && description].filter(Boolean).join(" - "),
   },
   { id: "start", head: "Date Start", width: 73, text: (row) => row.start },
   { id: "end", head: "Date End", width: 73, text: (row) => row.end },

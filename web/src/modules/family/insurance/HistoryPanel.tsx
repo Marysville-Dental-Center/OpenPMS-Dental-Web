@@ -164,39 +164,45 @@ function Form({
           <p>Set up the rows in Setup, Chart, Code Groups.</p>
         </Empty>
       ) : (
-        Rows.map((row) => {
-          const key = rowKey(row);
-          return (
-            <section key={key} className={styles.dates} aria-label={row.Description}>
-              <h3>
-                <strong>{row.Description}</strong>
-                {!row.HasValidHistProcCode && (
-                  <span className={styles.quiet}>
-                    {" "}
-                    The code group has no valid History Proc Code. Set it in Setup, Chart, Code Groups.
-                  </span>
-                )}
-              </h3>
-              <Fields>
-                {places.map((place, at) => {
-                  const before = row.Dates[at];
-                  const hint = hintOf(before);
-                  return (
-                    <DateField
-                      key={place}
-                      label={place}
-                      value={dates[key]?.[at]?.value ?? null}
-                      readOnly={hint !== undefined}
-                      hint={hint}
-                      fault={fault?.key === key && at === 0 ? fault.text : null}
-                      onChange={(value, wrong) => change(key, at, { value, isWrong: wrong !== null })}
-                    />
-                  );
-                })}
-              </Fields>
-            </section>
-          );
-        })
+        <>
+          <p className={styles.quiet}>
+            Rows come from code groups marked Show In History. Adding a date creates an Existing Other procedure. Dates
+            from completed procedures are edited in the Chart.
+          </p>
+          {Rows.map((row) => {
+            const key = rowKey(row);
+            return (
+              <section key={key} className={styles.dates} aria-label={row.Description}>
+                <h3>
+                  <strong>{row.Description}</strong>
+                  {!row.HasValidHistProcCode && (
+                    <span className={styles.quiet}>
+                      {" "}
+                      The code group has no valid History Proc Code. Set it in Setup, Chart, Code Groups.
+                    </span>
+                  )}
+                </h3>
+                <Fields>
+                  {places.map((place, at) => {
+                    const before = row.Dates[at];
+                    const hint = hintOf(before);
+                    return (
+                      <DateField
+                        key={place}
+                        label={place}
+                        value={dates[key]?.[at]?.value ?? null}
+                        readOnly={hint !== undefined}
+                        hint={hint}
+                        fault={fault?.key === key && at === 0 ? fault.text : null}
+                        onChange={(value, wrong) => change(key, at, { value, isWrong: wrong !== null })}
+                      />
+                    );
+                  })}
+                </Fields>
+              </section>
+            );
+          })}
+        </>
       )}
     </Panel>
   );

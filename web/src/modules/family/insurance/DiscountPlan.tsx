@@ -251,6 +251,7 @@ function Form({ answer, lists, onScreen, onClose, plans }: Given & { plans: read
       {plan && (
         <Facts
           facts={[
+            { name: "Discount Plan ID", value: String(plan.DiscountPlanNum) },
             { name: "Fee Schedule", value: feeSchedule(lists, plan.FeeSchedNum) },
             { name: "Adjustment Type", value: adjustment ?? "" },
           ]}

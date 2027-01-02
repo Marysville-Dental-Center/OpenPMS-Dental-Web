@@ -64,7 +64,7 @@ is changed where it stands. An empty date is allowed. Where a colleague has chan
 ## Insurance history
 
 The last two dates of each code group with Show In History, for what a plan pays only now and then (`history-dates.ts`). Only what was changed is sent. The save names no version, so the page reads the dates once more before it, and names a date that a colleague has changed too. A date of work that was completed here is
-changed in the Chart, and the field says so. Two equal dates in one row and dates outside 1880 to 2100 are refused before anything is sent. What the API could not
+changed in the Chart, and the field says so. Two equal dates in one row and dates outside 1880 to 2100 are refused before anything is sent. Above the rows stands the sentence of the Windows app: where they come from, and that adding a date creates an Existing Other procedure. What the API could not
 save comes back as a warning, and the panel stays open with it.
 
 ## Pending insurance
@@ -81,7 +81,7 @@ Convert saves what was changed first. The subscriber ID loses its dashes and spa
 
 ## Discount plan
 
-The plan, Date Effective, Date Term, Subscriber Note, and the **plan's own** note, which everybody with this plan shares: it is sent only when it was changed and needs `InsPlanEdit`. Drop is one
+The plan with its Discount Plan ID, fee schedule and adjustment type, Date Effective, Date Term, Subscriber Note, and the **plan's own** note, which everybody with this plan shares: it is sent only when it was changed and needs `InsPlanEdit`. Drop is one
 question; when there is a subscriber note, its two answers say whether the note is kept as a commlog.
 
 The save names no version of the patient's own part ([parity.md](../parity.md#operations-that-are-missing), F1), so the page reads what is stored just before it sends, as the Windows app does:

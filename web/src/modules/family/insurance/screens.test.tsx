@@ -268,6 +268,7 @@ test("history: one date is typed and only that is sent, for the plan it belongs 
   fireEvent.click(within(await card("Insurance history")).getByRole("button", { name: "Edit" }));
   const exam = await screen.findByRole("region", { name: "Exam" });
   expect(within(exam).getByText(/From a completed procedure/)).toBeTruthy();
+  expect(screen.getByText(/Adding a date creates an Existing Other procedure\./)).toBeTruthy();
   await expectNoAxeFaults();
   const scaling = screen.getByRole("region", { name: "Scaling" });
   const field = within(scaling).getByLabelText("Most Recent");
@@ -433,6 +434,7 @@ test("a discount plan is chosen with its dates; the plan's own note is sent only
   expect(screen.queryByRole("option", { name: "Old Savings" })).toBeNull();
   fireEvent.click(await screen.findByRole("option", { name: "Sample Savings" }));
   expect(screen.getByText("Plan Discount")).toBeTruthy();
+  expect(screen.getByText("Discount Plan ID").nextElementSibling?.textContent).toBe(String(savings.DiscountPlanNum));
   expect(screen.getByLabelText("Plan Note")).toHaveProperty("value", "Yearly");
   await expectNoAxeFaults();
   await press("Save");

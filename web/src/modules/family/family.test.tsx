@@ -28,6 +28,7 @@ const rows = rowsOf({
   Sops: [
     { SopCode: "EX001", Description: "Private insurance" },
     { SopCode: "EX002", Description: "Self-pay" },
+    { SopCode: "EX003", Description: "EX003" },
   ],
   Programs: [
     { ProgramNum: 1, ProgName: "", Enabled: true, Path: "C:\\made\\up.exe" },
@@ -163,7 +164,8 @@ const change = (PatNum: number, EventNum = 9) =>
 const hides = { HL7DefNum: 1, IsEnabled: true, InternalType: "HL7v2_6", ShowDemographics: "Hide" };
 test("where the other program has the families too, recall and payor types are shown and not changed", async () => {
   const first = { PayorTypeNum: 1, PatNum: 912, DateStart: "2019-04-02", SopCode: "EX002", Note: "" };
-  others["GET /api/v1/payortypes"] = (say) => say(200, { Items: [first] });
+  const second = { ...first, PayorTypeNum: 2, DateStart: "2018-04-02", SopCode: "EX003" };
+  others["GET /api/v1/payortypes"] = (say) => say(200, { Items: [first, second] });
   rows.HL7Defs = [hides] as never;
   try {
     open("/patients/912/family");
@@ -171,7 +173,8 @@ test("where the other program has the families too, recall and payor types are s
     expect(recall.getByRole("button", { name: "Open" }).getAttribute("aria-disabled")).toBe("true");
     const payors = within(await card("Payor types"));
     expect(payors.getByRole("button", { name: "Add" }).getAttribute("aria-disabled")).toBe("true");
-    fireEvent.doubleClick(await payors.findByText("Self-pay"));
+    expect(await payors.findByText("EX003")).toBeTruthy();
+    fireEvent.doubleClick(payors.getByText("EX002 - Self-pay"));
     expect(screen.queryByRole("heading", { name: "Edit payor type" })).toBeNull();
     // Referrals are opened from the Chart too, in the Windows app.
     const referrals = within(await card("Referrals"));
@@ -403,7 +406,7 @@ test("payor types: one is added beside the page, and one with the day of another
   };
   open("/patients/912/family");
   const list = await card("Payor types");
-  expect(await within(list).findByText("Self-pay")).toBeTruthy();
+  expect(await within(list).findByText("EX002 - Self-pay")).toBeTruthy();
   fireEvent.click(within(list).getByRole("button", { name: "Add" }));
   const panel = await screen.findByRole("complementary", { name: "Add payor type" });
   await expectNoAxeFaults();
@@ -417,7 +420,7 @@ test("payor types: one is added beside the page, and one with the day of another
   expect(await within(panel).findByText(/There is already a payor type/)).toBeTruthy();
   fireEvent.change(start, { target: { value: "01/01/2024" } });
   save();
-  expect(await within(list).findByText("Private insurance")).toBeTruthy();
+  expect(await within(list).findByText("EX001 - Private insurance")).toBeTruthy();
   expect(screen.queryByRole("complementary", { name: "Add payor type" })).toBeNull();
   expect(asked.filter(({ name }) => name === "POST /api/v1/payortypes").map(({ body }) => body)).toEqual([
     { PatNum: 912, DateStart: "2024-01-01", SopCode: "EX001", Note: "" },
@@ -437,7 +440,7 @@ test("a payor type opens by double click, and is deleted only after a question, 
   const deleted = () => asked.filter(({ name }) => name.startsWith("DELETE"));
   open("/patients/912/family");
   const list = await card("Payor types");
-  fireEvent.doubleClick(await within(list).findByText("Self-pay"));
+  fireEvent.doubleClick(await within(list).findByText("EX002 - Self-pay"));
   const ask = async (answer: string) => {
     const button = await screen.findByRole("button", { name: "Delete" });
     expect(screen.getByRole("complementary", { name: "Edit payor type" }).contains(button)).toBe(true);
@@ -449,7 +452,7 @@ test("a payor type opens by double click, and is deleted only after a question, 
   await pause();
   expect(deleted()).toEqual([]);
   await ask("Delete");
-  await waitFor(() => expect(within(list).queryByText("Self-pay")).toBeNull());
+  await waitFor(() => expect(within(list).queryByText("EX002 - Self-pay")).toBeNull());
   expect(deleted()[0]?.headers.get("If-Match")).toBe('"one"');
 });
 
@@ -469,7 +472,7 @@ test("a colleague's change of a payor type leaves what one types, and nothing of
   };
   open("/patients/912/family");
   const list = await card("Payor types");
-  fireEvent.doubleClick(await within(list).findByText("Self-pay"));
+  fireEvent.doubleClick(await within(list).findByText("EX002 - Self-pay"));
   const note = await screen.findByRole("textbox", { name: "Note" });
   const panel = screen.getByRole("complementary", { name: "Edit payor type" });
   fireEvent.change(note, { target: { value: "Mine" } });
