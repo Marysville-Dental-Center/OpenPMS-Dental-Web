@@ -189,7 +189,7 @@ export function EvaluationReport() {
           <div className={styles.buttons}>
             <PrintList
               grid={grid}
-              log={{ Kind: "Report" }}
+              log={{ Kind: "CustomReport", Name: "Evaluations" }}
               title="Evaluations"
               about={[
                 `${shortDate(of.from)} - ${shortDate(of.to)}`,

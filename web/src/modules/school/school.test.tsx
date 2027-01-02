@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The parts of the dental school against a made-up one, and two people at one record.
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
-import { open, today } from "./testing";
+import { open, Refusal, today } from "./testing";
 
 giveSizes();
 type At = Pick<typeof screen, "getByRole" | "getByLabelText">;
@@ -289,7 +289,18 @@ test("what was given to a student", async () => {
 });
 
 test("the report: all pages are read, and the students are chosen from them", async () => {
-  const { of } = open("/school?part=report", { ProvNum: null, has: ["AdminDentalEvaluations"] });
+  const printed = vi.fn();
+  vi.stubGlobal("print", printed);
+  const { of } = open("/school?part=report", {
+    ProvNum: null,
+    has: ["AdminDentalEvaluations"],
+    // As the server does: each Kind has its own members.
+    instead: ({ name, body }) => {
+      if (name !== "POST /audit/trail/Printing") return;
+      if (body.Kind !== "CustomReport" || !body.Name) throw new Refusal(422, "validation_failed", "Invalid");
+      return {};
+    },
+  });
   fireEvent.click(await screen.findByRole("button", { name: "Make the report" }));
   const report = within(await screen.findByRole("grid", { name: "Report of Evaluations" }));
   const row = (await report.findByText("Crown preparation")).closest("[role=row]");
@@ -298,6 +309,13 @@ test("the report: all pages are read, and the students are chosen from them", as
     { DateStart: "2026-09-12", DateEnd: today, Offset: "0", Limit: "1000" },
   ]);
   await expectNoAxeFaults();
+  press("Print");
+  await waitFor(() => expect(printed).toHaveBeenCalledTimes(1));
+  // The audit trail takes a report that isn't one of Reports by its name.
+  expect(of("POST /audit/trail/Printing").map(({ body }) => body)).toEqual([
+    { Kind: "CustomReport", Name: "Evaluations", Action: "Previewed" },
+  ]);
+  fireEvent(window, new Event("afterprint"));
   fireEvent.click(screen.getByRole("combobox", { name: /^Students/ }));
   fireEvent.click(screen.getByRole("option", { name: "Example, Eli" }));
   // What was made stays until it is made again.
