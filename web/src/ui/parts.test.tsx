@@ -156,6 +156,41 @@ function Keys({ hear }: { hear: (key: string) => void }) {
   return <TextField label="Note" value="" onChange={() => {}} />;
 }
 
+test("letters that fit no entry leave every entry, and Enter runs nothing", () => {
+  const run = vi.fn();
+  const behind = vi.fn();
+  render(
+    // biome-ignore lint/a11y/noStaticElementInteractions: what lies behind the menu in the page
+    <div onKeyDown={behind}>
+      <MenuButton
+        entries={["Edit", "Set Complete", "Set Aside", "Delete"].map((text) => ({ text, onSelect: () => run(text) }))}
+      >
+        More
+      </MenuButton>
+    </div>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "More" }));
+  const press = (key: string) => fireEvent.keyDown(document.activeElement ?? document.body, { key });
+  const type = (letters: string) => {
+    for (const letter of letters) press(letter);
+  };
+  type("dex");
+  expect(document.activeElement).toBe(screen.getByRole("menu"));
+  // Nor does what lies behind it get the key.
+  for (const key of ["Enter", " "]) expect(press(key)).toBe(false);
+  expect(behind).not.toHaveBeenCalled();
+  expect(run).not.toHaveBeenCalled();
+  press("ArrowDown");
+  expect(document.activeElement?.textContent).toBe("Edit");
+  press("x");
+  press("ArrowUp");
+  expect(document.activeElement?.textContent).toBe("Delete");
+  // A space belongs to the name.
+  press("ArrowDown");
+  type("set a");
+  expect(document.activeElement?.textContent).toBe("Set Aside");
+});
+
 test("keys without Ctrl don't work while one types, the others do", () => {
   const hear = vi.fn();
   render(<Keys hear={hear} />);

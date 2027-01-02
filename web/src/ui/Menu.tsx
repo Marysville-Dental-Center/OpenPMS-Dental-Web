@@ -83,22 +83,35 @@ export function Menu({
   const onKeyDown = (event: KeyboardEvent) => {
     const all = items();
     const now = all.indexOf(document.activeElement as HTMLElement);
-    let to: HTMLElement | undefined;
+    let to: HTMLElement | null | undefined;
+    // Who goes on by another key begins a new name afterwards.
+    if (event.key.length > 1 && event.key !== "Shift") typed.current = { text: "", at: 0 };
+    const isTyping = event.timeStamp - typed.current.at <= 700 && typed.current.text !== "";
     if (event.key === "ArrowDown") to = all[(now + 1) % all.length];
-    else if (event.key === "ArrowUp") to = all.at(now - 1);
+    else if (event.key === "ArrowUp") to = all.at(Math.max(now, 0) - 1);
     else if (event.key === "Home") to = all[0];
     else if (event.key === "End") to = all.at(-1);
     else if (event.key === "ArrowLeft" && inside) setMore(null);
     else if (event.key === "ArrowRight" && all[now]?.dataset.more) all[now]?.click();
     else if (event.key === "Escape" || event.key === "Tab") onClose();
-    else if (event.key.length === 1 && event.key !== " " && !event.ctrlKey && !event.altKey && !event.metaKey) {
-      const isNew = event.timeStamp - typed.current.at > 700;
-      typed.current = { text: (isNew ? "" : typed.current.text) + event.key.toLowerCase(), at: event.timeStamp };
+    // A space belongs to the name that somebody is typing: "set c". Otherwise it runs the entry, as Enter does.
+    else if (
+      event.key.length === 1 &&
+      (event.key !== " " || isTyping) &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      !event.metaKey
+    ) {
+      typed.current = { text: (isTyping ? typed.current.text : "") + event.key.toLowerCase(), at: event.timeStamp };
       const start = typed.current.text.length === 1 ? now + 1 : Math.max(now, 0);
-      to = [...all.slice(start), ...all.slice(0, start)].find((item) =>
-        item.textContent?.toLowerCase().startsWith(typed.current.text),
-      );
-    } else return;
+      // What fits nothing leaves every entry: with "dex" Enter would run Delete.
+      to =
+        [...all.slice(start), ...all.slice(0, start)].find((item) =>
+          item.textContent?.toLowerCase().startsWith(typed.current.text),
+        ) ?? box.current;
+    }
+    // On no entry there is nothing to run, and nothing behind the menu gets the key.
+    else if (now >= 0 || (event.key !== "Enter" && event.key !== " ")) return;
     event.preventDefault();
     event.stopPropagation();
     to?.focus();
@@ -109,6 +122,7 @@ export function Menu({
       ref={box}
       popover="manual"
       role="menu"
+      tabIndex={-1}
       aria-label={head ? `${label}, ${head}` : label}
       className={`${popover.box} ${styles.menu}`}
       onKeyDown={onKeyDown}

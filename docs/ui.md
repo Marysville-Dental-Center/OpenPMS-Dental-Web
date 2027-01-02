@@ -308,6 +308,7 @@ Familiar keys stay where the browser lets them be.
 | `Alt+1` to `Alt+6` | Appointments, Patients, Tasks, Billing, Reports, CRM | |
 | `Ctrl+S`, in a panel `Ctrl+Enter` too | Save. A panel closes with it | |
 | In a field with a list: letters | The list opens with a search, and only the names with a word that begins with what is typed stay. The one whose own name begins so is marked. **No letter chooses another name:** what isn't there marks nothing, it says "Nothing found.", and `Enter` takes nothing. The same in a short list and in a long one | |
+| In a menu: letters | The entry that begins with them. What fits none leaves every entry, and `Enter` runs nothing until an arrow or a fitting letter | |
 | In a note: `Ctrl+D`, `Ctrl+Q`, `?` with an abbreviation, `Shift+F3` | The day; the Quick Paste Notes; the one with this abbreviation; capitals, small letters, Each Word. **Insert** at the note has the first two without keys | In a browser that closes with `Ctrl+Q` only **Insert** works |
 | `Esc` | Close the panel; asks when something is unsaved | |
 | `Ctrl+Alt+L` | Lock, or switch user on a shared computer | |
