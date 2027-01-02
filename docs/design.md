@@ -719,12 +719,12 @@ API's user settings (`setUserOdPrefs`).
 
 | | |
 |---|---|
-| On the server | One program file, one service, one settings file. Linux, 64 bit, beside the API or on a computer of its own |
+| On the server | One program file, one service, one settings file, from [one package](../packaging/INSTALL.md). Linux, 64 bit, beside the API or on a computer of its own |
 | Needs | The API in a version that has the operations of the modules in use; a name and a certificate for HTTPS that the office's computers trust; for sign-in without a question a service account in the directory |
 | On computers | Nothing but a browser. The helper where there is an X-ray sensor |
 | In the network | Scanners that speak eSCL; printers for labels and other trays |
 
-`openpms-web check` looks at all of it before the first start and says in plain words what is missing: the certificate, the clock, the
+`openpms-web-setup check` looks at all of it before the first start and says in plain words what is missing: the certificate, the clock, the
 directory, the API and its version, the fonts.
 
 **The practice's settings are in Open PMS** and are changed there. The settings file holds only what the server needs to start: addresses,
@@ -732,8 +732,8 @@ names of keys. No secret stands in it; those are in the system's key store.
 
 **Updating**
 
-1. The new program file is put beside the old one; its signature is checked; the service restarts on it. Going back is the same step
-   with the old file.
+1. The new program file is put beside the old one; its signature is checked; the service restarts on it. If it doesn't come up, the old file runs
+   again by itself. Going back later is one command.
 2. Open pages are told "A new version is ready". They reload at the next change of page when nothing is unsaved. No one is thrown out of a
    form.
 3. The program files of the version before are still served for a day, so that an open page doesn't break.

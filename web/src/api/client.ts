@@ -20,6 +20,8 @@ export interface Session {
   Version: string;
   /** It can hold this session for a patient (`handOver`). Not there: this web server can't do it yet. */
   CanHandOver?: boolean;
+  /** Everything can be looked at, and the web server passes no save on. Not there: this web server doesn't have that. */
+  ReadingOnly?: boolean;
   /** A patient has it: it answers what was named and nothing else, and leads nowhere but to a sign-in. */
   InHand?: boolean;
   /** When the web server takes it from the patient. Not there: this web server doesn't tell it yet. */

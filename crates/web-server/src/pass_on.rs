@@ -52,6 +52,9 @@ pub async fn pass_on(State(app): State<Arc<App>>, request: Request) -> Result<Re
     let session = guard::from_page_or_in_hand(&app, &head.method, &head.headers)?;
     let path = head.uri.path().strip_prefix("/api/v1").unwrap_or_default();
     let operation = app.operations.find(&head.method, path).ok_or_else(Refusal::not_allowed)?;
+    if app.reading_only && operation.saves {
+        return Err(Refusal::reading_only());
+    }
     let path = head.uri.query().map_or_else(|| path.to_owned(), |query| format!("{path}?{query}"));
     let hand = session.hand();
     let hand_saves = hand.filter(|hand| hand.saves(&head.method, &path));

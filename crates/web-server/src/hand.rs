@@ -535,13 +535,15 @@ fn set_mark(answer: &mut Response, seconds: u64) {
 
 /// Whether this server can take a browser back: that needs name and password.
 pub fn can_hand_over(app: &App) -> bool {
-    app.ways.directory.is_some() || cfg!(feature = "trial")
+    // What a patient signs or fills in is saved.
+    !app.reading_only && (app.ways.directory.is_some() || cfg!(feature = "trial"))
 }
 
 /// What the page is given at the start, with what the session itself doesn't know.
 pub fn shown(app: &App, session: &Session) -> Value {
     let mut shown = session.shown();
     shown["CanHandOver"] = can_hand_over(app).into();
+    shown["ReadingOnly"] = app.reading_only.into();
     if let Some(hand) = session.hand() {
         let rest = *hand.rest.borrow();
         shown["HandEndsAt"] = utc(rest.said).into();

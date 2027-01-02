@@ -34,6 +34,10 @@ pub struct Settings {
     pub copies: Option<Place>,
     /// So long a patient may have a browser that was handed over.
     pub hand: hand::Time,
+    /// Everything can be looked at, and nothing is saved.
+    pub reading_only: bool,
+    /// The same directory as in `ways`, to see whether it can be reached (`check`).
+    pub directory: Option<windows_sign_in::Directory>,
     /// The file with the pairings of helpers. Without it none can come in.
     #[cfg(feature = "helper")]
     pub helpers: Option<PathBuf>,
@@ -67,7 +71,8 @@ impl Settings {
         };
         let names: Vec<_> = names.split(',').map(|name| name.trim().to_ascii_lowercase()).collect();
         let host = names.first().and_then(|name| name.split(':').next()).unwrap_or_default();
-        let ways = Ways { directory: directory()?, tickets: tickets(host)?, ..Ways::default() };
+        let directory = directory()?;
+        let ways = Ways { directory: directory.clone().map(asked), tickets: tickets(host)?, ..Ways::default() };
         #[cfg(feature = "helper")]
         let helpers = given("OPENPMS_WEB_HELPERS").map(PathBuf::from);
         #[cfg(feature = "helper")]
@@ -84,6 +89,8 @@ impl Settings {
             fonts: env::split_paths(&given("OPENPMS_WEB_FONTS").unwrap_or_else(|| FONTS.into())).collect(),
             print_system: print_system(given("OPENPMS_WEB_PRINT_SYSTEM"))?,
             hand: time_in_hand(given)?,
+            reading_only: reading_only(given("OPENPMS_WEB_READING_ONLY").as_deref())?,
+            directory,
             copies: copies()?,
             names,
             api: needed("OPENPMS_API_ADDRESS")?,
@@ -164,7 +171,7 @@ fn may_listen(listen: SocketAddr, has_https: bool, is_trial: bool) -> Result<(),
 }
 
 /// The practice's directory, for name and password.
-fn directory() -> Result<Option<Directory>, Fault> {
+fn directory() -> Result<Option<windows_sign_in::Directory>, Fault> {
     let Some(addresses) = given("OPENPMS_DIRECTORY_ADDRESS") else { return Ok(None) };
     let file = needed("OPENPMS_DIRECTORY_AUTHORITY")?;
     let mut roots = RootCertStore::empty();
@@ -180,10 +187,23 @@ fn directory() -> Result<Option<Directory>, Fault> {
         .with_no_client_auth();
     let addresses: Vec<_> = addresses.split(',').map(str::trim).collect();
     let directory = windows_sign_in::Directory::new(&addresses, &needed("OPENPMS_DIRECTORY_DOMAIN")?, Arc::new(tls))?;
-    Ok(Some(Box::new(move |account, password| {
+    Ok(Some(directory))
+}
+
+fn asked(directory: windows_sign_in::Directory) -> Directory {
+    Box::new(move |account, password| {
         let directory = directory.clone();
         Box::pin(async move { directory.check(&account, &password).await })
-    })))
+    })
+}
+
+/// A word that isn't known stops the start: whoever meant "yes" must not get a server that saves.
+fn reading_only(given: Option<&str>) -> Result<bool, Fault> {
+    match given.map(str::trim) {
+        None | Some("no") => Ok(false),
+        Some("yes") => Ok(true),
+        Some(_) => Err("OPENPMS_WEB_READING_ONLY is yes or no.".into()),
+    }
 }
 
 /// The browsers' tickets, if the server has a key for them.
@@ -225,6 +245,15 @@ mod tests {
             [(own, false, false, true), (own, false, true, true), (all, false, false, false), (all, true, false, true), (all, true, true, false)]
         {
             assert_eq!(may_listen(listen, has_https, is_trial).is_ok(), may, "{listen} {has_https} {is_trial}");
+        }
+    }
+
+    #[test]
+    fn reading_only_is_yes_or_no() {
+        let read = |given| reading_only(given).ok();
+        assert_eq!((read(None), read(Some("no")), read(Some(" yes "))), (Some(false), Some(false), Some(true)));
+        for unclear in ["Yes", "true", "1", "on"] {
+            assert_eq!(read(Some(unclear)), None, "{unclear}");
         }
     }
 

@@ -154,7 +154,10 @@ pub mod trial {
         let user = find(app, &chosen).await?;
         // Until a browser has a name of its own (docs/design.md, section 3.3), the security log names its address.
         let computer = from.ip().to_string();
-        let issued = app.api.open_session(&NewSession { user_num: user.user_num, how: How::Other, computer: &computer, is_logged: true }).await?;
+        let issued = app
+            .api
+            .open_session(&NewSession { user_num: user.user_num, how: How::Other, computer: &crate::sign_in::logged_as(&computer), is_logged: true })
+            .await?;
         Ok(begin(app, &headers, from.ip(), Session::new(user, computer, &issued)).await)
     }
 }

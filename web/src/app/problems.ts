@@ -90,6 +90,10 @@ const known: Record<string, { title: string; text: string }> = {
     title: "This page has to be loaded again",
     text: "Press Ctrl+R. What isn't saved is then gone, so copy it first.",
   },
+  reading_only: {
+    title: "Nothing can be saved here right now",
+    text: "The web app is set to looking only. Use the Windows app to save this.",
+  },
   operation_not_allowed: {
     // The page is newer than its web server: for a moment at each update.
     title: "The server is being updated",

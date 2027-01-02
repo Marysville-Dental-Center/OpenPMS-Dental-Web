@@ -124,6 +124,11 @@ fn of(text: &str) -> Devices {
     }
 }
 
+/// Whether the API gives the list to this server, which it does to one that serves browsers.
+pub async fn may_ask(api: &api_client::Api) -> Result<(), Failure> {
+    api.read_as_itself::<Preferences>(ADDRESS).await.map(|_| ())
+}
+
 /// Asked each time, so that a change in Setup counts at once. An API that doesn't know this preference, or doesn't give it to the web server itself, has none
 /// of both. Whoever calls this has made sure that somebody is signed in.
 pub async fn read(app: &App) -> Result<Devices, Refusal> {

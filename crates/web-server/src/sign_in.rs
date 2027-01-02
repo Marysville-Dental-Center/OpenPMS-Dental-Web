@@ -227,9 +227,14 @@ fn one_of(users: Vec<DirectoryUser>, chosen: Option<i64>) -> Result<SignInUser, 
     }
 }
 
+/// How the security log and the list of sessions name the computer: so one sees of each line that it came through the web app.
+pub fn logged_as(computer: &str) -> String {
+    format!("Web app {computer}")
+}
+
 async fn enter(app: &App, headers: &HeaderMap, from: SocketAddr, user: SignInUser, how: How) -> Result<Response, Refusal> {
     // Until a browser has a name of its own (docs/design.md, section 3.3), the security log names its address.
     let computer = from.ip().to_string();
-    let issued = app.api.open_session(&NewSession { user_num: user.user_num, how, computer: &computer, is_logged: true }).await?;
+    let issued = app.api.open_session(&NewSession { user_num: user.user_num, how, computer: &logged_as(&computer), is_logged: true }).await?;
     Ok(begin(app, headers, from.ip(), Session::new(user, computer, &issued)).await)
 }

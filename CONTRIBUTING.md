@@ -49,6 +49,7 @@ cargo run -p web-server                          # http://127.0.0.1:8080
 |---|---|
 | `crates/` | The Rust programs and their parts: web server, API client, paper, scanning, helper |
 | `web/` | The page |
+| `packaging/` | The package for a practice's server, its setup, and the guide |
 | `docs/` | The documents above |
 | `tools/` | Scripts in Python 3, nothing to install |
 

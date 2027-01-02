@@ -1,0 +1,115 @@
+# Builds the package with which a practice sets the web app up (packaging/INSTALL.md).
+#
+#   for a tag v<version>   builds, lets GitHub attest what was built (that is the signature: no key of ours), and publishes both as a release. The tag is the decision
+#   by hand, any commit    builds the same and leaves it as an artifact of the run. Nothing is signed or published
+#
+# On Ubuntu 24.04, the oldest system that the package is for: a program built on a newer one asks for a newer glibc.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: The version
+        id: version
+        run: |
+          version="$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"])')"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "::error::Cargo.toml says version $version"; exit 1; }
+            git merge-base --is-ancestor HEAD origin/main || { echo "::error::the tag isn't on main"; exit 1; }
+          fi
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: The page
+        working-directory: web
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+      - name: The program
+        run: |
+          rustup toolchain install 1.93.1 --profile minimal
+          rustup default 1.93.1
+          sudo apt-get update -q
+          sudo apt-get install -q --yes libkrb5-dev libclang-dev
+          cargo build --release --locked -p web-server --features kerberos
+      - name: The package
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          python3 tools/licences.py out/THIRD-PARTY-LICENCES.txt
+          THIRD_PARTY_LICENCES=out/THIRD-PARTY-LICENCES.txt packaging/build-deb.sh target/release/web-server "$VERSION" out
+          git archive --format=tar --prefix="openpms-web-$VERSION/" HEAD | xz -T0 >"out/openpms-web-$VERSION-source.tar.xz"
+          dpkg-deb --info "out/openpms-web_${VERSION}_amd64.deb"
+          (cd out && sha256sum -- *.deb *.txt *.tar.xz >SHA256SUMS && cat SHA256SUMS)
+      - name: It can be installed here, and says what is missing
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          sudo apt-get install -q --yes --no-install-recommends "./out/openpms-web_${VERSION}_amd64.deb"
+          [ "$(/usr/lib/openpms-web/release/openpms-web --version)" = "$VERSION" ]
+          if sudo openpms-web-setup check; then echo "::error::nothing is set up, and the check finds nothing missing"; exit 1; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package
+          path: out/
+          if-no-files-found: error
+          retention-days: 14
+
+  # It runs nothing of the repository's, and doesn't even check it out.
+  publish:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      PACKAGE: openpms-web_${{ needs.build.outputs.version }}_amd64.deb
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+          path: out
+      - run: cd out && sha256sum --strict -c SHA256SUMS
+      - name: Attest the package
+        id: package
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: out/${{ env.PACKAGE }}
+      - name: The release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BUNDLE: ${{ steps.package.outputs.bundle-path }}
+        run: |
+          cp "$BUNDLE" "out/$PACKAGE.sigstore.json"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes "How to install it: packaging/INSTALL.md at this tag." out/*

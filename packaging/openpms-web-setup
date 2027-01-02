@@ -1,0 +1,459 @@
+#!/bin/bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Sets the web app of Open PMS - Dental up on a practice's server, and looks after it. INSTALL.md says what goes before and after.
+#
+#   openpms-web-setup new [--answers FILE]   asks for names and addresses, makes the two keys and writes a request for each certificate
+#   openpms-web-setup take FOLDER            takes what an authority has signed: browsers.pem, api-client.pem, office-ca.pem (those that are there)
+#   openpms-web-setup check                  looks at all that is needed, and says what is missing; changes nothing
+#   openpms-web-setup update [PACKAGE]       puts the installed version to work, also the first one; with PACKAGE checks and installs that before.
+#                                            If it doesn't come up, the version before is put back by itself
+#   openpms-web-setup back                   the version before, by hand
+#   openpms-web-setup reading-only on|off    on: everything can be looked at and nothing saved. Restarts the service: everybody signs in again
+#   openpms-web-setup allow ADDRESS...       who may open the page: single addresses or networks. Replaces those of before
+#   openpms-web-setup windows-sign-in KEYTAB REALM
+#                                            sign-in with the Windows account, by the key table of its service account, which is sealed
+#   openpms-web-setup request                new requests for both certificates with the same keys, when they run out
+#   openpms-web-setup status                 how everything is
+#
+# No key is ever shown or written unsealed to a disk. Everybody in the page is signed out by update, back, reading-only and allow.
+#
+# Nothing of a practice is deleted here. What is replaced lies in folders of this program's own, each with a fixed name.
+set -euo pipefail
+umask 022
+
+SHARE=/usr/lib/openpms-web/release   # what the package put here; nothing runs from it
+OPT=/opt/openpms-web                 # what runs, and in `before` what ran before it
+ETC=/etc/openpms-web
+ENV_FILE=$ETC/web.env
+REQUESTS=$ETC/requests
+SYSTEMD=/etc/systemd/system
+DROPINS=$SYSTEMD/openpms-web.service.d
+STORE=/etc/credstore.encrypted
+UNITS=(openpms-web.service openpms-web-healthcheck.service openpms-web-healthcheck.timer)
+MEMORY="" # a folder in memory for keys, for as long as this runs
+
+say() { echo "$*"; }
+fail() {
+  echo "Stopped: $*" >&2
+  exit 1
+}
+usage() {
+  sed -n '/^#   openpms-web-setup/,/^#$/p' "$0" | sed 's/^#   \{0,1\}//' >&2
+  exit 2
+}
+at_end() { [ -z "$MEMORY" ] || rm -rf -- "${MEMORY:?}"; }
+trap at_end EXIT
+
+in_memory() {
+  [ -z "$MEMORY" ] || return 0
+  MEMORY="$(umask 077 && mktemp -d /run/openpms-web-setup.XXXXXX)"
+}
+# A file is replaced whole: after a power cut there is the old one or the new one.
+put() {
+  sync "$1"
+  mv -f -- "$1" "$2"
+}
+cred() { echo "$STORE/openpms-web.$1.cred"; }
+seal() { # name, the secret by the input
+  install -d -m 700 "$STORE"
+  (umask 077 && systemd-creds encrypt --name="$1" - "$(cred "$1").new")
+  put "$(cred "$1").new" "$(cred "$1")"
+}
+unseal() { systemd-creds decrypt --name="$1" "$(cred "$1")" -; }
+value_of() { sed -n "s/^$1=//p" "$ENV_FILE" 2>/dev/null | tail -n 1; }
+set_value() { # key value
+  {
+    grep -v "^$1=" "$ENV_FILE" || true
+    echo "$1=$2"
+  } >"$ENV_FILE.new"
+  chmod 644 "$ENV_FILE.new"
+  put "$ENV_FILE.new" "$ENV_FILE"
+}
+port() {
+  local all
+  all="$(value_of OPENPMS_WEB_LISTEN)"
+  echo "${all##*:}"
+}
+host() {
+  local all
+  all="$(value_of OPENPMS_WEB_NAMES)"
+  all="${all%%,*}"
+  echo "${all%%:*}"
+}
+
+# --- new ------------------------------------------------------------------------------------------------------------------------------------
+ANSWERS=""
+ask() { # key, question, proposal, pattern: the answer goes to the variable of that name
+  local said=""
+  if [ -n "$ANSWERS" ]; then
+    said="$(sed -n "s/^$1=//p" "$ANSWERS" | tail -n 1)"
+  else
+    read -r -p "$2${3:+ [$3]}: " said || fail "no answer"
+  fi
+  said="${said:-$3}"
+  [[ "$said" =~ $4 ]] || fail "$1: \"$said\" can't be that"
+  printf -v "$1" '%s' "$said"
+}
+new() {
+  local name='^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$'
+  local domain web_name web_port api directory short allowed listens who
+  case "${1:-}" in
+    "") ;;
+    --answers)
+      ANSWERS="${2:?--answers FILE}"
+      [ -r "$ANSWERS" ] || fail "no file $ANSWERS"
+      ;;
+    *) usage ;;
+  esac
+  if [ ! -f "$ENV_FILE" ]; then
+    domain="$(hostname -d 2>/dev/null || true)"
+    ask web_name "The name that people type in the browser" "${domain:+openpms-web.$domain}" "$name"
+    ask web_port "Its port" 8443 '^[0-9]{2,5}$'
+    ask listens "The address it listens at; 0.0.0.0 is every one of this computer" 0.0.0.0 '^[0-9.]+$'
+    ask api "The OpenPMS API, name:port" "$(hostname -f 2>/dev/null || true):8090" '^[a-z0-9.-]+:[0-9]+$'
+    ask directory "The domain controller that checks the passwords" "${domain:+dc.$domain}" "$name"
+    ask short "The domain's short name, as before the \\ in EXAMPLE\\anna" "" '^[A-Za-z0-9-]{1,15}$'
+    ask allowed "Who may open the page: addresses or networks, with blanks between them" "" '^[0-9a-fA-F.:/]+( [0-9a-fA-F.:/]+)*$'
+    install -d -m 755 "$ETC"
+    sed -e "s|@NAME@|$web_name|g" -e "s|@PORT@|$web_port|g" -e "s|@LISTENS@|$listens|" -e "s|@API@|$api|" -e "s|@DIRECTORY@|$directory|" \
+      -e "s|@DOMAIN@|$short|" "$SHARE/web.env.example" >"$ENV_FILE.new"
+    chmod 644 "$ENV_FILE.new"
+    # First who may open the page, then the settings: a run that is cut off between the two asks again.
+    read -ra who <<<"$allowed"
+    allowed_to "$ENV_FILE.new" "${who[@]}"
+    put "$ENV_FILE.new" "$ENV_FILE"
+  else
+    say "$ENV_FILE is there, and stays as it is."
+  fi
+  make_key web-key
+  make_key api-client-key
+  requests
+}
+make_key() {
+  if [ -f "$(cred "$1")" ]; then
+    say "The key $1 is there, and stays."
+  else
+    openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 2>/dev/null | seal "$1"
+  fi
+}
+requests() {
+  [ -f "$ENV_FILE" ] || fail "first: openpms-web-setup new"
+  in_memory
+  install -d -m 755 "$REQUESTS"
+  unseal web-key >"$MEMORY/web.key"
+  unseal api-client-key >"$MEMORY/api.key"
+  openssl req -new -key "$MEMORY/web.key" -subj "/CN=$(host)" -addext "subjectAltName=DNS:$(host)" -addext "extendedKeyUsage=serverAuth" \
+    -out "$REQUESTS/browsers.csr"
+  openssl req -new -key "$MEMORY/api.key" -subj "/CN=Open PMS web app" -addext "basicConstraints=critical,CA:FALSE" \
+    -addext "keyUsage=critical,digitalSignature" -addext "extendedKeyUsage=clientAuth" -out "$REQUESTS/api-client.csr"
+  chmod 644 "$REQUESTS/browsers.csr" "$REQUESTS/api-client.csr"
+  cat <<EOF
+Two requests are in $REQUESTS; they aren't secret. The practice's authority signs them:
+  browsers.csr     for a server with the name $(host)
+  api-client.csr   for a client of the API
+Put what it gives back into a folder as browsers.pem and api-client.pem (each with the certificates between it and the authority), and the
+authority's own certificate as office-ca.pem. Then: openpms-web-setup take FOLDER
+EOF
+}
+
+# --- certificates ---------------------------------------------------------------------------------------------------------------------------
+fits() { # certificate, key's name, purpose: says what is wrong, if anything
+  openssl x509 -in "$1" -noout 2>/dev/null || { echo "$1 is no certificate"; return 1; }
+  openssl verify -CAfile "$ETC/office-ca.pem" -untrusted "$1" -purpose "$3" "$1" >/dev/null 2>&1 ||
+    { echo "$1 isn't from the authority in $ETC/office-ca.pem, isn't meant for this use, or isn't valid now"; return 1; }
+  [ "$(openssl x509 -in "$1" -noout -pubkey | openssl pkey -pubin -outform DER | sha256sum)" = "$(unseal "$2" | openssl pkey -pubout -outform DER | sha256sum)" ] ||
+    { echo "$1 isn't for the key of this computer"; return 1; }
+  if [ "$2" = web-key ]; then
+    openssl x509 -in "$1" -noout -checkhost "$(host)" | grep -q 'does match' || { echo "$1 isn't for the name $(host)"; return 1; }
+  fi
+}
+take_one() { # folder, file, key, purpose
+  local wrong until
+  [ -f "$1/$2" ] || return 1
+  install -m 644 "$1/$2" "$ETC/$2.new"
+  wrong="$(fits "$ETC/$2.new" "$3" "$4")" || fail "$wrong"
+  put "$ETC/$2.new" "$ETC/$2"
+  until="$(openssl x509 -in "$ETC/$2" -noout -enddate | cut -d= -f2)"
+  say "$2 is taken: until $until"
+}
+take() {
+  local folder="${1:-}" any=0
+  [ -d "$folder" ] || fail "take FOLDER: there is no folder \"$folder\""
+  [ -f "$ENV_FILE" ] || fail "first: openpms-web-setup new"
+  if [ -f "$folder/office-ca.pem" ]; then
+    openssl x509 -in "$folder/office-ca.pem" -noout 2>/dev/null || fail "$folder/office-ca.pem is no certificate"
+    install -m 644 "$folder/office-ca.pem" "$ETC/office-ca.pem.new"
+    put "$ETC/office-ca.pem.new" "$ETC/office-ca.pem"
+    any=1
+  fi
+  [ -f "$ETC/office-ca.pem" ] || fail "the authority's certificate is missing: office-ca.pem"
+  if [ -f "$folder/browsers.pem" ]; then take_one "$folder" browsers.pem web-key sslserver; any=1; fi
+  if [ -f "$folder/api-client.pem" ]; then
+    take_one "$folder" api-client.pem api-client-key sslclient
+    any=1
+    cat <<EOF
+The API has to know this client before the first start: one that signs its users in and serves browsers, without permissions of its own.
+INSTALL.md says how. SHA-256 of its certificate: $(openssl x509 -in "$ETC/api-client.pem" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d : | tr '[:upper:]' '[:lower:]')
+EOF
+  fi
+  [ "$any" = 1 ] || fail "$folder has none of browsers.pem, api-client.pem, office-ca.pem"
+}
+
+# --- who may open it ------------------------------------------------------------------------------------------------------------------------
+# What systemd lets through counts for both ways, so what the service itself has to reach is added: this computer, the API, the directory, the name
+# servers. Scanners and printers in the network have to be named too.
+addresses_of() { getent ahosts "$1" | awk '{ print $1 }' | sort -u; }
+allowed_to() { # settings, addresses
+  local settings="$1" one all=(localhost) names=() found=()
+  shift
+  [ $# -gt 0 ] || fail "allow ADDRESS...: who may open the page"
+  for one in "$@"; do [[ "$one" =~ ^[0-9a-fA-F.:]+(/[0-9]{1,3})?$ ]] || fail "\"$one\" is no address"; done
+  mapfile -t names < <(sed -n -E 's#^OPENPMS_(API|DIRECTORY)_ADDRESS=##p' "$settings" | tr ',' '\n' | sed -E 's#^[a-z]+://##; s#[:/].*##')
+  for one in "${names[@]}"; do
+    mapfile -t found < <(addresses_of "$one")
+    [ ${#found[@]} -gt 0 ] || fail "the name $one leads nowhere: is it in the DNS?"
+    all+=("${found[@]}")
+  done
+  mapfile -t found < <(sed -n 's/^nameserver[[:space:]]\+\([0-9a-fA-F.:]\+\).*/\1/p' /etc/resolv.conf)
+  all+=("${found[@]}")
+  install -d -m 755 "$DROPINS"
+  {
+    echo "# Written by openpms-web-setup allow. Nobody else reaches this service, whatever a firewall lets through."
+    echo "# May open the page: $*"
+    echo "[Service]"
+    echo "IPAddressDeny=any"
+    printf 'IPAddressAllow=%s\n' "$@" "${all[@]}" | awk '!seen[$0]++'
+  } >"$DROPINS/addresses.conf.new"
+  chmod 644 "$DROPINS/addresses.conf.new"
+  put "$DROPINS/addresses.conf.new" "$DROPINS/addresses.conf"
+}
+
+# --- check ----------------------------------------------------------------------------------------------------------------------------------
+# As the service runs: its user, its settings, its keys, its addresses.
+as_service() {
+  local file line
+  local with=(-p User=openpms-web -p Group=openpms-web -p EnvironmentFile="$ENV_FILE" -p ProtectSystem=strict -p PrivateTmp=true
+    -p "LoadCredentialEncrypted=web-key:$(cred web-key)" -p "LoadCredentialEncrypted=api-client-key:$(cred api-client-key)")
+  for file in "$DROPINS"/*.conf; do
+    [ -f "$file" ] || continue
+    while read -r line; do with+=(-p "$line"); done < <(grep -E '^(IPAddress|LoadCredential)[A-Za-z]*=' "$file")
+  done
+  # Where the keys are: a unit's file says %d, which systemd-run doesn't know.
+  # shellcheck disable=SC2016 # the service's shell fills it in
+  systemd-run --pipe --wait --quiet --collect "${with[@]}" /bin/sh -c '
+    export OPENPMS_WEB_KEY="$CREDENTIALS_DIRECTORY/web-key" OPENPMS_API_KEY="$CREDENTIALS_DIRECTORY/api-client-key"
+    [ ! -f "$CREDENTIALS_DIRECTORY/keytab" ] || export KRB5_KTNAME="FILE:$CREDENTIALS_DIRECTORY/keytab"
+    exec "$@"' sh "$@"
+}
+good_for() { # file, key, purpose
+  local wrong days
+  if ! wrong="$(fits "$ETC/$1" "$2" "$3")"; then
+    say "NO    $wrong"
+    return 1
+  fi
+  days=$((($(date -d "$(openssl x509 -in "$ETC/$1" -noout -enddate | cut -d= -f2)" +%s) - $(date +%s)) / 86400))
+  if [ "$days" -lt 30 ]; then say "look  $ETC/$1 ends in $days days (openpms-web-setup request)"; else say "ok    $ETC/$1 is good for $days days"; fi
+}
+check() { # program
+  local one good=0
+  for one in "$ENV_FILE" "$ETC/office-ca.pem" "$ETC/browsers.pem" "$ETC/api-client.pem" "$(cred web-key)" "$(cred api-client-key)" "$DROPINS/addresses.conf"; do
+    [ -f "$one" ] || { say "NO    $one is missing (openpms-web-setup new, take)"; good=1; }
+  done
+  [ "$good" = 0 ] || return 1
+  good_for browsers.pem web-key sslserver || good=1
+  good_for api-client.pem api-client-key sslclient || good=1
+  one="$(addresses_of "$(host)" | tr '\n' ' ')"
+  if [ -n "$one" ]; then say "ok    The name $(host) leads to $one"; else say "look  The name $(host) isn't in the DNS yet"; fi
+  if [ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" = yes ]; then
+    say "ok    The clock is set by a time server"
+  else
+    say "look  The clock isn't set by a time server (timedatectl)"
+  fi
+  say "      May open the page: $(sed -n 's/^# May open the page: //p' "$DROPINS/addresses.conf")"
+  as_service "$1" check || good=1
+  return "$good"
+}
+
+# --- versions -------------------------------------------------------------------------------------------------------------------------------
+healthy() {
+  local _
+  for _ in $(seq 1 30); do
+    curl -fsk --max-time 2 -o /dev/null "https://127.0.0.1:$(port)/healthz" && return 0
+    sleep 1
+  done
+  return 1
+}
+from_the_project() { # package, version
+  local repository workflow
+  repository="$(sed -n 's/^repository=//p' "$SHARE/ORIGIN")"
+  workflow="$(sed -n 's/^workflow=//p' "$SHARE/ORIGIN")"
+  if [ -z "$repository" ] || [ -z "$workflow" ]; then
+    fail "the installed package was built by hand and doesn't say where releases come from. Install the new one with apt, then: openpms-web-setup update"
+  fi
+  [ -f "$1.sigstore.json" ] || fail "the .sigstore.json file is missing: it stands beside the package on the download page, and shows who built it"
+  command -v cosign >/dev/null || fail "cosign is missing: apt install cosign"
+  cosign verify-blob-attestation --new-bundle-format --bundle "$1.sigstore.json" --type slsaprovenance1 \
+    --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+    --certificate-identity "https://github.com/$repository/$workflow@refs/tags/v$2" "$1" ||
+    fail "it isn't shown that the project built this package. Nothing was installed"
+}
+version_of() { cat "$1/VERSION" 2>/dev/null || echo none; }
+# One version of the program with its units, from one folder to another. Each file is replaced whole.
+copy_version() { # from, to
+  local one
+  install -d -m 755 "$2"
+  for one in openpms-web VERSION "${UNITS[@]}"; do
+    cp -- "$1/$one" "$2/$one.new"
+    put "$2/$one.new" "$2/$one"
+  done
+  chmod 755 "$2/openpms-web"
+}
+use() { # folder
+  local one
+  copy_version "$1" "$OPT"
+  for one in "${UNITS[@]}"; do
+    sed "s/@PORT@/$(port)/" "$OPT/$one" >"$SYSTEMD/$one.new"
+    chmod 644 "$SYSTEMD/$one.new"
+    put "$SYSTEMD/$one.new" "$SYSTEMD/$one"
+  done
+  systemctl daemon-reload
+}
+install_package() { # package
+  local mine version
+  [ -f "$1" ] || fail "no file $1"
+  # A copy that nobody else can change between the look at it and its installation.
+  in_memory
+  mine="$MEMORY/package"
+  mkdir "$mine"
+  cp -- "$1" "$mine/openpms-web.deb"
+  [ ! -f "$1.sigstore.json" ] || cp -- "$1.sigstore.json" "$mine/openpms-web.deb.sigstore.json"
+  [ "$(dpkg-deb -f "$mine/openpms-web.deb" Package 2>/dev/null)" = openpms-web ] || fail "$1 isn't a package of Open PMS's web app"
+  version="$(dpkg-deb -f "$mine/openpms-web.deb" Version)"
+  [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "$1 has no version that a release can have"
+  from_the_project "$mine/openpms-web.deb" "$version"
+  # apt reads it as a user of its own.
+  chmod 755 "$MEMORY" "$mine"
+  chmod 644 "$mine/openpms-web.deb"
+  DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "$mine/openpms-web.deb" >/dev/null || fail "the package wasn't installed"
+}
+update() {
+  local version had=""
+  [ $# -le 1 ] || usage
+  if [ $# = 1 ]; then
+    install_package "$1"
+    # From here on it is the new package's own program that knows what to do.
+    at_end
+    exec 9>&-
+    exec /usr/sbin/openpms-web-setup update
+  fi
+  version="$(version_of "$SHARE")"
+  if cmp -s "$SHARE/openpms-web" "$OPT/openpms-web" && systemctl is-active --quiet openpms-web; then
+    say "Version $version runs already."
+    return 0
+  fi
+  say "Version $version looks at everything that it needs:"
+  check "$SHARE/openpms-web" || fail "see NO above. Nothing was changed"
+  if [ -f "$OPT/openpms-web" ]; then
+    had="$(version_of "$OPT")"
+    copy_version "$OPT" "$OPT/before"
+  fi
+  use "$SHARE"
+  systemctl enable --quiet openpms-web
+  if systemctl restart openpms-web && healthy; then
+    systemctl enable --quiet --now openpms-web-healthcheck.timer
+    say "Version $version runs: https://$(value_of OPENPMS_WEB_NAMES | cut -d, -f1)/"
+    return 0
+  fi
+  journalctl -u openpms-web -n 15 --no-pager -o cat >&2 || true
+  if [ -n "$had" ]; then
+    use "$OPT/before"
+    if systemctl restart openpms-web && healthy; then fail "version $version didn't come up. Version $had runs again"; fi
+    fail "neither version $version nor $had comes up: journalctl -u openpms-web"
+  fi
+  systemctl disable --quiet --now openpms-web || true
+  fail "it didn't come up, and is stopped: journalctl -u openpms-web"
+}
+back() {
+  local now before
+  [ -f "$OPT/before/openpms-web" ] || fail "no version before is kept here"
+  now="$(version_of "$OPT")"
+  before="$(version_of "$OPT/before")"
+  copy_version "$OPT" "$OPT/other"
+  use "$OPT/before"
+  copy_version "$OPT/other" "$OPT/before"
+  if systemctl restart openpms-web && healthy; then
+    say "Version $before runs again. Version $now is kept, and comes back the same way."
+  else
+    fail "version $before doesn't come up: journalctl -u openpms-web"
+  fi
+}
+restart() {
+  systemctl daemon-reload
+  systemctl is-enabled --quiet openpms-web 2>/dev/null || { say "It counts from the first start on."; return 0; }
+  if systemctl restart openpms-web && healthy; then
+    say "The service has started again. Everybody signs in once more."
+  else
+    fail "the service doesn't come up: journalctl -u openpms-web"
+  fi
+}
+
+# --- the rest -------------------------------------------------------------------------------------------------------------------------------
+reading_only() {
+  case "${1:-}" in
+    on) set_value OPENPMS_WEB_READING_ONLY yes ;;
+    off) set_value OPENPMS_WEB_READING_ONLY no ;;
+    *) fail "reading-only on, or reading-only off" ;;
+  esac
+  restart
+}
+windows_sign_in() {
+  local table="${1:-}" realm="${2:-}"
+  if [ ! -f "$table" ] || ! [[ "$realm" =~ ^[A-Z0-9.-]+$ ]]; then fail "windows-sign-in KEYTAB REALM: the key table's file, and the domain in capitals"; fi
+  in_memory
+  klist -ekt "$table" 2>/dev/null >"$MEMORY/list" || fail "$table can't be read as a key table (klist, package krb5-user)"
+  grep -qF "HTTP/$(host)@$realm" "$MEMORY/list" || fail "$table has no key for HTTP/$(host)@$realm"
+  ! grep -qiE 'arcfour|des-|des3' "$MEMORY/list" || fail "$table has old keys (arcfour, des) too. Only AES is taken"
+  seal keytab <"$table"
+  install -d -m 755 "$DROPINS"
+  cat >"$DROPINS/windows-sign-in.conf" <<EOF
+# Written by openpms-web-setup windows-sign-in.
+[Service]
+LoadCredentialEncrypted=keytab:$(cred keytab)
+Environment=KRB5_KTNAME=FILE:%d/keytab
+EOF
+  set_value OPENPMS_KERBEROS_REALM "$realm"
+  say "The key table is sealed. Delete the file now: shred -u $table"
+  restart
+}
+status() {
+  say "Installed: $(version_of "$SHARE"). Runs: $(version_of "$OPT"), $(systemctl is-active openpms-web 2>/dev/null || true). Kept from before: $(version_of "$OPT/before")"
+  if curl -fsk --max-time 10 -o /dev/null "https://127.0.0.1:$(port)/healthz/api"; then
+    say "ok    It answers, and reaches the API"
+  else
+    say "NO    It doesn't answer, or doesn't reach the API"
+  fi
+  check "$OPT/openpms-web" || true
+}
+
+command="${1:-}"
+case "$command" in new | take | check | update | back | reading-only | allow | windows-sign-in | request | status) ;; *) usage ;; esac
+shift
+[ "$(id -u)" = 0 ] || fail "this needs an administrator: sudo openpms-web-setup $command"
+exec 9>/run/openpms-web-setup.lock
+flock -n 9 || fail "openpms-web-setup runs already on this computer"
+case "$command" in
+  new) new "$@" ;;
+  take) take "$@" ;;
+  check) check "$SHARE/openpms-web" ;;
+  update) update "$@" ;;
+  back) back ;;
+  reading-only) reading_only "$@" ;;
+  allow)
+    [ -f "$ENV_FILE" ] || fail "first: openpms-web-setup new"
+    allowed_to "$ENV_FILE" "$@"
+    restart
+    ;;
+  windows-sign-in) windows_sign_in "$@" ;;
+  request) requests ;;
+  status) status ;;
+esac

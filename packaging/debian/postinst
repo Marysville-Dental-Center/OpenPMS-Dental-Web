@@ -1,0 +1,12 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then
+  systemd-sysusers openpms-web.conf
+  if [ -f /opt/openpms-web/VERSION ]; then
+    if ! cmp -s /opt/openpms-web/VERSION /usr/lib/openpms-web/release/VERSION; then
+      echo "openpms-web: version $(cat /opt/openpms-web/VERSION) goes on running. To put this one to work: sudo openpms-web-setup update"
+    fi
+  else
+    echo "openpms-web: the files are in place, and nothing runs yet. Next: sudo openpms-web-setup new"
+  fi
+fi

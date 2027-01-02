@@ -172,7 +172,14 @@ export const isForThisTry = (error: unknown): boolean =>
   // The claims went; only what was kept of them can't be read just now.
   error.code !== "acknowledgement_unavailable" &&
   (error.status === 401 || error.status === 429 || error.status >= 500 || ofThisTry.has(error.code));
-const ofThisTry = new Set(["another_user", "in_hand", "csrf_failed", "send_again", "operation_not_allowed"]);
+const ofThisTry = new Set([
+  "another_user",
+  "in_hand",
+  "csrf_failed",
+  "send_again",
+  "operation_not_allowed",
+  "reading_only",
+]);
 
 /**
  * They make no record that could be there twice, and the page asks for most of them by itself: a line in a log, what is read or tried out, a small

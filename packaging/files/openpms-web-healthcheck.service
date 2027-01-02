@@ -1,0 +1,16 @@
+[Unit]
+Description=Asks the web app of Open PMS whether it runs and reaches the OpenPMS API
+After=openpms-web.service
+
+[Service]
+Type=oneshot
+# It fails, and so shows in `systemctl --failed`. -k: it is asked by this computer's own address, which its certificate doesn't name.
+ExecStart=/usr/bin/curl -fsSk --max-time 10 -o /dev/null https://127.0.0.1:@PORT@/healthz/api
+DynamicUser=true
+ProtectHome=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+CapabilityBoundingSet=
+NoNewPrivileges=true

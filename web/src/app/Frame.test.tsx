@@ -58,7 +58,7 @@ async function serve(
     return say(200, signedIn && sessionOf(signedIn));
   }
   if (!signedIn) return say(401, { type: "about:blank", title: "", status: 401, code: "not_signed_in" });
-  if (name === "GET /app/session") return say(200, sessionOf(signedIn));
+  if (name === "GET /app/session") return say(200, { ...sessionOf(signedIn), ReadingOnly: isReadingOnly });
   if (name === "POST /app/signout") {
     signedIn = null;
     return say(204);
@@ -98,8 +98,12 @@ class Stream extends EventTarget {
   }
 }
 
+/** The practice has the web app for looking only. */
+let isReadingOnly = false;
+
 beforeEach(() => {
   signedIn = users[0] ?? null;
+  isReadingOnly = false;
   isAway = false;
   lists = null;
   asked.length = 0;
@@ -376,6 +380,17 @@ test("a colleague's change of the patient shows by itself; that of another patie
   Stream.last?.say("change", { EventNum: 3, Type: "patient.updated", PatNum: 912, ServerDateTime: "" });
   await waitFor(() => expect(searches()).toHaveLength(3));
   expect(searches().at(-1)?.headers.get("Openpms-Background")).toBe("true");
+});
+
+test("a web server that only reads says so above the page", async () => {
+  await start();
+  expect(screen.queryByText(/^Looking only/)).toBeNull();
+  cleanup();
+  setSession(null);
+  isReadingOnly = true;
+  await start();
+  expect(screen.getByText(/^Looking only: nothing can be saved here/)).toBeTruthy();
+  await expectNoAxeFaults(document.body);
 });
 
 test("without the server the page says so and tries again", async () => {

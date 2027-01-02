@@ -63,6 +63,11 @@ impl Refusal {
         Self::new(StatusCode::FORBIDDEN, "csrf_failed", "The request doesn't show that it comes from this page.")
     }
 
+    /// The practice has the web app for looking only (`OPENPMS_WEB_READING_ONLY`).
+    pub fn reading_only() -> Self {
+        Self::new(StatusCode::FORBIDDEN, "reading_only", "This web server only reads. Nothing was saved.")
+    }
+
     pub fn not_allowed() -> Self {
         Self::new(StatusCode::NOT_FOUND, "operation_not_allowed", "The web server doesn't pass this on.")
     }

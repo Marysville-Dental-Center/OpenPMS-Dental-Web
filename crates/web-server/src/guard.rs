@@ -2,7 +2,7 @@
 //! Who may ask: the cookie, the tab's own session, and the proof that a request comes from our page. And the headers of every answer.
 
 use crate::{
-    App, log, page,
+    App, health, log, page,
     refusal::Refusal,
     sessions::{Session, random},
 };
@@ -70,7 +70,7 @@ pub async fn around(State(app): State<Arc<App>>, mut request: Request, next: Nex
     }
     // Behind a foreign name that leads to this address, a foreign page would count as our own.
     let known = text(request.headers(), "host").is_some_and(|host| app.names.iter().any(|name| name.eq_ignore_ascii_case(host)));
-    let mut answer = if known || path == "/healthz" {
+    let mut answer = if known || path == "/healthz" || path == health::WITH_API {
         next.run(request).await
     } else {
         Refusal::new(StatusCode::MISDIRECTED_REQUEST, "unknown_name", "This server isn't known by that name.").into_response()

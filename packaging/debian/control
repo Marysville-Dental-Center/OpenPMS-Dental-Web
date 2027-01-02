@@ -1,0 +1,18 @@
+Package: openpms-web
+Version: @VERSION@
+Architecture: amd64
+Maintainer: The Open PMS project <378514+ljfh001@users.noreply.github.com>
+Installed-Size: @SIZE@
+Depends: libc6 (>= @GLIBC@), libgcc-s1, libgssapi-krb5-2, openssl, curl, systemd (>= 254), tzdata, fonts-liberation, fonts-crosextra-carlito
+Recommends: cosign
+Section: net
+Priority: optional
+Homepage: @HOMEPAGE@
+Description: Open PMS - Dental for the browser
+ The web app's server: one service for a dental practice, between the browsers
+ of its network and the OpenPMS API. It keeps no data of patients.
+ .
+ Installing this package puts files in place and changes nothing that runs.
+ openpms-web-setup sets it up (new), puts a newer version to work (update) and
+ goes back to the one before (back). INSTALL.md in /usr/share/doc/openpms-web
+ says how.

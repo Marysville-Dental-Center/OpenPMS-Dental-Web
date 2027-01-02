@@ -60,6 +60,8 @@ pub struct Asked {
     token: u32,
     /// The token is too old; only a refresh gives a good one.
     stale: bool,
+    /// What the API needs isn't there.
+    is_down: bool,
     /// Once set, the session is over.
     ended: Option<&'static str>,
     /// What was told of passwords: account, right or wrong.
@@ -201,6 +203,8 @@ async fn open_session(State(made): State<Made>, Json(body): Json<Value>) -> Json
         issued["AccessToken"] = format!("s{}", body["UserNum"]).into();
         return Json(issued);
     }
+    // The security log says of each line that it came through the web app, and from where.
+    assert!(body["SessionName"].as_str().is_some_and(|name| name.starts_with("Web app 192.0.2.")), "{body}");
     asked.opened.push((body["UserNum"].as_i64().expect("a number"), body["AuthMethod"].as_str().unwrap_or_default().to_owned()));
     Json(tokens(0))
 }
@@ -612,6 +616,7 @@ async fn signed_in_to(scans: Scans, prints: Prints) -> Trial {
         .route("/api/v1/sheets/Save", post(save_sheet))
         .route("/api/v1/eforms/Save", post(save_eform))
         .route("/api/v1/capabilities", get(capabilities))
+        .route("/api/v1/health", get(health))
         .route("/api/v1/auth/directory/Users", post(directory_users))
         .route("/api/v1/auth/directory/Attempts", post(directory_attempt))
         .route("/api/v1/auth/signinscreen", get(async || Json(json!({ "IsNameTyped": true }))))
@@ -665,7 +670,7 @@ async fn signed_in_to(scans: Scans, prints: Prints) -> Trial {
     let address = format!("http://{}", listener.local_addr().expect("an address"));
     tokio::spawn(async move { axum::serve(listener, api).await });
 
-    let parts = crate::Parts { scans, prints, papers: desk(), hands: Hands::new(Time::default()), copies: Copies::none() };
+    let parts = crate::Parts { scans, prints, papers: desk(), hands: Hands::new(Time::default()), copies: Copies::none(), reading_only: false };
     let app = App::new(Api::plain(&address, SHORT), vec!["pms.example.com".into()], ways(), true, parts);
     let issued: Issued = serde_json::from_value(tokens(0)).expect("as the API writes it");
     Trial::of(app, made, &issued)
@@ -749,6 +754,58 @@ pub async fn code(answer: Response) -> (u16, String) {
 
 pub fn is(status: u16, code: &str) -> (u16, String) {
     (status, code.to_owned())
+}
+
+/// As the API says it: what it needs is there, or it isn't.
+async fn health(State(made): State<Made>) -> Response {
+    let is_down = made.lock().expect("no test panics while it holds this").is_down;
+    let (status, word) = if is_down { (StatusCode::SERVICE_UNAVAILABLE, "Down") } else { (StatusCode::OK, "Ok") };
+    (status, Json(json!({ "Status": word, "Dependencies": [], "ServerDateTime": "2027-02-01T04:00:00.120Z" }))).into_response()
+}
+
+#[tokio::test]
+async fn a_server_that_only_reads_passes_no_save_on() {
+    let trial = before_with(|app| app.reading_only = true).await;
+    assert_eq!(trial.ask(Method::GET, "/api/v1/appointments/7", |_| {}).await.status(), StatusCode::OK);
+    assert_eq!(trial.ask(Method::POST, "/api/v1/patients/Search", |_| {}).await.status(), StatusCode::OK);
+    let before = trial.requests().len();
+    for (method, address) in [
+        (Method::POST, "/api/v1/appointments/7/Arrive"),
+        (Method::DELETE, "/api/v1/perioexams/7"),
+        // With a file.
+        (Method::POST, "/api/v1/documents/Files"),
+    ] {
+        assert_eq!(code(trial.ask(method, address, |_| {}).await).await, is(403, "reading_only"), "{address}");
+    }
+    assert_eq!(trial.requests().len(), before);
+    let session = content(trial.ask(Method::GET, "/app/session", |_| {}).await).await;
+    assert_eq!((&session["ReadingOnly"], &session["CanHandOver"]), (&json!(true), &json!(false)));
+    let usual = content(signed_in().await.ask(Method::GET, "/app/session", |_| {}).await).await;
+    assert_eq!(usual["ReadingOnly"], json!(false));
+}
+
+#[tokio::test]
+async fn whoever_looks_after_the_server_hears_whether_the_api_answers() {
+    let trial = signed_in().await;
+    let ask = async |trial: &Trial| {
+        let answer = trial
+            .ask(Method::GET, "/healthz/api", |headers| {
+                // By the computer's own address, and by nobody who is signed in.
+                headers.insert("host", "127.0.0.1:8443".parse().expect("a value"));
+                headers.remove("cookie");
+            })
+            .await;
+        (answer.status().as_u16(), to_bytes(answer.into_body(), 1 << 10).await.expect("a whole answer"))
+    };
+    assert_eq!(ask(&trial).await, (200, "ok".into()));
+    // What was heard a moment ago is said again, so that nobody can make this server ask without end.
+    trial.asked().is_down = true;
+    assert_eq!(ask(&trial).await, (200, "ok".into()));
+    let trial = signed_in().await;
+    trial.asked().is_down = true;
+    let (status, words) = ask(&trial).await;
+    assert_eq!(status, 503);
+    assert!(!words.is_empty() && words != "ok");
 }
 
 #[tokio::test]
@@ -949,6 +1006,8 @@ pub async fn before_with(change: impl FnOnce(&mut App)) -> Trial {
         papers: desk(),
         hands: Hands::new(Time::default()),
         copies: Copies::none(),
+        reading_only: false,
+        health: crate::health::Health::default(),
     };
     change(&mut app);
     Trial { app: Arc::new(app), ..trial }

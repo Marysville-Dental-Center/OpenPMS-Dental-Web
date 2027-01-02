@@ -1,0 +1,125 @@
+# Setting up the web app of Open PMS - Dental
+
+From a server that has the OpenPMS API to the first browser. The commands are typed on the server, one line after the other. `openpms-web.corp.example.com`,
+`dc.corp.example.com`, `192.0.2.0/24` and `pat` are examples: put in your own.
+
+**Not for a practice's daily work yet.** What the web app can do and what is still being tried stands at the top of the [README](../README.md).
+
+## What you need
+
+- **The OpenPMS API, version 1.1.0 or later,** running: [its own guide](https://github.com/Marysville-Dental-Center/OpenPMS-Dental-API-Service/blob/main/packaging/INSTALL.md).
+- **A computer** with Ubuntu 24.04, Ubuntu 26.04 or Debian 13, 64-bit Intel or AMD: the API's own, or one beside it.
+- **A Windows domain.** Everybody signs in with their Windows account. Without a domain nobody can.
+- **A name** for the web app in the practice's DNS, a name of its own, such as `openpms-web.corp.example.com`.
+- **An authority whose certificates the practice's computers trust,** and somebody who can sign with it. Two certificates are needed: one that browsers see, and one by
+  which the API knows the web app.
+
+It keeps no data of patients, and has no database. So there is nothing to back up but its settings, which the setup can ask for again.
+
+## 1. Install
+
+Check the package as its release says, then:
+
+```
+sudo apt install ./openpms-web_<version>_amd64.deb
+sudo openpms-web-setup new
+```
+
+It asks for the name, the port (8443), the API, the domain controller, the domain's short name, and **who may open the page**. Name one computer's address first, and
+the practice's network when you are content. Everybody else is refused by the service itself, whatever a firewall lets through. The internet never belongs there.
+
+It makes two keys, which are sealed to this computer at once and never shown, and writes two requests into `/etc/openpms-web/requests`.
+
+## 2. The two certificates
+
+Have the practice's authority sign both requests: `browsers.csr` for a server with the web app's name, `api-client.csr` for a client. Put into one folder:
+
+| File | What |
+|---|---|
+| `browsers.pem` | The certificate for browsers, with those between it and the authority |
+| `api-client.pem` | The one for the API, in the same way |
+| `office-ca.pem` | The authority's own certificate. The API's and the domain controller's have to come from it too |
+
+```
+sudo openpms-web-setup take <the folder>
+```
+
+A certificate for another key, another name or from another authority isn't taken, and it says why.
+
+## 3. Let the API know it
+
+On the API's server, with `api-client.pem` copied to `/tmp` there. `pat` has the permission Security Admin in Open PMS:
+
+```
+sudo openpms-api-setup clients --as pat register --name "Open PMS web app" --kind Workstation --authenticates-users --serves-browsers /tmp/api-client.pem
+```
+
+It must answer that it signs users in and that it serves browsers. Write its number down: with it this client alone can be shut out (`revoke`). The web app has no
+permissions of its own. What somebody may do is what Open PMS gives them, and the API checks it each time.
+
+## 4. Look, then start
+
+```
+sudo openpms-web-setup check
+sudo openpms-web-setup update
+```
+
+`check` changes nothing. `NO` has to be put right; `look` is for you to judge. `update` looks once more, starts the service and waits until it answers. Then open
+`https://openpms-web.corp.example.com:8443` on the computer that you named.
+
+## Looking only
+
+```
+sudo openpms-web-setup reading-only on
+```
+
+Everything can be looked at, and the server passes no save on. Everybody has to sign in again. It is good for the first days, and as a brake when something seems
+wrong: nobody loses the web app meanwhile. `off` turns it off.
+
+## Every day
+
+| | |
+|---|---|
+| How is it? | `sudo openpms-web-setup status`. A check runs every 5 minutes too, and shows in `systemctl --failed` |
+| Who may open it | `sudo openpms-web-setup allow 192.0.2.0/24`: all addresses, with blanks between them. They replace those of before. Scanners and printers that the web app uses have to be in it too |
+| What was saved through it | Open PMS's Audit Trail names the computer of each line: `Web app` and the browser's address. And each request is a line in the system's log, with the operation and the user's number, never a name: `journalctl -u openpms-web -o cat` |
+| Certificates | `status` says from 30 days before the end that one runs out. `sudo openpms-web-setup request` writes new requests for the same keys; then step 2, and for the API's also step 3. Then `sudo systemctl restart openpms-web`, and only after it shut out the older of the two clients: the one whose SHA-256 isn't that of `/etc/openpms-web/api-client.pem` |
+
+## A new version
+
+Put the package and its `.sigstore.json` file into one folder. Everybody in the web app is signed out, so do it when nobody works:
+
+```
+sudo openpms-web-setup update openpms-web_<version>_amd64.deb
+```
+
+It checks that the project built it, looks at everything that the new version needs, and changes over. If the new version doesn't come up, the one before runs again by
+itself. By hand, at any time: `sudo openpms-web-setup back`. Nothing that was saved is lost either way, as all of it is at the API.
+
+## Sign-in with the Windows account
+
+Without it people type their name and the password of their Windows account. With it a computer of the domain signs them in by itself.
+
+1. On the domain controller: a service account for this alone, without an end and with AES keys only, and its key table. With Samba, as its administrator:
+
+```
+samba-tool user create svc-openpms-web --random-password
+samba-tool user setexpiry svc-openpms-web --noexpiry
+net ads enctypes set svc-openpms-web 24
+samba-tool spn add HTTP/openpms-web.corp.example.com svc-openpms-web
+samba-tool user setpassword svc-openpms-web --random-password
+samba-tool domain exportkeytab openpms-web.keytab --principal=HTTP/openpms-web.corp.example.com
+```
+
+2. On the web app's server, with that file: `sudo openpms-web-setup windows-sign-in openpms-web.keytab CORP.EXAMPLE.COM`. Then delete the file as it says.
+3. In the domain's policies for Chrome and Edge, **AuthServerAllowlist**: the web app's name, without the port. Without it the browser shows nothing, and the form comes.
+
+**Not tried yet:** a Windows computer in a real domain, and a domain controller of Microsoft's.
+
+## Away with it
+
+```
+sudo systemctl disable --now openpms-web openpms-web-healthcheck.timer
+```
+
+On the API's server revoke its client by its number. Nothing else depends on it.

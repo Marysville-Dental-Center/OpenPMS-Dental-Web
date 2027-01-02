@@ -1,0 +1,6 @@
+#!/bin/sh
+set -e
+# What runs lies in /opt/openpms-web and would go on without its package.
+if [ "$1" = remove ] && [ -f /opt/openpms-web/VERSION ]; then
+  echo "openpms-web: the service goes on running. To stop it: systemctl disable --now openpms-web openpms-web-healthcheck.timer" >&2
+fi

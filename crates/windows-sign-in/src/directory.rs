@@ -113,6 +113,20 @@ impl Directory {
         Answer::NoAnswer(why)
     }
 
+    /// Whether each of its servers can be reached and shows a certificate that is good, without asking about anybody: its address, and what went wrong.
+    pub async fn reached(&self) -> Vec<(String, Result<(), String>)> {
+        let mut all = Vec::new();
+        for server in &self.servers {
+            let result = match timeout(CONNECT, self.connect(server)).await {
+                Ok(Ok(_)) => Ok(()),
+                Ok(Err(error)) => Err(error.to_string()),
+                Err(_) => Err("no connection in time".into()),
+            };
+            all.push((server.address.clone(), result));
+        }
+        all
+    }
+
     async fn connect(&self, server: &Server) -> io::Result<TlsStream<TcpStream>> {
         let stream = TcpStream::connect(&server.address).await?;
         self.tls.connect(server.name.clone(), stream).await

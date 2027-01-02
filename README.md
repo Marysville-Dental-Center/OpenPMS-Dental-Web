@@ -4,7 +4,7 @@ The web app version of [Open PMS - Dental](https://github.com/Marysville-Dental-
 insurance, reports and setup, in a browser on any computer or tablet of the practice.
 
 **Status (January 1, 2027): being built, in the open. Not yet for a practice.** Most places of the [plan](docs/parity.md#the-places) have their page. They are tried now, save
-by save, against a real server with made-up patients, and that still finds faults. There is no release and no way to install it.
+by save, against a real server with made-up patients, and that still finds faults. There is no release. [How it will be set up](packaging/INSTALL.md) is being tried.
 
 ![The appointment book of a full day: six operatories with their visits, and beside them the waiting room, the pinboard and the day in figures. All patients are invented.](docs/images/page-schedule.png)
 

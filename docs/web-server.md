@@ -14,6 +14,7 @@ the start. Both sides are built against this page. Why it is so: [design.md](des
 | `/api/v1/...` | Passed on to the API, if the operation is on the list and the person is signed in. Path, query, body and answer are the API's |
 | `/assets/...`, other names with a dot | Files of the page |
 | `/healthz` | Is it running |
+| `/healthz/api` | Does the API answer too: 200 or 503, asked at most every 5 seconds |
 | `/message-frame` | An empty page for the pictures that a formatted e-mail has on the web, with [a policy of its own](design.md#15-security). `GET` at just this address; nothing else has that policy |
 | Everything else | The page. Its addresses ([ui.md](ui.md)) are its own matter |
 
@@ -53,6 +54,7 @@ which refuses an operation that names a computer until it is said there whose.
   "Workstation": { "Name": "FRONT-1", "IsShared": false, "HasHelper": false },
   "CanHandOver": true,
   "InHand": false,
+  "ReadingOnly": false,
   "Version": "0.1.0"
 }
 ```
@@ -66,7 +68,7 @@ Then the page asks the API, through the web server: `getAuthMe` (rights), `getCa
   own for name and password, which would stand before our form each time.
 - A page on another site can't sign anybody in here: both ways need the header `Openpms-Csrf: signin`, as all others.
 - The cookie is the browser's and the server's matter. Scripts can't read it, and the page never sees a token of the API.
-- `Workstation.Name` is the computer's address until browsers have names of their own ([design.md](design.md#33-several-people-at-one-computer)). The security log shows it as the computer.
+- `Workstation.Name` is the computer's address until browsers have names of their own ([design.md](design.md#33-several-people-at-one-computer)). The security log and the list of sessions have it as `Web app 192.0.2.7`, so that each line says it came through the web app.
 - `SessionId` is a number for this sign-in, not a secret. `CsrfToken` is a secret and stays in memory.
 
 **With each request the page sends**
@@ -188,6 +190,7 @@ passed on as they are. The web server's own:
 | 400, 405, 415, 422 | `bad_request` | The server can't read what the page sent: a fault of the page, or an open page that is older than the server |
 | 403 | `csrf_failed` | Loads `/app/session` once and tries again; then says so |
 | 404 | `operation_not_allowed` | A page that is newer than its web server, for a moment at each update; else a fault of ours. What a page asks by itself stays quiet then. For what somebody pressed it says that the server is being updated |
+| 403 | `reading_only` | The web server only reads, as its practice has set it. Nothing was saved |
 | 409 | `another_user` | This tab belongs to somebody who was signed in before. It covers itself |
 | 413 | `too_large` | More than 2 MB in a request that isn't a file, or 16 MB in `importLegacyReport`, whose text may have 15 MB. A file's limit is the practice's (`MaxFileBytes` of `getDocumentStore`), and the API says 422 `file_too_large` |
 | 503 | `send_again` | Nothing was saved. The page sends the same file once more, with the same key |
@@ -650,7 +653,13 @@ Which screen an event touches is generated from the specification (`x-changed-by
 
 ## Starting it
 
-Everything is given in the environment. There is no settings file yet.
+Everything is given in the environment. How a practice sets it up, with a package, its own keys and a service: [INSTALL.md](../packaging/INSTALL.md).
+
+| Command | What |
+|---|---|
+| `serve`, or nothing | Serves. Ctrl+C and `SIGTERM` end it: everybody is signed out at the API first |
+| `check` | Looks at the settings, the page, the fonts, the directory, the API and what it knows of this client, and says in plain words what is missing. It changes nothing |
+| `--version` | Its version |
 
 | Name | What |
 |---|---|
@@ -664,6 +673,7 @@ Everything is given in the environment. There is no settings file yet.
 | `OPENPMS_DIRECTORY_DOMAIN` | The domain's short name, as before the `\` in `EXAMPLE\anna` |
 | `OPENPMS_DIRECTORY_AUTHORITY` | File (PEM) of the authority that the directory's certificate comes from |
 | `OPENPMS_KERBEROS_REALM` | For the Windows account without typing: the domain as Kerberos writes it, `EXAMPLE.COM`. `KRB5_KTNAME` names the key table with the key of `HTTP/<first of OPENPMS_WEB_NAMES>`. Only in a program built with `--features kerberos` |
+| `OPENPMS_WEB_READING_ONLY` | `yes`: everything can be looked at and nothing is saved. Each operation that saves is refused here, with 403 `reading_only`, and the page says so at its top. `no` if nothing is said |
 | `OPENPMS_WEB_HAND_MINUTES` | How long a patient may have a browser that was handed over, 30 if nothing is said; 1 to 720 |
 | `OPENPMS_WEB_HAND_MORE_MINUTES`, `OPENPMS_WEB_HAND_MORE_TIMES` | How much more a patient gets when they ask for it, 15, and how often, 2; 0 to 720 and 0 to 10. 0 in either turns it off |
 | `OPENPMS_WEB_COPIES` | The folder for the copies of the schedule. Without it there are none. Which day it is there the web server knows by the practice's time zone and the system's list of them (package `tzdata`) |

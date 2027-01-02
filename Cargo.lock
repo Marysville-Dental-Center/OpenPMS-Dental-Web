@@ -71,7 +71,7 @@ dependencies = [
 
 [[package]]
 name = "api-client"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "bytes",
  "http",
@@ -1332,7 +1332,7 @@ checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
 [[package]]
 name = "helper"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "aes-gcm",
  "futures-util",
@@ -1353,7 +1353,7 @@ dependencies = [
 
 [[package]]
 name = "helper-protocol"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1362,7 +1362,7 @@ dependencies = [
 
 [[package]]
 name = "helper-sensor"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "helper",
  "helper-protocol",
@@ -2221,7 +2221,7 @@ dependencies = [
 
 [[package]]
 name = "paper"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "comemo",
  "lopdf",
@@ -2369,7 +2369,7 @@ checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
 name = "pixels"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "flate2",
  "image",
@@ -2867,7 +2867,7 @@ dependencies = [
 
 [[package]]
 name = "scanning"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "bytes",
  "http",
@@ -4205,7 +4205,7 @@ dependencies = [
 
 [[package]]
 name = "web-server"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "api-client",
  "axum",
@@ -4275,7 +4275,7 @@ checksum = "f4e57b2aae53a240c62b65069a63eaf8d5fa747f5d0d8e670c5210a98847bce4"
 
 [[package]]
 name = "windows-sign-in"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "axum",
  "base64 0.22.1",

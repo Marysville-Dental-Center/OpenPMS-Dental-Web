@@ -16,6 +16,11 @@ type Files = &'static [(&'static str, &'static [u8])];
 
 static FILES: Files = include!(concat!(env!("OUT_DIR"), "/page_files.rs"));
 
+/// Without `npm run build` before it the program has no page.
+pub fn is_built() -> bool {
+    of(FILES, "/index.html").is_some()
+}
+
 /// Where the empty page for the pictures of an e-mail is. `guard.rs` has its headers.
 pub const FRAME: &str = "/message-frame";
 

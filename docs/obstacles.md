@@ -339,7 +339,7 @@ Practices differ: certificates, old tablets, no directory, a server in a closet.
 |---|---|---|
 | We host it for all | One place | Everybody's data with us; another business |
 | Containers | Same everywhere | One more thing a small practice must know |
-| **One program file, `openpms-web check`, a guide that is tested** | Little to go wrong | Linux knowledge still needed once |
+| **One program file, `openpms-web check`, a guide that is tested** | Little to go wrong | Linux knowledge still needed once. Built: [packaging](../packaging/INSTALL.md) |
 
 - **A practice without a directory of Windows accounts** can't sign anybody in. That is a rule of the whole system, not of this app, and is said at
   the top of the guide.

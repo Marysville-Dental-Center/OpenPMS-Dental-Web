@@ -204,7 +204,7 @@ const Tooth = () => (
 export function Shell() {
   const router = useRouter();
   const path = useLocation({ select: (location) => location.pathname });
-  const { lock } = useSession();
+  const { lock, session } = useSession();
   const { PatNum } = usePatient();
   const { panel, open, isAnythingTyped, mayLeave, mayEnd } = useSidePanel();
   const search = useRef<HTMLInputElement>(null);
@@ -339,6 +339,9 @@ export function Shell() {
           <Bar kind="warning" actions={path !== "/offline" && <Link to="/offline">Schedule copy</Link>}>
             What other people change may not show right now. It connects again by itself.
           </Bar>
+        )}
+        {session.ReadingOnly && (
+          <Bar kind="info">Looking only: nothing can be saved here right now. Save in the Windows app.</Bar>
         )}
         {isEnding && (
           <Bar kind="warning" actions={<Button onPress={stay}>Stay signed in</Button>}>

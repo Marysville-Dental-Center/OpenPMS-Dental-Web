@@ -16,7 +16,7 @@ workspace = true
 stand-in = []
 
 [dependencies]
-helper-protocol = { version = "0.0.0", path = "../helper-protocol" }
+helper-protocol = { version = "0.1.0", path = "../helper-protocol" }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.157"
 sha2 = "0.11.3"

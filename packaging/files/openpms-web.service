@@ -1,0 +1,62 @@
+# The web app of Open PMS - Dental. openpms-web-setup puts this file here and replaces it at an update; what a practice adds (who may open the
+# page, sign-in by Windows) stands in files of /etc/systemd/system/openpms-web.service.d.
+[Unit]
+Description=Open PMS - Dental for the browser (the practice's network only)
+Documentation=file:/usr/share/doc/openpms-web/INSTALL.md
+After=network-online.target openpms-api.service
+Wants=network-online.target
+# The API may be on another computer, or come later: the page says so until it is there.
+StartLimitIntervalSec=0
+
+[Service]
+Type=exec
+User=openpms-web
+Group=openpms-web
+WorkingDirectory=/opt/openpms-web
+# Addresses and names, never a secret.
+EnvironmentFile=/etc/openpms-web/web.env
+# Two keys, sealed to this computer and unlocked for this service alone.
+LoadCredentialEncrypted=web-key:/etc/credstore.encrypted/openpms-web.web-key.cred
+LoadCredentialEncrypted=api-client-key:/etc/credstore.encrypted/openpms-web.api-client-key.cred
+Environment=OPENPMS_WEB_KEY=%d/web-key
+Environment=OPENPMS_API_KEY=%d/api-client-key
+ExecStart=/opt/openpms-web/openpms-web serve
+Restart=on-failure
+RestartSec=5s
+# Everybody is signed out at the API first, which takes 5 seconds at most, and open answers get as long.
+TimeoutStopSec=30
+LimitNOFILE=65536
+
+# What the service can't do (`systemd-analyze security openpms-web`).
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectKernelLogs=true
+ProtectProc=invisible
+ProcSubset=pid
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+CapabilityBoundingSet=
+AmbientCapabilities=
+RemoveIPC=true
+UMask=0077
+DevicePolicy=closed
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+# Beside other services it sees nothing of what they keep.
+InaccessiblePaths=-/var/lib/samba -/etc/samba -/var/lib/mysql -/etc/openpms-api -/etc/credstore.encrypted
+
+[Install]
+WantedBy=multi-user.target
