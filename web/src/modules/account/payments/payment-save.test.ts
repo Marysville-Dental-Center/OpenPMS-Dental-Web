@@ -107,7 +107,7 @@ test("what can't be done with it", () => {
   const stored = windowOf({ Payment, Splits });
   expect(blocksOf(windowOf())).toMatchObject({ save: {}, delete: { why: "Save the payment first." } });
   expect(blocksOf(windowOf(), "PaymentCreate").save).toEqual({ needs: "PaymentCreate" });
-  expect(Object.values(blocksOf(stored))).toEqual([{}, {}, {}, {}, {}]);
+  expect(Object.values(blocksOf(stored))).toEqual([{}, {}, {}, {}, {}, {}]);
   // With SplitCreatePastLockDate alone splits are added, and nothing else changes.
   const late = blocksOf(stored, "PaymentEdit");
   expect([late.addSplit, late.save, late.changeAmount, late.delete]).toEqual([

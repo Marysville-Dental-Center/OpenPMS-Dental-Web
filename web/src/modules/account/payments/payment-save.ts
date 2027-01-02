@@ -247,7 +247,8 @@ export function achAnswer(answer: Schemas["SystemPaySimpleAchCheck"]): string {
   return [first, ...Problems].join(" ");
 }
 
-export type PaymentAction = "save" | "changeAmount" | "addSplit" | "delete" | "refund";
+/** `change`: what is stored already. Splits alone can be added all the same by who may do that. */
+export type PaymentAction = "change" | "save" | "changeAmount" | "addSplit" | "delete" | "refund";
 
 const because = (isSo: boolean, why: string): Blocked => (isSo ? { why } : {});
 const first = (...blocks: readonly Blocked[]): Blocked => blocks.find((one) => one.needs || one.why) ?? {};
@@ -261,13 +262,14 @@ export function paymentBlocks(
   const create = missing("PaymentCreate", { day: today });
   if (!stored) {
     const notYet: Blocked = { why: "Save the payment first." };
-    return { save: create, changeAmount: create, addSplit: create, delete: notYet, refund: notYet };
+    return { change: create, save: create, changeAmount: create, addSplit: create, delete: notYet, refund: notYet };
   }
   const edit = missing("PaymentEdit", { day: stored.PayDate ?? undefined });
   // Splits alone may be added later, with a permission of its own.
   const late = missing("SplitCreatePastLockDate");
   const add = edit.needs || edit.why ? (late.needs || late.why ? edit : {}) : {};
   return {
+    change: edit,
     save: add,
     addSplit: add,
     changeAmount: first(edit, because(Boolean(Deposit), "This payment is on a deposit, so its amount can't change.")),

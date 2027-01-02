@@ -44,6 +44,8 @@ const session = {
 const all = ["AccountModule", "PaymentCreate", "PaymentEdit", "SplitCreatePastLockDate"];
 type Window = Schemas["PaymentEditWindow"];
 let granted: string[];
+/** PaymentEdit reaches only to what is newer. */
+let limit: string | null;
 let prefs: Record<string, string>;
 let programs: object[];
 /** Lists of the practice that only some tests need. */
@@ -98,7 +100,13 @@ async function serve(address: string, { method = "GET", body, headers }: Request
   const path = url.pathname.replace("/api/v1", "");
   if (path === "/app/session") return say(200, session);
   if (path === "/auth/me")
-    return say(200, { User: { UserNum: 1 }, Permissions: granted.map((PermType) => ({ PermType })) });
+    return say(200, {
+      User: { UserNum: 1 },
+      Permissions: granted.map((PermType) => ({
+        PermType,
+        ...(PermType === "PaymentEdit" && limit && { DateLimit: limit }),
+      })),
+    });
   if (path === "/capabilities") {
     const Features = ["CardCallsByServer", "CardCallsByServer.PayConnect", "CardWaitsByServer"];
     const Resources = [{ Path: "/cardtransactions", Since: "1.0", Features }];
@@ -166,6 +174,7 @@ class Stream extends EventTarget {
 beforeEach(() => {
   payPlans = [];
   granted = all;
+  limit = null;
   works.here = 0;
   prefs = {
     RigorousAccounting: "0",
@@ -776,6 +785,29 @@ test("with PaymentEdit missing a stored one is only read, but splits may be adde
   expect(part(filling).readOnly).toBe(true);
   expect(screen.getByRole("button", { name: "Add Split" }).getAttribute("aria-disabled")).not.toBe("true");
   expect(screen.getByRole("button", { name: "Delete All" }).getAttribute("aria-disabled")).toBe("true");
+});
+
+test("a payment that is too old for one's PaymentEdit says so before one types, and everything of it is closed", async () => {
+  granted = all.filter((one) => one !== "SplitCreatePastLockDate");
+  limit = today;
+  window = stored();
+  open("/payments/7");
+  expect((await amount()).readOnly).toBe(true);
+  for (const name of ["Check #", "Bank-Branch", "Note"])
+    expect((screen.getByLabelText(name) as HTMLInputElement).readOnly).toBe(true);
+  screen.getByText(/^The permission "Payment Edit" reaches only to what is dated after .*\.$/, {
+    selector: "main *, div",
+  });
+  expect(screen.queryByText(/Splits can be added/)).toBeNull();
+  for (const name of ["Add Split", "Delete All"])
+    expect(screen.getByRole("button", { name }).getAttribute("aria-disabled")).toBe("true");
+  cleanup();
+  // Who may add splits to an old one may do that, and it is said.
+  granted = all;
+  open("/payments/7");
+  await screen.findByText(/Splits can be added all the same\.$/);
+  expect((await amount()).readOnly).toBe(true);
+  expect(screen.getByRole("button", { name: "Add Split" }).getAttribute("aria-disabled")).not.toBe("true");
 });
 
 test("a card that is charged: the payment goes with it, the server writes it, and Save sends nothing more", async () => {

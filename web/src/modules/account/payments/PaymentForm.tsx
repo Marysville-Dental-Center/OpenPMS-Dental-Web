@@ -404,7 +404,14 @@ export function PaymentForm({
         ? notSettled
         : null;
   const blocks = isInUse
-    ? { save: isInUse, delete: isInUse, refund: isInUse, changeAmount: isInUse, addSplit: isInUse }
+    ? {
+        change: stored ? allowed.change : isInUse,
+        save: isInUse,
+        delete: isInUse,
+        refund: isInUse,
+        changeAmount: isInUse,
+        addSplit: isInUse,
+      }
     : allowed;
   const isSecond: Blocked = openCard ? notSettled : {};
   /** One payment is charged once: by a card or by CareCredit, and not while it is saved or deleted. */
@@ -413,7 +420,8 @@ export function PaymentForm({
     begun.CardTransactions.length > 0 ||
     begun.OnlineTransaction !== null ||
     !["None", undefined].includes(stored?.PaymentSource);
-  const isLocked = stored ? Boolean(blocks.changeAmount.needs) : isOff(blocks.save);
+  // Also where the permission is there and the payment is too old for it.
+  const isLocked = isOff(blocks.change);
   const isAmountFixed = isLocked || isTransfer || isCard || isOff(blocks.changeAmount);
 
   const hasAgency = lists.find("Programs", "ProgName", "Transworld")?.Enabled === true;
@@ -874,6 +882,12 @@ export function PaymentForm({
         </Bar>
       )}
       {openCard && !card && <OpenCard one={openCard} onSettled={cardSettled} />}
+      {/* Before anybody types, and not only at Save. */}
+      {stored && isLocked && (
+        <Bar kind="info">
+          {`${blockedText(blocks.change) ?? ""}${isOff(blocks.save) ? "" : " Splits can be added all the same."}`}
+        </Bar>
+      )}
       {message && (
         <Bar kind={message.isDoubt ? "warning" : "danger"} onClose={() => setMessage(null)}>
           {message.text}
