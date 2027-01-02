@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What the panels of the page have in common: the record it is about, Save, Delete, and what is said when something stands in the way.
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { useSidePanel } from "../../app/panel";
 import { type Permission, useRights } from "../../app/rights";
 import { Bar } from "../../ui/Bar";
@@ -10,6 +10,7 @@ import { Panel } from "../../ui/Panel";
 import { Failed, Loading } from "../../ui/States";
 import type { Form } from "./form";
 import type { History, MedicalLists, Names } from "./history";
+import styles from "./Medical.module.css";
 import { type Medical, refusalOf, useMedicalBeside } from "./reading";
 import type { AnySaved } from "./saves";
 
@@ -62,6 +63,7 @@ export function Entry<F extends object>({
   remove,
   buttons,
   staysOpen,
+  beginsAt,
   children,
 }: {
   title: string;
@@ -80,9 +82,18 @@ export function Entry<F extends object>({
   buttons?: ReactNode;
   /** After Save, where another panel comes in place of this one. */
   staysOpen?: () => boolean;
+  /** The label of the field in which one types first, for a new entry. Without it one begins at the title, as everywhere. */
+  beginsAt?: string | false;
   children: ReactNode;
 }) {
   const { close } = useSidePanel();
+  const body = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const label = [...(body.current?.querySelectorAll("label") ?? [])].find(
+      ({ textContent }) => beginsAt && textContent?.startsWith(beginsAt),
+    );
+    if (label?.htmlFor) document.getElementById(label.htmlFor)?.focus();
+  }, [beginsAt]);
   const ask = useAsk();
   const isLocked = why !== undefined;
   const erase = async () => {
@@ -130,7 +141,9 @@ export function Entry<F extends object>({
       isUnsaved={form.isUnsaved}
       onClose={close}
     >
-      {children}
+      <div ref={body} className={styles.entry}>
+        {children}
+      </div>
     </Panel>
   );
 }

@@ -305,3 +305,8 @@
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+
+/* Only to find the field in which one begins: what is in it stands in the panel's own columns */
+.entry {
+  display: contents;
+}

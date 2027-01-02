@@ -691,3 +691,28 @@ test("the notes of a medication, for all patients, that a colleague writes meanw
     save: () => press("Save for all patients", edit),
   });
 });
+
+test("a new entry begins in the field in which one types first; one that is there begins at its title", async () => {
+  await open();
+  const begins = async (add: string, title: string) => {
+    await press(add);
+    await panel(title);
+    return document.activeElement?.id
+      ? document.querySelector(`label[for="${document.activeElement.id}"]`)?.textContent
+      : "";
+  };
+  expect(await begins("Add Allergy", "Add Allergy")).toMatch(/^Allergy/);
+  // What the patient has already says so in the list.
+  const there = known.history.Allergies.filter((one) => one.StatusIsActive).map((one) => one.Description);
+  await click(document.activeElement as HTMLElement);
+  const marked = screen.getAllByRole("option").flatMap(({ textContent }) => textContent?.split("Active already") ?? []);
+  expect(there.length).toBeGreaterThan(0);
+  expect(marked).toEqual(expect.arrayContaining(there));
+  expect(screen.getAllByText("Active already")).toHaveLength(there.length);
+  expect(await begins("Add Medication", "Medication for Patient")).toMatch(/^Drug Name/);
+  expect(await begins("Add Problem", "Add Problem")).toMatch(/^Problems/);
+  expect(await begins("Add Vital Sign", "Add Vital Sign")).toMatch(/^Pulse/);
+  await press("05/14/2026", within(screen.getByRole("table", { name: "Vital Signs" })));
+  await panel("Edit Vital Sign");
+  expect(document.activeElement?.textContent).toBe("Edit Vital Sign");
+});

@@ -180,10 +180,15 @@ function OfMedication({
   const generic = names.generic(mine.MedicationNum);
   const isBrand = generic && generic.MedicationNum !== mine.MedicationNum;
   const isOrder = row !== undefined && sourceOf(row) !== "";
+  const current = new Set(history.Medications.filter((one) => isTaken(one, today)).map((one) => one.MedicationNum));
   const choices = lists.Medications.map((one) => ({
     value: one.MedicationNum,
     text: one.MedName,
-    about: one.GenericNum === one.MedicationNum ? undefined : names.generic(one.MedicationNum)?.MedName,
+    about: current.has(one.MedicationNum)
+      ? "Active already"
+      : one.GenericNum === one.MedicationNum
+        ? undefined
+        : names.generic(one.MedicationNum)?.MedName,
     isHidden: one.IsHidden,
   })).toSorted((one, other) => one.text.localeCompare(other.text));
   const rxNorm = mine.RxCui > 0 ? (code ?? String(mine.RxCui)) : "None chosen";
@@ -191,6 +196,7 @@ function OfMedication({
     <Entry
       title="Medication for Patient"
       form={form}
+      beginsAt={isNew && "Drug Name"}
       why={why}
       remove={
         row && number !== undefined
@@ -540,9 +546,11 @@ function OfAllergy({ PatNum, number, medical, title }: EntryProps & { medical: R
     { Query: { SnomedCode: mine.SnomedReaction } },
     { isOn: mine.SnomedReaction !== "", old: { types: ["codesystem.updated"] } },
   ).data?.data.Items[0]?.Description;
+  const active = new Set(history.Allergies.filter((one) => one.StatusIsActive).map((one) => one.AllergyDefNum));
   const listed = definitions.data?.data.Items.map(({ AllergyDefNum = 0, Description = "", IsHidden = false }) => ({
     value: AllergyDefNum,
     text: IsHidden ? `${Description} (hidden)` : Description,
+    about: isNew && active.has(AllergyDefNum) ? "Active already" : undefined,
     isHidden: IsHidden,
   })).toSorted((one, other) => one.text.localeCompare(other.text));
   // Until the list is there its own name stands in it.
@@ -570,6 +578,7 @@ function OfAllergy({ PatNum, number, medical, title }: EntryProps & { medical: R
     <Entry
       title={title}
       form={form}
+      beginsAt={isNew && "Allergy"}
       why={why}
       remove={
         number !== undefined
@@ -870,7 +879,7 @@ function NewProblems({ PatNum, medical }: { PatNum: number; medical: Ready }) {
   });
   const { mine, faults, set } = form;
   return (
-    <Entry title="Add Problem" form={form} why={why}>
+    <Entry title="Add Problem" form={form} beginsAt="Problems" why={why}>
       <Fields>
         <PickManyField
           label="Problems"
@@ -930,6 +939,7 @@ function OfRelative({ PatNum, number, medical }: EntryProps & { medical: Ready }
     <Entry
       title="Family Health Edit"
       form={form}
+      beginsAt={number === undefined && "Name"}
       remove={
         number !== undefined
           ? { word: "Delete", question: "Delete this entry?", send: (etag) => saves.remove(number, etag) }
@@ -1051,6 +1061,7 @@ function OfVitals({ PatNum, number, medical, title }: EntryProps & { medical: Re
     <Entry
       title={title}
       form={form}
+      beginsAt={isNew && "Pulse"}
       remove={
         number !== undefined
           ? { word: "Delete", question: "Delete these vital signs?", send: (etag) => saves.remove(number, etag) }
