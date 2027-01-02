@@ -10,8 +10,9 @@ export const WhosePage = createContext<number | null>(null);
 export function useIsAnothers(): () => boolean {
   const owner = use(WhosePage);
   return useCallback(() => {
+    if (owner === null) return false;
     const now = currentSession()?.User.UserNum;
-    return owner !== null && now !== undefined && now !== owner;
+    return now !== undefined && now !== owner;
   }, [owner]);
 }
 
