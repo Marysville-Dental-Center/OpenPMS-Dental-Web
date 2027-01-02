@@ -4,8 +4,9 @@ After=openpms-web.service
 
 [Service]
 Type=oneshot
-# It fails, and so shows in `systemctl --failed`. -k: it is asked by this computer's own address, which its certificate doesn't name.
-ExecStart=/usr/bin/curl -fsSk --max-time 10 -o /dev/null https://127.0.0.1:@PORT@/healthz/api
+# It fails, and so shows in `systemctl --failed`. -k: it is asked by this computer's own address, which a certificate doesn't name.
+# The header is for a server behind nginx, which wants to know who asks; another one ignores it.
+ExecStart=/usr/bin/curl -fsSk --max-time 10 -H "X-Real-IP: 127.0.0.1" -o /dev/null @HERE@/healthz/api
 DynamicUser=true
 ProtectHome=true
 PrivateDevices=true

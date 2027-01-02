@@ -1,0 +1,53 @@
+# The web app of Open PMS - Dental behind nginx on the same computer: a site of its own. openpms-web.corp.example.com, the two files of the certificate and
+# the port (OPENPMS_WEB_LISTEN in /etc/openpms-web/web.env) are examples. How it is put in place, and out again: INSTALL.md.
+
+map $http_upgrade $openpms_web_connection {
+    default upgrade;
+    ''      '';
+}
+
+server {
+    # No port 80 here: the first file with it would answer for every other name too.
+    # http2: in nginx before 1.25 it then holds for the other sites at this port too.
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name openpms-web.corp.example.com;
+
+    ssl_certificate     /etc/ssl/openpms-web/cert.pem;
+    ssl_certificate_key /etc/ssl/openpms-web/key.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    # Who may open the page. Without these lines it is everybody who reaches this computer.
+    # allow 192.0.2.0/24;
+    # deny all;
+
+    # NOTHING OF PATIENTS IN A LOG. Addresses have patients' numbers, and some searches a name. nginx writes the whole address also into its error log as soon as the
+    # web app doesn't answer; at this level it writes of no request at all. The web app has a log of its own, without them: journalctl -u openpms-web
+    access_log off;
+    error_log /var/log/nginx/error.log emerg;
+
+    # NOTHING OF PATIENTS IN A FILE. What comes and goes is passed on at once and never kept on the disk.
+    proxy_request_buffering off;
+    proxy_buffering off;
+    proxy_max_temp_file_size 0;
+    proxy_cache off;
+    gzip off;
+
+    # The web app has its own limits, a smaller one for all but files.
+    client_max_body_size 2g;
+    # A ticket of the sign-in with the Windows account can be long.
+    large_client_header_buffers 4 32k;
+    # What is done for all patients at once has up to 30 minutes, and the changes of others come over an answer that never ends.
+    proxy_read_timeout 31m;
+    proxy_send_timeout 31m;
+
+    location / {
+        proxy_pass http://127.0.0.1:8447;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        # Set and not added to: what a browser writes here itself is gone.
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $openpms_web_connection;
+    }
+}

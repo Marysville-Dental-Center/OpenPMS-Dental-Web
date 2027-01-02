@@ -159,10 +159,11 @@ async fn serve() -> Result<(), Box<dyn Error + Send + Sync>> {
         copies: settings.copies.map_or_else(|| Ok(copies::Copies::none()), copies::Copies::open)?,
         reading_only: settings.reading_only,
     };
-    let app = App::new(api, settings.names, settings.ways, settings.https.is_some(), parts);
+    let app = App::new(api, settings.names, settings.ways, settings.https.is_some() || settings.behind_proxy, parts);
     tokio::spawn(copies::look_after(Arc::clone(&app)));
     let listener = TcpListener::bind(settings.listen).await?;
-    println!("Listening on {}://{}", if app.is_https { "https" } else { "http" }, listener.local_addr()?);
+    let scheme = if settings.https.is_some() { "https" } else { "http" };
+    println!("Listening on {scheme}://{}{}", listener.local_addr()?, if settings.behind_proxy { ", behind a proxy on this computer" } else { "" });
     if cfg!(feature = "trial") {
         println!("TEST BUILD: whoever opens the page can sign in as anybody. Only for the API's trial server.");
     }
@@ -176,7 +177,12 @@ async fn serve() -> Result<(), Box<dyn Error + Send + Sync>> {
     };
     #[cfg(not(feature = "helper"))]
     let more = Router::new();
-    listen::serve(listener, routes(&app, more), settings.https, stop(app)).await;
+    let way = match settings.https {
+        Some(certificate) => listen::Way::Https(certificate),
+        None if settings.behind_proxy => listen::Way::Proxy,
+        None => listen::Way::Plain,
+    };
+    listen::serve(listener, routes(&app, more), way, stop(app)).await;
     Ok(())
 }
 

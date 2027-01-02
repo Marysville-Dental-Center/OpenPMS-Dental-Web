@@ -50,7 +50,9 @@ pub async fn all() -> bool {
         Err(error) if error.kind() == ErrorKind::AddrInUse => look("Its address is in use: right if this service runs already."),
         Err(error) => said.no(&format!("It can't listen on {}: {error}", settings.listen)),
     }
-    if settings.https.is_none() {
+    if settings.behind_proxy {
+        ok("A proxy on this computer stands in front, and has the certificate for the browsers.");
+    } else if settings.https.is_none() {
         look("No HTTPS: only this computer itself can open the page.");
     }
     if settings.reading_only {

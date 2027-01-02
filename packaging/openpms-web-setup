@@ -9,7 +9,8 @@
 #                                            If it doesn't come up, the version before is put back by itself
 #   openpms-web-setup back                   the version before, by hand
 #   openpms-web-setup reading-only on|off    on: everything can be looked at and nothing saved. Restarts the service: everybody signs in again
-#   openpms-web-setup allow ADDRESS...       who may open the page: single addresses or networks. Replaces those of before
+#   openpms-web-setup allow ADDRESS...       who may open the page: single addresses or networks. Replaces those of before. Behind nginx, which
+#                                            says itself who may open the page, only the scanners and printers that the web app is to reach
 #   openpms-web-setup windows-sign-in KEYTAB REALM
 #                                            sign-in with the Windows account, by the key table of its service account, which is sealed
 #   openpms-web-setup request                new requests for both certificates with the same keys, when they run out
@@ -74,6 +75,11 @@ port() {
   all="$(value_of OPENPMS_WEB_LISTEN)"
   echo "${all##*:}"
 }
+# Whether nginx on this computer stands in front, and has the certificate for the browsers.
+behind_proxy() { [ "$(value_of OPENPMS_WEB_BEHIND_PROXY)" = yes ]; }
+# The service as this computer itself reaches it.
+here() { if behind_proxy; then echo "http://127.0.0.1:$(port)"; else echo "https://127.0.0.1:$(port)"; fi; }
+asks() { curl -fsk -H 'X-Real-IP: 127.0.0.1' -o /dev/null "$@"; }
 host() {
   local all
   all="$(value_of OPENPMS_WEB_NAMES)"
@@ -96,7 +102,7 @@ ask() { # key, question, proposal, pattern: the answer goes to the variable of t
 }
 new() {
   local name='^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$'
-  local domain web_name web_port api directory short allowed listens who
+  local domain web_name web_port api directory short allowed="" listens=127.0.0.1 proxy who=() address
   case "${1:-}" in
     "") ;;
     --answers)
@@ -108,15 +114,23 @@ new() {
   if [ ! -f "$ENV_FILE" ]; then
     domain="$(hostname -d 2>/dev/null || true)"
     ask web_name "The name that people type in the browser" "${domain:+openpms-web.$domain}" "$name"
-    ask web_port "Its port" 8443 '^[0-9]{2,5}$'
-    ask listens "The address it listens at; 0.0.0.0 is every one of this computer" 0.0.0.0 '^[0-9.]+$'
+    ask proxy "Does nginx on this computer stand in front, with the certificate for the browsers (yes or no)" no '^(yes|no)$'
+    if [ "$proxy" = yes ]; then
+      ask web_port "A free port of this computer, for nginx alone" 8447 '^[0-9]{2,5}$'
+      address="$web_name"
+    else
+      ask web_port "Its port" 8443 '^[0-9]{2,5}$'
+      ask listens "The address it listens at; 0.0.0.0 is every one of this computer" 0.0.0.0 '^[0-9.]+$'
+      address="$web_name:$web_port"
+    fi
     ask api "The OpenPMS API, name:port" "$(hostname -f 2>/dev/null || true):8090" '^[a-z0-9.-]+:[0-9]+$'
     ask directory "The domain controller that checks the passwords" "${domain:+dc.$domain}" "$name"
     ask short "The domain's short name, as before the \\ in EXAMPLE\\anna" "" '^[A-Za-z0-9-]{1,15}$'
-    ask allowed "Who may open the page: addresses or networks, with blanks between them" "" '^[0-9a-fA-F.:/]+( [0-9a-fA-F.:/]+)*$'
+    [ "$proxy" = yes ] || ask allowed "Who may open the page: addresses or networks, with blanks between them" "" '^[0-9a-fA-F.:/]+( [0-9a-fA-F.:/]+)*$'
     install -d -m 755 "$ETC"
-    sed -e "s|@NAME@|$web_name|g" -e "s|@PORT@|$web_port|g" -e "s|@LISTENS@|$listens|" -e "s|@API@|$api|" -e "s|@DIRECTORY@|$directory|" \
+    sed -e "s|@ADDRESS@|$address|" -e "s|@PROXY@|$proxy|" -e "s|@PORT@|$web_port|" -e "s|@LISTENS@|$listens|" -e "s|@API@|$api|" -e "s|@DIRECTORY@|$directory|" \
       -e "s|@DOMAIN@|$short|" "$SHARE/web.env.example" >"$ENV_FILE.new"
+    [ "$proxy" = no ] || sed -i '/^OPENPMS_WEB_CERTIFICATE=/d' "$ENV_FILE.new"
     chmod 644 "$ENV_FILE.new"
     # First who may open the page, then the settings: a run that is cut off between the two asks again.
     read -ra who <<<"$allowed"
@@ -125,7 +139,7 @@ new() {
   else
     say "$ENV_FILE is there, and stays as it is."
   fi
-  make_key web-key
+  behind_proxy || make_key web-key
   make_key api-client-key
   requests
 }
@@ -140,13 +154,23 @@ requests() {
   [ -f "$ENV_FILE" ] || fail "first: openpms-web-setup new"
   in_memory
   install -d -m 755 "$REQUESTS"
-  unseal web-key >"$MEMORY/web.key"
   unseal api-client-key >"$MEMORY/api.key"
-  openssl req -new -key "$MEMORY/web.key" -subj "/CN=$(host)" -addext "subjectAltName=DNS:$(host)" -addext "extendedKeyUsage=serverAuth" \
-    -out "$REQUESTS/browsers.csr"
   openssl req -new -key "$MEMORY/api.key" -subj "/CN=Open PMS web app" -addext "basicConstraints=critical,CA:FALSE" \
     -addext "keyUsage=critical,digitalSignature" -addext "extendedKeyUsage=clientAuth" -out "$REQUESTS/api-client.csr"
-  chmod 644 "$REQUESTS/browsers.csr" "$REQUESTS/api-client.csr"
+  chmod 644 "$REQUESTS/api-client.csr"
+  if behind_proxy; then
+    cat <<EOF
+The request $REQUESTS/api-client.csr isn't secret. The practice's authority signs it, for a client of the API.
+Put what it gives back into a folder as api-client.pem (with the certificates between it and the authority), and the authority's own certificate
+as office-ca.pem. Then: openpms-web-setup take FOLDER
+The certificate for the browsers is nginx's. An example for its site: $SHARE/nginx-site.example
+EOF
+    return 0
+  fi
+  unseal web-key >"$MEMORY/web.key"
+  openssl req -new -key "$MEMORY/web.key" -subj "/CN=$(host)" -addext "subjectAltName=DNS:$(host)" -addext "extendedKeyUsage=serverAuth" \
+    -out "$REQUESTS/browsers.csr"
+  chmod 644 "$REQUESTS/browsers.csr"
   cat <<EOF
 Two requests are in $REQUESTS; they aren't secret. The practice's authority signs them:
   browsers.csr     for a server with the name $(host)
@@ -187,7 +211,9 @@ take() {
     any=1
   fi
   [ -f "$ETC/office-ca.pem" ] || fail "the authority's certificate is missing: office-ca.pem"
-  if [ -f "$folder/browsers.pem" ]; then take_one "$folder" browsers.pem web-key sslserver; any=1; fi
+  if behind_proxy && [ -f "$folder/browsers.pem" ]; then
+    say "browsers.pem isn't taken: nginx has the certificate for the browsers."
+  elif [ -f "$folder/browsers.pem" ]; then take_one "$folder" browsers.pem web-key sslserver; any=1; fi
   if [ -f "$folder/api-client.pem" ]; then
     take_one "$folder" api-client.pem api-client-key sslclient
     any=1
@@ -206,7 +232,6 @@ addresses_of() { getent ahosts "$1" | awk '{ print $1 }' | sort -u; }
 allowed_to() { # settings, addresses
   local settings="$1" one all=(localhost) names=() found=()
   shift
-  [ $# -gt 0 ] || fail "allow ADDRESS...: who may open the page"
   for one in "$@"; do [[ "$one" =~ ^[0-9a-fA-F.:]+(/[0-9]{1,3})?$ ]] || fail "\"$one\" is no address"; done
   mapfile -t names < <(sed -n -E 's#^OPENPMS_(API|DIRECTORY)_ADDRESS=##p' "$settings" | tr ',' '\n' | sed -E 's#^[a-z]+://##; s#[:/].*##')
   for one in "${names[@]}"; do
@@ -218,8 +243,8 @@ allowed_to() { # settings, addresses
   all+=("${found[@]}")
   install -d -m 755 "$DROPINS"
   {
-    echo "# Written by openpms-web-setup allow. Nobody else reaches this service, whatever a firewall lets through."
-    echo "# May open the page: $*"
+    echo "# Written by openpms-web-setup. Nobody else reaches this service, whatever a firewall lets through."
+    echo "# Let through beside what the service needs: ${*:-nobody}"
     echo "[Service]"
     echo "IPAddressDeny=any"
     printf 'IPAddressAllow=%s\n' "$@" "${all[@]}" | awk '!seen[$0]++'
@@ -233,7 +258,8 @@ allowed_to() { # settings, addresses
 as_service() {
   local file line
   local with=(-p User=openpms-web -p Group=openpms-web -p EnvironmentFile="$ENV_FILE" -p ProtectSystem=strict -p PrivateTmp=true
-    -p "LoadCredentialEncrypted=web-key:$(cred web-key)" -p "LoadCredentialEncrypted=api-client-key:$(cred api-client-key)")
+    -p "LoadCredentialEncrypted=api-client-key:$(cred api-client-key)")
+  behind_proxy || with+=(-p "LoadCredentialEncrypted=web-key:$(cred web-key)")
   for file in "$DROPINS"/*.conf; do
     [ -f "$file" ] || continue
     while read -r line; do with+=(-p "$line"); done < <(grep -E '^(IPAddress|LoadCredential)[A-Za-z]*=' "$file")
@@ -255,12 +281,13 @@ good_for() { # file, key, purpose
   if [ "$days" -lt 30 ]; then say "look  $ETC/$1 ends in $days days (openpms-web-setup request)"; else say "ok    $ETC/$1 is good for $days days"; fi
 }
 check() { # program
-  local one good=0
-  for one in "$ENV_FILE" "$ETC/office-ca.pem" "$ETC/browsers.pem" "$ETC/api-client.pem" "$(cred web-key)" "$(cred api-client-key)" "$DROPINS/addresses.conf"; do
+  local one good=0 needed=("$ENV_FILE" "$ETC/office-ca.pem" "$ETC/api-client.pem" "$(cred api-client-key)" "$DROPINS/addresses.conf")
+  behind_proxy || needed+=("$ETC/browsers.pem" "$(cred web-key)")
+  for one in "${needed[@]}"; do
     [ -f "$one" ] || { say "NO    $one is missing (openpms-web-setup new, take)"; good=1; }
   done
   [ "$good" = 0 ] || return 1
-  good_for browsers.pem web-key sslserver || good=1
+  behind_proxy || good_for browsers.pem web-key sslserver || good=1
   good_for api-client.pem api-client-key sslclient || good=1
   one="$(addresses_of "$(host)" | tr '\n' ' ')"
   if [ -n "$one" ]; then say "ok    The name $(host) leads to $one"; else say "look  The name $(host) isn't in the DNS yet"; fi
@@ -269,7 +296,8 @@ check() { # program
   else
     say "look  The clock isn't set by a time server (timedatectl)"
   fi
-  say "      May open the page: $(sed -n 's/^# May open the page: //p' "$DROPINS/addresses.conf")"
+  one="$(sed -n 's/^# Let through beside what the service needs: //p' "$DROPINS/addresses.conf")"
+  if behind_proxy; then say "      nginx says who may open the page. Scanners and printers let through: $one"; else say "      May open the page: $one"; fi
   as_service "$1" check || good=1
   return "$good"
 }
@@ -278,7 +306,7 @@ check() { # program
 healthy() {
   local _
   for _ in $(seq 1 30); do
-    curl -fsk --max-time 2 -o /dev/null "https://127.0.0.1:$(port)/healthz" && return 0
+    asks --max-time 2 "$(here)/healthz" && return 0
     sleep 1
   done
   return 1
@@ -312,7 +340,9 @@ use() { # folder
   local one
   copy_version "$1" "$OPT"
   for one in "${UNITS[@]}"; do
-    sed "s/@PORT@/$(port)/" "$OPT/$one" >"$SYSTEMD/$one.new"
+    sed "s#@HERE@#$(here)#" "$OPT/$one" >"$SYSTEMD/$one.new"
+    # A key that isn't there would keep the service from starting.
+    ! behind_proxy || sed -i '/web-key/d' "$SYSTEMD/$one.new"
     chmod 644 "$SYSTEMD/$one.new"
     put "$SYSTEMD/$one.new" "$SYSTEMD/$one"
   done
@@ -352,7 +382,7 @@ update() {
     return 0
   fi
   say "Version $version looks at everything that it needs:"
-  check "$SHARE/openpms-web" || fail "see NO above. Nothing was changed"
+  check "$SHARE/openpms-web" || fail "see NO above. Nothing was changed. What was changed at the API just now counts there within a minute: then try again"
   if [ -f "$OPT/openpms-web" ]; then
     had="$(version_of "$OPT")"
     copy_version "$OPT" "$OPT/before"
@@ -399,6 +429,7 @@ restart() {
 
 # --- the rest -------------------------------------------------------------------------------------------------------------------------------
 reading_only() {
+  [ -f "$ENV_FILE" ] || fail "first: openpms-web-setup new"
   case "${1:-}" in
     on) set_value OPENPMS_WEB_READING_ONLY yes ;;
     off) set_value OPENPMS_WEB_READING_ONLY no ;;
@@ -427,7 +458,7 @@ EOF
 }
 status() {
   say "Installed: $(version_of "$SHARE"). Runs: $(version_of "$OPT"), $(systemctl is-active openpms-web 2>/dev/null || true). Kept from before: $(version_of "$OPT/before")"
-  if curl -fsk --max-time 10 -o /dev/null "https://127.0.0.1:$(port)/healthz/api"; then
+  if asks --max-time 10 "$(here)/healthz/api"; then
     say "ok    It answers, and reaches the API"
   else
     say "NO    It doesn't answer, or doesn't reach the API"
@@ -450,6 +481,7 @@ case "$command" in
   reading-only) reading_only "$@" ;;
   allow)
     [ -f "$ENV_FILE" ] || fail "first: openpms-web-setup new"
+    [ $# -gt 0 ] || fail "allow ADDRESS...: who may open the page"
     allowed_to "$ENV_FILE" "$@"
     restart
     ;;

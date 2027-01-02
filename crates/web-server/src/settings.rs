@@ -12,7 +12,16 @@ use rustls::{
     ClientConfig, RootCertStore,
     pki_types::{CertificateDer, pem::PemObject},
 };
-use std::{env, error::Error, fs, net::SocketAddr, ops::RangeInclusive, path::PathBuf, sync::Arc, time::Duration};
+use std::{
+    env,
+    error::Error,
+    fs,
+    net::{IpAddr, SocketAddr},
+    ops::RangeInclusive,
+    path::PathBuf,
+    sync::Arc,
+    time::Duration,
+};
 
 /// Where Ubuntu and Debian put Liberation and Carlito.
 const FONTS: &str = "/usr/share/fonts/truetype/liberation:/usr/share/fonts/truetype/crosextra";
@@ -24,6 +33,8 @@ pub struct Settings {
     /// The names, with their port, under which browsers may ask. Another name in a request is a trick.
     pub names: Vec<String>,
     pub https: Option<Arc<Certificate>>,
+    /// A proxy on this computer stands in front. It has the certificate for the browsers, and says whose browser asks.
+    pub behind_proxy: bool,
     pub ways: Ways,
     pub scans: Sizes,
     /// The folders with the fonts for papers.
@@ -64,9 +75,17 @@ impl Settings {
             None => None,
         };
         may_listen(listen, https.is_some(), cfg!(feature = "trial"))?;
+        let behind_proxy = is_on("OPENPMS_WEB_BEHIND_PROXY", given("OPENPMS_WEB_BEHIND_PROXY").as_deref())?;
+        if behind_proxy && (listen.ip() != IpAddr::from([127, 0, 0, 1]) || https.is_some()) {
+            return Err(
+                "With OPENPMS_WEB_BEHIND_PROXY the server listens on 127.0.0.1 and has no certificate of its own: both are the proxy's.".into()
+            );
+        }
         let names = match given("OPENPMS_WEB_NAMES") {
             Some(names) => names,
-            None if https.is_some() => return Err("OPENPMS_WEB_NAMES is missing: the name that stands in the browsers' address line.".into()),
+            None if https.is_some() || behind_proxy => {
+                return Err("OPENPMS_WEB_NAMES is missing: the name that stands in the browsers' address line.".into());
+            }
             None => format!("127.0.0.1:{0},localhost:{0}", listen.port()),
         };
         let names: Vec<_> = names.split(',').map(|name| name.trim().to_ascii_lowercase()).collect();
@@ -84,12 +103,13 @@ impl Settings {
             helpers,
             listen,
             https,
+            behind_proxy,
             ways,
             scans: scans(given("OPENPMS_WEB_SCAN_MB"), given("OPENPMS_WEB_SCANS_MB"))?,
             fonts: env::split_paths(&given("OPENPMS_WEB_FONTS").unwrap_or_else(|| FONTS.into())).collect(),
             print_system: print_system(given("OPENPMS_WEB_PRINT_SYSTEM"))?,
             hand: time_in_hand(given)?,
-            reading_only: reading_only(given("OPENPMS_WEB_READING_ONLY").as_deref())?,
+            reading_only: is_on("OPENPMS_WEB_READING_ONLY", given("OPENPMS_WEB_READING_ONLY").as_deref())?,
             directory,
             copies: copies()?,
             names,
@@ -197,12 +217,12 @@ fn asked(directory: windows_sign_in::Directory) -> Directory {
     })
 }
 
-/// A word that isn't known stops the start: whoever meant "yes" must not get a server that saves.
-fn reading_only(given: Option<&str>) -> Result<bool, Fault> {
+/// A word that isn't known stops the start: whoever meant "looking only" must not get a server that saves.
+fn is_on(name: &str, given: Option<&str>) -> Result<bool, Fault> {
     match given.map(str::trim) {
         None | Some("no") => Ok(false),
         Some("yes") => Ok(true),
-        Some(_) => Err("OPENPMS_WEB_READING_ONLY is yes or no.".into()),
+        Some(_) => Err(format!("{name} is yes or no.").into()),
     }
 }
 
@@ -249,8 +269,8 @@ mod tests {
     }
 
     #[test]
-    fn reading_only_is_yes_or_no() {
-        let read = |given| reading_only(given).ok();
+    fn a_switch_is_yes_or_no() {
+        let read = |given| is_on("OPENPMS_WEB_READING_ONLY", given).ok();
         assert_eq!((read(None), read(Some("no")), read(Some(" yes "))), (Some(false), Some(false), Some(true)));
         for unclear in ["Yes", "true", "1", "on"] {
             assert_eq!(read(Some(unclear)), None, "{unclear}");

@@ -202,7 +202,7 @@ impl World {
         let listener = TcpListener::bind("127.0.0.1:0").await.expect("a free port");
         let behind = listener.local_addr().expect("an address");
         let routes = meeting.routes();
-        tokio::spawn(listen::serve(listener, routes, Some(Arc::clone(&certificate)), pending()));
+        tokio::spawn(listen::serve(listener, routes, listen::Way::Https(Arc::clone(&certificate)), pending()));
 
         let (line, seen) = watch::channel(Line::Whole);
         let front = TcpListener::bind("127.0.0.1:0").await.expect("a free port");

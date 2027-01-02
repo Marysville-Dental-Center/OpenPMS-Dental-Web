@@ -42,6 +42,7 @@ means decided on that day.
 | 32 | [One look of our own, in one blue](ui.md#theme) | Owner |
 | 33 | [Birth dates and Social Security numbers are whole on paper](#33-birth-dates-and-social-security-numbers-on-paper) | Owner, 2026-12-27 |
 | 34 | [Two places vouch for text against the page's policy, by name](#34-who-vouches-for-text) | 2027-01-01 |
+| 35 | [Behind a proxy on the same computer, its word for the browser's address](#35-behind-a-proxy) | 2027-01-01 |
 
 ## 1. Rust and React
 
@@ -503,6 +504,20 @@ The web server's policy lets the browser take no plain text as markup or as the 
 | **Two policies by name:** `read-xml` in `web/src/app/xml.ts`, `filter-worker` in `web/src/ui/image-viewer/useFiltered.ts` | Each vouches for one thing, and gives nobody else what it vouched for. The web server's header names both, so the browser refuses a third | A new one needs the header, this list and `tools/check_imports.py` |
 
 `rootOf` gives out elements that were read, to take words and numbers from. They never go into the page. A file that ends too soon is refused. The made-up servers take their headers from the web server's source (`web/dev/headers.mjs`), so that what it would stop, stops there too.
+
+## 35. Behind a proxy
+
+2027-01-01. Where nginx already serves other sites on a server, the web app can stand there too, under its own name and without a port. Without a proxy everything stays as it is.
+
+| How the web app learns whose browser asks | For | Against |
+|---|---|---|
+| Not at all | Nothing to believe | All browsers are one: the wrong passwords of one person keep everybody from signing in for five minutes, a tablet that was handed to a patient takes the sign-in with the Windows account from all, and the security log has one address |
+| From `X-Real-IP` over a socket that only nginx's group opens | No other program can write it | Users and groups of two packages have to fit; one more thing that can go wrong at an installation |
+| **From `X-Real-IP`, over a port of `127.0.0.1`, only if the practice has set it** | One setting; the usual way of nginx | Another program on the same server can connect there too, and write what it likes |
+
+What the last one means: a program on the server itself could get round the count of wrong passwords by giving itself new addresses, and could write a wrong address into the security log. It
+can sign nobody in by that: a name and a password are still asked, and the lock of each account, in Open PMS and in Windows, doesn't depend on the address. Who can start programs on that
+server can do worse. A browser can't do it, as nginx sets the header anew. So nothing is allowed because of an address: who may open the page is said in nginx (`allow`, `deny`).
 
 ## The owner's answers
 

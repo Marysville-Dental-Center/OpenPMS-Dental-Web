@@ -668,7 +668,8 @@ Everything is given in the environment. How a practice sets it up, with a packag
 | `OPENPMS_API_CERTIFICATE`, `OPENPMS_API_KEY` | Files (PEM) of this program's own certificate and its key. The API knows it as a client that signs its users in itself and serves the page to browsers (`AuthenticatesUsers`, `ServesBrowsers`) |
 | `OPENPMS_WEB_LISTEN` | Where it listens, `127.0.0.1:8080` if nothing is said. Another address than this computer's own needs HTTPS |
 | `OPENPMS_WEB_CERTIFICATE`, `OPENPMS_WEB_KEY` | Files (PEM) of the certificate for the browsers, with those between it and its authority, and its key. Changed files are taken within a minute, without a restart |
-| `OPENPMS_WEB_NAMES` | The names that browsers may use, with the port if it isn't the usual one, with commas between them. Needed with HTTPS; otherwise `127.0.0.1` and `localhost` with the port |
+| `OPENPMS_WEB_BEHIND_PROXY` | `yes`: nginx, or another proxy, on this computer stands in front and has the certificate for the browsers. Then the server listens on `127.0.0.1` only, without HTTPS, and takes the browser's address from `X-Real-IP`, which the proxy has to set and not to add to. A request without it, or with one that can't be read, is refused: 400 `unnamed_browser`. `no` if nothing is said: then the header is ignored. Why: [decisions.md](decisions.md#35-behind-a-proxy) |
+| `OPENPMS_WEB_NAMES` | The names that browsers may use, with the port if it isn't the usual one, with commas between them. Needed with HTTPS and behind a proxy; otherwise `127.0.0.1` and `localhost` with the port |
 | `OPENPMS_DIRECTORY_ADDRESS` | For name and password: the practice's directory, `ldaps://dc.example.com`; several with commas, the next is asked when one is away. Without it there is no form |
 | `OPENPMS_DIRECTORY_DOMAIN` | The domain's short name, as before the `\` in `EXAMPLE\anna` |
 | `OPENPMS_DIRECTORY_AUTHORITY` | File (PEM) of the authority that the directory's certificate comes from |
@@ -689,7 +690,7 @@ made-up users, without a password. Such a program says so when it starts, and is
 With `OPENPMS_WEB_PAGE=<the folder web/dist>` such a program shows the page of that folder, so that a page that was built anew is there without building the program again.
 With `OPENPMS_WEB_OPERATIONS=<crates/web-server/operations.tsv>` it takes the list of operations from that file, for a page that asks new ones. Any other program has the list that was built in, whatever is set.
 
-**Limits:** 800 connections open at once, 200 from one address; 10 seconds for the beginning of HTTPS. What is above is closed, and the log says so.
+**Limits:** 800 connections open at once, 200 from one address, which doesn't count for a proxy in front; 10 seconds for the beginning of HTTPS. What is above is closed, and the log says so.
 
 **The log** is the program's output, one line of JSON for each request: number, method, operation, user's number, status, time. Never an address, a name or content. Only the test of a scanner writes down the address that was typed, see above.
 

@@ -1,8 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Listens, with HTTPS, for HTTP/2 and HTTP/1.1.
 
-use crate::log;
-use axum::{Router, body::Body, extract::ConnectInfo};
+use crate::{log, refusal::Refusal};
+use axum::{
+    Router,
+    body::Body,
+    extract::ConnectInfo,
+    http::{HeaderMap, StatusCode},
+    response::{IntoResponse, Response},
+};
 use hyper::{Request, body::Incoming, service::service_fn};
 use hyper_util::{
     rt::{TokioExecutor, TokioIo, TokioTimer},
@@ -15,6 +21,7 @@ use rustls::{
 };
 use std::{
     collections::HashMap,
+    convert::Infallible,
     error::Error,
     fs,
     net::{IpAddr, SocketAddr},
@@ -37,6 +44,9 @@ const HEADERS: Duration = Duration::from_secs(15);
 /// A browser that answers nothing for so long is away.
 const ALIVE: Duration = Duration::from_secs(30);
 
+/// In which a proxy on this computer says whose browser asks. It is believed only where the practice has set that one stands in front.
+const ASKED_BY: &str = "x-real-ip";
+
 /// Connections open at once: for all, and for one address, behind which a remote desktop's people may sit.
 const OPEN: usize = 800;
 const OPEN_FROM_ONE: usize = 200;
@@ -51,9 +61,10 @@ struct Places(Mutex<HashMap<IpAddr, usize>>);
 struct Place(Arc<Places>, IpAddr);
 
 impl Places {
-    fn take(self: &Arc<Self>, from: IpAddr) -> Option<Place> {
+    /// `is_proxy`: behind this address are all browsers, so only the limit for all counts.
+    fn take(self: &Arc<Self>, from: IpAddr, is_proxy: bool) -> Option<Place> {
         let mut open = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        if open.values().sum::<usize>() >= OPEN || open.get(&from).is_some_and(|own| *own >= OPEN_FROM_ONE) {
+        if open.values().sum::<usize>() >= OPEN || !is_proxy && open.get(&from).is_some_and(|own| *own >= OPEN_FROM_ONE) {
             return None;
         }
         *open.entry(from).or_default() += 1;
@@ -141,8 +152,29 @@ fn load(chain: &Path, key: &Path) -> Result<Loaded, Fault> {
     Ok((Arc::new(config), Certified(shown)))
 }
 
+/// How browsers come to this server.
+pub enum Way {
+    /// Straight, and without HTTPS: only from this computer itself.
+    Plain,
+    Https(Arc<Certificate>),
+    /// Through a proxy on this computer, which has the certificate and says whose browser asks.
+    Proxy,
+}
+
+/// Whose browser this is, as the proxy has written it: one address and nothing else.
+fn asked_by(headers: &HeaderMap) -> Option<SocketAddr> {
+    let mut all = headers.get_all(ASKED_BY).iter();
+    let (one, None) = (all.next()?, all.next()) else { return None };
+    one.to_str().ok()?.trim().parse::<IpAddr>().ok().map(|address| SocketAddr::from((address.to_canonical(), 0)))
+}
+
 /// Answers until `stop` is done, then lets what has begun come to its end for some seconds.
-pub async fn serve(listener: TcpListener, routes: Router, certificate: Option<Arc<Certificate>>, stop: impl Future<Output = ()>) {
+pub async fn serve(listener: TcpListener, routes: Router, way: Way, stop: impl Future<Output = ()>) {
+    let (certificate, is_proxy) = match way {
+        Way::Plain => (None, false),
+        Way::Https(certificate) => (Some(certificate), false),
+        Way::Proxy => (None, true),
+    };
     // Says to each connection that the end has come; it is closed when the last of them has let go.
     let end = watch::Sender::new(false);
     if let Some(certificate) = certificate.clone() {
@@ -164,7 +196,7 @@ pub async fn serve(listener: TcpListener, routes: Router, certificate: Option<Ar
             },
             () = &mut stop => break,
         };
-        let Some(place) = places.take(from.ip()) else {
+        let Some(place) = places.take(from.ip(), is_proxy) else {
             if said.is_none_or(|said| said.elapsed() > Duration::from_secs(60)) {
                 said = Some(Instant::now());
                 log::note("listen", "too many connections are open, in all or from one computer; new ones are closed");
@@ -176,12 +208,12 @@ pub async fn serve(listener: TcpListener, routes: Router, certificate: Option<Ar
         tokio::spawn(async move {
             let _place = place;
             match certificate {
-                None => answer(stream, from, None, false, routes, ending).await,
+                None => answer(stream, from, None, Protocol { is_http2: false, is_proxy }, routes, ending).await,
                 Some(certificate) => {
                     let (config, shown) = certificate.loaded();
                     if let Ok(Ok(stream)) = timeout(HANDSHAKE, TlsAcceptor::from(config).accept(stream)).await {
                         let is_http2 = stream.get_ref().1.alpn_protocol() == Some(b"h2");
-                        answer(stream, from, Some(shown), is_http2, routes, ending).await;
+                        answer(stream, from, Some(shown), Protocol { is_http2, is_proxy }, routes, ending).await;
                     }
                 }
             }
@@ -192,20 +224,41 @@ pub async fn serve(listener: TcpListener, routes: Router, certificate: Option<Ar
     let _ = timeout(Duration::from_secs(5), end.closed()).await;
 }
 
+/// The proxy doesn't say who asks, or not so that it can be read.
+fn unnamed() -> Response {
+    log::note("listen", "the proxy in front doesn't say whose browser asks (X-Real-IP)");
+    Refusal::new(StatusCode::BAD_REQUEST, "unnamed_browser", "The proxy in front of the web app doesn't say whose browser this is.").into_response()
+}
+
+struct Protocol {
+    is_http2: bool,
+    is_proxy: bool,
+}
+
 async fn answer(
     stream: impl AsyncRead + AsyncWrite + Unpin + Send + 'static,
     from: SocketAddr,
     shown: Option<Certified>,
-    is_http2: bool,
+    Protocol { is_http2, is_proxy }: Protocol,
     routes: Router,
     mut ending: watch::Receiver<bool>,
 ) {
     let service = service_fn(move |mut request: Request<Incoming>| {
-        request.extensions_mut().insert(ConnectInfo(from));
+        let from = if is_proxy { asked_by(request.headers()) } else { Some(from) };
+        if let Some(from) = from {
+            request.extensions_mut().insert(ConnectInfo(from));
+        }
         if let Some(shown) = shown {
             request.extensions_mut().insert(shown);
         }
-        routes.clone().call(request.map(Body::new))
+        let mut routes = routes.clone();
+        async move {
+            if from.is_none() {
+                // Never taken for this computer itself: then all browsers would be one.
+                return Ok::<Response, Infallible>(unnamed());
+            }
+            routes.call(request.map(Body::new)).await
+        }
     });
     let server = auto::Builder::new(TokioExecutor::new());
     // TLS has settled which it is. To look for it in the first bytes would have no limit of time.
@@ -235,16 +288,49 @@ mod tests {
     fn one_address_can_not_take_all_places() {
         let places = Arc::new(Places::default());
         let address = |last| IpAddr::from([192, 0, 2, last]);
-        let mut open: Vec<_> = (0..OPEN_FROM_ONE).map(|_| places.take(address(1)).expect("a place")).collect();
-        assert!(places.take(address(1)).is_none());
+        let mut open: Vec<_> = (0..OPEN_FROM_ONE).map(|_| places.take(address(1), false).expect("a place")).collect();
+        assert!(places.take(address(1), false).is_none());
+        assert!(places.take(address(1), true).is_some(), "behind a proxy on this computer are all browsers");
         open.pop();
-        open.push(places.take(address(1)).expect("the one that is free again"));
+        open.push(places.take(address(1), false).expect("the one that is free again"));
         for last in 2..=4 {
-            open.extend((0..OPEN_FROM_ONE).map(|_| places.take(address(last)).expect("a place")));
+            open.extend((0..OPEN_FROM_ONE).map(|_| places.take(address(last), false).expect("a place")));
         }
-        assert!(places.take(address(5)).is_none(), "the limit for all");
+        assert!(places.take(address(5), false).is_none() && places.take(address(5), true).is_none(), "the limit for all");
         drop(open);
         assert!(places.0.lock().expect("no test panics while it holds this").is_empty());
+    }
+
+    /// Whose browser it is, as the server sees it for this request.
+    async fn seen(way: Way, headers: &str) -> String {
+        let listener = TcpListener::bind("127.0.0.1:0").await.expect("a free port");
+        let address = listener.local_addr().expect("an address");
+        let whose = |ConnectInfo(from): ConnectInfo<SocketAddr>| async move { from.ip().to_string() };
+        let server = tokio::spawn(serve(listener, Router::new().route("/", get(whose)), way, std::future::pending()));
+        let mut browser = TcpStream::connect(address).await.expect("it listens");
+        browser.write_all(format!("GET / HTTP/1.1\r\nhost: a\r\nconnection: close\r\n{headers}\r\n").as_bytes()).await.expect("it listens");
+        let mut answer = String::new();
+        timeout(Duration::from_secs(3), browser.read_to_string(&mut answer)).await.expect("an answer").expect("text");
+        server.abort();
+        answer
+    }
+
+    #[tokio::test]
+    async fn a_proxy_says_whose_browser_asks_and_nobody_else_is_believed() {
+        assert!(seen(Way::Proxy, "x-real-ip: 192.0.2.7\r\n").await.ends_with("\r\n\r\n192.0.2.7"));
+        assert!(seen(Way::Proxy, "x-real-ip: 192.0.2.8\r\n").await.ends_with("\r\n\r\n192.0.2.8"));
+        // What a browser sends of it itself is only a header.
+        assert!(seen(Way::Plain, "x-real-ip: 192.0.2.7\r\n").await.ends_with("\r\n\r\n127.0.0.1"));
+        for bad in [
+            "",
+            "x-real-ip: \r\n",
+            "x-real-ip: somebody\r\n",
+            "x-real-ip: 192.0.2.7, 192.0.2.8\r\n",
+            "x-real-ip: 192.0.2.7\r\nx-real-ip: 192.0.2.8\r\n",
+        ] {
+            let answer = seen(Way::Proxy, bad).await;
+            assert!(answer.starts_with("HTTP/1.1 400") && answer.contains("unnamed_browser"), "{bad}: {answer}");
+        }
     }
 
     #[tokio::test]
@@ -256,7 +342,7 @@ mod tests {
             from.to_string()
         };
         let (stop, stopped) = oneshot::channel::<()>();
-        let server = tokio::spawn(serve(listener, Router::new().route("/", get(slow)), None, async { drop(stopped.await) }));
+        let server = tokio::spawn(serve(listener, Router::new().route("/", get(slow)), Way::Plain, async { drop(stopped.await) }));
         let mut browser = TcpStream::connect(address).await.expect("it listens");
         browser.write_all(b"GET / HTTP/1.1\r\nhost: a\r\n\r\n").await.expect("it listens");
         sleep(Duration::from_millis(100)).await;
