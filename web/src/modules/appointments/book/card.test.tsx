@@ -59,7 +59,10 @@ test("alerts stand first whatever the practice has chosen, by name only for who 
   // Not twice, where the practice has the field.
   expect(texts(["Med Note"], {}, their)).toEqual(["Premedicate", "Made-up note"]);
   const others = cardOf([], { ...about({}, their), maySeeAlerts: false }).lines;
-  expect(others).toEqual([expect.objectContaining({ text: "Medical alert", tone: "danger" })]);
+  const danger = (text: string) => expect.objectContaining({ text, tone: "danger" });
+  expect(others).toEqual([danger("Medical alert"), danger("Alerts aren't shown to you")]);
+  // Before the rights are known nobody is told that they lack one.
+  expect(cardOf([], { ...about({}, their), maySeeAlerts: null }).lines).toEqual([danger("Medical alert")]);
   const onFile = { Premed: false, MedUrgNote: " ", HasMedicalAlert: true };
   expect(alertOf({ ...about({}, onFile).patient }, true)).toEqual({ mark: "+", words: ["Allergy or problem on file"] });
   expect(alertOf({ ...about({}, onFile).patient, HasMedicalAlert: false }, true)).toBeNull();

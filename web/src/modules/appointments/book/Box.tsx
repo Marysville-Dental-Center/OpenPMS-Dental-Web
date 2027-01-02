@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // One appointment in the book. It is drawn anew only when something on it has changed. All have the same light blue; the provider's color is
 // the strip at the left, the status a word with its dot, and what else the practice's view shows stands below in its order.
+
 import { type CSSProperties, memo } from "react";
+import type { MaySeeAlerts } from "../../../app/alertsShown";
 import { fromArgb, readableInk, textOn, token } from "../../../ui/colors";
 import { timeText } from "../../../ui/dates";
 import { Status } from "../../../ui/Mark";
@@ -31,7 +33,7 @@ export interface BoxProps {
   /** In the week: the name, what is done, and the dot of the status. */
   isSmall: boolean;
   /** The alerts by name; for others the mark alone. */
-  maySeeAlerts: boolean;
+  maySeeAlerts: MaySeeAlerts;
   /** The practice has no card on resting: then the mark says its words by itself. */
   hasCard: boolean;
 }

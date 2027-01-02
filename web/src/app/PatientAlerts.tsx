@@ -3,10 +3,10 @@
 // there whole, at any width and size of letters: it takes the lines that it needs, and the header grows (docs/ui.md). It is never cut off, and never
 // a number. Where it is so long that a phone has no room for the page below, each keeps its first line while that page is scrolled.
 import { Button } from "../ui/Button";
+import { alertsNotShown, useMaySeeAlerts } from "./alertsShown";
 import { useApi } from "./data";
 import styles from "./PatientAlerts.module.css";
 import { useOpenPanel } from "./panels";
-import { useRights } from "./rights";
 import { useLongAlerts } from "./useLongAlerts";
 import { useRoom } from "./useRoom";
 
@@ -42,20 +42,27 @@ const useHistory = (PatNum: number, isOn: boolean) =>
     { isOn, old: { types: ["patient.*", "patientnote.*", "allergy.*", "allergydef.*"], PatNum } },
   );
 
-/** The API tells them by name only to who may see the chart or the family. */
-export function useMaySeeAlerts(): boolean {
-  const { missingAny, isKnown } = useRights();
-  return isKnown && !missingAny(["ChartModule", "FamilyModule"]).needs;
+/** In their place, for who may not read them. */
+export function AlertsNotShown({ className }: { className?: string | undefined }) {
+  const { why } = useMaySeeAlerts();
+  return (
+    <span className={className} title={why}>
+      {alertsNotShown}
+    </span>
+  );
 }
 
 /** The alerts of a patient as their header has them, for where they stand elsewhere. */
 export function useAlerts(PatNum: number | null) {
-  const isAllowed = useMaySeeAlerts();
+  const { maySee } = useMaySeeAlerts();
+  const isAllowed = maySee === true;
   const { data, error, isPending, refetch } = useHistory(PatNum ?? 0, isAllowed && PatNum !== null);
   // An answer that isn't one is none: "no alerts" is said by nobody who doesn't know it.
   const read = data?.data?.Allergies ? data.data : null;
   return {
     isAllowed,
+    /** They are there or not: this person may not read them. */
+    isRefused: maySee === false,
     /** `null`: not read, or not yet. */
     alerts: read && alertsOf(read),
     /** By name. They are no alerts, and the header doesn't have them. */
@@ -67,7 +74,7 @@ export function useAlerts(PatNum: number | null) {
 
 export function PatientAlerts({ PatNum, isSmall }: { PatNum: number; isSmall: boolean }) {
   const openPanel = useOpenPanel();
-  const { isAllowed, alerts: read, isFailed, readAgain } = useAlerts(PatNum);
+  const { isAllowed, isRefused, alerts: read, isFailed, readAgain } = useAlerts(PatNum);
   const popups = useApi("listFamilyPopups", { Query: { PatNum } }).data?.data?.Items;
   const count = popups?.filter((one) => one.IsForPatient && !one.IsArchived && !one.IsOver).length ?? 0;
   const alerts = read ?? [];
@@ -88,6 +95,7 @@ export function PatientAlerts({ PatNum, isSmall }: { PatNum: number; isSmall: bo
         ) : (
           isAllowed && !read && <span className={styles.quiet}>Reading the alerts</span>
         )}
+        {isRefused && <AlertsNotShown className={styles.quiet} />}
         {alerts.map(({ name, text, short }) => (
           <p key={name} data-alert="">
             {name && <span className={styles.quiet}>{name}</span>}

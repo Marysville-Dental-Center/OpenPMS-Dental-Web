@@ -11,9 +11,9 @@ import {
   useMemo,
   useRef,
 } from "react";
+import { useMaySeeAlerts } from "../../../app/alertsShown";
 import { useNow } from "../../../app/clock";
 import { defsOf, isPrefOn, prefOf } from "../../../app/lists";
-import { useMaySeeAlerts } from "../../../app/PatientAlerts";
 import { fromArgb, mixWithWhite } from "../../../ui/colors";
 import { type Day, longDate, timeText, weekDay } from "../../../ui/dates";
 import { useKeys } from "../../../ui/keys";
@@ -687,7 +687,7 @@ const Ground = memo(
 const Boxes = memo(
   function Boxes(props: ColumnProps) {
     const { appointments, patients, lists, view, colors, step, now, selected, stop, heldNumber } = props;
-    const maySeeAlerts = useMaySeeAlerts();
+    const { maySee: maySeeAlerts } = useMaySeeAlerts();
     const hasCard = hasCards(view.number, lists);
     const places = place(
       appointments.map((one) => {

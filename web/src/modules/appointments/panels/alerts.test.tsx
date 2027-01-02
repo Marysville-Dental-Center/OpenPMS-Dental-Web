@@ -62,12 +62,25 @@ test("a tile with an urgent note has a mark; its words are for who may see them"
   await settle();
   cleanup();
   practice.end();
-  const others = (await start(() => ({ status: 403, body: {} }))).filter(isMarked);
+  // The Family Module isn't enough: the API has the health history for the Chart, or for Medical Info Viewed.
+  const reads = vi.fn(() => ({ status: 403, body: {} }));
+  const others = (await start(reads, "FamilyModule")).filter(isMarked);
   expect(others.length).toBe(marked.length);
-  expect(others.every((one) => /Medical alert/.test(one.getAttribute("aria-label") ?? ""))).toBe(true);
+  const unseen = /Medical alert\W+Alerts aren't shown to you/;
+  await waitFor(() => expect(others.every((one) => unseen.test(one.getAttribute("aria-label") ?? ""))).toBe(true));
   expect(others.some((one) => words.test(one.getAttribute("aria-label") ?? ""))).toBe(false);
   const panel = await panelOf(others[0] as HTMLElement);
   expect(panel.textContent).toContain("Medical alert");
+  expect(panel.textContent).toContain("Alerts aren't shown to you");
   expect(panel.textContent).not.toMatch(words);
+  expect(screen.queryByText(/couldn't be read/)).toBeNull();
+  expect(reads).not.toHaveBeenCalled();
+  await settle();
+  cleanup();
+  practice.end();
+  const [tile] = await start(() => ({ status: 200, body: allergies }), "MedicalInfoViewed");
+  await waitFor(async () =>
+    expect((await panelOf(tile as HTMLElement)).textContent).toContain("Made-up latex (Hives), Made-up pills"),
+  );
   await settle();
 });

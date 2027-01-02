@@ -2,7 +2,7 @@
 // The day in words: who is waiting, who is seated, who comes later and who is done. For the front desk, for a small screen, and for those who
 // can't see or don't want the drawing. The same can be done with each appointment.
 import { useMemo } from "react";
-import { useMaySeeAlerts } from "../../../app/PatientAlerts";
+import { type MaySeeAlerts, useMaySeeAlerts } from "../../../app/alertsShown";
 import { fromArgb } from "../../../ui/colors";
 import { timeText } from "../../../ui/dates";
 import type { Column } from "../../../ui/grid/arrange";
@@ -33,7 +33,7 @@ export function DayList({
   menu: (appointment: Appointment) => MenuEntries;
 }) {
   const rows = useMemo(() => grouped(appointments, view), [appointments, view]);
-  const maySeeAlerts = useMaySeeAlerts();
+  const { maySee: maySeeAlerts } = useMaySeeAlerts();
   const columns = useMemo(() => columnsOf(patients, lists, view, maySeeAlerts), [patients, lists, view, maySeeAlerts]);
   return (
     <Grid
@@ -100,7 +100,7 @@ function columnsOf(
   patients: ReadonlyMap<number, Patient>,
   lists: BookLists,
   view: View,
-  maySeeAlerts: boolean,
+  maySeeAlerts: MaySeeAlerts,
 ): readonly Column<Row>[] {
   const of = (say: (one: Appointment) => string) => (row: Row) => ("AptNum" in row ? say(row) : "");
   const by = (say: (one: Appointment) => number) => (row: Row) => ("AptNum" in row ? say(row) : 0);

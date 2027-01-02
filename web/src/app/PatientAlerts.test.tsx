@@ -41,7 +41,7 @@ class Stream extends EventTarget {
   close() {}
 }
 beforeEach(() => {
-  rights = ["FamilyModule"];
+  rights = ["ChartModule"];
   isBroken = false;
   asked.length = 0;
   vi.stubGlobal("EventSource", Stream);
@@ -67,7 +67,11 @@ beforeEach(() => {
     if (path === "/patients/Search")
       return say({ Items: [{ PatNum: 912, LName: "Sample", FName: "Anna", PatStatus: "Patient" }], ServerDateTime });
     if (path === "/chartmodules/912/HealthHistory")
-      return isBroken ? say({ code: "internal", title: "", status: 500 }, 500) : say(history);
+      return !rights.some((one) => ["ChartModule", "MedicalInfoViewed"].includes(one))
+        ? say({ code: "not_granted", title: "", status: 403 }, 403)
+        : isBroken
+          ? say({ code: "internal", title: "", status: 500 }, 500)
+          : say(history);
     if (path === "/popups/ByFamily")
       return say({
         PatNum: 912,
@@ -99,6 +103,19 @@ test("they stand whole in the patient's header, with the popups; without room be
   await waitFor(() => expect(shown()).toHaveLength(3));
   await waitFor(() => expect(document.querySelector("[data-place]")?.getAttribute("data-place")).toBe("below"));
   expect(shown()).toHaveLength(3);
+});
+
+test("who may not read them isn't asked to try again: it says that they aren't shown, and nothing is asked for", async () => {
+  rights = ["FamilyModule", "AppointmentsModule"];
+  start();
+  const words = await screen.findByText("Alerts aren't shown to you");
+  expect(words.title).toBe('You need the permission "Chart Module" or "Medical Info Viewed".');
+  expect(screen.queryByText(/couldn't be read/)).toBeNull();
+  expect(asked).not.toContain("/chartmodules/912/HealthHistory");
+  cleanup();
+  rights = ["MedicalInfoViewed"];
+  start();
+  await waitFor(() => expect(shown()).toHaveLength(3));
 });
 
 test("so long that the page has no room: once it is scrolled each keeps its first line, and a press or its top shows them whole", async () => {

@@ -2,8 +2,8 @@
 // The card beside an appointment on which the mouse rests. It lets every click through. Who uses keys or hears the page has all of it in the
 // panel, so it is for the eyes only.
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useMaySeeAlerts } from "../../../app/alertsShown";
 import { isPrefOn, type ListName, useLists } from "../../../app/lists";
-import { useMaySeeAlerts } from "../../../app/PatientAlerts";
 import { PatientPicture } from "../../../app/PatientPicture";
 import { fromArgb, textOn } from "../../../ui/colors";
 import type { Appointment, BookLists, Patient } from "./answers";
@@ -80,7 +80,7 @@ function Shown({
   const fields = cardFields(useLists("DisplayFields").lists?.DisplayFields ?? []);
   const wanted: readonly ListName[] = hasReferrals(fields) ? ["Referrals"] : [];
   const more = useLists(...wanted).lists as { Referrals?: Parameters<typeof cardOf>[1]["referrals"] } | undefined;
-  const maySeeAlerts = useMaySeeAlerts();
+  const { maySee: maySeeAlerts } = useMaySeeAlerts();
   const referrals = more?.Referrals ?? [];
   const card = cardOf(fields, { appointment, patient, lists, referrals, isLate: false, maySeeAlerts });
   const ready = useReadyLine(patient.PatNum);

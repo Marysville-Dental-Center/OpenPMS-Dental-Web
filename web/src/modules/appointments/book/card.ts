@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What the card of an appointment says when the mouse rests on it: the practice's own list of fields, in its order
 // (ControlApptPanel.BubbleDraw, AppointmentPeriodTables.cs).
+import type { MaySeeAlerts } from "../../../app/alertsShown";
 import type { ListRows } from "../../../app/lists";
 import { prefOf } from "../../../app/lists";
 import { longDate, shortDate, timeText } from "../../../ui/dates";
@@ -77,7 +78,7 @@ export interface CardAbout extends Omit<About, "patient"> {
   lists: BookLists;
   referrals: Referrals;
   /** The alerts by name; for others the card says only that there is one. */
-  maySeeAlerts: boolean;
+  maySeeAlerts: MaySeeAlerts;
 }
 
 function textFor(name: string, about: CardAbout): string {

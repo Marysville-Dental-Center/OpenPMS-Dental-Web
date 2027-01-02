@@ -10,7 +10,7 @@ import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
 import { isPrefOn, prefOf, useLists } from "../../../app/lists";
 import { NotRead } from "../../../app/NotRead";
-import { type Alert, useAlerts } from "../../../app/PatientAlerts";
+import { type Alert, AlertsNotShown, useAlerts } from "../../../app/PatientAlerts";
 import { useSidePanel } from "../../../app/panel";
 import { type PanelProps, useOpenPanel } from "../../../app/panels";
 import { nameOf, usePatient } from "../../../app/patient";
@@ -84,7 +84,7 @@ function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
   const window = answer.data?.data;
   const appointment = window?.Appointment;
   const inDay = useDaysPatient(appointment?.PatNum);
-  const { alerts, problems, isAllowed, isFailed, readAgain } = useAlerts(appointment?.PatNum ?? null);
+  const { alerts, problems, isAllowed, isRefused, isFailed, readAgain } = useAlerts(appointment?.PatNum ?? null);
   const ready = useReadyCount(appointment?.PatNum ?? null, AptNum);
   if (!window || !appointment || !lists) {
     return (
@@ -237,11 +237,12 @@ function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
       <div className={styles.marks}>
         {appointment.AptStatus === "Broken" && <Mark kind="danger">Broken</Mark>}
         {appointment.AptStatus === "Complete" && <Mark kind="good">Complete</Mark>}
-        {/* The words are for those who may see the chart or the family; others learn that there is something. */}
+        {/* The words are for those who may read them; others learn that there is something. */}
         {!isAllowed && alertOf(inDay, false) && <Mark kind="danger">Medical alert</Mark>}
         {appointment.Priority === "ASAP" && <Mark kind="accent">ASAP</Mark>}
         {appointment.IsNewPatient && <Mark kind="accent">New patient</Mark>}
       </div>
+      {isRefused && <AlertsNotShown />}
       {isAllowed && (
         <div className={styles.alerts}>
           {(alerts ?? known).map((one) => (
