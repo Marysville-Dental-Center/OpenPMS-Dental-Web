@@ -89,7 +89,8 @@ export function Alerts() {
           try {
             const { etag, fault } = await versionOf(category);
             if (fault) return fault;
-            const ShownAlertTypes = alertTypes.map(({ value }) => value);
+            // Those that it had: `versionOf` has seen that they still are.
+            const ShownAlertTypes = typesOf(category);
             const saved = await save(
               { Path, Body: { Description, AlertTypes: [...types], ShownAlertTypes } },
               { etag },

@@ -181,8 +181,11 @@ export function makeSecurity({ lists, refuse, check, touch }) {
       touch("grouppermissions");
     },
     "GET /api/v1/alertcategories/{}": (_user, _given, number) => ({ ...category(number) }),
-    "POST /api/v1/alertcategories/{}/Save": (_user, { Description, AlertTypes }, number, ifMatch) => {
+    "POST /api/v1/alertcategories/{}/Save": (_user, { Description, AlertTypes, ShownAlertTypes }, number, ifMatch) => {
       check(`alertcategories ${number}`, ifMatch);
+      const had = lists.AlertCategoryLinks.filter((one) => one.AlertCategoryNum === number).map((one) => one.AlertType);
+      if ([...ShownAlertTypes].sort().join() !== had.sort().join())
+        throw refuse(409, "changed", "Somebody else changed this category's alert types. Open it again.");
       category(number).Description = Description;
       link(number, AlertTypes);
       touch(`alertcategories ${number}`);

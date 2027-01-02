@@ -369,6 +369,7 @@ test("alert categories: a copy of an internal one can be changed", async () => {
     expect(last("POST /api/v1/alertcategories/{}/Save")?.body).toMatchObject({
       Description: "Front desk",
       AlertTypes: ["WebMailReceived", "PatientArrival"],
+      ShownAlertTypes: ["WebMailReceived"],
     }),
   );
   press("What can be done with All alerts");
