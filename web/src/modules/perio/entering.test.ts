@@ -7,6 +7,8 @@ import {
   directionChosen,
   dragged,
   type Entering,
+  isAtEnd,
+  numbersBefore,
   opened,
   renewed,
   skipsAsked,
@@ -247,4 +249,25 @@ test("a reading is saved whole, with -1 where nothing stands", () => {
   expect(changedReadings(loose.chart, ["Mobility 30"])).toEqual([mobility(30, -1)]);
   // A click anywhere on a tooth's mobility is a click on its one place.
   expect(clicked(now, { section: 3, kind: "Mobility", col: 7 }).cells).toEqual([at("Mobility", 30, "B")]);
+});
+
+test("the last place says so once it has its number, and the numbers before the cursor are those that were said", () => {
+  const last = at("Probing", 32, "DL");
+  let now = clicked(fresh(), at("Probing", 32, "ML"));
+  expect(numbersBefore(now)).toEqual([]);
+  now = press(now, "3", "2");
+  expect(now.cells).toEqual([last]);
+  expect(isAtEnd(now)).toBe(false);
+  expect(numbersBefore(now)).toEqual([3, 2]);
+  now = press(now, "4");
+  expect(now.cells).toEqual([last]);
+  expect(isAtEnd(now)).toBe(true);
+  expect(numbersBefore(now)).toEqual([3, 2, 4]);
+  now = press(now, "5");
+  expect(numbersBefore(now)).toEqual([3, 2, 5]);
+  expect(isAtEnd(press(now, "Backspace"))).toBe(false);
+  // Anywhere else the cursor goes on, also where a number stands already.
+  const inside = press(clicked(fresh(), at("Probing", 3, "B")), "3", "4", "5", "6");
+  expect(numbersBefore(inside)).toEqual([4, 5, 6]);
+  expect(isAtEnd(clicked(inside, at("Probing", 3, "B")))).toBe(false);
 });

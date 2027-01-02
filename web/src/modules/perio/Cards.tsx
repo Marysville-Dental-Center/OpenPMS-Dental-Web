@@ -15,9 +15,9 @@ import { Segments } from "../../ui/Segments";
 import { Nothing } from "../../ui/States";
 import { type Direction, forwardOrReverse, type Sequence } from "./advance";
 import styles from "./Cards.module.css";
-import { type Chart, chartOf, type Flag } from "./chart";
+import { type Chart, chartOf, type Flag, numberText } from "./chart";
 import { useClosing } from "./closing";
-import { directionChosen, type Entering, type Options, withOptions } from "./entering";
+import { directionChosen, type Entering, numbersBefore, type Options, withOptions } from "./entering";
 import { type Exam, examsBefore, numberOf, type Previous, shortNote, whichExam } from "./exams";
 import type { Act } from "./keys";
 import type { Colors } from "./PerioGrid";
@@ -354,8 +354,19 @@ export function NumbersInRed({ chart, limits, term }: { chart: Chart; limits: Li
   );
 }
 
-/** For a tablet: what the keys do. It stays in sight where the chart is longer than the screen. */
-export function NumberPad({ entering, colors, act }: { entering: Entering; colors: Colors; act: (one: Act) => void }) {
+/** For a tablet: what the keys do. It stays in sight where the chart is longer than the screen, and says in large letters where one is. */
+export function NumberPad({
+  entering,
+  colors,
+  where,
+  act,
+}: {
+  entering: Entering;
+  colors: Colors;
+  where: string;
+  act: (one: Act) => void;
+}) {
+  const [cell] = entering.cells;
   const why = entering.canEdit ? undefined : "This exam can only be looked at.";
   const digit = (number: number) => (
     <Button key={number} why={why} onPress={() => act({ do: "number", key: { digit: number } })}>
@@ -365,6 +376,22 @@ export function NumberPad({ entering, colors, act }: { entering: Entering; color
   return (
     <fieldset className={styles.pad}>
       <legend className="only-read">Numbers and marks</legend>
+      <div className={styles.where}>
+        <strong>{where}</strong>
+        <b>
+          {cell &&
+            numbersBefore(entering)
+              .map((number) => numberText(cell.kind, number))
+              .join(" ")}
+        </b>
+        <Button
+          kind="subtle"
+          why={why ?? (entering.before.length === 0 ? "Nothing was typed since this exam opened." : undefined)}
+          onPress={() => act({ do: "undo" })}
+        >
+          Undo
+        </Button>
+      </div>
       <div className={styles.digits}>
         {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(digit)}
         <Button why={why} pressed={entering.isTenDown} onPress={() => act({ do: "ten" })}>

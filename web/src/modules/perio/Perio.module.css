@@ -69,7 +69,7 @@
 
   /* The pad has a place below the chart, and comes up over it as long as that is out of sight */
   .withPad {
-    --pad: 7.5rem;
+    --pad: 10.75rem;
 
     grid-template: "chart" auto "pad" var(--pad) "right" auto "left" auto / minmax(0, 1fr);
   }
@@ -97,7 +97,7 @@
 
 @container perio (max-width: 40rem) {
   .withPad {
-    --pad: 10.5rem;
+    --pad: 13.75rem;
   }
 }
 

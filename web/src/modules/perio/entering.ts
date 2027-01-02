@@ -165,6 +165,30 @@ export function typed(now: Entering, key: Digit): Entering {
   return noted(now, next);
 }
 
+/** The last place has its number, and the cursor can't go on: another number would take the place of that one. */
+export function isAtEnd(now: Entering): boolean {
+  const [cell] = now.cells;
+  if (!cell || now.cells.length > 1 || numberAt(now.chart, cell) === null) return false;
+  const next = advance(cell, wayOf(now)).cell;
+  return next === null || isSame(next, cell);
+}
+
+/** The numbers at the three places before the cursor, as they were said; at the end of everything with the last one. */
+export function numbersBefore(now: Entering): readonly number[] {
+  const [first] = now.cells;
+  if (!first || now.cells.length > 1) return [];
+  const found: number[] = [];
+  let cell: Cell | null = isAtEnd(now) ? first : advance(first, wayOf(now), { isBack: true }).cell;
+  while (cell && found.length < 3) {
+    const number = numberAt(now.chart, cell);
+    if (number === null) break;
+    found.unshift(number);
+    const before: Cell | null = advance(cell, wayOf(now), { isBack: true }).cell;
+    cell = before && !isSame(before, cell) ? before : null;
+  }
+  return found;
+}
+
 export const tenPressed = (now: Entering): Entering => (now.canEdit ? { ...now, isTenDown: true } : now);
 
 /** The key Delete: the numbers go, the marks stay. */

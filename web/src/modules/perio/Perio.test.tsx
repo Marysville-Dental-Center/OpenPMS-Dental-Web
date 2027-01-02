@@ -339,7 +339,9 @@ test("on a tablet the numbers and the marks are typed by taps, and the chart goe
   const pad = within(screen.getByRole("group", { name: "Numbers and marks" }));
   const tap = (name: string) => act(async () => void fireEvent.click(pad.getByRole("button", { name })));
   expect(went).not.toHaveBeenCalled();
+  const where = () => pad.getByText(/^Tooth/).parentElement?.textContent;
   await tap("4");
+  expect(where()).toBe("Tooth 1, facial4Undo");
   await tap("Bleeding");
   expect(went.mock.contexts.at(-1)).toBe(cursor());
   await tap("10");
@@ -347,8 +349,17 @@ test("on a tablet the numbers and the marks are typed by taps, and the chart goe
   expect(cursor()?.getAttribute("aria-label")).toBe("Probing, tooth 1, facial, mesial, empty");
   const row = screen.getByRole("grid").querySelector("tr[data-section='0'][data-kind='Probing']:has(td[data-col])");
   expect(row?.querySelector("td[data-col='2']")?.textContent).toBe("12");
+  expect(where()).toBe("Tooth 1, facial4 12Undo");
   await tap("Back, and take out the number there");
   expect(row?.querySelector("td[data-col='2']")?.textContent).toBe("");
+  await tap("Undo");
+  expect(row?.querySelector("td[data-col='2']")?.textContent).toBe("12");
+  // At the very end it is said that another number would take the place of the last one.
+  const last = screen.getByRole("grid").querySelector("tr[data-section='2'][data-kind='Probing'] td[data-col='1']");
+  fireEvent.pointerDown(last as Element, { button: 0, pointerType: "mouse" });
+  await tap("3");
+  expect(where()).toContain("Tooth 32, lingual: last place");
+  expect(title()).toContain("last place: another number replaces this one");
   await expectNoAxeFaults();
   went.mockRestore();
 });

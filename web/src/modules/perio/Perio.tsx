@@ -24,7 +24,7 @@ import { AdvanceSequence, ExamNotes, Exams, Index, NumberPad, NumbersInRed, Plaq
 import { allReadings } from "./chart";
 import { useClosing } from "./closing";
 import type { Entering } from "./entering";
-import { skipsAsked } from "./entering";
+import { isAtEnd, skipsAsked } from "./entering";
 import { numberOf } from "./exams";
 import type { Drawn } from "./graphical/scene";
 import { bindingsOf, spaceBar } from "./keys";
@@ -363,6 +363,7 @@ function Page({ perio, settings }: { perio: Everything; settings: Settings }) {
       : teeth > 0
         ? `${teeth} ${teeth === 1 ? "tooth" : "teeth"} selected`
         : cell && placeName(cell, settings.numbering);
+  const atEnd = !isGraphical && entering !== null && isAtEnd(entering);
   const saved = now.isSaving
     ? "saving"
     : now.savedAt !== null && !trouble
@@ -417,7 +418,13 @@ function Page({ perio, settings }: { perio: Everything; settings: Settings }) {
       {paper}
       <PageHead
         title="Perio Chart"
-        about={<output>{[!isGraphical && where, saved].filter(Boolean).join(" · ")}</output>}
+        about={
+          <output>
+            {[!isGraphical && where, atEnd && "last place: another number replaces this one", saved]
+              .filter(Boolean)
+              .join(" · ")}
+          </output>
+        }
         actions={
           <>
             {others.map((action) => (
@@ -504,7 +511,12 @@ function Page({ perio, settings }: { perio: Everything; settings: Settings }) {
         </div>
         {entering && hasPad && (
           <div className={styles.pad}>
-            <NumberPad entering={entering} colors={settings.colors} act={act} />
+            <NumberPad
+              entering={entering}
+              colors={settings.colors}
+              where={atEnd ? `${where}: last place` : (where ?? "")}
+              act={act}
+            />
           </div>
         )}
         {entering && (

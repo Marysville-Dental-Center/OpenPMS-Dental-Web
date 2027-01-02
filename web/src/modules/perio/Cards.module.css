@@ -213,6 +213,22 @@
   background: var(--surface-raised);
 }
 
+.where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-3);
+  min-height: 2.75rem;
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+.where b {
+  flex: 1;
+  color: var(--accent-strong);
+  white-space: nowrap;
+}
+
 .digits {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
