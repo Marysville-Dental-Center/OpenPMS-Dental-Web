@@ -3,7 +3,7 @@
 // there whole, at any width and size of letters: it takes the lines that it needs, and the header grows (docs/ui.md). It is never cut off, and never
 // a number. Where it is so long that a phone has no room for the page below, each keeps its first line while that page is scrolled.
 import { Button } from "../ui/Button";
-import { alertsNotShown, othersNotShown, useMaySeeAlerts } from "./alertsShown";
+import { alertsNotShown, othersNotShown, useMaySeeAlerts, useUrgentAlerts } from "./alertsShown";
 import { useApi } from "./data";
 import styles from "./PatientAlerts.module.css";
 import { useOpenPanel } from "./panels";
@@ -85,7 +85,8 @@ export function PatientAlerts({ PatNum, isSmall }: { PatNum: number; isSmall: bo
   const { isAllowed, isRefused, alerts: read, isFailed, readAgain } = useAlerts(PatNum);
   const popups = useApi("listFamilyPopups", { Query: { PatNum } }).data?.data?.Items;
   const count = popups?.filter((one) => one.IsForPatient && !one.IsArchived && !one.IsOver).length ?? 0;
-  const alerts = read ?? [];
+  const urgent = useUrgentAlerts(isRefused ? PatNum : null);
+  const alerts: readonly Alert[] = read ?? urgent;
   // 1: there is no room beside the name for all of them in one line, so they have lines of their own below it.
   const { step, box } = useRoom(1, `${isSmall} ${JSON.stringify(alerts)}`);
   const { isFolded, unfold } = useLongAlerts(box, alerts.length > 0);
@@ -103,13 +104,13 @@ export function PatientAlerts({ PatNum, isSmall }: { PatNum: number; isSmall: bo
         ) : (
           isAllowed && !read && <span className={styles.quiet}>Reading the alerts</span>
         )}
-        {isRefused && <AlertsNotShown className={styles.quiet} />}
         {alerts.map(({ name, text, short }) => (
           <p key={name} data-alert="">
             {name && <span className={styles.quiet}>{name}</span>}
             <strong>{isFolded && short ? short : text}</strong>
           </p>
         ))}
+        {isRefused && <AlertsNotShown className={styles.quiet} isBeside={urgent.length > 0} />}
       </div>
       {isFolded && (
         <Button kind="subtle" icon="down" iconOnly onPress={unfold}>

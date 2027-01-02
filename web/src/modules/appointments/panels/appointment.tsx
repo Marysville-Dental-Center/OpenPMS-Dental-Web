@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { Answer } from "../../../api/client";
+import { useUrgentAlerts } from "../../../app/alertsShown";
 import { CallButton } from "../../../app/call";
 import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
@@ -57,7 +58,7 @@ const steps = [
   { name: "Dismissed", next: "Dismiss", time: "DateTimeDismissed", pref: "AppointmentTimeDismissedTrigger" },
 ] as const;
 
-/** What the book's own read knows of the patient's alerts, until they are read, or where that fails. */
+/** What the book's own read has of the patient: whether there is an alert at all. */
 function useDaysPatient(PatNum: number | null | undefined) {
   const memory = useQueryClient();
   const days = memory.getQueriesData<Answer<Period>>({ queryKey: ["getAppointmentPeriod"] });
@@ -84,6 +85,7 @@ function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
   const window = answer.data?.data;
   const appointment = window?.Appointment;
   const inDay = useDaysPatient(appointment?.PatNum);
+  const known: readonly Alert[] = useUrgentAlerts(appointment?.PatNum ?? null);
   const { alerts, problems, isAllowed, isRefused, isFailed, readAgain } = useAlerts(appointment?.PatNum ?? null);
   const ready = useReadyCount(appointment?.PatNum ?? null, AptNum);
   if (!window || !appointment || !lists) {
@@ -100,10 +102,6 @@ function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
     );
   }
   const { Patient: patient, Balances, PatientPortion, LabCases = [] } = window;
-  const known: readonly Alert[] = [
-    ...(inDay?.Premed ? [{ name: "", text: "Premedicate" }] : []),
-    ...(inDay?.MedUrgNote.trim() ? [{ name: "Med Urgent", text: inDay.MedUrgNote.trim() }] : []),
-  ];
   const name = nameOf(patient);
   const time = appointment.AptDateTime;
   const start = minutesOf(time);
