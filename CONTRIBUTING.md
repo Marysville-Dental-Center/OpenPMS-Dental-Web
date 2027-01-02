@@ -33,6 +33,9 @@ python3 tools/parity.py --spec ../OpenPMS-Dental-API    # the API specification,
 python3 tools/places.py --check                 # the page's tables are as new as the parity tables
 ```
 
+**GitHub runs all of it after each push, so nobody has to run all of it before** (owner, 2027-01-01). Before a push: the types, Biome, and the tests of the
+modules that were touched. Who has pushed looks at GitHub's run, and what is red there is cured with the next push.
+
 Build the page before the server if the server should serve it: `cargo build` puts what is in `web/dist` into the program.
 
 ```sh
