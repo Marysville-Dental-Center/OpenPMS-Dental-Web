@@ -11,6 +11,8 @@ type Medication = Pick<Schemas["Medication"], "MedicationNum" | "MedName" | "Gen
 export type Medications = ReadonlyMap<number, Medication>;
 
 export interface Allergy {
+  /** Its number in the patient's chart. */
+  AllergyNum: number;
   /** As the Chart has it, with the reaction: "Codeine (Hives)"; "Other (made-up nuts)". */
   text: string;
   /** What a drug is compared with: its name, for "Other" the patient's own words, and the names of the medication that the practice's list links to it. */
@@ -42,6 +44,7 @@ export function allergiesOf({ Allergies }: History, medications: Medications, no
     const said = Allergy.Reaction?.trim() ?? "";
     const linked = withGeneric(AllergyDef?.MedicationNum, medications);
     return {
+      AllergyNum: Allergy.AllergyNum ?? 0,
       isNone: saysNoAllergies(name, said, noneNum > 0 && Allergy.AllergyDefNum === noneNum),
       text: said ? `${name} (${said})` : isOther(name) ? `${name} (without saying what)` : name,
       // One without an entry in the list, or called "Other", has only what was typed.
@@ -49,7 +52,7 @@ export function allergiesOf({ Allergies }: History, medications: Medications, no
       numbers: linked.flatMap((one) => one.RxCui || []),
     };
   });
-  const all = active.filter((one) => !one.isNone).map(({ text, names, numbers }) => ({ text, names, numbers }));
+  const all = active.filter((one) => !one.isNone).map(({ isNone, ...allergy }) => allergy);
   return { all, isNone: all.length === 0 && active.length > 0 };
 }
 

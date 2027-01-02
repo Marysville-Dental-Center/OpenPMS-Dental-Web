@@ -6,6 +6,7 @@ import { ApiError } from "../../api/client";
 import type { Schemas } from "../../api/types";
 import { useApi } from "../../app/data";
 import { prefOf, useLists } from "../../app/lists";
+import { hasFeature } from "../../app/picking/server";
 import { useAsk } from "../../ui/Dialog";
 import { type Allergies, allergiesOf, byNumber, type Drug, matchesOf, matchWords, printQuestion } from "./allergies";
 
@@ -22,10 +23,14 @@ export interface Checking {
   read: () => Promise<Read>;
   /** What is to be said about this drug, with `of` or else with what is known now. */
   wordsFor: (drug: Drug, of?: History | null) => string;
+  /** The allergies that these words are about, by number. */
+  matched: (drug: Drug, of?: History | null) => number[];
+  /** Whether the server asks about allergies as well, and takes what was seen here. An earlier one refuses both. Waits until that is known. */
+  isAskedThere: () => Promise<boolean>;
   /** A person has read these and gone on: they are not asked about again. */
   accept: (words: readonly string[]) => void;
-  /** Before these go on paper, all or none. Throws why nobody can know. */
-  mayPrint: (drugs: readonly Drug[]) => Promise<boolean>;
+  /** Before these go on paper, all or none: for each the numbers of its allergies that were read, or null for No. Throws why nobody can know. */
+  mayPrint: (drugs: readonly Drug[]) => Promise<readonly (readonly number[])[] | null>;
 }
 
 export function useAllergies(PatNum: number, isOn = true): Checking {
@@ -42,8 +47,17 @@ export function useAllergies(PatNum: number, isOn = true): Checking {
   const accepted = useRef(new Set<string>());
   const history = data?.data ?? null;
 
-  const wordsFor = (drug: Drug, of: History | null = history) =>
-    of ? matchWords(drug.name, matchesOf(drug, allergiesOf(of, medications, none), medications)) : "";
+  const server = useApi("getCapabilities", {});
+  const isAskedThere = async () => {
+    const known = server.data ?? (await server.refetch({ cancelRefetch: false })).data;
+    return hasFeature(known?.data.Parts ?? [], "/rxpats", "AllergyAsked");
+  };
+
+  const matches = (drug: Drug, of: History | null) =>
+    of ? matchesOf(drug, allergiesOf(of, medications, none), medications) : [];
+  const wordsFor = (drug: Drug, of: History | null = history) => matchWords(drug.name, matches(drug, of));
+  const matched = (drug: Drug, of: History | null = history) =>
+    matches(drug, of).flatMap(({ allergy }) => allergy.AllergyNum || []);
   const accept = (words: readonly string[]) => {
     for (const one of words) accepted.current.add(one);
   };
@@ -53,12 +67,13 @@ export function useAllergies(PatNum: number, isOn = true): Checking {
     if (now.error || !now.data || !lists) return { trouble: "The patient's allergies couldn't be read." };
     return { history: now.data.data };
   };
-  const mayPrint = async (drugs: readonly Drug[]): Promise<boolean> => {
+  const mayPrint = async (drugs: readonly Drug[]): Promise<readonly (readonly number[])[] | null> => {
     const now = await read();
     if ("trouble" in now) throw new NotRead(`${now.trouble} Try it again.`);
     const all = now.history ? new Set(drugs.map((one) => wordsFor(one, now.history)).filter(Boolean)) : [notAllowed];
     const found = [...all].filter((one) => !accepted.current.has(one));
-    if (found.length === 0) return true;
+    const numbers = drugs.map((one) => matched(one, now.history));
+    if (found.length === 0) return numbers;
     const isOne = drugs.length === 1;
     const paragraphs = now.history
       ? printQuestion(found, drugs.length)
@@ -70,11 +85,12 @@ export function useAllergies(PatNum: number, isOn = true): Checking {
       no: "No",
       isCareful: true,
     });
-    if (isYes) accept(found);
-    return isYes;
+    if (!isYes) return null;
+    accept(found);
+    return numbers;
   };
   return {
-    ...{ history, error: error ?? listError, read, wordsFor, accept, mayPrint },
+    ...{ history, error: error ?? listError, read, wordsFor, matched, isAskedThere, accept, mayPrint },
     allergies: history && lists ? allergiesOf(history, medications, none) : null,
     retry: () => {
       void refetch();

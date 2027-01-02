@@ -6,9 +6,11 @@ import { ApiError } from "../../api/client";
 import type { Operations } from "../../api/types";
 import { useBegun } from "../../app/begun";
 import { useApi } from "../../app/data";
+import { isCancelled } from "../../app/questions";
 import { isInDoubt, type Saved, useSave } from "../../app/saving";
 import type { Day } from "../../ui/dates";
 import { bodyOf, fieldNames, fieldsOf, type RxFields, type RxPat, type Window } from "./rx";
+import { type Seen, useAskedThere } from "./useAskedThere";
 import { useReadAgain } from "./useReadAgain";
 import { wordsFor } from "./words";
 
@@ -26,7 +28,8 @@ export interface Rx {
   clashes: readonly string[];
   set: (change: Partial<RxFields>) => void;
   /** What is stored now, or why it isn't saved. */
-  save: (RxDefNum: number | null) => Promise<{ rx: RxPat; isNew: boolean } | { trouble: string }>;
+  /** `seen`: for a server that asks about allergies itself. `trouble` is empty when somebody decided against it: then there is nothing to say. */
+  save: (RxDefNum: number | null, seen: Seen | null) => Promise<{ rx: RxPat; isNew: boolean } | { trouble: string }>;
   remove: () => Promise<{ trouble: string } | null>;
   isSaving: boolean;
 }
@@ -67,6 +70,7 @@ export function useRx(shown: Window, first: Partial<RxFields>, today: Day): Rx {
   const deleting = useSave("deleteRxPat");
   const RxNum = number ?? 0;
   const readAgain = useReadAgain();
+  const asking = useAskedThere();
   /** After a refusal: as it is now, beside what is typed. */
   const wordsAfter = async (saved: Extract<Saved<keyof Operations>, { ok: false }>): Promise<string> => {
     const { error } = saved;
@@ -106,11 +110,12 @@ export function useRx(shown: Window, first: Partial<RxFields>, today: Day): Rx {
           }),
         ),
       })),
-    save: async (RxDefNum) => {
+    save: async (RxDefNum, seen) => {
       if (!rx) {
         const Body = { ...bodyOf(mine), PatNum: window.PatNum, ProvNum: mine.ProvNum, ...(RxDefNum && { RxDefNum }) };
-        const saved = await creating.save({ Body });
+        const saved = await asking<"createRxPat">(seen, (more) => creating.save({ Body: { ...Body, ...more } }));
         if (!saved.ok) {
+          if (isCancelled(saved.error)) return { trouble: "" };
           // Nobody knows whether it is there: the list shows it.
           if (isInDoubt(saved.error)) readAgain();
           return { trouble: wordsFor(saved.error) };
@@ -120,8 +125,10 @@ export function useRx(shown: Window, first: Partial<RxFields>, today: Day): Rx {
         return { rx: saved.data, isNew: true };
       }
       if (changed.length === 0) return { rx, isNew: false };
-      const saved = await updating.save({ Path: { RxNum }, Body: bodyOf(own) }, { etag: began.from.etag });
-      if (!saved.ok) return { trouble: await wordsAfter(saved) };
+      const saved = await asking<"updateRxPat">(seen, (more) =>
+        updating.save({ Path: { RxNum }, Body: { ...bodyOf(own), ...more } }, { etag: began.from.etag }),
+      );
+      if (!saved.ok) return { trouble: isCancelled(saved.error) ? "" : await wordsAfter(saved) };
       readAgain();
       return { rx: saved.data, isNew: false };
     },

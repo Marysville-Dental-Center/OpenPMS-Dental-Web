@@ -285,7 +285,7 @@ export function alertWords(
   isHighOnly: boolean,
   own: OwnWords | null = null,
 ): readonly string[] {
-  const shown = alerts.filter((one) => one.Kind !== "Medication" || !isHighOnly || one.IsHighSignificance);
+  const shown = shownAlerts(alerts, isHighOnly);
   const plain = shown.filter((one) => one.NotificationMsg === "");
   const sentences = beginnings.flatMap(([kind, beginning]) => {
     const names = new Set(plain.filter((one) => one.Kind === kind).map((one) => nameOfAlert(one, own)));
@@ -293,6 +293,9 @@ export function alertWords(
   });
   return [...sentences, ...new Set(shown.map((one) => one.NotificationMsg).filter(Boolean))];
 }
+
+export const shownAlerts = (alerts: readonly Alert[], isHighOnly: boolean): readonly Alert[] =>
+  alerts.filter((one) => one.Kind !== "Medication" || !isHighOnly || one.IsHighSignificance);
 
 /** So many lines a field is high that nothing of what stands in it is hidden: how a drug is taken is never cut off. */
 export const linesOf = (text: string, least: number): number => {

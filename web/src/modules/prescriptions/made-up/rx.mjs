@@ -102,6 +102,9 @@ function filled(kind, rows, name) {
   };
 }
 
+/** What a page says about the patient's allergies isn't stored with the prescription. */
+const withoutAsked = ({ Answers: _, AllergiesSeen: __, RxAlertsSeen: ___, ...fields }) => fields;
+
 /** `refuse(status, code, title, more)` makes a refusal, `change` tells an event, `screen(request, name, read)` is what comes back beside a save. */
 export function makeRx({ today, patients, refuse, change, screen }) {
   let version = 1;
@@ -209,7 +212,7 @@ export function makeRx({ today, patients, refuse, change, screen }) {
     "GET /rxpats/NewEditData": ({ query }) => ({ body: window(Number(query.get("PatNum")), undefined) }),
     "GET /rxpats/{}/EditData": ({ number }) => ({ body: window(find(number).PatNum, find(number)) }),
     "POST /rxpats": ({ body, request }) => {
-      const { RxDefNum: _, ...fields } = body;
+      const { RxDefNum: _, ...fields } = withoutAsked(body);
       const row = one(++last, 0, 0, { SendStatus: "Unsent", ...fields });
       rows = [...rows, row];
       event("created", row);
@@ -218,7 +221,7 @@ export function makeRx({ today, patients, refuse, change, screen }) {
     "PUT /rxpats/{}": ({ number, body, request }) => {
       const before = find(number);
       checked(before, request);
-      const row = { ...before, ...body, etag: `"r${++version}"` };
+      const row = { ...before, ...withoutAsked(body), etag: `"r${++version}"` };
       rows = rows.map((each) => (each === before ? row : each));
       event("updated", row);
       return answer(row, request);
@@ -233,6 +236,7 @@ export function makeRx({ today, patients, refuse, change, screen }) {
       return { body: undefined };
     },
     "POST /rxpats/Print": ({ body }) => {
+      if (body.CheckOnly) return { body: { Items: [], Skipped: [] } };
       rows = rows.map((each) =>
         body.RxNums.includes(each.RxNum) && !["InElectQueue", "SentElect"].includes(each.SendStatus)
           ? { ...each, SendStatus: "Printed", etag: `"r${++version}"` }

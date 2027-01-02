@@ -48,6 +48,7 @@ import {
   procedureText,
   type RxFields,
   type SendStatus,
+  shownAlerts,
   sigFault,
   statusNames,
   type Template,
@@ -56,6 +57,7 @@ import {
   type Window,
 } from "./rx";
 import { notAllowed, useAllergies } from "./useAllergies";
+import type { Seen } from "./useAskedThere";
 import { usePrinting } from "./usePrinting";
 import { useRx, useWindow } from "./useRx";
 
@@ -263,7 +265,7 @@ function Edit({
   const [dateFault, setDateFault] = useState<string | null>(null);
   const [isTrail, setTrail] = useState(false);
   const automations = useAutomations({ screens: () => [], readAgain: () => {} });
-  const printing = usePrinting(PatNum, mine.ClinicNum, checking.mayPrint);
+  const printing = usePrinting(PatNum, mine.ClinicNum, checking);
   const drug = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (wasNew) drug.current?.focus();
@@ -286,20 +288,20 @@ function Edit({
     drug.current?.focus();
   };
 
-  /** Whether somebody has read what is known about this drug and this patient, and goes on. */
-  const mayGoOn = async (): Promise<boolean> => {
+  /** Whether somebody has read what is known about this drug and this patient, and goes on: then what it was. */
+  const mayGoOn = async (): Promise<Seen | null> => {
     // The drug of a stored one was asked about when it was entered here.
-    if (rx && (rx.Drug ?? "") === mine.Drug) return true;
+    if (rx && (rx.Drug ?? "") === mine.Drug) return { AllergiesSeen: [], RxAlertsSeen: [] };
     // As they are at this moment: a colleague may have entered one just now.
     const read = await checking.read();
     if ("trouble" in read) {
       setTrouble(`${read.trouble} Nothing is saved yet; try it again.`);
-      return false;
+      return null;
     }
     const answer = template && !rx ? (alerts.data ?? (await alerts.refetch({ cancelRefetch: false })).data) : null;
     if (template && !rx && !answer) {
       setTrouble("The alerts of this template couldn't be read. Nothing is saved yet; try it again.");
-      return false;
+      return null;
     }
     const { history } = read;
     const ofPatient = history && ownWords(history);
@@ -311,7 +313,11 @@ function Edit({
       ...alertWords(answer?.data.Items ?? [], isHighOnly, ofPatient),
     ];
     const asked = JSON.stringify([mine.Drug, words]);
-    if (words.length === 0 || accepted.current.has(asked)) return true;
+    const seen = {
+      AllergiesSeen: checking.matched(drugNow, history),
+      RxAlertsSeen: shownAlerts(answer?.data.Items ?? [], isHighOnly).map((one) => one.RxAlertNum),
+    };
+    if (words.length === 0 || accepted.current.has(asked)) return seen;
     const isYes = await ask({
       title: now ? "Allergy" : "Alert",
       text: words.map((text) => <p key={text}>{text}</p>),
@@ -323,7 +329,7 @@ function Edit({
       accepted.current.add(asked);
       checking.accept(now ? [now] : history ? [] : [notAllowed]);
     }
-    return isYes;
+    return isYes ? seen : null;
   };
   /** What is stored now, or nothing when it isn't. */
   const store = async () => {
@@ -339,8 +345,9 @@ function Edit({
       setTrouble("Please select Rx first.");
       return undefined;
     }
-    if (!(await mayGoOn())) return undefined;
-    const saved = await one.save(template ? RxDefNum : null);
+    const seen = await mayGoOn();
+    if (!seen) return undefined;
+    const saved = await one.save(template ? RxDefNum : null, (await checking.isAskedThere()) ? seen : null);
     if (!("trouble" in saved)) return saved;
     setTrouble(saved.trouble);
     return undefined;

@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { newer, savesMeanwhile } from "../../../app/colleague";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
-import { colleague, open, refuse } from "../testing";
+import { type Asked, colleague, open, refuse } from "../testing";
 
 giveSizes();
 const printed = vi.fn(() => void window.dispatchEvent(new Event("afterprint")));
@@ -808,5 +808,140 @@ test("when the allergies can't be read nothing stored goes on paper", async () =
   const edit = await openRow("Sample rinse 0.1%");
   await press("Save and Print", edit);
   await screen.findByText(/Not printed\. The patient's allergies couldn't be read\. Try it again\./);
+  expect(of("POST /sheets/Fill")).toHaveLength(0);
+});
+
+// ---- A server that asks itself (AllergyAsked) ------------------------------------------------------------------------------------------------
+
+const asksItself = {
+  TimeZone: "America/Los_Angeles",
+  Parts: [{ Name: "", Resources: [{ Path: "/rxpats", Features: ["AllergyAsked"] }] }],
+};
+/** It knows one that the page doesn't find. `of`: the request that it asks about. */
+const question = (of: string, drug: string) => (asked: Asked) => {
+  if (asked.name === "GET /capabilities") return asksItself;
+  if (asked.name !== of || asked.body.Answers?.rx_allergy === "Yes") return undefined;
+  if (asked.body.Answers?.rx_allergy) throw refuse(409, "cancelled");
+  if (!asked.body.Answers) return undefined;
+  const choices = [
+    { value: "Yes", label: "Prescribe it anyway" },
+    { value: "No", label: "No" },
+  ];
+  throw refuse(409, "question", "A question", {
+    question: { code: "rx_allergy", text: `${drug}: this patient is allergic to Madeupine.`, choices },
+  });
+};
+
+test("the server hears what a person has read and gone on with, and an earlier server hears nothing of it", async () => {
+  const save = async (capabilities: object) => {
+    const { of } = open("/patients/912/prescriptions", {
+      instead: (asked) =>
+        asked.name === "GET /capabilities" ? capabilities : historyWith([allergy("Codeine", "", 7)])(asked),
+    });
+    await list();
+    await press("New Rx");
+    await screen.findByRole("combobox", { name: "Drug" });
+    const edit = await panel("New Rx");
+    type(edit.getByRole("combobox", { name: "Drug" }), "Codeine 30 mg");
+    await press("Save", edit);
+    await press("Prescribe it anyway", await dialog("Allergy"));
+    await waitFor(() => expect(of(posted)).toHaveLength(1));
+    return of(posted)[0]?.body;
+  };
+  expect(await save(asksItself)).toMatchObject({ Answers: {}, AllergiesSeen: [7], RxAlertsSeen: [] });
+  const before = await save({ TimeZone: "America/Los_Angeles" });
+  for (const member of ["Answers", "AllergiesSeen", "RxAlertsSeen"]) expect(before).not.toHaveProperty(member);
+});
+
+test("the alerts of a template that a person went on with are told to the server too", async () => {
+  const { of } = open("/patients/912/prescriptions", {
+    instead: ({ name }) => (name === "GET /capabilities" ? asksItself : undefined),
+  });
+  const edit = await withTemplate("caps 250");
+  await edit.findByText("This patient has the following allergies: made-up pills.");
+  await press("Save", edit);
+  await press("Continue anyway", await dialog("Alert"));
+  await waitFor(() => expect(of(posted)).toHaveLength(1));
+  expect(of(posted)[0]?.body).toMatchObject({ Answers: {}, AllergiesSeen: [], RxAlertsSeen: [1] });
+});
+
+test("the server finds an allergy that the page doesn't: it is asked about, beginning at No, and No saves nothing", async () => {
+  const { of } = open("/patients/912/prescriptions", { instead: question(posted, "Samplol") });
+  await list();
+  await press("New Rx");
+  await screen.findByRole("combobox", { name: "Drug" });
+  const edit = await panel("New Rx");
+  type(edit.getByRole("combobox", { name: "Drug" }), "Samplol");
+  await press("Save", edit);
+  const asked = await dialog("One question");
+  asked.getByText("Samplol: this patient is allergic to Madeupine.");
+  expect(document.activeElement).toBe(asked.getByRole("button", { name: "No" }));
+  await press("No", asked);
+  await waitFor(() => expect(of(posted).at(-1)?.body.Answers).toEqual({ rx_allergy: "No" }));
+  // Still open, and nothing to complain of.
+  await waitFor(() =>
+    expect(edit.getByRole("button", { name: "Save" }).getAttribute("aria-disabled")).not.toBe("true"),
+  );
+  expect(edit.queryByRole("alert")).toBeNull();
+  await press("Save", edit);
+  await press("Prescribe it anyway", await dialog("One question"));
+  await screen.findByText("Samplol: saved.");
+});
+
+test("before the paper the server is asked, with No nothing is filled, and afterwards it is only told", async () => {
+  const printed = "POST /rxpats/Print";
+  const { of } = open("/patients/912/prescriptions", { instead: question(printed, "Sample rinse 0.1%") });
+  const edit = await openRow("Sample rinse 0.1%");
+  await press("Save and Print", edit);
+  await press("No", await dialog("One question"));
+  await waitFor(() => expect(of(printed)).toHaveLength(2));
+  expect(of(printed)[0]?.body).toEqual({ RxNums: [302], CheckOnly: true, AllergiesSeen: [], Answers: {} });
+  expect(of("POST /sheets/Fill")).toHaveLength(0);
+  await press("Save and Print", edit);
+  await press("Prescribe it anyway", await dialog("One question"));
+  await press("Yes, it is printed", await dialog("Did the prescription print?"));
+  await waitFor(() => expect(of(printed).at(-1)?.body).toEqual({ RxNums: [302] }));
+});
+
+test("the patient's instructions are asked about by the server as well", async () => {
+  const { of } = open("/patients/912/prescriptions", { instead: question("POST /rxpats/Print", "Sample rinse 0.1%") });
+  const edit = await openRow("Sample rinse 0.1%");
+  await press("More for this prescription", edit);
+  await click(screen.getByRole("menuitem", { name: "Pat Instr." }));
+  await press("No", await dialog("One question"));
+  await waitFor(() => expect(of("POST /rxpats/Print")).toHaveLength(2));
+  expect(of("POST /rxpats/Print").every(({ body }) => body.CheckOnly)).toBe(true);
+  expect(of("POST /sheets/Fill")).toHaveLength(0);
+});
+
+test("of several, what was read about one drug isn't said of another: each group is asked by itself, and one No prints none", async () => {
+  const { of } = open("/patients/912/prescriptions", {
+    instead: (asked) =>
+      historyWith([allergy("Madeupine", "", 7)])(asked) ??
+      // The server finds the same allergy for the other drug too.
+      (asked.name === "POST /rxpats/Print" && asked.body.AllergiesSeen?.includes(7)
+        ? undefined
+        : question("POST /rxpats/Print", "The other one")(asked)),
+  });
+  await list();
+  // One of them gets a name that the page knows by the allergy.
+  const edit = await openRow("Sample rinse 0.1%");
+  type(edit.getByRole("combobox", { name: "Drug" }), "Madeupine rinse");
+  await press("Save", edit);
+  await press("Prescribe it anyway", await dialog("Allergy"));
+  await screen.findByText("Madeupine rinse: saved.");
+  for (const at of [0, 1]) {
+    const row = screen.getAllByRole("gridcell", { name: "11/12/2026" })[at]?.closest("[role=row]");
+    await act(async () => void fireEvent.click(row?.querySelector("[data-check]") as HTMLElement, { detail: 1 }));
+  }
+  await press("Print Selected");
+  await press("Print all anyway", await dialog("Allergy"));
+  await press("No", await dialog("One question"));
+  await waitFor(() => expect(of("POST /rxpats/Print").at(-1)?.body.Answers).toEqual({ rx_allergy: "No" }));
+  const asked = of("POST /rxpats/Print").map(({ body }) => body);
+  expect(asked.every(({ RxNums, CheckOnly }) => RxNums.length === 1 && CheckOnly)).toBe(true);
+  const seen = new Map(asked.map(({ RxNums, AllergiesSeen }) => [RxNums[0], AllergiesSeen]));
+  expect([...seen.values()].toSorted((a, b) => a.length - b.length)).toEqual([[], [7]]);
+  expect(seen.get(302)).toEqual([7]);
   expect(of("POST /sheets/Fill")).toHaveLength(0);
 });

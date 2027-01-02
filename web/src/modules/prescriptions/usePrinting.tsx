@@ -5,6 +5,7 @@ import { type ReactNode, useRef, useState } from "react";
 import { ask as askApi } from "../../api/client";
 import { type Lists, useLists } from "../../app/lists";
 import { useTell } from "../../app/notice";
+import { isCancelled, useSaveAsking } from "../../app/questions";
 import { useSave } from "../../app/saving";
 import type { Filled } from "../../app/sheets/drawing";
 import { NotPrinted, usePrintSheets } from "../../app/sheets/usePrintSheets";
@@ -29,12 +30,17 @@ export interface Printing {
   paper: ReactNode;
 }
 
-/** `ClinicNum`: whose layout, and whose rules about procedures. `mayPrint`: whether a person goes on, where the patient is allergic to one of them. */
-export function usePrinting(PatNum: number, ClinicNum: number | null, mayPrint: Checking["mayPrint"]): Printing {
+/** `ClinicNum`: whose layout, and whose rules about procedures. `checking`: whether a person goes on, where the patient is allergic to one of them. */
+export function usePrinting(
+  PatNum: number,
+  ClinicNum: number | null,
+  { mayPrint, isAskedThere }: Pick<Checking, "mayPrint" | "isAskedThere">,
+): Printing {
   const ask = useAsk();
   const tell = useTell();
   const { lists } = useLists("SheetDefs", "Prefs", "ClinicPrefs", "Clinics");
   const { save } = useSave("printRxPats");
+  const saveAsking = useSaveAsking();
   const readAgain = useReadAgain();
   const { put, paper } = usePrintSheets(ClinicNum);
   const [isPrinting, setPrinting] = useState(false);
@@ -77,6 +83,35 @@ export function usePrinting(PatNum: number, ClinicNum: number | null, mayPrint: 
     return isApart;
   };
 
+  /**
+   * The server's own question, before anything goes to the printer. What was asked here isn't asked again, and its answer is kept there. It takes each
+   * number for every prescription that it comes with, so those with other allergies go by themselves: what was read of one drug wasn't of another.
+   */
+  const mayPrintThere = async (ready: readonly RxPat[], seen: readonly (readonly number[])[]): Promise<boolean> => {
+    if (!(await isAskedThere())) return true;
+    const groups = new Map<string, { RxNums: number[]; AllergiesSeen: number[] }>();
+    ready.forEach((one, at) => {
+      const AllergiesSeen = [...new Set(seen[at])].toSorted((a, b) => a - b);
+      const key = AllergiesSeen.join();
+      const RxNums = [...(groups.get(key)?.RxNums ?? []), one.RxNum ?? 0];
+      groups.set(key, { RxNums, AllergiesSeen });
+    });
+    for (const group of groups.values()) {
+      const { saved } = await saveAsking<"printRxPats">((Answers) =>
+        save({ Body: { ...group, CheckOnly: true, Answers } }),
+      );
+      if (saved.ok) continue;
+      if (isCancelled(saved.error)) return false;
+      throw saved.error;
+    }
+    return true;
+  };
+  /** Here and there, all of them or none. */
+  const mayGoOnPaper = async (ready: readonly RxPat[]): Promise<boolean> => {
+    const seen = await mayPrint(ready.map(drugOf));
+    return seen !== null && (await mayPrintThere(ready, seen));
+  };
+
   const run = async (work: () => Promise<boolean>): Promise<boolean> => {
     if (isBusy.current) return false;
     isBusy.current = true;
@@ -109,7 +144,7 @@ export function usePrinting(PatNum: number, ClinicNum: number | null, mayPrint: 
               ? `Cannot print until missing info is fixed: ${[...missing].join(", ")}.`
               : "One or more of the selected prescriptions is missing information. Please fix and try again.",
           );
-        if (!(await mayPrint(ready.map(drugOf)))) return false;
+        if (!(await mayGoOnPaper(ready))) return false;
         const isApart = await putOnPaper(ready.length === 1 ? "Rx" : "RxMulti", ready, lists);
         const skipped = prescriptions.filter((one) => !one.ProvNum);
         const isOne = ready.length === 1;
@@ -141,7 +176,7 @@ export function usePrinting(PatNum: number, ClinicNum: number | null, mayPrint: 
     printInstructions: async (prescription) => {
       await run(async () => {
         if (!lists) throw new NotPrinted("The practice's layouts aren't here yet. Try it again in a moment.");
-        if (!(await mayPrint([drugOf(prescription)]))) return false;
+        if (!(await mayGoOnPaper([prescription]))) return false;
         await putOnPaper("RxInstruction", [prescription], lists);
         return true;
       });
