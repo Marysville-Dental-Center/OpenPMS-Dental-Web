@@ -32,7 +32,7 @@ export const lists = {
     ["EX001", "Sample filling"],
     ["EX002", "Sample crown"],
     ["EX003", "Sample build-up"],
-    ["EX004", "Sample cleaning"],
+    ["EX004", "Sample cleaning of all teeth and their roots, for each quadrant"],
     ["EX005", "Desensitizing"],
   ].map(([ProcCode, Descript], at) => ({ CodeNum: 9001 + at, ProcCode, Descript, AbbrDesc: Descript })),
   Accounts: [
