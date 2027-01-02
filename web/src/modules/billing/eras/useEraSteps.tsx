@@ -294,7 +294,8 @@ export function useEraSteps({
       const isAll = await isAllOnPayments(claims, missing);
       if (isAll) return setWrong(rules.nothingToFinalize);
       const left = rules.stillToEnter(claims);
-      const isUnsure = isAll === null && rules.countsAsFinalized(era);
+      // What is on no payment yet may be another check's, typed since then.
+      const isUnsure = rules.countsAsFinalized(era);
       if (left.length > 0 || isUnsure) {
         const more = left.length - mostLines;
         const lines = [

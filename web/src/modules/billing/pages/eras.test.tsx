@@ -207,8 +207,33 @@ test("a claim that an earlier check has paid: the ERA counts as finalized, and i
   await waitFor(() => expect(of("GET /claims/501/Edit").length).toBeGreaterThan(0));
   expect(button.getAttribute("aria-disabled")).not.toBe("true");
   press("Finalize Payment");
-  press("Yes", await screen.findByRole("dialog"));
+  const question = await screen.findByRole("dialog", { name: "Finalize the payment anyway?" });
+  press("Yes", question);
   await waitFor(() => expect(of("POST /etranss/700/Finalize")).toHaveLength(1));
+});
+
+test("money that was typed since the ERA was finalized goes on a payment of its number only after a question", async () => {
+  const { of } = open(one, {
+    has,
+    instead: ({ name }) => {
+      const Sums = { InsPayEst: 0, InsPayAmt: 115.6, WriteOffEst: 0, WriteOff: 0 };
+      const more = { MatchKind: "Attached", Claim: matched(501, { ClaimStatus: "R" }), IsEntered: true } as const;
+      const Claims = [eraClaim(10, { ...more, Paid: 105.6, Sums })];
+      if (name === "GET /etranss/700/Era")
+        return era({ Message: message({ Claims }), Summary: { Status: "Finalized" } as never });
+      if (name !== "GET /claims/501/Edit") return undefined;
+      const typed = { Status: "Supplemental", InsPayAmt: 10, ClaimPaymentNum: null };
+      return { ClaimNum: 501, ClaimProcs: [{ Status: "Received", InsPayAmt: 105.6, ClaimPaymentNum: 7 }, typed] };
+    },
+  });
+  await claims();
+  press("Finalize Payment");
+  const question = await screen.findByRole("dialog", { name: "Finalize the payment anyway?" });
+  within(question).getByText(/This ERA counts as finalized.*A new one takes what is on none yet\./);
+  expect(document.activeElement?.textContent).toBe("No");
+  press("No", question);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(of("POST /etranss/700/Finalize")).toHaveLength(0);
 });
 
 test("who enters this ERA's payment once more isn't told that the first was another ERA's", async () => {
