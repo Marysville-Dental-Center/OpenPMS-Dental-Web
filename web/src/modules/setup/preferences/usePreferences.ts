@@ -10,10 +10,10 @@ import { useUnsaved } from "../../../app/panel";
 import { type Permission, useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { useAsk } from "../../../ui/Dialog";
+import { useToday } from "../../../ui/dates";
 import { type SignIn, useTypeSignIns } from "../account/signIns";
 import { faultText, useListsAgain } from "../asking";
 import { codeOf } from "../codes";
-import { dayIn } from "./day";
 import {
   conflictsIn,
   type Draft,
@@ -56,6 +56,7 @@ export function usePreferences(right: Permission = "Setup", within?: string) {
   const tell = useTell();
   const again = useListsAgain();
   const typeSignIns = useTypeSignIns();
+  const today = useToday();
   const send = useSave("savePreferences");
   const phones = useSave("rebuildPatientPhoneIndex");
   const lockTimes = useSave("lockAllAppointmentTimes");
@@ -88,7 +89,7 @@ export function usePreferences(right: Permission = "Setup", within?: string) {
   const put = (row: Row, value: string) => {
     const also = row.kind === "switch" ? (row.also?.(isOn(row, value)) ?? {}) : {};
     // Turning the reminder on again begins a new month.
-    const next = value === "" && row.name === reminder ? dayIn() : value;
+    const next = value === "" && row.name === reminder ? today : value;
     setDraft((old) =>
       Object.entries(also).reduce(
         (all, [name, one]) => {

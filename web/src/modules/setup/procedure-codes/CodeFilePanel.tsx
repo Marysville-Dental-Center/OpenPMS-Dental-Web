@@ -6,9 +6,9 @@ import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { useAsk } from "../../../ui/Dialog";
+import { useToday } from "../../../ui/dates";
 import { Panel } from "../../../ui/Panel";
 import { faultText, useListsAgain } from "../asking";
-import { dayIn } from "../preferences/day";
 import { isYearEnd, type Plan, planOf, type ReadCodes, readCodes, textOf } from "./codeFile";
 import type { Code, Def } from "./list";
 import styles from "./ProcedureCodes.module.css";
@@ -29,6 +29,7 @@ export function CodeFilePanel({
   const again = useListsAgain();
   const tell = useTell();
   const ask = useAsk();
+  const today = useToday();
   const plan = read && planOf(read.rows, codes, categories);
   const work = plan ? plan.adds + (plan.request.Changes?.length ?? 0) : 0;
   const take = async (file: File | undefined) => {
@@ -38,7 +39,6 @@ export function CodeFilePanel({
   };
   const store = async () => {
     if (!plan) return;
-    const today = dayIn();
     if (isYearEnd(today)) {
       const text = `Codes from next year's code set are not valid until January 1, ${Number(today.slice(0, 4)) + 1}. Claims that use them before then could be rejected.`;
       if (!(await ask({ title: "Import the D codes anyway?", text, yes: "Import them", isCareful: true }))) return;
