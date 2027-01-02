@@ -200,7 +200,11 @@ test("many patients are reassigned in parts of a thousand, and if one fails it s
     if (Run && count === stopsAt) throw Object.assign(new Error("Not now"), { status: 409, code: "conflict" });
     return { Run, Patients };
   };
-  const sent = () => asked.filter(({ name, body }) => name === way && body.Run).map(({ body }) => body.Patients.length);
+  const sent = () =>
+    asked.flatMap(({ name, body }) => {
+      const { Run, Patients } = (body ?? {}) as Given;
+      return name === way && Run ? [Patients?.length] : [];
+    });
   await screen.findByRole("table", { name: "Providers" });
   fireEvent.click(screen.getByLabelText("Select GRAY"));
   const reassigns = async () => {
