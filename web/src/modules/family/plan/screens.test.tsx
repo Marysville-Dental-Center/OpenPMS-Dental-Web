@@ -394,6 +394,52 @@ test("another plan from the list takes the place of this one, and the subscriber
   expect(save?.headers.get("If-Match")).toBe('"6"');
 });
 
+test("the list of plans comes in the order that one chooses, and finds a plan by its number too", async () => {
+  const plan = { ...carriers[1], GroupName: "Other", EmpName: null, SubscriberCount: 1, TrojanID: "T-7" };
+  others["GET /insplans/Shown"] = (say) =>
+    say(200, { Items: [{ ...plan, PlanNum: 6, NoSendElect: "NoSendElect", IsHidden: true }], Count: 1 });
+  const last = () => Object.fromEntries(sent("GET /insplans/Shown").at(-1)?.query ?? []);
+  const heads = () => screen.getAllByRole("columnheader").map((one) => one.textContent);
+  open();
+  expect(await screen.findByText("Insurance Plan ID")).toBeTruthy();
+  expect(screen.queryByLabelText("Trojan ID")).toBeNull();
+  await press("Pick From List");
+  await screen.findByText("Other");
+  expect(last()).toMatchObject({ OrderBy: "Employer", EmpName: "Example Works" });
+  expect(heads()).toContain("noE");
+  expect(heads()).not.toContain("Hidden");
+  expect(heads()).not.toContain("TrojanID");
+  expect(screen.queryByLabelText("Trojan ID")).toBeNull();
+  fireEvent.click(screen.getByRole("radio", { name: "By carrier" }));
+  await type("Ins Plan ID", "6");
+  fireEvent.click(await screen.findByLabelText("Show Hidden"));
+  await waitFor(() => expect(last()).toMatchObject({ OrderBy: "Carrier", PlanNumHas: "6", WithHidden: "true" }));
+  expect(heads()).toContain("Hidden");
+  await expectNoAxeFaults(document.body);
+});
+
+test("the Trojan ID stands with the plan and in the list only where the practice uses Trojan", async () => {
+  rows.Programs = [{ ProgramNum: 1, ProgName: "Trojan", Enabled: true }] as never;
+  others["GET /insplans/Shown"] = (say) =>
+    say(200, { Items: [{ ...carriers[1], PlanNum: 6, GroupName: "Other", TrojanID: "T-7" }], Count: 1 });
+  try {
+    open();
+    await type("Trojan ID", "T-1");
+    await press("Save");
+    expect((await saved()).body).toMatchObject({ Plan: { TrojanID: "T-1" } });
+    await press("Pick From List");
+    expect(await screen.findByText("T-7")).toBeTruthy();
+    await type("Trojan ID", "T-7");
+    await waitFor(() => expect(sent("GET /insplans/Shown").at(-1)?.query.get("TrojanID")).toBe("T-7"));
+    cleanup();
+    edit = editOf({ PatPlan: null, InsSub: null, Patient: null });
+    open("/insurance/plans/5");
+    expect((await field("Trojan ID")).readOnly).toBe(true);
+  } finally {
+    rows.Programs = [] as never;
+  }
+});
+
 test("Request benefits leads to the patient's eligibility with this coverage, and asks about what isn't saved", async () => {
   open();
   await type("Group Num", "1002");

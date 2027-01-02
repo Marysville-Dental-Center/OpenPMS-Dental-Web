@@ -6,7 +6,7 @@ import { defsOf, isPrefOn, type ListRows, prefOf } from "../../../app/lists";
 import { useSidePanel } from "../../../app/panel";
 import { useRights } from "../../../app/rights";
 import { Button } from "../../../ui/Button";
-import { Card } from "../../../ui/Card";
+import { Card, Facts } from "../../../ui/Card";
 import { useAsk } from "../../../ui/Dialog";
 import { CheckField, ChoiceField, Fields, NoteField, TextField } from "../../../ui/Field";
 import { MoneyField } from "../../../ui/MoneyField";
@@ -20,6 +20,7 @@ import {
   changeType,
   chooseFeeSchedule,
   type Draft,
+  hasTrojan,
   type PlanType,
   payersOf,
   planTypeNames,
@@ -85,8 +86,10 @@ export function PlanCard({ form, onPick }: { form: PlanForm; onPick: ReactNode }
     if (question && !(await ask({ title: planTypeNames[next], text: question, yes: "Yes", no: "No" }))) return;
     change((before) => changeType(before, next, lists.Prefs));
   };
+  const { InsSub, Plan: stored } = form.edit;
   return (
     <Card title="Plan" icon="insurance" actions={onPick}>
+      {stored.PlanNum && <Facts facts={[{ name: "Insurance Plan ID", value: String(stored.PlanNum) }]} />}
       <Fields>
         <div className={styles.field}>
           <TextField
@@ -121,6 +124,16 @@ export function PlanCard({ form, onPick }: { form: PlanForm; onPick: ReactNode }
             readOnly={readOnly}
             checked={Plan.IsMedical}
             onChange={(IsMedical) => set({ IsMedical })}
+          />
+        )}
+        {hasTrojan(lists.Programs) && (
+          // As there, it can only be read where the plan was opened without a subscriber.
+          <TextField
+            label="Trojan ID"
+            maxLength={100}
+            readOnly={readOnly || !InsSub}
+            value={Plan.TrojanID}
+            onChange={(TrojanID) => set({ TrojanID })}
           />
         )}
         <NoteField

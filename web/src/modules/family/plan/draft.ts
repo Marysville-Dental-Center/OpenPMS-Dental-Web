@@ -245,6 +245,10 @@ export function changeType(draft: Draft, next: PlanType, prefs: PrefRows): Draft
 
 // ---- Fee schedules ----
 
+/** The practice uses Trojan, whose number for a plan stands with the plan then. */
+export const hasTrojan = (programs: readonly { ProgName: string; Enabled: boolean }[]): boolean =>
+  programs.some((one) => one.ProgName === "Trojan" && one.Enabled);
+
 /** The practice uses the Blue Book, and this plan can: its own estimates from what the carrier paid before. */
 export const canBlueBook = ({ Plan }: Draft, prefs: PrefRows): boolean =>
   Plan.PlanType === "" && prefOf(prefs, "AllowedFeeSchedsAutomate") === "2";

@@ -22,14 +22,14 @@ At the left the sections, in the middle the chosen one, at the right the patient
 
 | Section | Content |
 | --- | --- |
-| Plan | Employer, type, group, note; the carrier with its electronic ID and address |
+| Plan | The plan's ID, employer, type, group, note, and the Trojan ID where the practice uses Trojan; the carrier with its electronic ID and address |
 | Benefits | See below; they take the place of the patient's cards too |
 | Fee schedules | The plan's own, co-pays or fixed benefits, out of network or Blue Book, amounts per visit |
 | Other Ins Info | How claims are made: form, COB rule, filing code, exclusions, write-offs |
 | Ortho | Only when the practice uses it (`OrthoEnabled`) |
 | Subst Codes | The codes that are paid as a cheaper one. What the practice has for every plan stands there too; a change of it is this plan's own from then on |
 | Subscribers | Who else is on the plan |
-| Audit Trail | The changes of the last month, or of other days. A deleted benefit is one line with its fields below |
+| Audit Trail | The changes of the last month, or of other days. A deleted benefit is one line with its fields below. Logs from before version 17.3.22 have no description, and a line says so |
 
 ## What one can do
 
@@ -41,6 +41,7 @@ At the left the sections, in the middle the chosen one, at the right the patient
 - **Electronic ID** says below the field whose it is, or that no payer in the list has it.
 - **Request benefits** leads to [Eligibility](eligibility.md) of the patient, with this coverage chosen; unsaved changes are asked about first. It is off without a coverage, and for new insurance until it is saved.
 - **Pick From List**: another plan of the practice instead of this one; who is covered and by which ID stays. **Blank Plan** begins an empty one. Nothing is stored before Save.
+  The list is asked for by employer, carrier, group and plan ID (`PlanNumHas`), and by Trojan ID where the practice uses Trojan. It comes by employer or by carrier (`OrderBy`), all its pages in that order, until somebody sorts by a column. With **Show Hidden** a column says which ones are hidden.
 - **Edit** beside the patient: ID, dates, relationship, order, assignment, release. **Change** of the subscriber is refused while there are claims, unless the practice allows it always (`SubscriberAllowChangeAlways`). It offers the subscriber's family, and under **More patients** anybody.
 - **Drop** ends the coverage and keeps the plan. **Delete** takes the subscription when others are on the plan, else the plan. Both ask, and lead back to the patient's insurance. Both go with the version that was there when one was asked: what a colleague has changed since then is not taken along.
 

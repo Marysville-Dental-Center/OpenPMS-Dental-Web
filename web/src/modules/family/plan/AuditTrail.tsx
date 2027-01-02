@@ -64,6 +64,7 @@ export function AuditTrail({ PlanNum }: { PlanNum: number }) {
           <DateField label="From" value={from} onChange={(value, wrong) => wrong === null && setFrom(value)} />
           <DateField label="To" value={to} onChange={(value, wrong) => wrong === null && setTo(value)} />
         </Fields>
+        <p className={styles.quiet}>Logs generated prior to version 17.3.22 will not display descriptions.</p>
         {answer ? (
           <div className={styles.rows}>
             <Grid

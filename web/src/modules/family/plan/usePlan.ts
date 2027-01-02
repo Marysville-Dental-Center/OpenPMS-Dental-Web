@@ -48,6 +48,7 @@ const names = [
   "CovCats",
   "CovSpans",
   "CodeGroups",
+  "Programs",
 ] as const;
 export type PlanLists = Lists<(typeof names)[number]>;
 export const usePlanLists = () => useLists(...names);
