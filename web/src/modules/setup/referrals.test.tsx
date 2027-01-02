@@ -8,6 +8,7 @@ import {
   draftOf,
   entriesShown,
   isOfClinic,
+  needsTrust,
   ofPatient,
   phoneShown,
   phoneStored,
@@ -191,4 +192,56 @@ test("without the permission to change one the title says so, and in Canada the 
   for (const name of ["Province", "Postal Code"]) expect(screen.getByLabelText(name)).toBeTruthy();
   expect(screen.getByRole("button", { name: "View CDA Number" })).toBeTruthy();
   expect(screen.queryByLabelText("It is")).toBeNull();
+});
+
+test("an address is trusted before the source is saved, and nothing is saved when it can't be", async () => {
+  const { last, routes, asked } = openAt("/lists/referrals", { has: [...has, "EmailSend"] });
+  let isFound = false;
+  routes["POST /api/v1/emailaddresses/Trust"] = (_user, { Address }) => {
+    if (!isFound) throw Object.assign(new Error("None"), { status: 422, code: "no_certificate_found" });
+    return { Items: [{ Address, Trusted: true, UntrustedCount: 0 }] };
+  };
+  fireEvent.click(await screen.findByRole("button", { name: "Example" }));
+  fireEvent.change(await screen.findByLabelText("E-mail"), { target: { value: "chris@direct.example.com" } });
+  fireEvent.click(screen.getByLabelText(/^E-mail Trust for Direct/));
+  press("Save");
+  await screen.findByText(/unable to locate the public certificate/);
+  expect(last("PUT /api/v1/referrals/{}")).toBeUndefined();
+  isFound = true;
+  press("Save");
+  await waitFor(() =>
+    expect(last("PUT /api/v1/referrals/{}")?.body).toEqual({
+      EMail: "chris@direct.example.com",
+      IsTrustedDirect: true,
+    }),
+  );
+  expect(last("POST /api/v1/emailaddresses/Trust")?.body).toEqual({ Address: "chris@direct.example.com" });
+  expect(asked.filter(({ name }) => name.endsWith("/Trust"))).toHaveLength(2);
+  const was = { ...draftOf({ EMail: "a@example.com", IsTrustedDirect: true }) };
+  expect(needsTrust({ ...was, Note: "x" }, was)).toBe(false);
+  expect(needsTrust({ ...was, EMail: "b@example.com" }, was)).toBe(true);
+  expect(needsTrust({ ...was, IsTrustedDirect: false }, was)).toBe(false);
+});
+
+test("a patient who is inactive is found in Select Patient, and becomes a source", async () => {
+  const { last, routes } = openAt("/lists/referrals", { has });
+  const person = { PatNum: 655, LName: "Gone", FName: "Ben", PatStatus: "Inactive", MayOpen: true };
+  routes["POST /api/v1/patients/Search"] = (_user, given) => ({
+    Items: given.IncludeInactive ? [person] : [],
+    HasMore: false,
+  });
+  routes["GET /api/v1/patients/{}"] = () => person;
+  await screen.findByRole("button", { name: "Website" });
+  press("Add");
+  fireEvent.click(await screen.findByRole("button", { name: "Select Patient..." }));
+  fireEvent.click(await screen.findByRole("button", { name: "More fields" }));
+  const select = within(screen.getByRole("complementary", { name: "Select Patient" }));
+  fireEvent.click(await select.findByLabelText("Show Inactive Patients"));
+  fireEvent.change(select.getAllByRole("searchbox")[0] as HTMLElement, { target: { value: "Gone" } });
+  await select.findByText("Inactive");
+  fireEvent.click(select.getByRole("button", { name: "Select" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Take this patient" }));
+  await screen.findByText(/^This referral is a patient/);
+  press("Save");
+  await waitFor(() => expect(last("POST /api/v1/referrals")?.body).toMatchObject({ PatNum: 655, LName: "Gone" }));
 });

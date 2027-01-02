@@ -1406,6 +1406,7 @@ testPostalAddressCheck
 testPostcardAccount
 testSystemProgramLink
 transferClaimsPayAsTotal
+trustEmailCorrespondent
 unarchiveTaskList
 undoClaimSends
 undoFinanceCharges

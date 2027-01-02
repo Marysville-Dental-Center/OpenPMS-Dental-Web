@@ -30,6 +30,8 @@ import {
   entriesShown,
   type NewEntry,
   nameOf,
+  needsTrust,
+  notTrusted,
   phoneTyped,
   referralFault,
   type Source,
@@ -118,6 +120,7 @@ function Form({
   const create = useSave("createReferral");
   const update = useSave("updateReferral");
   const log = useSave("createCommlogs");
+  const trust = useSave("trustEmailCorrespondent");
   /** Once it is there: a new one too, when only its communications couldn't be saved. */
   const stored = useRef(number ? { ReferralNum: number, etag, was: first } : null);
   const ask = useAsk();
@@ -128,6 +131,17 @@ function Form({
 
   const save = async (draft: Draft): Promise<string | null | undefined> => {
     const ClinicNums = [...draft.clinics];
+    // Before anything is stored: an address that isn't trusted is corrected first.
+    if (needsTrust(draft, stored.current?.was)) {
+      const Address = draft.EMail.trim();
+      if (!Address) return notTrusted;
+      const trusted = await trust.save({ Body: { Address } });
+      if (!trusted.ok) {
+        const isUnknown = trusted.error instanceof ApiError && trusted.error.code === "no_certificate_found";
+        return isUnknown ? notTrusted : faultText(trusted.error);
+      }
+      if (!trusted.data.Items[0]?.Trusted) return notTrusted;
+    }
     if (stored.current) {
       const { ReferralNum, was } = stored.current;
       const isMoved = JSON.stringify(draft.clinics) !== JSON.stringify(was.clinics);
@@ -191,6 +205,12 @@ function Form({
     { kind: "text", name: "Telephone", label: "Phone", typed: phone },
     { kind: "text", name: "Phone2", label: "Other Phone", maxLength: 30, typed: phone },
     { kind: "text", name: "EMail", label: "E-mail" },
+    {
+      kind: "switch",
+      name: "IsTrustedDirect",
+      label: "E-mail Trust for Direct",
+      ...(!may("EmailSend") && { hint: "To trust an address needs the permission Email Send" }),
+    },
     { kind: "text", name: "NationalProvID", label: "National Provider ID" },
     { kind: "text", name: "Address", label: "Address", maxLength: 100 },
     { kind: "text", name: "Address2", label: "Address2", maxLength: 100 },
@@ -273,7 +293,7 @@ function Form({
       readOnly={readOnly}
       faultOf={(draft) => referralFault(draft, first)}
       onSave={save}
-      isSaving={create.isSaving || update.isSaving || log.isSaving}
+      isSaving={trust.isSaving || create.isSaving || update.isSaving || log.isSaving}
       onClose={onClose}
       buttons={() =>
         remove &&

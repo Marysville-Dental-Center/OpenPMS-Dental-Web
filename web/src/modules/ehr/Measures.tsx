@@ -4,11 +4,15 @@ import type { ReactNode } from "react";
 import { useNow, useTimeAt } from "../../app/clock";
 import { useApi } from "../../app/data";
 import { Link } from "../../app/Link";
+import { useTell } from "../../app/notice";
 import { useSidePanel } from "../../app/panel";
 import { useOpenPanel } from "../../app/panels";
+import { troubleOf } from "../../app/problems";
+import { useRights } from "../../app/rights";
 import { useSave } from "../../app/saving";
 import { Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
+import { useToday } from "../../ui/dates";
 import { Fields, NoteField } from "../../ui/Field";
 import styles from "./Ehr.module.css";
 import { type EventType, eventsOf, type MeasureEvent, type Part, spaced } from "./ehr";
@@ -30,6 +34,17 @@ export function Measures({ PatNum }: { PatNum: number }) {
   const { open, close } = useSidePanel();
   const way = (to: string, text: string): ReactNode => <Link to={to}>{text}</Link>;
   const own = `/patients/${PatNum}`;
+  const { missing } = useRights();
+  const today = useToday();
+  const tell = useTell();
+  const attach = useSave("createRefAttach");
+  /** A patient who comes from another doctor has medications to reconcile: FormEHR asks who it was before it. */
+  const refer = async ({ ReferralNum, IsDoctor }: { ReferralNum: number; IsDoctor: boolean }) => {
+    const Body = { PatNum, ReferralNum, RefType: "RefFrom", RefDate: today, IsTransitionOfCare: IsDoctor } as const;
+    const added = await attach.save({ Body });
+    if (added.ok) tell({ kind: "done", text: "The referring doctor is added to the patient's referrals." });
+    else tell({ kind: "danger", text: troubleOf(added.error).title });
+  };
   const medical = (text: string) => way(`${own}/medical`, text);
   const part = (id: Part, text: string) => way(`${own}/ehr?part=${id}`, text);
   const rows: readonly { name: string; where: ReactNode }[] = [
@@ -39,7 +54,21 @@ export function Measures({ PatNum }: { PatNum: number }) {
     { name: "VitalSigns", where: medical("Enter vital signs") },
     { name: "Smoking", where: medical("Edit smoking status") },
     { name: "FamilyHistory", where: medical("Enter family history") },
-    { name: "MedReconcile", where: way(`${own}/medical?reconcile=1`, "Medication Reconcile") },
+    {
+      name: "MedReconcile",
+      where: (
+        <>
+          {way(`${own}/medical?reconcile=1`, "Medication Reconcile")} ·{" "}
+          <Button
+            kind="link"
+            {...missing("RefAttachAdd")}
+            onPress={() => void openPanel("referrals", { doctorsOnly: true, onPick: (source) => void refer(source) })}
+          >
+            Enter referring doctor
+          </Button>
+        </>
+      ),
+    },
     {
       name: "Demographics",
       where: (

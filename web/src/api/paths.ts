@@ -1413,6 +1413,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   testPostcardAccount: ["POST", "/postcards/Test"],
   testSystemProgramLink: ["POST", "/programlinks/{ProgramNum}/Test"],
   transferClaimsPayAsTotal: ["POST", "/claimprocs/TransferPayAsTotal"],
+  trustEmailCorrespondent: ["POST", "/emailaddresses/Trust"],
   unarchiveTaskList: ["POST", "/tasklists/{TaskListNum}/Unarchive"],
   undoClaimSends: ["POST", "/etranss/UndoClaimSend"],
   undoFinanceCharges: ["POST", "/workflow/billingcharges/FinanceCharges/Undo"],

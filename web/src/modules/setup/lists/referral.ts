@@ -65,6 +65,7 @@ export interface Draft {
   Telephone: string;
   Phone2: string;
   EMail: string;
+  IsTrustedDirect: boolean;
   Address: string;
   Address2: string;
   City: string;
@@ -125,6 +126,7 @@ export const draftOf = (row: Partial<Schemas["Referral"]>, clinics: readonly num
   Telephone: phoneShown(row.Telephone ?? ""),
   Phone2: row.Phone2 ?? "",
   EMail: row.EMail ?? "",
+  IsTrustedDirect: row.IsTrustedDirect ?? false,
   Address: row.Address ?? "",
   Address2: row.Address2 ?? "",
   City: row.City ?? "",
@@ -170,6 +172,14 @@ export const referralFault = ({ LName, Telephone, SSN, isWriting }: Draft, first
   if (!LName) return "Please enter a last name.";
   return SSN !== first.SSN && ssnStored(SSN).length > 9 ? "SSN or TIN has nine digits, without dashes." : null;
 };
+
+/** An address that shall be trusted and isn't yet. Nobody is asked again about one that stayed as it was. */
+export const needsTrust = (draft: Draft, was: Draft | undefined): boolean =>
+  draft.IsTrustedDirect && !(was?.IsTrustedDirect && was.EMail === draft.EMail);
+export const notTrusted =
+  "You elected to trust this email address for Direct messaging. Adding trust for the address failed, because we were unable to locate the public " +
+  "certificate for the address. Check that the email address is correctly typed and is a valid Direct messaging address, then try again. " +
+  "Otherwise, uncheck E-mail Trust for Direct.";
 
 /** Only what was changed, as the API has it. */
 export function changeOf(draft: Draft, first: Draft): Omit<Partial<Draft>, "clinics" | "entries" | "isWriting"> {

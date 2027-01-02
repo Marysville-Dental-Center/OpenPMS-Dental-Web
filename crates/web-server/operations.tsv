@@ -1406,6 +1406,7 @@ POST	/programs/AddressCheckTest	testPostalAddressCheck	save
 POST	/postcards/Test	testPostcardAccount	save
 POST	/programlinks/{ProgramNum}/Test	testSystemProgramLink	save
 POST	/claimprocs/TransferPayAsTotal	transferClaimsPayAsTotal	save
+POST	/emailaddresses/Trust	trustEmailCorrespondent	save
 POST	/tasklists/{TaskListNum}/Unarchive	unarchiveTaskList	save
 POST	/etranss/UndoClaimSend	undoClaimSends	save
 POST	/workflow/billingcharges/FinanceCharges/Undo	undoFinanceCharges	save

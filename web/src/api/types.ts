@@ -3521,6 +3521,7 @@ export interface Operations {
   testPostcardAccount: { Body: { ClinicNum: number; ApiKey?: string; ApiSecret?: string; Environment?: "Sandbox" | "Production"; ChildReference?: string }; Answer: Schemas["PostcardAccountTested"] };
   testSystemProgramLink: { Path: { ProgramNum: number }; Body: Schemas["SystemProgramLinkTestRequest"]; Answer: Schemas["SystemProgramLinkTest"] };
   transferClaimsPayAsTotal: { Body: { PatNum: number; LogText?: string; ClinicNum?: number | null }; Answer: { Inserted: Array<Schemas["ClaimProc"]>; ProcNumsMade?: Array<number>; PaymentNums?: Array<number>; PaySplitNums?: Array<number> } };
+  trustEmailCorrespondent: { Body: { Address?: string | null; EmailAttachNum?: number | null }; Answer: Schemas["EmailTrustList"] };
   unarchiveTaskList: { Path: { TaskListNum: number }; Body: {  }; Answer: Schemas["TaskListSaved"] };
   undoClaimSends: { Body: { EtransNums: Array<number> }; Answer: { ClaimNums: Array<number> } };
   undoFinanceCharges: { Body: { Kind: "Finance" | "Billing"; ChargeDate: string }; Answer: Schemas["WorkflowBillingChargeRun"] };

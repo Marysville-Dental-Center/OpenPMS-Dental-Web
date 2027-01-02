@@ -597,6 +597,39 @@ test("summaries: when one was given, sent and received, and a received one is de
   expect(await screen.findByText("No clinical summary is recorded as given to the patient.")).toBeTruthy();
 });
 
+test("for the medication reconcile a referring doctor is added, and nobody else", async () => {
+  const source = (ReferralNum: number, LName: string, IsDoctor: boolean) => ({
+    ...{ ReferralNum, LName, IsDoctor, FName: "", MName: "", Title: "", BusinessName: "", Note: "", PatNum: null },
+    ...{ Specialty: null, IsHidden: false, IsPreferred: false },
+  });
+  const { of } = open(at("measures"), {
+    more: { Referrals: [source(5, "Website", false), source(6, "Specimen", true)], Clinics: [], SheetDefs: [] },
+    instead: ({ name }) => {
+      if (name === "POST /refattaches") return { RefAttachNum: 1 };
+      if (name !== "GET /auth/me") return undefined;
+      const Permissions = ["ChartModule", "RefAttachAdd"].map((PermType) => ({ PermType }));
+      return { User: { UserNum: 1 }, Clinics: { Enabled: false, ClinicNums: [] }, Permissions };
+    },
+  });
+  await press("Enter referring doctor", await table("Measures"));
+  const list = await panel("Select Referral");
+  const mark = async (text: string) =>
+    act(
+      async () =>
+        void fireEvent.pointerDown(await list.findByText(text), { pointerType: "mouse", button: 0, pointerId: 1 }),
+    );
+  await mark("Website");
+  await press("OK", list);
+  expect(list.getByText("Please select a doctor referral.")).toBeTruthy();
+  expect(of("POST /refattaches")).toHaveLength(0);
+  await mark("Specimen");
+  await press("OK", list);
+  await waitFor(() => expect(of("POST /refattaches")).toHaveLength(1));
+  expect((of("POST /refattaches")[0] as Asked).body).toEqual({
+    ...{ PatNum: 912, ReferralNum: 6, RefType: "RefFrom", RefDate: "2026-12-31", IsTransitionOfCare: true },
+  });
+});
+
 test("an explanation for the measures begins with the last one's words, and belongs to no patient", async () => {
   const { of } = open(at("measures"));
   const measures = await table("Measures");

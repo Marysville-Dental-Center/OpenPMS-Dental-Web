@@ -4,6 +4,7 @@
 import { useMemo, useState } from "react";
 import type { PanelProps } from "../../../app/panels";
 import { useRights } from "../../../app/rights";
+import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { token } from "../../../ui/colors";
 import { useAsk } from "../../../ui/Dialog";
@@ -24,7 +25,11 @@ import { useSources } from "../lists/useSources";
 declare module "../../../app/panels" {
   interface PanelInputs {
     /** Somebody chooses a source, adds one or changes one. The panel closes first, and then `onPick` gets the one that was chosen. */
-    referrals: { onPick: (source: { ReferralNum: number; IsDoctor: boolean }) => void };
+    referrals: {
+      onPick: (source: { ReferralNum: number; IsDoctor: boolean }) => void;
+      /** Only a doctor can be taken. */
+      doctorsOnly?: boolean;
+    };
   }
 }
 
@@ -39,7 +44,7 @@ const none: ReadonlySet<Key> = new Set();
 const keyOf = (row: Referral) => row.ReferralNum;
 const first = { why: "Please select a referral first" };
 
-export default function SelectReferral({ inputs: { onPick }, onClose }: PanelProps<"referrals">) {
+export default function SelectReferral({ inputs: { onPick, doctorsOnly = false }, onClose }: PanelProps<"referrals">) {
   const { rows, error, refetch, sieve, specialtyOf, shared, referrals, remove } = useSources();
   const { missing } = useRights();
   const ask = useAsk();
@@ -48,7 +53,9 @@ export default function SelectReferral({ inputs: { onPick }, onClose }: PanelPro
   const [selected, setSelected] = useState(none);
   const found = useMemo(() => (rows ?? []).filter((row) => has(wordsIn(row), typed)), [rows, typed]);
   const marked = found.find((row) => selected.has(keyOf(row)));
+  const [fault, setFault] = useState<string>();
   const take = ({ ReferralNum, IsDoctor }: Source) => {
+    if (doctorsOnly && !IsDoctor) return setFault("Please select a doctor referral.");
     onClose();
     onPick({ ReferralNum, IsDoctor });
   };
@@ -99,6 +106,7 @@ export default function SelectReferral({ inputs: { onPick }, onClose }: PanelPro
     <Panel
       title="Select Referral"
       isWide
+      message={fault && <Bar kind="danger">{fault}</Bar>}
       onClose={onClose}
       hasCancel
       buttons={
@@ -133,7 +141,10 @@ export default function SelectReferral({ inputs: { onPick }, onClose }: PanelPro
             rowKey={keyOf}
             selection="one"
             selected={selected}
-            onSelect={setSelected}
+            onSelect={(next) => {
+              setSelected(next);
+              setFault(undefined);
+            }}
             onOpen={(row) => edit(row)}
             rowLook={(row) => (row.IsHidden ? { ink: token("--text-secondary") } : undefined)}
             startsCompact
