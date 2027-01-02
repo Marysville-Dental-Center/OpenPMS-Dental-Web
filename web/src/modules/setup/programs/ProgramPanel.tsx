@@ -157,6 +157,7 @@ export function ProgramPanel({
     <Panel
       title={whole ? window.title : "New Program Link"}
       about={whole ? [whole.ProgDesc, whole.ProgName].filter(Boolean).join(" · ") : "A link of your own."}
+      hasCancel
       onClose={onClose}
       message={fault && <p role="alert">{fault}</p>}
       buttons={
@@ -170,7 +171,6 @@ export function ProgramPanel({
           >
             Save
           </Button>
-          <Button onPress={onClose}>Cancel</Button>
           {whole && !whole.ProgName && !isLocked && (
             <Button kind="danger" onPress={() => void remove()}>
               Delete

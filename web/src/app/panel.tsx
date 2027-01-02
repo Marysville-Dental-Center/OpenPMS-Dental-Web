@@ -14,8 +14,8 @@ import {
   useState,
 } from "react";
 import { CoveredBy } from "../ui/covered";
-import { useAsk } from "../ui/Dialog";
-import { PanelEnd, PanelTells } from "../ui/Panel";
+import { type Question, useAsk } from "../ui/Dialog";
+import { PanelEnd, PanelLeave, PanelTells } from "../ui/Panel";
 import { WrongFields, WrongFieldsOf } from "../ui/wrong";
 
 export interface Opening {
@@ -72,6 +72,10 @@ interface Place {
   isInDoubt?: boolean;
   /** What is lost, where that is more than what was typed: "3 photos aren't in the chart yet." */
   text?: string | undefined;
+  /** Closing the panel puts it right by itself: only another way out is asked about. */
+  isPutRight?: boolean | undefined;
+  /** In place of the usual question: for what runs or is half done, which nobody has typed. */
+  question?: (() => Question | undefined) | undefined;
   /** The panel itself says it, by its `isUnsaved`. A form in it that says it too knows more about it, so then only that one counts. */
   isOfPanel?: boolean;
   /** It stays from page to page, and from patient to patient, as long as one is signed in. */
@@ -108,20 +112,37 @@ export function useMayLeave(): () => Promise<boolean> {
 /**
  * A form says whether it has something that isn't saved. Nobody leaves it then without being asked. One form on several pages says under
  * which address they are (`within: "/setup/preferences"`): from one to the other nobody is asked. `text` says what is lost. `isKept`: it stays
- * wherever one goes, and only closing the tab, loading the page anew and logging off lose it.
+ * wherever one goes, and only closing the tab, loading the page anew and logging off lose it. `question` takes the place of the usual one for
+ * what only runs. `isPutRight`: the panel's own closing sees to it, so that its X asks nothing about it.
  */
 export function useUnsaved(
   isUnsaved: boolean,
-  { within, text, isKept = false }: { within?: string; text?: string | undefined; isKept?: boolean } = {},
+  {
+    within,
+    text,
+    question,
+    isPutRight,
+    isKept = false,
+  }: {
+    within?: string;
+    text?: string | undefined;
+    question?: Question | undefined;
+    isPutRight?: boolean;
+    isKept?: boolean;
+  } = {},
 ): void {
   const { note } = useSidePanel();
   const panel = use(InPanel);
   const form = useRef({});
+  const asked = useRef(question);
+  useLayoutEffect(() => {
+    asked.current = question;
+  });
   useLayoutEffect(() => {
     const own = form.current;
-    note(own, isUnsaved, { within, panel, text, isKept });
+    note(own, isUnsaved, { within, panel, text, isKept, isPutRight, question: () => asked.current });
     return () => note(own, false);
-  }, [isUnsaved, note, within, panel, text, isKept]);
+  }, [isUnsaved, note, within, panel, text, isKept, isPutRight]);
 }
 
 /** Without that one, wherever it stands. One that is gone already changes nothing. */
@@ -149,6 +170,11 @@ const unsaved = {
   text: "What you changed isn't saved yet.",
   yes: "Leave without saving",
   no: "Stay",
+};
+/** Each once. */
+const joined = (texts: readonly ReactNode[]): ReactNode => {
+  const all = [...new Set(texts)];
+  return all.every((one) => typeof one === "string") ? all.join(" ") : all[0];
 };
 const inDoubt = {
   title: "Leave without an answer?",
@@ -193,7 +219,10 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
       const lost = all.filter((one) => counts(one) && isLost(one));
       if (lost.length === 0) return true;
       if (lost.some(({ isInDoubt }) => isInDoubt)) return ask(inDoubt);
-      return ask({ ...unsaved, text: [...new Set(lost.map(({ text }) => text ?? unsaved.text))].join(" ") });
+      const own = lost.map(({ question }) => question?.());
+      const [first] = own;
+      if (first && own.every(Boolean)) return ask({ ...first, text: joined(own.map((one) => one?.text)) });
+      return ask({ ...unsaved, text: joined(lost.map(({ text }, at) => own[at]?.text ?? text ?? unsaved.text)) });
     },
     [ask],
   );
@@ -249,6 +278,7 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
         return false;
       };
       const tells = (form: object, is: boolean) => note(form, is, { panel: number, isOfPanel: true });
+      const mayLeaveIt = () => mayLose((place) => place.panel === number && !place.isPutRight);
       const inPanel = new WrongFields();
       fields.current.set(number, inPanel);
       const inside = (
@@ -256,7 +286,9 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
           <InPanel value={number}>
             <WrongFieldsOf value={inPanel}>
               <PanelTells value={tells}>
-                {typeof given === "function" ? given(() => closePanel(number)) : given}
+                <PanelLeave value={mayLeaveIt}>
+                  {typeof given === "function" ? given(() => closePanel(number)) : given}
+                </PanelLeave>
               </PanelTells>
             </WrongFieldsOf>
           </InPanel>
@@ -313,10 +345,18 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
     (form: object, is: boolean) => note(form, is, { panel: null, isOfPanel: true }),
     [note],
   );
+  // The page's other forms stay when it closes: so they count only where the panel doesn't say itself how it is.
+  const leavesPage = useCallback(
+    async (isUnsaved: boolean | undefined) =>
+      isUnsaved === undefined ? mayLose(({ panel: own = null }) => own === null) : !isUnsaved || ask(unsaved),
+    [mayLose, ask],
+  );
   return (
     <Context value={value}>
       <PanelTells value={tellsPage}>
-        <WrongFieldsOf value={onPageFields}>{children}</WrongFieldsOf>
+        <PanelLeave value={leavesPage}>
+          <WrongFieldsOf value={onPageFields}>{children}</WrongFieldsOf>
+        </PanelLeave>
       </PanelTells>
     </Context>
   );

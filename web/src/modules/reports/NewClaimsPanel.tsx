@@ -39,7 +39,14 @@ export function NewClaimsPanel({
   const isStopped = useRef(false);
   const { save } = useSave("createClaimsFromProcedures", { record: "the claim" });
   const choose = useChoose();
-  useUnsaved(isRunning);
+  useUnsaved(isRunning, {
+    question: {
+      title: "Leave while claims are being made?",
+      text: "Leaving doesn't stop it, and what comes of it isn't shown any more.",
+      yes: "Leave",
+      no: "Stay",
+    },
+  });
   const most = groups.reduce((sum, { count }) => sum + count, 0);
 
   /** One group, asked about until the server has no more questions. Nothing when somebody closed a question. */

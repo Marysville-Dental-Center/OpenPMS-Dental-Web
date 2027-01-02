@@ -155,3 +155,20 @@ test("one is turned on in the list, and a new one needs a name", async () => {
   await screen.findByText("General: check the operatories that may be booked online.");
   expect(last("POST /api/v1/scheduling/rules")).toBeUndefined();
 });
+
+test("Cancel asks before it loses what was typed in a rule set", async () => {
+  openAt("/setup/appointments/online", { has });
+  await screen.findByRole("switch", { name: "Enabled: Saturday opening" });
+  press("Add");
+  await screen.findByRole("heading", { name: "Add Rule Set" });
+  fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "New one" } });
+  press("Cancel");
+  await screen.findByRole("dialog", { name: "Leave without saving?" });
+  press("Stay");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(screen.getByLabelText(/^Name/)).toHaveProperty("value", "New one");
+  press("Cancel");
+  await screen.findByRole("dialog", { name: "Leave without saving?" });
+  press("Leave without saving");
+  await waitFor(() => expect(screen.queryByRole("heading", { name: "Add Rule Set" })).toBeNull());
+});

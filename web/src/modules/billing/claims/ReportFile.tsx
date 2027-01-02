@@ -56,7 +56,14 @@ export function ReportFile({ words }: { words: Words }) {
   const [done, setDone] = useState<readonly Done[]>([]);
   const input = useRef<HTMLInputElement>(null);
   const { save, isSaving } = useSave("importLegacyReport", { record: "the report" });
-  useUnsaved(isSaving);
+  useUnsaved(isSaving, {
+    question: {
+      title: "Leave while the report is being read in?",
+      text: "Leaving doesn't stop it, and what comes of it isn't shown any more.",
+      yes: "Leave",
+      no: "Stay",
+    },
+  });
   const ask = useAsk();
   const parts = useApi("getCapabilities", {}).data?.data.Parts;
   /** The server refuses a file that isn't whole, says what is missing, and takes it all the same for who wants to see it. */

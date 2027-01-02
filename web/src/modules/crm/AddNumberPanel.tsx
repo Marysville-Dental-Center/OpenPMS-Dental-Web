@@ -34,13 +34,13 @@ export function AddNumberPanel({ onClose }: { onClose: () => void }) {
   return (
     <Panel
       title="Add a number"
+      hasCancel
       onClose={onClose}
       buttons={
         <>
           <Button kind="primary" busy={isSaving} onPress={() => void done()}>
             Add and open
           </Button>
-          <Button onPress={onClose}>Cancel</Button>
         </>
       }
     >

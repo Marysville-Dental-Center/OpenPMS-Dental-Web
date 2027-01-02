@@ -3,7 +3,7 @@
 // at once what became of it. A fault that is everybody's halts the others, and whoever may have got one gets no other without a question.
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { wordsFor } from "../../../app/form";
-import { useUnsaved } from "../../../app/panel";
+import { useSidePanel, useUnsaved } from "../../../app/panel";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { useAsk } from "../../../ui/Dialog";
@@ -126,7 +126,17 @@ export function ReachPanel({
   const isDone = outcomes.size > 0 && now === null && waiting.length === 0;
   /** What one wrote can be changed until the first one has gone, or may have. */
   const isFixed = now !== null || sentCount + doubts.length > 0;
-  useUnsaved(now !== null || unmarked.length > 0 || doubts.length > 0);
+  const names = (all: readonly Receiver[]) => all.map(({ name }) => name).join(", ");
+  const unfinished = [
+    doubts.length > 0 &&
+      `Nobody knows whether these got theirs: ${names(doubts)}. Look at their messages before you write again.`,
+    unmarked.length > 0 && `These got theirs, but the list doesn't know it yet: ${names(unmarked)}.`,
+    now !== null && "It is still being sent. After the one that is on its way no other goes out.",
+  ].filter(Boolean);
+  useUnsaved(unfinished.length > 0, {
+    question: { title: "Close all the same?", text: unfinished.join(" "), yes: "Close", no: "Stay", isCareful: true },
+  });
+  const { mayLeave } = useSidePanel();
   const why = trouble
     ? trouble
     : !checked
@@ -220,17 +230,7 @@ export function ReachPanel({
   };
 
   const close = async () => {
-    const names = (all: readonly Receiver[]) => all.map(({ name }) => name).join(", ");
-    const open = [
-      doubts.length > 0 &&
-        `Nobody knows whether these got theirs: ${names(doubts)}. Look at their messages before you write again.`,
-      unmarked.length > 0 && `These got theirs, but the list doesn't know it yet: ${names(unmarked)}.`,
-      now !== null && "It is still being sent. After the one that is on its way no other goes out.",
-    ].filter(Boolean);
-    const isSure =
-      open.length === 0 ||
-      (await ask({ title: "Close all the same?", text: open.join(" "), yes: "Close", no: "Stay", isCareful: true }));
-    if (isSure) onClose();
+    if (await mayLeave()) onClose();
   };
 
   const stateOf = (key: string) => {
@@ -279,7 +279,7 @@ export function ReachPanel({
   return (
     <Panel
       title={words}
-      onClose={() => void close()}
+      onClose={onClose}
       message={
         trouble ? (
           <Bar kind="danger">{trouble}</Bar>

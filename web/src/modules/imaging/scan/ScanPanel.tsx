@@ -49,22 +49,22 @@ export function ScanPanel({
   const kept = toFile(pages);
   /** While they are filed nothing changes any more, and after a lost answer only the same can go again. */
   const isFixed = doing === "filing" || sent !== null || isGone;
-  useUnsaved(count > 0 || isAtWork);
-
-  const mayDrop = async () =>
-    count === 0 ||
-    (await ask({
-      title: sent ? "Leave without an answer?" : `Throw away ${pagesWords(count)}?`,
-      text: sent
-        ? "Nobody knows whether these pages were filed. Look in the list before you scan them again."
-        : "They aren't filed yet. Afterwards only the paper is left.",
-      yes: sent ? "Leave" : "Throw away",
-      no: sent ? "Stay" : "Keep them",
-      isDanger: true,
-    }));
-  const leave = async () => {
-    if (doing === "filing" || (await mayDrop())) close();
+  const dropping = {
+    title: sent ? "Leave without an answer?" : `Throw away ${pagesWords(count)}?`,
+    text: sent
+      ? "Nobody knows whether these pages were filed. Look in the list before you scan them again."
+      : "They aren't filed yet. Afterwards only the paper is left.",
+    yes: sent ? "Leave" : "Throw away",
+    no: sent ? "Stay" : "Keep them",
+    isDanger: true,
   };
+  const working = {
+    title: "Leave while it is at work?",
+    text: doing === "filing" ? "The pages are still being filed." : "The scanner is still at work.",
+    yes: "Leave",
+    no: "Stay",
+  };
+  useUnsaved(count > 0 || isAtWork, { question: doing === "filing" || count === 0 ? working : dropping });
   const found = openScanIn(error);
   const why =
     whyNot(kind, kept.length) ??
@@ -79,7 +79,7 @@ export function ScanPanel({
     <Panel
       title="Scan"
       about={`For ${who}.`}
-      onClose={() => void leave()}
+      onClose={close}
       message={messageOf(now, work, found)}
       buttons={
         count > 0 && (
@@ -92,7 +92,7 @@ export function ScanPanel({
                 kind="danger"
                 busy={doing !== null}
                 onPress={async () => {
-                  if (await mayDrop()) work.drop();
+                  if (count === 0 || (await ask(dropping))) work.drop();
                 }}
               >
                 Throw away

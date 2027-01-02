@@ -276,15 +276,13 @@ function Form({
   return (
     <Panel
       title="Group into Mount"
+      hasCancel
       onClose={close}
       message={message && <Bar kind="danger">{message}</Bar>}
       buttons={
-        <>
-          <Button kind="primary" busy={isSaving} why={why} onPress={() => void group()}>
-            {`Group ${imageCount(views.length)}`}
-          </Button>
-          <Button onPress={close}>Cancel</Button>
-        </>
+        <Button kind="primary" busy={isSaving} why={why} onPress={() => void group()}>
+          {`Group ${imageCount(views.length)}`}
+        </Button>
       }
     >
       <Fields>

@@ -58,7 +58,14 @@ export function PostPanel({
   const { save } = useSave("logPrinting");
   const tell = useTell();
   // What is printed and not written down yet would be sent a second time.
-  useUnsaved(isAsked);
+  useUnsaved(isAsked, {
+    question: {
+      title: "Leave without an answer?",
+      text: "These are printed and not written down yet. They would be sent a second time.",
+      yes: "Leave",
+      no: "Stay",
+    },
+  });
   const isLabels = kind === "labels";
   const sheets = sheetsFor(free);
   const [first] = pieces;

@@ -123,7 +123,9 @@ function Form({
     hasSuperFamilies: lists?.isOn("ShowFeatureSuperfamilies") === true,
   });
   const isChanged = update !== undefined || wrong.size > 0;
-  useUnsaved(isChanged || !isKept);
+  useUnsaved(isChanged);
+  // Closing the panel takes a new one back.
+  useUnsaved(!isKept, { isPutRight: true });
 
   const change = (more: Edit) => {
     setBegun((before) => before ?? stored.ETag);

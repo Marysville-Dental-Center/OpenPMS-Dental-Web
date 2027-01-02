@@ -66,14 +66,12 @@ export function TrackingPanel({
   return (
     <Panel
       title="Custom Tracking Status Update"
+      hasCancel
       onClose={onClose}
       buttons={
-        <>
-          <Button kind="primary" busy={isSaving} onPress={() => void done()}>
-            Save
-          </Button>
-          <Button onPress={onClose}>Cancel</Button>
-        </>
+        <Button kind="primary" busy={isSaving} onPress={() => void done()}>
+          Save
+        </Button>
       }
     >
       <div className={styles.fields}>

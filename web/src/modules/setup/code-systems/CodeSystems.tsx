@@ -249,6 +249,7 @@ function ImportPanel({ onDone, onClose }: { onDone: () => void; onClose: () => v
   return (
     <Panel
       title="Import CPT codes"
+      hasCancel
       onClose={onClose}
       message={fault && <Bar kind="danger">{fault}</Bar>}
       buttons={
@@ -261,7 +262,6 @@ function ImportPanel({ onDone, onClose }: { onDone: () => void; onClose: () => v
           >
             Import
           </Button>
-          <Button onPress={onClose}>Cancel</Button>
         </>
       }
     >

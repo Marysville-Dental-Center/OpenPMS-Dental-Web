@@ -10,7 +10,7 @@ import { Panel, Section } from "../../../ui/Panel";
 import { Loading, Nothing } from "../../../ui/States";
 import { Adjustments } from "./Adjustments";
 import { coveragesOf, serviceLimits } from "./coverages";
-import { FamilyPanel, type Given, NotNow, type OfPatient, useLeave } from "./FamilyPanel";
+import { FamilyPanel, type Given, NotNow, type OfPatient } from "./FamilyPanel";
 import styles from "./Insurance.module.css";
 
 const title = "Insurance remaining";
@@ -38,7 +38,7 @@ function Shown({ answer, lists, onClose, isAway }: Given & { isAway: boolean }) 
   const coverages = coveragesOf(answer, items, lists, today);
   const page = isAway ? addressFor("patient-insurance", "", PatNum) : null;
   return (
-    <Panel title={title} about={page && <Link to={page}>All of insurance</Link>} onClose={useLeave(onClose)}>
+    <Panel title={title} about={page && <Link to={page}>All of insurance</Link>} onClose={onClose}>
       {summary.isPending && <Loading />}
       {summary.isError && <NotNow error={summary.error} onRetry={() => void summary.refetch()} />}
       {items && coverages.length === 0 && <Nothing>No insurance.</Nothing>}

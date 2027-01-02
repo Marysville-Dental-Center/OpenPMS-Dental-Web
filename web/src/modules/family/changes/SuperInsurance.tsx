@@ -13,7 +13,7 @@ import { Button } from "../../../ui/Button";
 import { CheckField, TextField } from "../../../ui/Field";
 import { Panel, Section } from "../../../ui/Panel";
 import type { OnScreen } from "../data";
-import { Cancel, faultText, useLeave } from "../insurance/FamilyPanel";
+import { Cancel, faultText } from "../insurance/FamilyPanel";
 import type { Lists } from "../lists";
 import { isFinished, noteDoubt, noteMade } from "../plan/opened";
 import { useTakeBack } from "../plan/useTakeBack";
@@ -246,7 +246,7 @@ function Identify({
     <Panel
       title={title}
       about={plan}
-      onClose={useLeave(onClose)}
+      onClose={onClose}
       isSaving={isBusy}
       message={fault && <Bar kind="danger">{fault}</Bar>}
       buttons={

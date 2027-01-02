@@ -59,13 +59,13 @@ export function OrthoTabs({ tabs, onClose }: { tabs: readonly Tab[]; onClose: ()
     <Panel
       title="Ortho Chart Tabs"
       about="Saved by themselves. What a hidden tab has stays."
+      hasCancel
       onClose={onClose}
       buttons={
         <>
           <Button kind="primary" busy={isSaving} onPress={() => void store()}>
             Save
           </Button>
-          <Button onPress={onClose}>Cancel</Button>
         </>
       }
     >

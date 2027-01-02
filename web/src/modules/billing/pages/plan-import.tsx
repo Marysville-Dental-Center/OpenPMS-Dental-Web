@@ -140,7 +140,14 @@ function Preview({ file: { name, members, plans, matches }, onClose }: { file: F
   const [result, setResult] = useState<Result | null>(null);
   const [wrong, setWrong] = useState<string | null>(null);
   const savePrefs = useSave("savePreferences").save;
-  useUnsaved(progress !== null);
+  useUnsaved(progress !== null, {
+    question: {
+      title: "Leave while the import is under way?",
+      text: "Stay on this page until all are done.",
+      yes: "Leave",
+      no: "Stay",
+    },
+  });
 
   const shown = result ? members.filter(({ num }) => result.left.has(num)) : members;
   const rows = useMemo(

@@ -73,6 +73,12 @@ export const PanelEnd = createContext<() => boolean>(() => true);
 export const PanelTells = createContext<(panel: object, isUnsaved: boolean) => void>(() => {});
 
 /**
+ * Asks, if something in this panel isn't saved, whether to leave it: for the X, Escape and Cancel. Who shows the panels knows of every form in it, and
+ * of what this one says itself (`isUnsaved`), so that one is asked once. Where nobody gives it, the panel asks about what it says itself.
+ */
+export const PanelLeave = createContext<((isUnsaved: boolean | undefined) => Promise<boolean>) | null>(null);
+
+/**
  * A short task beside the page, which stays in view and alive. There is one at most; what is large opens as a page. In its foot
  * Save stands first at the left, then Cancel, then what else there is, and Delete at the right. Escape closes, and what isn't saved is asked about once.
  */
@@ -87,6 +93,7 @@ export function Panel({
   saveText = "Save",
   isSaving,
   isUnsaved,
+  asksItself,
   isWide,
   isNarrow,
   onOpenAsPage,
@@ -110,7 +117,10 @@ export function Panel({
   /** In place of "Save" on its button, where that says more: "Book for Rosa Example". */
   saveText?: ReactNode;
   isSaving?: boolean;
+  /** Something in it isn't saved. A form inside that says so by `useUnsaved` is asked about without it. */
   isUnsaved?: boolean;
+  /** Its `onClose` does something else first with what it has, in words of its own: nobody is asked before that. */
+  asksItself?: boolean;
   /** For a list with many columns. */
   isWide?: boolean;
   /** Few words, as about one appointment. It takes the page's own place for it (`PanelPlace`), where there is one. */
@@ -118,7 +128,6 @@ export function Panel({
   onOpenAsPage?: () => void;
   onClose: () => void;
 }) {
-  const ask = useAsk();
   const own = usePlace();
   const isCard = isNarrow && own !== null;
   const id = useId();
@@ -148,16 +157,24 @@ export function Panel({
     };
   }, [isCovered]);
 
+  const ask = useAsk();
+  const given = use(PanelLeave);
+  const mayLeave = async () =>
+    given
+      ? given(isUnsaved)
+      : !isUnsaved ||
+        ask({
+          title: "Leave without saving?",
+          text: "What you changed here isn't saved yet.",
+          yes: "Leave without saving",
+          no: "Stay",
+        });
+  /** It is saved and about to close by itself. */
+  const isEnding = useRef(false);
   const close = async () => {
-    const leave =
-      !isUnsaved ||
-      (await ask({
-        title: "Leave without saving?",
-        text: "What you changed here isn't saved yet.",
-        yes: "Leave without saving",
-        no: "Stay",
-      }));
-    if (leave) onClose();
+    if (isEnding.current) return;
+    // Its save may have closed it while the question stood there.
+    if (asksItself || ((await mayLeave()) && !isEnding.current && heading.current)) onClose();
   };
   const mayEnd = use(PanelEnd);
   const tells = use(PanelTells);
@@ -182,7 +199,10 @@ export function Panel({
     const saving = onSave();
     last.current = saving;
     try {
-      if ((await saving) === true && mayEnd()) setSaved(true);
+      if ((await saving) === true && mayEnd()) {
+        isEnding.current = true;
+        setSaved(true);
+      }
     } finally {
       if (last.current === saving) last.current = null;
     }
@@ -191,6 +211,7 @@ export function Panel({
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, as it is then
   useEffect(() => {
     if (!isSaved) return;
+    isEnding.current = false;
     setSaved(false);
     onClose();
   }, [isSaved]);

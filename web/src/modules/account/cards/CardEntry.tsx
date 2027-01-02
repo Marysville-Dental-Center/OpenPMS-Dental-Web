@@ -131,7 +131,14 @@ export function CardEntry({
       }),
   });
   const isBusy = now.is === "starting" || now.is === "waiting";
-  useUnsaved(isBusy);
+  useUnsaved(isBusy, {
+    question: {
+      title: "Leave while the card company is at work?",
+      text: "Its answer isn't shown here any more.",
+      yes: "Leave",
+      no: "Stay",
+    },
+  });
   const say = useRef({ onBusy, onLeftOpen });
   say.current = { onBusy, onLeftOpen };
   const leftOpen = (now.is === "done" || now.is === "open") && isOpen(now.one) ? now.one : null;
@@ -236,6 +243,7 @@ export function CardEntry({
   const frame = (children: ReactNode, buttons?: ReactNode) => (
     <Panel
       title={title}
+      asksItself
       onClose={() => (now.is === "waiting" ? void halt() : now.is !== "starting" && onClose())}
       buttons={buttons}
       message={

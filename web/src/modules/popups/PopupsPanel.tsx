@@ -95,7 +95,7 @@ export function PopupsPanel({
   return (
     <Panel
       title="Popups"
-      onClose={asking(onClose)}
+      onClose={onClose}
       buttons={<CheckField label="Show Deleted" checked={withArchived} onChange={setWithArchived} />}
     >
       {trouble ? (

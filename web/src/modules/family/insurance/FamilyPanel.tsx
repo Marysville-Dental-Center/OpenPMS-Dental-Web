@@ -51,16 +51,11 @@ export const NotNow = ({ error, onRetry }: { error: unknown; onRetry: () => void
   </Failed>
 );
 
-/**
- * Closes the panel; asks first when a form in it has something that isn't saved (`useUnsaved`). For the `onClose` of a `Panel` too that doesn't
- * know it by its own `isUnsaved`: then its X and Escape ask as well.
- */
-export function useLeave(onClose: () => void): () => void {
+/** Closes the panel; asks first when a form in it has something that isn't saved (`useUnsaved`). */
+export function Cancel({ onClose }: { onClose: () => void }) {
   const { mayLeave } = useSidePanel();
-  return () => void mayLeave().then((isFree) => isFree && onClose());
+  return <Button onPress={() => void mayLeave().then((isFree) => isFree && onClose())}>Cancel</Button>;
 }
-
-export const Cancel = ({ onClose }: { onClose: () => void }) => <Button onPress={useLeave(onClose)}>Cancel</Button>;
 
 export const faultText = (error: unknown): string => {
   const { title, text } = troubleOf(error);

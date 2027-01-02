@@ -171,6 +171,8 @@ function SourceForm({ stored, readAgain }: Pick<Parameters<typeof useForm<Source
 }
 
 let extra: ReactNode = null;
+/** In the page itself, and not beside it. */
+let inPage: ReactNode = null;
 
 function Page() {
   const { open, panel } = useSidePanel();
@@ -192,6 +194,7 @@ function Page() {
         </button>
       ))}
       <Outlet />
+      {inPage}
       {panel}
     </>
   );
@@ -325,6 +328,190 @@ test("a panel over another one: what was typed below stays, out of sight and rea
   // Another page takes them all.
   await act(() => router.navigate({ to: "/two" as never }));
   await waitFor(() => expect(document.querySelector("aside")).toBeNull());
+});
+
+function Child() {
+  useUnsaved(true);
+  return <p>A form</p>;
+}
+const running = { title: "Leave while it runs?", text: "It goes on.", yes: "Leave", no: "Stay" };
+/** A panel, and who in it says that something isn't saved: itself, the component around it, a form inside, all of them, or something that runs. */
+function Kind({ title, own, around, inside, runs, asksItself, onClose }: KindProps) {
+  const { close } = useSidePanel();
+  useUnsaved(around === true || runs === true, runs ? { question: running } : {});
+  return (
+    <Panel
+      title={title}
+      {...(own !== undefined && { isUnsaved: own })}
+      {...(asksItself && { asksItself })}
+      onClose={onClose ?? close}
+    >
+      {inside && <Child />}
+    </Panel>
+  );
+}
+interface KindProps {
+  title: string;
+  own?: boolean;
+  around?: boolean;
+  inside?: boolean;
+  runs?: boolean;
+  asksItself?: boolean;
+  onClose?: () => void;
+}
+const ways = [
+  ["the X", () => press("Close")],
+  ["Escape", () => void fireEvent.keyDown(document.body, { key: "Escape" })],
+] as const;
+
+test.each(
+  [
+    { own: true },
+    { around: true },
+    { inside: true },
+    { own: false, inside: true },
+    { own: true, around: true, inside: true },
+    { runs: true },
+  ].flatMap((kind) => ways.map(([way, go]) => ({ kind, way, go }))),
+)("$way asks once: $kind", async ({ kind, go }) => {
+  extra = <Kind title="Kind" {...kind} />;
+  await start();
+  press("extra");
+  await heading("Kind");
+  const question = kind.runs ? running.title : "Leave without saving?";
+  const yes = kind.runs ? "Leave" : "Leave without saving";
+  go();
+  await screen.findByRole("dialog", { name: question });
+  press("Stay");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await heading("Kind");
+  go();
+  await screen.findByRole("dialog", { name: question });
+  press(yes);
+  await waitFor(() => expect(screen.queryByRole("heading", { name: "Kind" })).toBeNull());
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test.each(ways)("%s closes without a question what has nothing unsaved, also over one that has", async (_way, go) => {
+  extra = <Typing title="Lower" />;
+  await start();
+  press("extra");
+  await heading("Lower");
+  fireEvent.change(screen.getByLabelText("Note of Lower"), { target: { value: "typed" } });
+  press("second");
+  await heading("Second");
+  go();
+  await heading("Lower");
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test.each(ways)("%s goes straight to a panel that asks in its own words", async (_way, go) => {
+  const onClose = vi.fn();
+  extra = <Kind title="Kind" around asksItself onClose={onClose} />;
+  await start();
+  press("extra");
+  await heading("Kind");
+  go();
+  await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+function PutRight() {
+  const { close, mayLeave } = useSidePanel();
+  useUnsaved(true, { isPutRight: true });
+  return (
+    <Panel title="New one" isUnsaved={false} onClose={close}>
+      <button type="button" onClick={() => void mayLeave("/elsewhere")}>
+        another page
+      </button>
+    </Panel>
+  );
+}
+
+test("what the panel's own closing puts right is asked about on the way to another page, and not at its X", async () => {
+  extra = <PutRight />;
+  await start();
+  press("extra");
+  await heading("New one");
+  press("another page");
+  await screen.findByRole("dialog", { name: "Leave without saving?" });
+  press("Stay");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  press("Close");
+  await waitFor(() => expect(screen.queryByRole("heading", { name: "New one" })).toBeNull());
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("a panel in the page itself asks too: by what it says, or else by the page's forms", async () => {
+  const onClose = vi.fn();
+  inPage = <Kind title="In the page" around onClose={onClose} />;
+  await start();
+  press("Close");
+  await screen.findByRole("dialog", { name: "Leave without saving?" });
+  press("Leave without saving");
+  await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  cleanup();
+  // What the page has beside it stays.
+  inPage = <Kind title="In the page" own={false} around onClose={onClose} />;
+  await start();
+  press("Close");
+  await waitFor(() => expect(onClose).toHaveBeenCalledTimes(2));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  inPage = null;
+});
+
+function Slow({ save, onClose }: { save: () => Promise<boolean>; onClose: () => void }) {
+  const { close } = useSidePanel();
+  useUnsaved(true);
+  const end = () => {
+    onClose();
+    close();
+  };
+  return (
+    <Panel title="Slow" isUnsaved onSave={save} onClose={end}>
+      Typed
+    </Panel>
+  );
+}
+
+test("after a save that worked nothing is asked, also in the moment before it closes", async () => {
+  let worked: (is: boolean) => void = () => {};
+  const onClose = vi.fn();
+  extra = <Slow save={() => new Promise<boolean>((done) => (worked = done))} onClose={onClose} />;
+  await start();
+  press("extra");
+  await heading("Slow");
+  press("Save");
+  await act(async () => {
+    worked(true);
+    await Promise.resolve();
+    await Promise.resolve();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+  });
+  await waitFor(() => expect(screen.queryByRole("heading", { name: "Slow" })).toBeNull());
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+test("no panel gets around the one question: only ui/Panel makes one, and no onClose asks by itself unless it says so", () => {
+  const files = import.meta.glob(["../{app,modules,ui}/**/*.tsx", "!../**/*.test.tsx"], {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  }) as Record<string, string>;
+  expect(Object.keys(files).length).toBeGreaterThan(500);
+  const makes = Object.entries(files).filter(([, text]) => /^\s*data-panel=/m.test(text));
+  expect(makes.map(([path]) => path)).toEqual(["../ui/Panel.tsx"]);
+  const faults: string[] = [];
+  const own: string[] = [];
+  for (const [path, text] of Object.entries(files))
+    for (const [tag] of text.matchAll(/<Panel\s(?:[^>]|=>)*>/g)) {
+      if (/\basksItself\b/.test(tag)) own.push(path);
+      else if (/onClose=\{[^}]*(mayLeave|useLeave|\bask\()/.test(tag)) faults.push(path);
+    }
+  expect(faults).toEqual([]);
+  // While a card is charged its X stops the waiting.
+  expect(own).toEqual(["../modules/account/cards/CardEntry.tsx"]);
 });
 
 test("one that closes after an answer closes itself, and not the one that was opened over it meanwhile", async () => {
