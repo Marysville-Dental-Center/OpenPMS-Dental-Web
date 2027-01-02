@@ -1,0 +1,104 @@
+.place {
+  grid-area: voice;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* The same width as in Perio.module.css: there the chart is longer than the screen and goes along with the cursor. This stays, above the number pad */
+@container perio (max-width: 62rem) {
+  .place {
+    position: sticky;
+    z-index: 2;
+    bottom: calc(var(--pad, 0rem) + 0.625rem);
+    flex: none;
+    order: 2;
+    overflow: visible;
+  }
+}
+
+/* What was heard, and beside it the buttons; below each other where that is too wide */
+.talk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.told {
+  display: grid;
+  flex: 1 1 14rem;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.place > * > * + * {
+  margin-top: var(--space-2);
+}
+
+.place p {
+  margin-block: 0;
+}
+
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-secondary);
+}
+
+.state i {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: var(--dot-quiet);
+}
+
+/* It grows with the voice, so that one sees that one is heard */
+.on i {
+  background: var(--success);
+  box-shadow: 0 0 0 calc(var(--level, 0) * 0.5rem) var(--success-subtle);
+}
+
+.heard {
+  overflow-wrap: break-word;
+}
+
+.written {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-2);
+  font-size: 1.125rem;
+}
+
+.notice {
+  color: var(--danger);
+}
+
+.next {
+  display: flex;
+  flex-direction: column;
+}
+
+.next strong {
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.next span,
+.quiet {
+  color: var(--text-secondary);
+}
+
+.alarm strong {
+  color: var(--danger);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}

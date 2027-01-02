@@ -28,6 +28,9 @@ interface RowProps {
   chosen: string;
   isOne: boolean;
   skipped: string;
+  /** Columns that somebody has just said numbers for, and those that somebody has to look at. */
+  written: string;
+  toCheck: string;
   colors: Colors;
   idOf: string;
   /** Said of the one place where the cursor is. */
@@ -36,7 +39,8 @@ interface RowProps {
 
 /** Drawn again only when something in it is another one: a key changes one or two of forty rows. */
 const Row = memo(
-  function Row({ row, chosen, isOne, skipped, colors, idOf, words }: RowProps) {
+  function Row({ row, chosen, isOne, skipped, written, toCheck, colors, idOf, words }: RowProps) {
+    const [said, doubted] = [new Set(written.split(" ")), new Set(toCheck.split(" "))];
     const on = new Set(chosen.split(" "));
     const gone = new Set(skipped.split(" "));
     const isWide = row.kind === "Mobility";
@@ -58,6 +62,8 @@ const Row = memo(
             cell.isRed && styles.red,
             isOn && (isOne ? styles.cursor : styles.chosen),
             gone.has(String(Math.ceil(col / 3))) && styles.skipped,
+            said.has(String(col)) && styles.said,
+            doubted.has(String(col)) && styles.doubted,
           ].filter(Boolean);
           return (
             <td
@@ -81,6 +87,8 @@ const Row = memo(
     one.chosen === other.chosen &&
     one.isOne === other.isOne &&
     one.skipped === other.skipped &&
+    one.written === other.written &&
+    one.toCheck === other.toCheck &&
     one.words === other.words &&
     one.colors === other.colors,
 );
@@ -134,6 +142,15 @@ function Teeth({
   );
 }
 
+const none: readonly Cell[] = [];
+const colsIn = (cells: readonly Cell[], { section, kind, isShown }: ShownRow) =>
+  isShown
+    ? cells
+        .filter((cell) => cell.section === section && cell.kind === kind)
+        .map(({ col }) => col)
+        .join(" ")
+    : "";
+
 export function PerioGrid({
   ref,
   entering,
@@ -143,6 +160,8 @@ export function PerioGrid({
   numbering,
   usesRecession,
   colors,
+  written = none,
+  toCheck = none,
   onSpace,
   change,
 }: {
@@ -154,6 +173,9 @@ export function PerioGrid({
   numbering: Numbering;
   usesRecession: boolean;
   colors: Colors;
+  /** By voice: the last numbers, and those to look at. */
+  written?: readonly Cell[];
+  toCheck?: readonly Cell[];
   onSpace: () => void;
   change: (next: (now: Entering) => Entering) => void;
 }) {
@@ -211,6 +233,8 @@ export function PerioGrid({
           chosen={here.map(({ col }) => col).join(" ")}
           isOne={isOne}
           skipped={gone.join(" ")}
+          written={colsIn(written, row)}
+          toCheck={colsIn(toCheck, row)}
           colors={colors}
           idOf={idOf(section, row.kind)}
           words={at && here[0] && cellWords(at, cellName(here[0], numbering, term))}

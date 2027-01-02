@@ -53,6 +53,8 @@ export interface Situation {
   hasDefault: boolean;
   /** The image category where tooth charts go. */
   hasImageCategory: boolean;
+  /** Why nobody can chart by voice here; empty when one can. */
+  voice: Blocked;
   today: Day;
   rights: Pick<Rights, "missing">;
   /** What this app can do already. */
@@ -80,14 +82,16 @@ function obstacle(name: ActionName, situation: Situation): string | undefined {
   if (exam === null) return noExam;
   if (name === "Copy Note" && !hasNote) return "This exam has no note.";
   if (name === "SkipTeeth" && teeth === 0) return "Please select teeth first.";
-  if (name === "Undo" && !canUndo) return "Nothing was typed since this exam opened.";
+  if (name === "Undo" && !canUndo) return "Nothing was changed since this exam opened.";
   if (name === "Save to Images" && !hasImageCategory) return "No image category set for tooth charts in definitions.";
   return undefined;
 }
 
-function missing(name: ActionName, { exam, today, rights }: Situation): Blocked {
+function missing(name: ActionName, { exam, today, rights, voice }: Situation): Blocked {
   const day = exam ?? today;
   switch (name) {
+    case "Voice Charting":
+      return isFree(voice) ? rights.missing("PerioEdit", { day }) : voice;
     case "Copy": {
       const copy = rights.missing("PerioEditCopy");
       return isFree(copy) ? rights.missing("PerioEdit", { day: today }) : copy;

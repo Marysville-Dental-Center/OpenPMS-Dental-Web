@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Typing into the perio chart: what a key does to the exam that is shown, and where the cursor is afterwards (ContrPerio of the Windows app).
 // Plain functions from one state to the next. Nothing here knows of a request; `changed` says what is to be saved.
-import { advance, type Chosen, type Direction, type Sequence, sideways, upOrDown, type Way } from "./advance";
+import {
+  advance,
+  type Chosen,
+  type Direction,
+  pathDirection,
+  type Sequence,
+  sideways,
+  upOrDown,
+  type Way,
+} from "./advance";
 import {
   allTeeth,
   type Chart,
@@ -327,6 +336,29 @@ export const withOptions = (now: Entering, options: Partial<Options>): Entering 
   ...now,
   options: { ...now.options, ...options },
 });
+
+// ---- By voice ------------------------------------------------------------------------------------------------------------------------
+
+/** A number at a place, or none; or a mark there, on or off. */
+export type Told =
+  | { readonly cell: Cell; readonly number: number | null }
+  | { readonly cell: Cell; readonly flag: Flag; readonly isOn: boolean };
+
+/** What was said, each at the place it names, wherever the cursor is. It stays there. All of it is one step for Undo. */
+export function told(now: Entering, all: readonly Told[]): Entering {
+  if (!now.canEdit) return now;
+  const next = all.reduce<Entering>((next, one) => {
+    if ("number" in one) return written(next, [one.cell], one.number);
+    const isOn = (marksAt(next.chart, one.cell) & flags[one.flag]) !== 0;
+    return isOn === one.isOn ? next : toggled(next, [one.cell], one.flag);
+  }, now);
+  return noted(now, { ...next, isTenDown: false });
+}
+/** To a place, with the direction of the path there. */
+export const wentTo = (now: Entering, cell: Cell): Entering =>
+  now.canEdit
+    ? { ...now, cells: [cell], teeth: [], chosen: null, direction: pathDirection(now.options.sequence, cell) }
+    : now;
 
 // ---- Undo ---------------------------------------------------------------------------------------------------------------------------
 

@@ -20,6 +20,13 @@
   min-height: 0;
 }
 
+/* While somebody charts by voice: that stands above the cards at the right */
+.spoken {
+  grid-template:
+    "left chart voice" auto
+    "left chart right" minmax(0, 1fr) / 13rem minmax(0, 1fr) 17rem;
+}
+
 .left,
 .right {
   position: relative;
@@ -46,6 +53,21 @@
 
 .withPad {
   grid-template: "left chart pad" auto "left chart right" minmax(0, 1fr) / 13rem minmax(0, 1fr) 13rem;
+}
+
+/* A tablet held across has no room for all of it: the voice and the pad are at hand, and the cards come back when it ends */
+@container perio (min-width: 62.01rem) {
+  .spoken.withPad {
+    --digits: 6;
+    --marks: 4;
+
+    grid-template: "chart voice" minmax(0, 1fr) "chart pad" auto / minmax(0, 1fr) 22rem;
+  }
+
+  .spoken.withPad > .left,
+  .spoken.withPad > .right {
+    display: none;
+  }
 }
 
 .sheet {
@@ -93,11 +115,50 @@
   .sheet {
     overflow: visible;
   }
+
+  /* One below the other. In a column the voice stays in sight over the whole chart, above the pad: see VoicePanel.module.css */
+  .spoken {
+    --voice: 15rem;
+
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Without its first line, which the voice's card has */
+  .told.withPad {
+    --pad: 7.125rem;
+  }
+
+  .spoken > .pad {
+    align-self: stretch;
+    order: 3;
+  }
+
+  .spoken > .right {
+    order: 4;
+  }
+
+  .spoken > .left {
+    order: 5;
+  }
 }
 
 @container perio (max-width: 40rem) {
   .withPad {
     --pad: 13.75rem;
+  }
+
+  /* No room for both on a phone: the pad waits below while somebody listens */
+  .spoken {
+    --voice: 26rem;
+  }
+
+  .spoken.withPad {
+    --pad: 0rem;
+  }
+
+  .spoken > .pad {
+    position: static;
   }
 }
 
@@ -175,7 +236,7 @@
 
 /* The place where one is comes into sight, clear of the names and of the number pad */
 .chart [data-col] {
-  scroll-margin: 2rem 1rem calc(var(--pad, 0rem) + 2rem) 8rem;
+  scroll-margin: 2rem 1rem calc(var(--pad, 0rem) + var(--voice, 0rem) + 2rem) 8rem;
   cursor: pointer;
 }
 
@@ -222,6 +283,16 @@
 .chart .chosen,
 .chart .now > .chosen {
   background: var(--face);
+}
+
+/* By voice: what was heard last, and what somebody has to look at */
+.chart .said,
+.chart .now > .said {
+  background: var(--success-subtle);
+}
+
+.chart .doubted {
+  box-shadow: inset 0 0 0 2px var(--dot-attention);
 }
 
 .chart .cursor {

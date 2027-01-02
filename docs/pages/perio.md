@@ -7,8 +7,8 @@ Id `perio`, address `/patients/{PatNum}/perio`, phase 3, size L. It belongs to t
 Read from the Windows app at 87620d5e0d, version 1.0.4. Files: **CP** = `OpenPmsDental/User Controls/ContrPerio.cs` with its parts `Direction` and `Voice`; **FP** = `OpenPmsDental/Forms/FormPerio.cs`
 with `AutoSave` and `VoiceCharting`; `FormPerioEdit`, `FormPerioGraphical`, `FormPerioSetup`; the rules in `PerioMeasures`, `PerioExams`, `PerioAutoSave`, `PerioSaves`.
 
-**Status.** Built: the chart with everything around it, and the graphical chart, in `web/src/modules/perio`. Not yet, and marked "In the Windows app" under "…":
-Voice Charting. Each mark has a shape of its own beside its color, on the page and on paper, as in the Windows app (plaque a block, calculus two, bleeding a drop, suppuration a ring), so that
+**Status.** Built: the chart with everything around it, the graphical chart, and Voice Charting, in `web/src/modules/perio`. Voice Charting was not yet walked with a real
+voice: the sound was made up, and so were the words that the transcription gave back. Each mark has a shape of its own beside its color, on the page and on paper, as in the Windows app (plaque a block, calculus two, bleeding a drop, suppuration a ring), so that
 one knows them without their colors.
 
 | File | What |
@@ -23,6 +23,7 @@ one knows them without their colors.
 | `usePerio.ts`, `actions.ts` | All requests; what can be done, and why not |
 | `view.ts`, `PerioGrid.tsx` | What is drawn, and the chart itself |
 | `graphical/` | The exam as a drawing: what is drawn where (`scene.ts`), with the teeth of the shared tooth chart; on the page, on paper and for Images |
+| `voice/` | Voice Charting: cutting speech into phrases (`cutter.ts`), what may be entered and what not (`session.ts`), the exam for it and back (`onChart.ts`), the panel |
 | `picture.ts`, `filing.ts` | Save to Images: the chart as a picture of one size, whatever the window is, and how it is filed |
 | `Perio.tsx`, `Cards.tsx`, `Panels.tsx` | The page, what stands beside the chart, Edit Perio Date and Numbers in red |
 
@@ -163,7 +164,7 @@ Another exam, or Add, doesn't come before the numbers are saved. A colleague's n
   open, the cards go below the chart.
 - **An exam that was left halfway goes on after its last number.** The title says so, "Goes on at Tooth 25, facial", and **Begin at tooth 1** leads to the first tooth that isn't skipped. The old window begins there each time, where the next numbers take the place of those that are there.
 - **At the last place** the cursor stays, as in the old window, and another number replaces the one there. The line beside the title says so.
-- **The pad's first line** is large: the tooth and side where one is, the last three numbers, and Undo.
+- **The pad's first line** is large: the tooth and side where one is, the last three numbers, and Undo. While Voice Charting listens it isn't there, as the voice's card says the same; paused or stopped it is back.
 - **On a tablet** a number pad stands beside the chart: 0 to 9, 10, back, and the four marks. Where the chart has the whole width, as on a tablet that is held upright, the pad stays at the
   bottom of the screen for as long as one is at the chart.
 - **On a phone** the numbers keep the size that one can read, the chart goes sideways, and the names of the rows stay. Wherever the chart is larger than the screen it follows the cursor.
@@ -186,15 +187,39 @@ Another exam, or Add, doesn't come before the numbers are saved. A colleague's n
 | Arrows at the limits | **Numbers in red** under "…": a panel, which also names the teeth |
 | Edit Color at the four marks | Setup > Definitions, *Misc Colors*; `setup-chart` leads there |
 | Setup | `setup-chart` |
-| Listen, Start Voice Charting | **Voice Charting**, see below |
+| Listen, Start Voice Charting | **Voice Charting**, see below. Without this computer's own speech recognition |
 | Bola AI | Only in the Windows app: it starts a program on the computer |
 | Graphical Perio Chart: Print, Save, Setup | The switch **Graphical** puts the drawing in the place of the numbers. Print and Save to Images then take the drawing. Its colors are in `setup-chart` |
 
 ## Voice
 
-The Windows app hears readings through the practice's own transcription computer: a phrase goes out, its text comes back (`transcribeSpeechPhrase`), and a reader in the program
-(`PerioReader`, `PerioGrammar`, `PerioWalk`) makes readings, marks and moves of it. That reader is a large set of rules, and rules belong in the API, so that both programs hear the same
-([parity.md](../parity.md#operations-that-are-missing), P1). Until then the button says "In the Windows app".
+**Voice Charting** hears readings through the practice's own transcription computer, as the Windows app does. The page cuts what is said into phrases at each pause, each goes out and
+comes back as text (`transcribeSpeechPhrase`), and the API says what it means (`readPerioPhrase`): readings, marks, skipped teeth, moves, and what has to be said first. So both programs
+can hear the same. The sound and the words are in memory only.
+
+**What is never entered.** A wrong number on a chart is far worse than one that is missing.
+
+| | |
+|---|---|
+| A phrase begun before somebody clicked another place or typed | It says so; the next one goes to the new place |
+| An answer that comes after a click, a colleague's change or another exam | It is thrown away, and the phrase read again as one of before |
+| Anything after the end, after a sign-out, or after the page was left | It says that the last words were not entered |
+| Anything while a question stands over the chart | |
+| Anything but an answer while the voice's own question stands: a second exam of today | It says so, and that the question is still open. Once it goes on, the tooth and side are said first if numbers were said meanwhile |
+| What was said for a new exam that wasn't added, after a refusal or a lost answer, or for today's when it can't be shown | It says so, and asks for the tooth and side |
+| More, once the chart doesn't show what was entered | It stops |
+
+**What one sees.** In this order: what was heard, the numbers with the tooth and side where they went, **Undo** beside them, and below that where the next ones go, or in red what has to be
+said first. The last numbers have a ground of their own in the chart, and those to look at have a frame. Pause, Back, Next Tooth, Repeat and Stop are buttons and words.
+
+**"New perio exam" said aloud** does what the button Add does. An exam of today that is still empty is enough, and it says so. Beside one with numbers it asks on its card, and aloud where this
+computer has a voice of its own: "There is an exam of today with 84 numbers. Go on with it, or begin a new one?" The answer is "go on" or "new one", said as the whole phrase, or one of the
+two buttons; the keyboard begins at going on. Yes and no are no answer to it, nor is the command said once more. The microphone is closed while the question is said, and what was said before is no
+answer. Going on shows today's exam, at the place where one was. "Copy previous exam"
+is asked about by the same words, beside an exam of today that is still empty too. All of this is decided on the page; the API hears of it only what it has to know of the place.
+
+**Without the transcription computer** it says so before the microphone opens, and one types. The browser's own speech recognition isn't used, as it can send the sound to the browser's
+maker. Repeat speaks with a voice of this computer alone; without one the readings are shown.
 
 ## Where the web app differs
 

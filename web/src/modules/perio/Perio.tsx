@@ -21,11 +21,11 @@ import { MenuButton, type MenuEntry } from "../../ui/Menu";
 import { Empty, Failed, Loading, Nothing } from "../../ui/States";
 import { type Action, type ActionName, arrange } from "./actions";
 import { AdvanceSequence, ExamNotes, Exams, Index, NumberPad, NumbersInRed, PlaqueHistory } from "./Cards";
-import { allReadings } from "./chart";
+import { allReadings, chartOf, countNumbers } from "./chart";
 import { useClosing } from "./closing";
 import type { Entering } from "./entering";
 import { isAtEnd, skipsAsked, toFirst } from "./entering";
-import { numberOf } from "./exams";
+import { numberOf, whichExam } from "./exams";
 import type { Drawn } from "./graphical/scene";
 import { bindingsOf, spaceBar } from "./keys";
 import { EditPerioDate, RedPanel } from "./Panels";
@@ -36,6 +36,8 @@ import { isSame, placeName, toothName, toothOf } from "./places";
 import type { Settings } from "./settings";
 import { type Done, type Perio as Everything, usePerio } from "./usePerio";
 import { roomFor, rowsShown, teethOf, termOf } from "./view";
+import { useShown, useVoice } from "./voice/useVoice";
+import { VoicePanel } from "./voice/VoicePanel";
 
 const built: ReadonlySet<ActionName> = new Set([
   "Add",
@@ -48,6 +50,7 @@ const built: ReadonlySet<ActionName> = new Set([
   "Undo",
   "Count Teeth",
   "Graphical",
+  "Voice Charting",
   "Print",
   "Save to Images",
   "Numbers in red",
@@ -296,6 +299,51 @@ function Page({ perio, settings }: { perio: Everything; settings: Settings }) {
     toChart();
     if (isMore) say(await perio.add("New"));
   };
+  /** The one that is shown, if it is of today, or else the last of today. */
+  const todaysExam = () =>
+    keeper.now.exam?.ExamDate === today ? keeper.now.exam : exams.findLast((one) => one.ExamDate === today);
+  // The page is left while words are on their way: nobody would know that they aren't in the chart.
+  const onVoiceLost = () => {
+    const { exam: last } = keeper.now;
+    const which = last ? ` for the perio exam of ${whichExam(last, perio.PatNum)}` : "";
+    tell({ kind: "danger", text: `The last words said${which} were not entered.` });
+  };
+  const { voice, blocked } = useVoice(
+    keeper,
+    {
+      skip: async (teeth) => (await perio.skipTeeth(teeth)).ok,
+      addExam: async (isCopy) => (await perio.add(isCopy ? "Copy" : "New")).ok,
+      today: () => {
+        const { exam: shownNow, entering: here } = keeper.now;
+        const one = todaysExam();
+        if (!one) return null;
+        const readings = here && shownNow && numberOf(shownNow) === numberOf(one) ? here.chart : chartOf(one.Measures);
+        return { isEmpty: allReadings(readings).length === 0, numbers: countNumbers(readings) };
+      },
+      showToday: async () => {
+        const one = todaysExam();
+        return one !== undefined && (await keeper.show(numberOf(one)));
+      },
+    },
+    onVoiceLost,
+  );
+  const spoken = useShown(voice);
+  const isListening = spoken.state !== "off";
+  /** The voice's card says where one is and what went in last. Paused it says neither. */
+  const isTold = isListening && spoken.state !== "paused" && !spoken.isPausedByVoice;
+  // The card that comes up then may cover the place where one is.
+  useEffect(() => {
+    if (!isListening) return;
+    const at = document.getElementById(chart.current?.getAttribute("aria-activedescendant") ?? "");
+    at?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [isListening]);
+  // Its question had the keyboard: the chart has it again.
+  const isAsked = spoken.question !== null;
+  const wasAsked = useRef(false);
+  useEffect(() => {
+    if (wasAsked.current && !isAsked && focusOf(chart.current) !== "text") toChart();
+    wasAsked.current = isAsked;
+  });
   const run: Partial<Record<ActionName, () => void>> = {
     Add: () => void addNew(),
     Copy: () =>
@@ -326,6 +374,7 @@ function Page({ perio, settings }: { perio: Everything; settings: Settings }) {
     Print: () => void print(),
     "Save to Images": () => void saveImage(),
     Graphical: () => setGraphical(!isGraphical),
+    "Voice Charting": () => (isListening ? voice.stop() : void voice.start()),
     "Numbers in red": openRed,
     Setup: () => router.history.push("/setup/chart/perio"),
   };
@@ -337,6 +386,7 @@ function Page({ perio, settings }: { perio: Everything; settings: Settings }) {
     hasNote: Boolean(exam?.Note),
     hasDefault: settings.hasDefault,
     hasImageCategory: perio.hasImageCategory,
+    voice: blocked,
     today,
     rights,
     built,
@@ -353,6 +403,11 @@ function Page({ perio, settings }: { perio: Everything; settings: Settings }) {
     isDanger: action.name === "Delete",
     onSelect: () => press(action),
   });
+
+  const toCheck = useMemo(
+    () => spoken.marks.flatMap(({ readings }) => readings.map(({ cell }) => cell)),
+    [spoken.marks],
+  );
 
   const [cell] = entering?.cells ?? [];
   const count = entering?.cells.length ?? 0;
@@ -449,6 +504,7 @@ function Page({ perio, settings }: { perio: Everything; settings: Settings }) {
                 key={action.name}
                 onPress={() => press(action)}
                 {...(action.name === "Graphical" && { pressed: isGraphical })}
+                {...(action.name === "Voice Charting" && { pressed: isListening })}
               >
                 {action.name}
               </Button>
@@ -480,7 +536,9 @@ function Page({ perio, settings }: { perio: Everything; settings: Settings }) {
             : `This exam can only be looked at. ${rights.missing("PerioEdit", { day: exam?.ExamDate ?? undefined }).why ?? ""}`}
         </Bar>
       )}
-      <div className={`${styles.body} ${hasPad ? styles.withPad : ""}`}>
+      <div
+        className={`${styles.body} ${hasPad ? styles.withPad : ""} ${isTold ? styles.told : ""} ${isListening || spoken.end || spoken.marks.length > 0 ? styles.spoken : ""}`}
+      >
         <div className={styles.left}>
           <Exams
             exams={exams}
@@ -518,6 +576,8 @@ function Page({ perio, settings }: { perio: Everything; settings: Settings }) {
                 numbering={settings.numbering}
                 usesRecession={settings.usesRecession}
                 colors={settings.colors}
+                written={spoken.written}
+                toCheck={toCheck}
                 onSpace={() => act(spaceBar)}
                 change={change}
               />
@@ -526,12 +586,18 @@ function Page({ perio, settings }: { perio: Everything; settings: Settings }) {
             <Nothing>This patient has no perio exam yet. Add begins one with today's date.</Nothing>
           )}
         </div>
+        <VoicePanel
+          voice={voice}
+          entering={entering}
+          numbering={settings.numbering}
+          term={entering ? termOf(entering.chart, settings.usesRecession) : "Ging Marg"}
+        />
         {entering && hasPad && (
           <div className={styles.pad}>
             <NumberPad
               entering={entering}
               colors={settings.colors}
-              where={atEnd ? `${where}: last place` : (where ?? "")}
+              where={isTold ? null : atEnd ? `${where}: last place` : (where ?? "")}
               act={act}
             />
           </div>

@@ -148,6 +148,16 @@ const isEmpty = (reading: Reading): boolean => {
 export const allReadings = (chart: Chart): Reading[] =>
   readingKinds.flatMap((kind) => allTeeth.map((tooth) => readingOf(chart, kind, tooth))).filter((one) => !isEmpty(one));
 
+/** How many numbers it has; marks aren't counted. */
+export const countNumbers = (chart: Chart): number =>
+  allReadings(chart)
+    .filter(({ SequenceType }) => SequenceType !== "BleedSupPlaqCalc")
+    .reduce(
+      (sum, one) =>
+        sum + Number((one.ToothValue ?? -1) >= 0) + sites.filter((site) => (one[fields[site]] ?? -1) >= 0).length,
+      0,
+    );
+
 const textOf = (chart: Chart, { SequenceType, IntTooth }: Reading): string =>
   JSON.stringify(readingOf(chart, SequenceType, IntTooth));
 /** Whether an exam has these readings, each with just these numbers. No row and a row of nothing are the same. */

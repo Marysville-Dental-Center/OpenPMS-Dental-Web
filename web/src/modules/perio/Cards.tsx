@@ -363,7 +363,8 @@ export function NumberPad({
 }: {
   entering: Entering;
   colors: Colors;
-  where: string;
+  /** `null`: the voice's card beside it says the place and the last numbers already, and the line isn't there. */
+  where: string | null;
   act: (one: Act) => void;
 }) {
   const [cell] = entering.cells;
@@ -376,22 +377,24 @@ export function NumberPad({
   return (
     <fieldset className={styles.pad}>
       <legend className="only-read">Numbers and marks</legend>
-      <div className={styles.where}>
-        <strong>{where}</strong>
-        <b>
-          {cell &&
-            numbersBefore(entering)
-              .map((number) => numberText(cell.kind, number))
-              .join(" ")}
-        </b>
-        <Button
-          kind="subtle"
-          why={why ?? (entering.before.length === 0 ? "Nothing was typed since this exam opened." : undefined)}
-          onPress={() => act({ do: "undo" })}
-        >
-          Undo
-        </Button>
-      </div>
+      {where !== null && (
+        <div className={styles.where}>
+          <strong>{where}</strong>
+          <b>
+            {cell &&
+              numbersBefore(entering)
+                .map((number) => numberText(cell.kind, number))
+                .join(" ")}
+          </b>
+          <Button
+            kind="subtle"
+            why={why ?? (entering.before.length === 0 ? "Nothing was changed since this exam opened." : undefined)}
+            onPress={() => act({ do: "undo" })}
+          >
+            Undo
+          </Button>
+        </div>
+      )}
       <div className={styles.digits}>
         {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(digit)}
         <Button why={why} pressed={entering.isTenDown} onPress={() => act({ do: "ten" })}>

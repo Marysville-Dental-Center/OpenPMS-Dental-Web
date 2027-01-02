@@ -114,6 +114,15 @@ PMS - Dental added to it.
                     SparksToothChart/Wpf3D/ToothSceneBuilder.cs (fork, after
                     OD), ToothChartData.cs (OD), PerioMarkShapes.cs (fork)
 
+Voice Charting, from Open PMS - Dental, release 1.0.4, the fork's own part,
+AGPL-3.0-or-later, in web/src/modules/perio/voice:
+
+  cutter.ts         OpenPmsDentalBusiness/Speech/Readers/PhraseCutter.cs
+  session.ts, VoicePanel.tsx
+                    LiveVoiceSession.cs, PerioVoiceSession.cs and
+                    PerioVoiceTexts.cs in OpenPmsDentalBusiness/Api/Speech,
+                    OpenPmsDental/Dictation/PerioVoiceView.cs
+
 They were rewritten in TypeScript and Python and changed, in December 2026 and
 January 2027. The materials (shaders.ts), the canals (canal.ts) and the letters
 (font.ts) are of this repository alone.

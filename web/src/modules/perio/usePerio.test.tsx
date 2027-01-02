@@ -231,6 +231,7 @@ const situation = (more: Partial<Situation> = {}): Situation => ({
   hasNote: true,
   hasDefault: true,
   hasImageCategory: true,
+  voice: {},
   today: "2026-12-31",
   rights: lacking(),
   built: new Set(actionNames),
