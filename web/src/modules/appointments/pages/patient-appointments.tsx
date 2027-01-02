@@ -268,7 +268,10 @@ function All({ all, lists }: { all: Answer; lists: Named }) {
     {
       text: "Make Recall",
       note: recallText(own),
-      ...creating,
+      // Of a patient who was merged the other's recall is meant; that is asked when it is made.
+      ...(own || patient.PatStatus !== "Patient" || creating.needs || creating.why
+        ? creating
+        : { why: "There is no Prophy or Perio recall. One is added under Family, at Recall." }),
       onSelect: () => void schedule(PatNum, null, own?.DateDue ?? null),
     },
     { heading: "For the family" },

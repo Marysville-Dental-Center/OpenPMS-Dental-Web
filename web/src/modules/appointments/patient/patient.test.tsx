@@ -10,7 +10,7 @@ giveSizes();
 let practice: Practice;
 const all = ["AppointmentsModule", "AppointmentCreate", "AppointmentEdit", "AppointmentMove", "FamilyModule"];
 /** What the server says otherwise than the made-up practice. */
-let own: { patient?: object; Undated?: object[]; Items?: object[] } = {};
+let own: { hasNoRecall?: boolean; patient?: object; Undated?: object[]; Items?: object[] } = {};
 const waiting = {
   AptNum: 7001,
   ETag: '"1"',
@@ -35,7 +35,9 @@ beforeEach(() => {
   practice.instead.set("/AppointmentsShown", ({ name }) => {
     const PatNum = Number(name.split("/")[2]);
     const names = { LName: "Demo", FName: "Ines", MiddleI: "", Preferred: "" };
-    const recall = { RecallNum: 1, DateDue: "2026-12-01", DateScheduled: null, IsDisabled: false };
+    const recall = own.hasNoRecall
+      ? null
+      : { RecallNum: 1, DateDue: "2026-12-01", DateScheduled: null, IsDisabled: false };
     return {
       status: 200,
       body: {
@@ -107,6 +109,16 @@ test("Make Recall goes to the book with the appointment on the pinboard", async 
   await waitFor(() => expect(practice.saves("/appointments/Recall")).toHaveLength(1));
   expect(practice.saves("/appointments/Recall")[0]?.body).toEqual({ PatNum: 912 });
   await waitFor(() => expect(location.pathname).toBe("/appointments/book"));
+});
+
+test("without a recall the menu says so, and nothing is sent", async () => {
+  own.hasNoRecall = true;
+  await open();
+  press("Make Recall");
+  const entry = await screen.findByRole("menuitem", { name: /^Make Recall/ });
+  expect(entry.textContent).toContain("There is no Prophy or Perio recall.");
+  fireEvent.click(entry);
+  expect(practice.saves("/appointments/Recall")).toHaveLength(0);
 });
 
 test("the note isn't written over what a colleague wrote meanwhile", async () => {

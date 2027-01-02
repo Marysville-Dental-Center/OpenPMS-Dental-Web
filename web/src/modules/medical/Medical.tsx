@@ -10,6 +10,7 @@ import { listPlace } from "../../app/dictation/jobs";
 import { useDictation } from "../../app/dictation/useDictation";
 import { isPrefOn } from "../../app/lists";
 import { useTell } from "../../app/notice";
+import { useAlerts } from "../../app/PatientAlerts";
 import { useSidePanel } from "../../app/panel";
 import { useOpenPanel } from "../../app/panels";
 import { nameOf, usePatients } from "../../app/patient";
@@ -143,6 +144,7 @@ function Page({ medical }: { medical: Ready }) {
   const tell = useTell();
   const { open } = useSidePanel();
   const { mayTake, mayStop, told } = useTakeAway(PatNum);
+  const { lastChanged } = useAlerts(PatNum);
   // Read beforehand, so that no panel waits for it.
   useDecisions(PatNum);
   const info = useInfo(medical);
@@ -376,6 +378,7 @@ function Page({ medical }: { medical: Ready }) {
       {paper}
       <PageHead
         title="Medical"
+        about={lastChanged && `Last entry or change ${shortDate(inPractice(lastChanged).day)}`}
         actions={
           <>
             {dictation.isOffered && <Button {...dictation.button}>Dictate</Button>}

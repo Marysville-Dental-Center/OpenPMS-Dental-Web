@@ -67,6 +67,8 @@ export function useAlerts(PatNum: number | null) {
     alerts: read && alertsOf(read),
     /** By name. They are no alerts, and the header doesn't have them. */
     problems: read?.Problems.flatMap(({ DiseaseDef }) => DiseaseDef?.DiseaseName || []) ?? [],
+    /** The last change to an allergy, a problem or a medication; a moment. That somebody went through them isn't stored. */
+    lastChanged: read?.LastReviewed ?? null,
     isFailed: isAllowed && !read && (error !== null || !isPending),
     readAgain: () => void refetch(),
   };

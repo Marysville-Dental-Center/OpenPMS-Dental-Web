@@ -139,6 +139,20 @@ test("somebody else was faster: theirs is taken over, mine stays, and a person s
   expect(saves()[1]?.body).toEqual({ Reaction: "Mine" });
 });
 
+test("it says when something was entered or changed last", async () => {
+  const body = { PatNum: 912, Premed: false, MedUrgNote: "", Allergies: [], Problems: [], Medications: [] };
+  known.instead.push([
+    "GET",
+    "/chartmodules/912/HealthHistory",
+    () =>
+      new Response(JSON.stringify({ ...body, LastReviewed: "2026-10-05T20:00:00Z" }), {
+        headers: { "Content-Type": "application/json" },
+      }),
+  ]);
+  await open();
+  expect(await screen.findByText("Last entry or change 10/05/2026")).toBeTruthy();
+});
+
 test("Delete goes with the version about which one was asked", async () => {
   await open();
   await press("Made-up pills");

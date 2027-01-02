@@ -26,6 +26,7 @@ Read from the Windows app at 6db79b093, and compared with version 1.0.4. Files: 
 | Medications | Brand (generic), Notes for Patient, Notes (of the generic, for all patients), Status; Source where an order came from eRx | Show Discontinued, Add, Current Meds Documented today |
 | Problems | Problem, Patient Note, Status. Resolved ones show, inactive ones are hidden | Show Inactive, Add |
 | Family Health History | Relationship, Name, Problem | Add |
+| Title | When an allergy, problem or medication was entered or changed last (`LastReviewed` of `getChartHealthHistory`) | |
 | Medical Info | Med Urgent, Medical Summary, Medical History, Service Notes, Premedicate | Edit |
 | Vital Signs | Date, BP, Pulse, Height, Weight, BMI, and the note below the row. The latest first | Add |
 | Tobacco Use | Current Smoking Status and when it was assessed last; on request all assessments and interventions, the latest first | Assessment; Cessation Intervention under "…" |
