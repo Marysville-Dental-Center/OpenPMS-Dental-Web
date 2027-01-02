@@ -147,6 +147,7 @@ export function Carriers() {
             head: "Phone",
             kind: "show",
             show: (row) => <span className={styles.phone}>{row.Phone}</span>,
+            below: (row) => row.Phone,
           },
           { id: "address", head: "Address", kind: "show", isExtra: "wide", show: (row) => row.Address },
           { id: "city", head: "City", kind: "show", isExtra: true, show: (row) => row.City },
@@ -158,7 +159,13 @@ export function Carriers() {
             kind: "show",
             show: (row) => row.ElectID || (!row.IsHidden && <Mark kind="attention">missing</Mark>),
           },
-          { id: "plans", head: "Plans", kind: "show", show: (row) => row.PlanCount },
+          {
+            id: "plans",
+            head: "Plans",
+            kind: "show",
+            show: (row) => row.PlanCount,
+            below: (row) => `Plans: ${row.PlanCount}`,
+          },
           ...(settled.WithHidden
             ? ([
                 {

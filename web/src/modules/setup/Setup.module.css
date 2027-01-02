@@ -370,6 +370,30 @@ button.word:hover {
   }
 }
 
+.list .below {
+  display: none;
+}
+
+/* On a phone there is room for few columns: what they have stands below the name. */
+@container (max-width: 24rem) {
+  .list .beside {
+    display: none;
+  }
+
+  .list .below {
+    display: block;
+    padding-bottom: var(--space-1);
+    color: var(--text-secondary);
+    font-size: var(--text-small);
+    overflow-wrap: anywhere;
+  }
+
+  .list th,
+  .list td:not(.grip, .menu) {
+    padding-inline: var(--space-1);
+  }
+}
+
 @container (max-width: 52rem) {
   .list .wide {
     display: none;

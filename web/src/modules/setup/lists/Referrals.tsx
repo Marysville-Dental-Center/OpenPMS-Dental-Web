@@ -40,7 +40,8 @@ export function Referrals() {
           id: "business",
           head: "Business Name",
           kind: "show",
-          show: (row) => <span className={styles.gives}>{row.BusinessName}</span>,
+          show: (row) => row.BusinessName,
+          below: (row) => row.BusinessName,
         },
         { id: "note", head: "Note", kind: "show", isExtra: "wide", show: (row) => row.Note },
         {

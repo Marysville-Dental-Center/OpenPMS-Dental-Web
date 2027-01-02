@@ -31,6 +31,8 @@ export type EditColumn<Row> = {
   width?: string;
   /** Isn't there where there is little room; "wide": only where there is much. */
   isExtra?: boolean | "wide";
+  /** On a phone it has no column: this stands below the name instead. */
+  below?: (row: Row) => string;
 } & Cell<Row>;
 
 interface Props<Row> {
@@ -109,7 +111,16 @@ export function EditList<Row>({
     },
   });
   const extra = (column: EditColumn<Row>) =>
-    column.isExtra === "wide" ? styles.wide : column.isExtra ? styles.extra : undefined;
+    column.isExtra === "wide" ? styles.wide : column.isExtra ? styles.extra : column.below && styles.beside;
+  /** Hidden from everybody where the columns are there. */
+  const belowName = (row: Row) => {
+    const lines = columns.flatMap(({ id, below }) => (below?.(row) ? [{ id, text: below(row) }] : []));
+    return lines.map(({ id, text }) => (
+      <span key={id} className={styles.below}>
+        {text}
+      </span>
+    ));
+  };
   const shownIn = (row: Row, shown: ReactNode) =>
     (typeof shown === "string" ? shown : given(row)).trim() ? shown : <span className={styles.empty}>No name</span>;
   return (
@@ -193,9 +204,12 @@ export function EditList<Row>({
                         onChange={(isOn) => column.onChange(row, isOn)}
                       />
                     ) : place === nameAt && onOpen ? (
-                      <button type="button" className={styles.name} onClick={() => onOpen(row)}>
-                        {shownIn(row, column.show(row))}
-                      </button>
+                      <>
+                        <button type="button" className={styles.name} onClick={() => onOpen(row)}>
+                          {shownIn(row, column.show(row))}
+                        </button>
+                        {belowName(row)}
+                      </>
                     ) : (
                       column.show(row)
                     )}
