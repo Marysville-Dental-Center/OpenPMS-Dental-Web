@@ -130,6 +130,11 @@
   font-size: var(--text-small);
 }
 
+.fromForms {
+  padding: var(--space-2) 1.125rem;
+  border-top: 1px solid var(--gridline);
+}
+
 .empty {
   padding: var(--space-3) 1.125rem;
 }

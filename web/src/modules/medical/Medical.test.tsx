@@ -716,3 +716,69 @@ test("a new entry begins in the field in which one types first; one that is ther
   await panel("Edit Vital Sign");
   expect(document.activeElement?.textContent).toBe("Edit Vital Sign");
 });
+
+/** What the patient has said on a form, and nobody has looked at yet. */
+const HealthWaiting = {
+  Allergies: 2,
+  Problems: 1,
+  Medications: 0,
+  Forms: [
+    {
+      EFormNum: 31,
+      Description: "Made-up health history",
+      DateTimeShown: "2026-12-31T09:00:00-08:00",
+      Allergies: [
+        { Reason: "by_hand", Name: "Made-up latex" },
+        { Reason: "not_in_list", Name: "Made-up kiwi" },
+      ],
+      Problems: [{ Reason: "by_hand", Name: "Made-up asthma" }],
+      Medications: [],
+    },
+  ],
+};
+/** A server that gives it, here beside the health history. */
+const withForms = (given: object | null) => {
+  const Resources = [{ Path: "/eforms", Since: "1.0", Features: ["HealthWaiting"] }];
+  const say = (body: object) => () =>
+    new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
+  const health = { PatNum: 912, Allergies: [], Problems: [], Medications: [], HealthWaiting: given };
+  known.instead.push(
+    ["GET", "/capabilities", say({ TimeZone: "America/Los_Angeles", Parts: [{ Name: "core", Resources }] })],
+    ["GET", "/chartmodules/912/HealthHistory", say(health)],
+  );
+};
+const region = (name: string) => screen.getByRole("region", { name });
+/** With an empty list there is no table. */
+const openEmpty = async () => {
+  history.replaceState(null, "", "/patients/912/medical");
+  render(<Frame />);
+  await screen.findByRole("region", { name: "Allergies" });
+};
+
+test("what waits on a form stands above its list, on the screen and on paper; then nobody is told that it was not asked", async () => {
+  known.history = { ...known.history, Allergies: [] };
+  withForms(HealthWaiting);
+  await openEmpty();
+  const words = "From a form, not in the chart yet: Made-up latex, Made-up kiwi";
+  await waitFor(() => expect(region("Allergies").textContent).toContain(words));
+  expect(region("Allergies").textContent).toContain("Nothing is entered in the chart.");
+  expect(screen.queryByText(/not asked yet/)).toBeNull();
+  expect(region("Problems").textContent).toContain("From a form, not in the chart yet: Made-up asthma");
+  expect(region("Medications").textContent).not.toContain("From a form");
+  await expectNoAxeFaults();
+  const texts = papers();
+  await choose("More for the medical history", /^Print Medical$/);
+  await waitFor(() => expect(texts[0]).toContain(`Allergies. ${words}`));
+  await press("Look at the form", within(region("Allergies")));
+  await waitFor(() => expect(location.pathname + location.search).toBe("/patients/912/forms?Import=31&Is=eForm"));
+});
+
+test("nothing waits, or the server doesn't know of it: an empty list says that nobody has asked", async () => {
+  known.history = { ...known.history, Allergies: [] };
+  withForms(null);
+  await openEmpty();
+  await screen.findByText("Nothing is entered: not asked yet.");
+  cleanup();
+  await openEmpty();
+  await screen.findByText("Nothing is entered: not asked yet.");
+});

@@ -38,6 +38,7 @@ export function ListCard<Row>({
   columns,
   about,
   empty,
+  note,
   add,
   foot,
   most = usual,
@@ -51,6 +52,8 @@ export function ListCard<Row>({
   columns: readonly ListColumn<Row>[];
   about: (row: Row) => RowAbout;
   empty: string;
+  /** Above the list, also where it is empty. */
+  note?: ReactNode;
   /** Not there when it can't be done; then it stands in the page's menu with the reason. */
   add?: ({ name: string; onPress: () => void } & Blocked) | undefined;
   foot?: ReactNode;
@@ -79,6 +82,7 @@ export function ListCard<Row>({
         </>
       }
     >
+      {note && <div className={styles.fromForms}>{note}</div>}
       {all.length === 0 ? (
         <div className={styles.empty}>
           <Nothing>{empty}</Nothing>

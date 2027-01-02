@@ -32,6 +32,7 @@ Read from the Windows app at 6db79b093, and compared with version 1.0.4. Files: 
 | Tobacco Use | Current Smoking Status and when it was assessed last; on request all assessments and interventions, the latest first | Assessment; Cessation Intervention under "…" |
 
 - **Family Health History and Tobacco Use** are there only with the practice's setting for the quality measures (`ShowFeatureEhr`), as in the old window.
+- **What waits on a form** ([ui.md](../ui.md#the-frame)) stands above its list, and on the paper of it. An empty list of allergies then says only that nothing is entered in the chart.
 - **A medication is active** as long as its stop date is empty, today or later.
 - **Where there is one column**, on a tablet and beside a panel, Medical Info comes first, so that what is urgent is in view at once. No alert is ever cut off.
 - **Long lists** show eight rows, vital signs five, and **Show all**.

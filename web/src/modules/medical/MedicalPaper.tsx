@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ask } from "../../api/client";
 import { useNow } from "../../app/clock";
+import { type FormWaits, type Kind, kinds, waitsText } from "../../app/healthWaiting";
 import { useTell } from "../../app/notice";
 import { useSave } from "../../app/saving";
 import { shortDate, timeText } from "../../ui/dates";
@@ -27,6 +28,8 @@ export interface Shown {
   allergies: readonly Allergy[];
   medications: readonly Medication[];
   problems: readonly Problem[];
+  /** What the patient has said on forms, and nobody has looked at yet. */
+  onForms: FormWaits["of"];
 }
 type What = "MedicationList" | "MedicalInformation";
 interface Job {
@@ -78,12 +81,15 @@ function Paper({ job: { what, name, birthdate, shown }, medical }: { job: Job; m
   const { history, names } = medical;
   const now = useNow();
   const created = <p>{`Created ${shortDate(now.day)} ${timeText(now.minutes)}`}</p>;
+  const onForms = (kind: Kind) =>
+    waitsText(shown.onForms[kind]).map((text) => <p key={`${kind} ${text}`}>{`${kind}. ${text}`}</p>);
   return createPortal(
     <div className={styles.paper} data-paper="" aria-hidden="true">
       {what === "MedicationList" ? (
         <>
           <h1>{`Medications List For ${name}`}</h1>
           {created}
+          {onForms("Medications")}
           <Table
             heads={["Medication", "Notes", "Notes for Patient", "Status"]}
             rows={shown.medications.map((one) => [
@@ -99,6 +105,7 @@ function Paper({ job: { what, name, birthdate, shown }, medical }: { job: Job; m
           <h1>{`Medical History For ${name}`}</h1>
           <p>{`Birthdate: ${birthdate || "not shown to this user"}`}</p>
           {created}
+          {kinds.map(onForms)}
           {shown.problems.length > 0 && (
             <>
               <h2>Problems</h2>

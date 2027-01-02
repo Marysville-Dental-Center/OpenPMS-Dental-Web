@@ -8,6 +8,8 @@ import { useDecisions } from "../../app/decisions";
 import { ConsentLine } from "../../app/dictation/Consent";
 import { listPlace } from "../../app/dictation/jobs";
 import { useDictation } from "../../app/dictation/useDictation";
+import { FromForms } from "../../app/FromForms";
+import { isAny, type Kind } from "../../app/healthWaiting";
 import { isPrefOn, prefOf } from "../../app/lists";
 import { saysNoAllergies } from "../../app/noAllergies";
 import { useTell } from "../../app/notice";
@@ -145,7 +147,13 @@ function Page({ medical }: { medical: Ready }) {
   const tell = useTell();
   const { open } = useSidePanel();
   const { mayTake, mayStop, told } = useTakeAway(PatNum);
-  const { lastChanged } = useAlerts(PatNum);
+  const { lastChanged, waits } = useAlerts(PatNum);
+  /** Whether nobody has asked can be said only where it is known that no form says otherwise. */
+  const mayWait = waits.is !== "none" && (waits.is !== "read" || isAny(waits.of.Allergies));
+  const fromForms = (kind: Kind) =>
+    isAny(waits.of[kind]) || (waits.is === "failed" && kind === "Allergies") ? (
+      <FromForms of={waits} only={kind} />
+    ) : null;
   const noneNum = Number(prefOf(lists.Prefs, "AllergiesIndicateNone")) || 0;
   // Read beforehand, so that no panel waits for it.
   useDecisions(PatNum);
@@ -307,6 +315,7 @@ function Page({ medical }: { medical: Ready }) {
   const shown = (): Shown => ({
     allergies: [...allergyRows(true), ...(shownToo.has("allergies") ? allergyRows(false) : [])],
     medications: [...medicationRows(true), ...(shownToo.has("medications") ? medicationRows(false) : [])],
+    onForms: waits.of,
     problems: [...problemRows(true), ...(shownToo.has("problems") ? problemRows(false) : [])],
   });
   const hasSource = history.Medications.some((one) => sourceOf(one));
@@ -432,7 +441,14 @@ function Page({ medical }: { medical: Ready }) {
             head="Allergy"
             rows={allergyRows(true)}
             hidden={hiddenOf("allergies", "Inactive", allergyRows(false))}
-            empty={history.Allergies.length > 0 ? "None is active." : "Nothing is entered: not asked yet."}
+            empty={
+              history.Allergies.length > 0
+                ? "None is active."
+                : mayWait
+                  ? "Nothing is entered in the chart."
+                  : "Nothing is entered: not asked yet."
+            }
+            note={fromForms("Allergies")}
             add={adds.allergy}
             columns={[
               { head: "Reaction", show: reactionOf },
@@ -470,6 +486,7 @@ function Page({ medical }: { medical: Ready }) {
             rows={medicationRows(true)}
             hidden={hiddenOf("medications", "Discontinued", medicationRows(false))}
             empty="No medications are entered."
+            note={fromForms("Medications")}
             add={adds.medication}
             columns={[
               { head: "Notes for Patient", show: (one) => one.PatNote },
@@ -526,6 +543,7 @@ function Page({ medical }: { medical: Ready }) {
             rows={problemRows(true)}
             hidden={hiddenOf("problems", "Inactive", problemRows(false))}
             empty="No problems are entered."
+            note={fromForms("Problems")}
             add={adds.problem}
             columns={[
               { head: "Patient Note", show: (one) => one.PatNote },
