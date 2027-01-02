@@ -57,7 +57,7 @@ export function PostPanel({
   const { put, paper } = usePrintSheets();
   const { save } = useSave("logPrinting");
   const tell = useTell();
-  const { mayLeave } = useSidePanel();
+  const { leave } = useSidePanel();
   // What is printed and not written down yet would be sent a second time.
   useUnsaved(isAsked, {
     question: {
@@ -134,7 +134,7 @@ export function PostPanel({
           >
             {isAsked ? "Print again" : "Print"}
           </Button>
-          {isAsked && <Button onPress={() => void mayLeave().then((isFree) => isFree && onClose())}>Close</Button>}
+          {isAsked && <Button onPress={() => leave(onClose)}>Close</Button>}
         </>
       }
     >

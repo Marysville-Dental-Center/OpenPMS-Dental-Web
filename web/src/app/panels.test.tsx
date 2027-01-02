@@ -26,6 +26,7 @@ vi.mock("./places", async (original) => {
 
 beforeEach(() => {
   cleanup();
+  inPage = null;
   vi.restoreAllMocks();
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -457,7 +458,59 @@ test("a panel in the page itself asks too: by what it says, or else by the page'
   press("Close");
   await waitFor(() => expect(onClose).toHaveBeenCalledTimes(2));
   expect(screen.queryByRole("dialog")).toBeNull();
-  inPage = null;
+});
+
+let openOver: () => void = () => {};
+/** A page whose panel gets the page's own `close`, which closes the one that shows. */
+function PageWithPanels({ isUnsaved }: { isUnsaved: boolean }) {
+  const { open, close } = useSidePanel();
+  openOver = () =>
+    void open(
+      <Panel title="Next" onClose={close}>
+        Next
+      </Panel>,
+      { name: "next", comesBack: true },
+    );
+  return (
+    <>
+      <button type="button" onClick={() => void open(<Kind title="First" inside={isUnsaved} onClose={close} />)}>
+        begin
+      </button>
+      <button type="button" onClick={openOver}>
+        go on
+      </button>
+    </>
+  );
+}
+
+test.each(ways)("%s closes at once what is saved, and not the one that opens in the same moment", async (_way, go) => {
+  inPage = <PageWithPanels isUnsaved={false} />;
+  await start();
+  press("begin");
+  await heading("First");
+  go();
+  expect(screen.queryByRole("heading", { name: "First" })).toBeNull();
+  press("go on");
+  await heading("Next");
+  await act(async () => {});
+  expect(screen.getByRole("heading", { name: "Next" })).toBeTruthy();
+});
+
+test("a yes closes the panel that was asked about, also when another has opened over it meanwhile", async () => {
+  inPage = <PageWithPanels isUnsaved />;
+  await start();
+  press("begin");
+  await heading("First");
+  press("Close");
+  await screen.findByRole("dialog", { name: "Leave without saving?" });
+  await act(async () => openOver());
+  press("Leave without saving");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await heading("Next");
+  // Nothing of the first one is left below it.
+  press("Close");
+  await waitFor(() => expect(screen.queryByRole("heading", { name: "Next" })).toBeNull());
+  expect(screen.queryByRole("heading", { name: "First" })).toBeNull();
 });
 
 function Slow({ save, onClose }: { save: () => Promise<boolean>; onClose: () => void }) {

@@ -16,7 +16,7 @@ import { LONGEST } from "./words";
 
 export function Discard({ capture, patient, lists, pictures, onOver, onPanel }: ChosenProps) {
   useInPanel(onPanel);
-  const { close, mayLeave } = useSidePanel();
+  const { close, leave } = useSidePanel();
   const send = useWay(capture);
   const isSeen = Boolean(usePicture(pictures, capture.Image)?.address);
   const isRunning = [...useDecisions().decisions.values()].some(({ is }) => is === "Running");
@@ -45,7 +45,7 @@ export function Discard({ capture, patient, lists, pictures, onOver, onPanel }: 
       buttons={
         <>
           {/* Its own, as the panel's would stand behind the red one. It asks as the X does. */}
-          <Button onPress={() => void mayLeave().then((isFree) => isFree && close())}>Cancel</Button>
+          <Button onPress={() => leave(close)}>Cancel</Button>
           <Button kind="danger" busy={isRunning} why={why} onPress={() => void discard()}>
             Discard for good
           </Button>

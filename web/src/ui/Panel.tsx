@@ -73,10 +73,11 @@ export const PanelEnd = createContext<() => boolean>(() => true);
 export const PanelTells = createContext<(panel: object, isUnsaved: boolean) => void>(() => {});
 
 /**
- * Asks, if something in this panel isn't saved, whether to leave it: for the X, Escape and Cancel. Who shows the panels knows of every form in it, and
- * of what this one says itself (`isUnsaved`), so that one is asked once. Where nobody gives it, the panel asks about what it says itself.
+ * Leaves this panel by `go`, for the X, Escape and Cancel: at once where everything in it is saved, and else after a question. Who shows the panels
+ * knows of every form in it, and of what this one says itself (`isUnsaved`), so that one is asked once. Where nobody gives it, the panel asks about
+ * what it says itself.
  */
-export const PanelLeave = createContext<((isUnsaved: boolean | undefined) => Promise<boolean>) | null>(null);
+export const PanelLeave = createContext<((isUnsaved: boolean | undefined, go: () => void) => void) | null>(null);
 
 /**
  * A short task beside the page, which stays in view and alive. There is one at most; what is large opens as a page. In its foot
@@ -158,23 +159,25 @@ export function Panel({
   }, [isCovered]);
 
   const ask = useAsk();
-  const given = use(PanelLeave);
-  const mayLeave = async () =>
-    given
-      ? given(isUnsaved)
-      : !isUnsaved ||
-        ask({
-          title: "Leave without saving?",
-          text: "What you changed here isn't saved yet.",
-          yes: "Leave without saving",
-          no: "Stay",
-        });
+  const leave = use(PanelLeave);
   /** It is saved and about to close by itself. */
   const isEnding = useRef(false);
-  const close = async () => {
+  /** Without a question it closes at once, so that one that is opened in the same moment isn't closed in its place. */
+  const close = () => {
     if (isEnding.current) return;
+    if (asksItself) return onClose();
     // Its save may have closed it while the question stood there.
-    if (asksItself || ((await mayLeave()) && !isEnding.current && heading.current)) onClose();
+    const go = () => {
+      if (!isEnding.current && heading.current) onClose();
+    };
+    if (leave) return leave(isUnsaved, go);
+    if (!isUnsaved) return go();
+    void ask({
+      title: "Leave without saving?",
+      text: "What you changed here isn't saved yet.",
+      yes: "Leave without saving",
+      no: "Stay",
+    }).then((isSure) => isSure && go());
   };
   const mayEnd = use(PanelEnd);
   const tells = use(PanelTells);
@@ -219,7 +222,7 @@ export function Panel({
   const isReachable = useReachable(body);
 
   useKeys([
-    { keys: "Esc", does: "Close the panel", run: () => void close() },
+    { keys: "Esc", does: "Close the panel", run: close },
     ...(onSave
       ? [
           { keys: "Ctrl+S", does: "Save", run: () => void save() },
@@ -253,7 +256,7 @@ export function Panel({
             Open as page
           </Button>
         )}
-        <Button kind="subtle" icon="close" iconOnly onPress={() => void close()}>
+        <Button kind="subtle" icon="close" iconOnly onPress={close}>
           Close
         </Button>
       </header>
@@ -270,11 +273,11 @@ export function Panel({
               <Button kind="primary" busy={isSaving ?? false} onPress={() => void save()}>
                 {isSaving ? "Saving" : saveText}
               </Button>
-              <Button onPress={() => void close()}>Cancel</Button>
+              <Button onPress={close}>Cancel</Button>
             </>
           )}
           {buttons}
-          {hasCancel && !onSave && <Button onPress={() => void close()}>Cancel</Button>}
+          {hasCancel && !onSave && <Button onPress={close}>Cancel</Button>}
         </footer>
       )}
     </Tag>

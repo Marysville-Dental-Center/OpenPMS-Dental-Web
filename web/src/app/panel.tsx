@@ -59,6 +59,9 @@ interface SidePanel {
    */
   mayLeave: (to?: string) => Promise<boolean>;
   note: (form: object, isUnsaved: boolean, at?: Place) => void;
+  /** Goes on by `go`: at once where nothing is lost, else after the question. In a panel it is about that one alone, and `close` in `go` closes it. */
+  leave: (go: () => void) => void;
+  leavePanel: (panel: number, go: () => void) => void;
   /** `mayLeave` without an address, for that panel. Null: everything there is. */
   mayLeavePanel: (panel: number | null) => Promise<boolean>;
   /** Leaves what isn't saved, without a question: closes that panel, or goes back from the page (null). Who calls it has asked. */
@@ -98,6 +101,7 @@ export function useSidePanel(): SidePanel {
         : {
             ...panel,
             close: () => panel.closePanel(own),
+            leave: (go) => panel.leavePanel(own, go),
             mayLeave: (to) => (to === undefined ? panel.mayLeavePanel(own) : panel.mayLeave(to)),
           },
     [panel, own],
@@ -211,8 +215,9 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
 
   const isUnsaved = useCallback(() => [...forms.current.values()].some(({ isKept }) => !isKept), []);
   const isAnythingTyped = useCallback(() => forms.current.size > 0, []);
-  const mayLose = useCallback(
-    async (isLost: (place: Place) => boolean, isEnd = false) => {
+  /** True at once where nothing is lost; a promise only where it asks. */
+  const askLost = useCallback(
+    (isLost: (place: Place) => boolean, isEnd = false): true | Promise<boolean> => {
       const all = [...forms.current.values()].filter(({ isKept }) => isEnd || !isKept);
       const counts = ({ isOfPanel, panel }: Place) =>
         !isOfPanel || !all.some((one) => !one.isOfPanel && !one.isKept && one.panel === panel);
@@ -225,6 +230,36 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
       return ask({ ...unsaved, text: joined(lost.map(({ text }, at) => own[at]?.text ?? text ?? unsaved.text)) });
     },
     [ask],
+  );
+  const mayLose = useCallback(
+    async (isLost: (place: Place) => boolean, isEnd = false) => askLost(isLost, isEnd),
+    [askLost],
+  );
+  /** The one that is being left: a page's `close` means it then, also where another has opened over it while the question stood there. */
+  const leaving = useRef<number | null>(null);
+  const leavePanel = useCallback(
+    (panel: number, go: () => void) => {
+      const end = () => {
+        leaving.current = panel;
+        try {
+          go();
+        } finally {
+          leaving.current = null;
+        }
+      };
+      const may = askLost((place) => place.panel === panel && !place.isPutRight);
+      if (may === true) end();
+      else void may.then((isSure) => isSure && end());
+    },
+    [askLost],
+  );
+  const leave = useCallback(
+    (go: () => void) => {
+      const may = askLost(() => true);
+      if (may === true) go();
+      else void may.then((isSure) => isSure && go());
+    },
+    [askLost],
   );
   const mayLeave = useCallback(
     (to?: string) => mayLose(({ within }) => to === undefined || !isWithin(to, within)),
@@ -251,7 +286,8 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
     [forget, show],
   );
   const close = useCallback(() => {
-    if (now.current) closePanel(now.current.number);
+    const number = leaving.current ?? now.current?.number;
+    if (number !== undefined) closePanel(number);
   }, [closePanel]);
   const open = useCallback(
     async (
@@ -278,7 +314,7 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
         return false;
       };
       const tells = (form: object, is: boolean) => note(form, is, { panel: number, isOfPanel: true });
-      const mayLeaveIt = () => mayLose((place) => place.panel === number && !place.isPutRight);
+      const leaveIt = (_: boolean | undefined, go: () => void) => leavePanel(number, go);
       const inPanel = new WrongFields();
       fields.current.set(number, inPanel);
       const inside = (
@@ -286,7 +322,7 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
           <InPanel value={number}>
             <WrongFieldsOf value={inPanel}>
               <PanelTells value={tells}>
-                <PanelLeave value={mayLeaveIt}>
+                <PanelLeave value={leaveIt}>
                   {typeof given === "function" ? given(() => closePanel(number)) : given}
                 </PanelLeave>
               </PanelTells>
@@ -297,7 +333,7 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
       show({ number, panel: inside, name, before, path: staysOpen ? null : router.history.location.pathname });
       return true;
     },
-    [mayLose, router, show, forget, closePanel, note],
+    [mayLose, router, show, forget, closePanel, leavePanel, note],
   );
   const giveUp = useCallback(
     (panel: number | null) => {
@@ -335,10 +371,26 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
       mayLeave,
       mayEnd,
       mayLeavePanel,
+      leave,
+      leavePanel,
       note,
       giveUp,
     }),
-    [panel, open, close, closePanel, isUnsaved, isAnythingTyped, mayLeave, mayEnd, mayLeavePanel, note, giveUp],
+    [
+      panel,
+      open,
+      close,
+      closePanel,
+      isUnsaved,
+      isAnythingTyped,
+      mayLeave,
+      mayEnd,
+      mayLeavePanel,
+      leave,
+      leavePanel,
+      note,
+      giveUp,
+    ],
   );
   // One that stands in the page itself.
   const tellsPage = useCallback(
@@ -347,9 +399,13 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
   );
   // The page's other forms stay when it closes: so they count only where the panel doesn't say itself how it is.
   const leavesPage = useCallback(
-    async (isUnsaved: boolean | undefined) =>
-      isUnsaved === undefined ? mayLose(({ panel: own = null }) => own === null) : !isUnsaved || ask(unsaved),
-    [mayLose, ask],
+    (isUnsaved: boolean | undefined, go: () => void) => {
+      const may =
+        isUnsaved === undefined ? askLost(({ panel: own = null }) => own === null) : !isUnsaved || ask(unsaved);
+      if (may === true) go();
+      else void may.then((isSure) => isSure && go());
+    },
+    [askLost, ask],
   );
   return (
     <Context value={value}>

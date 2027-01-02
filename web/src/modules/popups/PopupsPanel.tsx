@@ -67,9 +67,9 @@ export function PopupsPanel({
   const [open, setOpen] = useState<number | null>(begins === undefined ? (edits ?? null) : fresh);
   /** For the first new one only. */
   const [begun, setBegun] = useState(begins);
-  const { mayLeave } = useSidePanel();
+  const { leave } = useSidePanel();
   /** A form that is open may have something typed. */
-  const asking = (then: () => void) => () => void mayLeave().then((isFree) => isFree && then());
+  const asking = (then: () => void) => () => leave(then);
   const [sort, setSort] = useState<SortColumn | "">("");
   const [isDown, setDown] = useState(false);
   const said = useSaid(PatNum);

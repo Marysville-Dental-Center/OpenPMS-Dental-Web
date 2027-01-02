@@ -136,7 +136,7 @@ export function ReachPanel({
   useUnsaved(unfinished.length > 0, {
     question: { title: "Close all the same?", text: unfinished.join(" "), yes: "Close", no: "Stay", isCareful: true },
   });
-  const { mayLeave } = useSidePanel();
+  const { leave } = useSidePanel();
   const why = trouble
     ? trouble
     : !checked
@@ -229,9 +229,7 @@ export function ReachPanel({
     });
   };
 
-  const close = async () => {
-    if (await mayLeave()) onClose();
-  };
+  const close = () => leave(onClose);
 
   const stateOf = (key: string) => {
     const outcome = outcomes.get(key);
@@ -309,7 +307,7 @@ export function ReachPanel({
               Stop
             </Button>
           ) : isDone || halt ? (
-            <Button kind={isDone ? "primary" : "plain"} onPress={() => void close()}>
+            <Button kind={isDone ? "primary" : "plain"} onPress={close}>
               Close
             </Button>
           ) : (
@@ -317,7 +315,7 @@ export function ReachPanel({
               <Button kind="primary" onPress={() => void run(waiting.map(({ key }) => key))} {...(why && { why })}>
                 {`Send to ${waiting.length}`}
               </Button>
-              <Button onPress={() => void close()}>{outcomes.size > 0 ? "Close" : "Cancel"}</Button>
+              <Button onPress={close}>{outcomes.size > 0 ? "Close" : "Cancel"}</Button>
             </>
           )}
           <span className={styles.becomes} role="status">

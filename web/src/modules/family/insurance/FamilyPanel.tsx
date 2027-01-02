@@ -53,8 +53,8 @@ export const NotNow = ({ error, onRetry }: { error: unknown; onRetry: () => void
 
 /** Closes the panel; asks first when a form in it has something that isn't saved (`useUnsaved`). */
 export function Cancel({ onClose }: { onClose: () => void }) {
-  const { mayLeave } = useSidePanel();
-  return <Button onPress={() => void mayLeave().then((isFree) => isFree && onClose())}>Cancel</Button>;
+  const { leave } = useSidePanel();
+  return <Button onPress={() => leave(onClose)}>Cancel</Button>;
 }
 
 export const faultText = (error: unknown): string => {
