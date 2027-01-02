@@ -48,13 +48,18 @@ const store = (change: Partial<typeof stored>) => {
   stored = { ...stored, ...change };
   version += 1;
 };
+/** The page gets the newer record, as it does a moment after the form has read it. */
+const late = { current: () => {} };
 const now = () => ({ fields: { ...stored }, etag: `"${version}"` });
 
 function Form() {
   const [first] = useState(now);
   const { save } = useSave("updateContact");
+  const { save: remove } = useSave("deleteContact");
+  const [record, setRecord] = useState(first);
+  late.current = () => setRecord(now());
   const form = useForm({
-    stored: first,
+    stored: record,
     isNew: false,
     check: () => ({}),
     send: (_, changes, etag) => save({ Path: { ContactNum: 1 }, Body: changes as never }, { etag }),
@@ -67,6 +72,12 @@ function Form() {
       <input aria-label="Fax" value={form.mine.Fax} onChange={({ target }) => form.set({ Fax: target.value })} />
       <button type="button" onClick={() => void form.save().then((isSaved) => setIs(isSaved ? "saved" : "not saved"))}>
         Save
+      </button>
+      <button
+        type="button"
+        onClick={() => void form.sendWith((_, etag) => remove({ Path: { ContactNum: 1 } }, { etag }))}
+      >
+        Delete
       </button>
       <output>{is}</output>
       <p data-testid="trouble">{form.trouble}</p>
@@ -148,6 +159,24 @@ test("something was typed since: it may be one's own, and nobody else is named",
   await press("Save");
   await ends("saved");
   expect(stored).toEqual({ Notes: "Typed", Fax: "(503)555-0102" });
+});
+
+test("after a refusal what was read then stands there, also while the page still has the older record", async () => {
+  await open(<Form />);
+  store({ Notes: "Theirs" });
+  const seen: string[] = [];
+  const field = screen.getByLabelText<HTMLInputElement>("Notes");
+  const look = () => void (seen.at(-1) !== field.value && seen.push(field.value));
+  await press("Delete");
+  await waitFor(() => expect(trouble()).toMatch(/^Someone else changed this just now/));
+  look();
+  await act(async () => late.current());
+  look();
+  expect(seen).toEqual(["Theirs"]);
+  // What comes later shows as ever.
+  store({ Notes: "Theirs, later" });
+  await act(async () => late.current());
+  expect(field.value).toBe("Theirs, later");
 });
 
 test("without a lost answer it was somebody else, also when they typed the same", async () => {

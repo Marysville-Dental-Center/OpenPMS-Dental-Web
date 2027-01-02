@@ -125,7 +125,8 @@ export function useForm<F extends object>({
       return false;
     }
     const next = merged(before, mine, now.fields);
-    setKnown(now);
+    // `was`: the page may have the older one for a moment yet, and that mustn't come back over this.
+    setKnown({ ...now, was: etag });
     setMine(next.mine);
     const isOwn = isMaybeOwn(error);
     if (isOwn && isForm && changes !== null && changesOf(now.fields, mine) === null) {
