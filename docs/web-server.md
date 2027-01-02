@@ -264,9 +264,9 @@ It also ends when the person is signed out. Each event is called `helper`. Who o
 | `Alive` | After each 5 seconds in which nothing else came. A page that hears nothing for longer has lost the connection, and shows no state as the one of now |
 | `NotBegun` | `Why`: `Busy`, `TooLate`, `DiskFull` |
 | `Over` | The series is over: nothing more is exposed. Images of it may still be on their way, and come as `Image`. Only the helper's word makes it so. If the connection goes before the helper has said that the series began, nobody knows whether it did: the page hears `Helper` with `false`, and `Over` or a `State` once the helper is back |
-| `State` | `State`, `Take`, `Slot` and `Next` (`MountItemNum`, `Number`, `Bits`), `IsTestDue`. `State` is `Opening`, `Ready` (with `SaysSo`: only then the page may say "ready"), `Receiving`, `Storing`, `AllTaken`, `EndWaits` (with `WasAsked`), `Stopping` or `Failed` (with `Why`, `Code`, `MayBeExposed`, `MayHold`, `CanAskAgain`). What each means: [helper.md](helper.md#taking-x-rays) |
+| `State` | `State`, `Take`, `Slot` and `Next` (`MountItemNum`, `Number`, `Bits`), `IsTestDue`, `Extras`: the helper keeps the sensor ready after the last slot, and a take without a `Slot` is for an [extra](helper.md#taking-x-rays). `State` is `Opening`, `Ready` (with `SaysSo`: only then the page may say "ready"), `Receiving`, `Storing`, `AllTaken`, `EndWaits` (with `WasAsked`), `Stopping` or `Failed` (with `Why`, `Code`, `MayBeExposed`, `MayHold`, `CanAskAgain`). What each means: [helper.md](helper.md#taking-x-rays) |
 | `Teeth` | `ToothNumbers`: what the next single image gets |
-| `Image` | `Image`, `Slot`, `MissingRows` (0 of a whole image; `null`: nobody knows), `ToothNumbers` (only of a single image), `State`: `Arrived`, `Filed` (with `DocNum`, and `LacksWord`: it is incomplete, and its description couldn't be made to say so), or `Waits`: a person must look, and the slot must not look empty |
+| `Image` | `Image`, `Slot`, `MissingRows` (0 of a whole image; `null`: nobody knows), `ToothNumbers` (only of a single image), `Extra` (only of one without a slot in a series for a mount: its number; `null`: nobody knows what it is), `State`: `Arrived`, `Filed` (with `DocNum`, and `LacksWord`: it is incomplete, and its description couldn't be made to say so), or `Waits`: a person must look, and the slot must not look empty |
 
 **Before a series begins** the web server asks the API, in the name of who is signed in, for the patient, the sensor with its settings, the mount and its category. An image that
 can't be filed afterwards is an exposure too many, so all of it is looked at first:
@@ -282,10 +282,10 @@ can't be filed afterwards is an exposure too many, so all of it is looked at fir
 
 `Why8Bits` is a text for the page, `null` when nothing of what is to be taken is held to 8 bits. Until the API names the study of a mount ([G14](parity.md)) every X-ray is taken with 8.
 
-**Filing.** An image goes into the chart by itself only if it is of a series that this session has begun, for the patient, mount and sensor of that series, and has its slot. Anything else waits for a
+**Filing.** An image goes into the chart by itself only if it is of a series that this session has begun, for the patient, mount and sensor of that series, and has its slot or is an extra. Anything else waits for a
 person. The web server makes the file, gives it to the API (`uploadDocumentFile`) and files it with one call (`fileCapture`). Its `CaptureKey` is the key that the helper gave the
 image when it arrived, so an image that is sent again is filed once. When the API can't be asked (no connection, 408, 429, 502 to 504) the same is tried again by itself. If the
-patient was merged into another, it is filed for the one who was kept. Any other refusal needs a person, and the helper keeps its copy. A single image is filed with the teeth that were chosen when it came; the web server keeps them by the image until the sign-out. One with rows missing goes the same way, and is then
+patient was merged into another, it is filed for the one who was kept. Any other refusal needs a person, and the helper keeps its copy. A single image is filed with the teeth that were chosen when it came; the web server keeps them by the image until the sign-out. An extra is filed beside the mount (`Extra`), described with its number, which is kept the same way. One with rows missing goes the same way, and is then
 named incomplete ([helper.md](helper.md#an-incomplete-image)).
 
 **Not built yet:** filing a picture for display beside its original as a pair (until then the sensor isn't asked for one, so nothing is left out unseen), and a second exposure for a slot that has an image.
@@ -305,7 +305,7 @@ Each image in the list has `Image`, `Helper`, `Computer`, `PatNum` with `IsPatie
 `Height`, `Bits`, `MissingRows` (`null`: nobody knows whether rows are missing) and `Came`: `Asked`, `Extra` (one more than asked for), `Late` (after the end) or `Again` (handed over again).
 
 - The list and the picture need `ImageCreate`, `ImageEdit` or `ImageDelete`; the three ways need one each, in this order. The API decides, also by the date.
-- `To` is `Slot`, `Beside` (the mount) or `Single`. `Why` it isn't the slot: `SlotTaken`, `SlotGone`, `SlotUnknown`, `OneMore`, `MountGone`, `MountOfOtherPatient`.
+- `To` is `Slot`, `Beside` (the mount) or `Single`. `Why` it isn't the slot: `SlotTaken`, `SlotGone`, `SlotUnknown`, `AfterLastSlot` (an extra), `OneMore`, `MountGone`, `MountOfOtherPatient`.
   `InChart`, with any place: an answer was lost, and the image is in this patient's chart already (`findCaptures`). **Assign** then makes no second one.
 - 409 `patient_unknown`: an image that was handed over again may be of the patient before, so nobody is suggested. It can only be given to somebody, or discarded.
 - 409 `incomplete`, with `MissingRows`: rows are missing, or nobody knows. The page says so, and the person who still wants it sends `AsItIs`.

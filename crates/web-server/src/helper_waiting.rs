@@ -79,6 +79,7 @@ fn shown(one: &Waiting) -> Value {
         "MountNum": image.mount,
         "MountItemNum": image.slot.map(|slot| slot.item),
         "SlotNumber": image.slot.map(|slot| slot.number),
+        "IsAfterLastSlot": helper_file::is_extra(image),
         "DateTaken": utc(image.taken_at),
         "IsTimeSure": image.is_time_sure,
         "UserNum": image.user,
@@ -219,7 +220,7 @@ fn place(image: &Image, mount: Option<&MountView>, is_mount_theirs: bool, own: O
         // Nobody knows what it shows: perhaps the slot, perhaps already the next one.
         return of(To::Beside(None), "OneMore");
     }
-    let Some(slot) = image.slot else { return of(To::Beside(None), "SlotUnknown") };
+    let Some(slot) = image.slot else { return of(To::Beside(None), if helper_file::is_extra(image) { "AfterLastSlot" } else { "SlotUnknown" }) };
     if !view.items.iter().any(|item| item.mount_item_num == slot.item && item.item_order > 0) {
         return of(To::Beside(None), "SlotGone");
     }
@@ -333,6 +334,7 @@ fn words(image: &Image, computer: &str) -> String {
     text += &format!(", {} x {} points, {}-bit", s.width, whole(image), s.bits_per_sample);
     match image.slot {
         Some(slot) => text += &format!(", for slot {} of its mount", slot.number),
+        None if helper_file::is_extra(image) => text += ", beside its mount after the last slot",
         None if image.mount.is_some() => text += ", for a mount, slot unknown",
         None => {}
     }
@@ -423,6 +425,7 @@ async fn assign(State(door): Shared, Path(image): Path<String>, headers: HeaderM
         slots: slots.collect::<HashMap<_, _>>(),
         // Known as long as the one who took it is signed in.
         teeth: door.taking.teeth_of(&image).unwrap_or_default(),
+        extra: door.taking.extra_of(&image),
     };
     let is_recovered = looked.plan.why.is_some() && !matches!(to, To::Slot(_));
     let chosen = Chosen { to, is_recovered, is_part_enough: asked.as_it_is, recovery: recovery(&image, &computer, None) };
@@ -491,6 +494,7 @@ async fn reassign(State(door): Shared, Path(image): Path<String>, headers: Heade
         study: None,
         slots: HashMap::new(),
         teeth: String::new(),
+        extra: None,
     };
     let recovery = recovery(&image, &computer, Some(reason));
     let chosen = Chosen { to: To::Single, is_recovered: false, is_part_enough: asked.as_it_is, recovery };

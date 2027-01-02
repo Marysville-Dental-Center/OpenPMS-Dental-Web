@@ -197,7 +197,11 @@ fn more_bits_need_the_name_of_the_study_and_a_test_image() {
     let mut all = known(named);
     all.settings = helper_device::tests::good(&[("Stored", "1")]);
     let both = ready(&asked(&[703, 702]), all, "ROOM-3", 7).expect("nothing is in the way");
-    assert_eq!((both.wanted.bits, both.slots.iter().map(|slot| slot.bits).collect::<Vec<_>>()), (16, vec![16, 16, 8]), "the last has no teeth");
+    assert_eq!(
+        (both.wanted.bits, both.slots.iter().map(|slot| slot.bits).collect::<Vec<_>>()),
+        (8, vec![16, 16, 8]),
+        "the last has no teeth, and an extra says none"
+    );
     assert_eq!(both.why_8_bits, None, "the last isn't to be taken");
     for wrong in ["", "0102", "zz020304-0506-4708-890a-0b0c0d0e0f10"] {
         let bad = decided(|k| k["Mount"]["Mount"]["StudyKey"] = json!(wrong)).expect("nothing is in the way");

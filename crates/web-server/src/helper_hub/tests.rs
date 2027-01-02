@@ -113,7 +113,7 @@ impl Bench {
             user: 3,
             device: device(),
             patient: Some(912),
-            mount: Some(Mount { mount: 55, of: 2, next: vec![slot(1), slot(2)] }),
+            mount: Some(Mount { mount: 55, of: 2, next: vec![slot(1), slot(2)], extras: true }),
             bits: 8,
             provider: Some(4),
             shown: Shown::default(),
@@ -172,7 +172,7 @@ fn slot(number: u16) -> Slot {
 }
 
 fn state(series: Option<SeriesKey>, is: Is) -> FromHelper {
-    FromHelper::State(State { series, no: 1, take: 1, slot: None, next: vec![], is, is_test_due: false })
+    FromHelper::State(State { series, no: 1, take: 1, slot: None, next: vec![], is, is_test_due: false, extras: true })
 }
 
 fn idle() -> FromHelper {

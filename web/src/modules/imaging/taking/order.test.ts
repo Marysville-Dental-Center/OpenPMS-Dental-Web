@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { became, leaveOut, pendingOf, skip, takeLast, takeNext, targetOf } from "./order";
+import { became, isForExtra, leaveOut, pendingOf, skip, takeLast, takeNext, targetOf } from "./order";
 import { failed, image, ready, slot, state } from "./testing";
 
 const nobody = () => false;
@@ -21,6 +21,27 @@ test("the slot that the sensor is for", () => {
   expect(targetOf(state("AllTaken"), nobody)).toBeNull();
   expect(targetOf(failed("NoSensor"), nobody)).toBeNull();
   expect(targetOf(ready(false, { Slot: null, Next: [] }), nobody)).toBeNull();
+});
+
+test("after the last slot nothing is the target, and an order comes before the extra that is waited for", () => {
+  const extras = { Extras: true, Slot: null, Next: [] };
+  const filled = () => true;
+  for (const one of [ready(true, extras), state("Receiving", extras), state("Opening", extras)]) {
+    expect(targetOf(one, filled)).toBeNull();
+    expect(isForExtra(one, filled)).toBe(true);
+  }
+  // Just after the last slot, whose number still stands there.
+  expect(isForExtra(state("Opening", { Extras: true, Next: [] }), filled)).toBe(true);
+  expect(isForExtra(ready(true, { Extras: true }), nobody)).toBe(false);
+  expect(isForExtra(state("Stopping", extras), filled)).toBe(false);
+  // A helper from before, and single images, know none.
+  expect(isForExtra(ready(true, { Slot: null, Next: [] }), filled)).toBe(false);
+  expect(takeNext(ready(true, extras), 703).given).toEqual({ Take: 7, Next: [703], AtOnce: true });
+  expect(takeLast(ready(true, extras), [703, 704]).given).toEqual({ Take: 7, Next: [703, 704], AtOnce: true });
+  // An exposure came first: the slot is ordered while the extra's image is still coming, and the sensor isn't for it yet.
+  const receiving = state("Receiving", { ...extras, Next: [slot(3)] });
+  expect(targetOf(receiving, nobody)).toBeNull();
+  expect(became(takeNext(ready(true, extras), 703), receiving)).toBe("done");
 });
 
 test("an image that waits keeps its slot from looking empty, whatever else came for it", () => {

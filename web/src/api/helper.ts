@@ -74,6 +74,8 @@ export type StateLine = {
   Next: readonly Slot[];
   /** The sensor's driver is another than that of the test image. */
   IsTestDue: boolean;
+  /** After the last slot the sensor stays ready, and each further image goes beside the mount. Not with a helper from before. */
+  Extras?: boolean;
 } & (
   | { State: "Opening" | "Receiving" | "Storing" | "AllTaken" | "Stopping" }
   /** Only with `SaysSo` the sensor itself says that it is ready. */
@@ -98,6 +100,8 @@ export type ImageLine = {
   MissingRows: number | null;
   /** Of a single image: those that were chosen before it. It is filed with them. */
   ToothNumbers?: string;
+  /** Of one without a slot in a series for a mount: its number, as it is called in the chart ("Extra 1"). Null: nobody knows what it is. */
+  Extra?: number | null;
 } & (
   | { State: "Arrived" | "Waits" }
   /** LacksWord: it is incomplete, and its description in the chart doesn't say so. */

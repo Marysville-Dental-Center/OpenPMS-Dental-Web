@@ -82,7 +82,14 @@ export function begin(world) {
     const text = `event: helper\ndata: ${JSON.stringify(line)}\n\n`;
     for (const stream of now.streams) stream.write(text);
   };
-  const plain = () => ({ Is: "State", Take: now.take, Slot: now.slot, Next: now.next, IsTestDue: false });
+  const plain = () => ({
+    Is: "State",
+    Take: now.take,
+    Slot: now.slot,
+    Next: now.next,
+    IsTestDue: false,
+    Extras: !isSingle(),
+  });
   const state = (more) => {
     now.state = { ...plain(), ...more };
     say(now.state);
@@ -106,11 +113,11 @@ export function begin(world) {
   const take = () => {
     now.take += 1;
     now.slot = now.next.shift() ?? null;
-    if (!now.slot && !isSingle()) return state({ State: "AllTaken" });
     state({ State: "Opening" });
     after(pace.Opening, () => {
-      state({ State: "Ready", SaysSo: now.slot?.Number === 3 });
-      after(pace.Ready, receive);
+      state({ State: "Ready", SaysSo: now.slot?.Number === 3 || now.extras > 0 });
+      // After two extras nobody exposes any more.
+      if (now.slot || isSingle() || now.extras < 2) after(pace.Ready, receive);
     });
   };
   const receive = () => {
@@ -137,12 +144,13 @@ export function begin(world) {
           State: "Arrived",
           MissingRows: now.slot?.Number === 3 ? 210 : 0,
           ...(isSingle() && { ToothNumbers: now.teeth }),
+          ...(!isSingle() && !now.slot && { Extra: ++now.extras }),
         };
         now.images.push(one);
         say(one);
         const { of, slot: at, teeth } = now;
         setTimeout(
-          () => now && image(one, { State: "Filed", DocNum: file(of, at, teeth), LacksWord: false }),
+          () => now && image(one, { State: "Filed", DocNum: file(of, at, teeth, one.Extra), LacksWord: false }),
           pace.filing,
         ).unref?.();
         take();
@@ -150,7 +158,7 @@ export function begin(world) {
     });
   };
   /** Any X-ray of somebody else becomes the new one. */
-  const file = ({ PatNum, MountNum }, at, ToothNumbers) => {
+  const file = ({ PatNum, MountNum }, at, ToothNumbers, Extra) => {
     const session = { user: { has: ["ImageCreate", "ImageEdit", "ImageDelete"] } };
     drawn += 1;
     const DocNum = drawer * 1000 + drawn;
@@ -159,18 +167,19 @@ export function begin(world) {
       session,
       given: { PatNum, Documents: [seen(0)], Mount: null },
     });
-    if (at)
+    if (MountNum)
       saves["POST /mounts/{}/Drop"]({
         nums: [MountNum],
         session,
-        given: { Document: seen(1), MountItemNum: at.MountItemNum, InSlot: null },
+        given: { Document: seen(1), MountItemNum: at?.MountItemNum ?? null, InSlot: null },
       });
-    else if (ToothNumbers)
+    const fields = Extra ? { Description: `Extra ${Extra}` } : ToothNumbers ? { ToothNumbers } : null;
+    if (fields)
       saves["PUT /documents/{}"]({
         nums: [DocNum],
         session,
-        given: { ToothNumbers, Reason: "ItemInfo" },
-        request: { headers: { "if-match": seen(1).ETag } },
+        given: { ...fields, Reason: "ItemInfo" },
+        request: { headers: { "if-match": seen(MountNum ? 2 : 1).ETag } },
         answer: { setHeader() {} },
       });
     return DocNum;
@@ -210,6 +219,7 @@ export function begin(world) {
         slot: null,
         next: [],
         teeth: "",
+        extras: 0,
       };
       now.next = named(Next);
       take();
@@ -239,7 +249,7 @@ export function begin(world) {
       say({ Is: "Teeth", ToothNumbers: now.teeth });
     } else if (what === "target" && given.Take === now.take) {
       now.next = named(given.Next);
-      if (given.AtOnce || now.state.State === "AllTaken") take();
+      if (given.AtOnce) take();
       else
         state(
           now.state.State === "Ready" ? { State: "Ready", SaysSo: now.state.SaysSo } : { ...now.state, Next: now.next },

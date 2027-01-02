@@ -425,7 +425,9 @@ impl World {
         let series = self.random.key();
         self.patient += 1;
         self.has_looked = true;
-        let start = Start { series, no: self.no, ..start(1, self.patient, self.random.below(5) as u16) };
+        let mut start = Start { series, no: self.no, ..start(1, self.patient, self.random.below(5) as u16) };
+        let extras = self.random.is_one_in(2);
+        start.mount.iter_mut().for_each(|mount| mount.extras = extras);
         self.series = Some(series);
         self.on(Event::Start(Box::new(start), MIN_FREE));
     }

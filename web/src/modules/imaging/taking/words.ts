@@ -11,6 +11,8 @@ export interface Said {
   /** What is read first: "Do not expose." */
   first?: string;
   words: string;
+  /** What stands out before the words, as a sign. */
+  mark?: string;
   /** What one should know or do, a sentence each. */
   more: readonly string[];
   /** Buttons, the first of them first. At most one is filled. */
@@ -84,6 +86,8 @@ interface Where {
   of: number;
   /** The slot has its image by now: a person has brought it there. */
   isFilled: boolean;
+  /** Nothing is waited for but an extra: its number, and the empty slots that are left. */
+  extra?: { number: number; left: readonly number[] } | null;
 }
 
 function failed(state: Extract<StateLine, { State: "Failed" }>, { slot, isFilled }: Where): Said {
@@ -166,10 +170,35 @@ function failed(state: Extract<StateLine, { State: "Failed" }>, { slot, isFilled
   });
 }
 
+const goesOn = "Each further exposure is kept beside the mount, until you press End.";
+
+/** After the last slot. That the sensor still waits must not be missed, and never be said when it doesn't: an exposure would be for nothing. */
+function forExtra(state: StateLine, { number, left }: NonNullable<Where["extra"]>, key: string): Said | null {
+  const slots = new Intl.ListFormat("en-US").format(left.map(String));
+  const head =
+    left.length === 0
+      ? "Each slot is taken."
+      : left.length === 1
+        ? `Only slot ${slots} is still empty.`
+        : `Only slots ${slots} are still empty.`;
+  const more = [goesOn, ...(left.length === 0 ? [] : ["To take an empty slot, click it."])];
+  if (state.State === "Opening")
+    return say(`${key} ${head}`, `${head} Wait: the sensor's software starts once more, for Extra ${number}`, { more });
+  if (state.State !== "Ready") return null;
+  return state.SaysSo
+    ? say(`${key} itself ${head}`, `${head} The sensor is ready for Extra ${number}`, { mark: "Still ready", more })
+    : say(`${key} ${head}`, `${head} The sensor's software is open and waits for the exposure of Extra ${number}`, {
+        mark: "Still waiting for X-rays",
+        more,
+      });
+}
+
 function inState(state: StateLine, where: Where): Said {
   const { slot, of } = where;
   const at = slot === null ? "" : ` Slot ${slot} of ${of}`;
   const key = `${state.Take} ${state.State}`;
+  const extra = where.extra && forExtra(state, where.extra, key);
+  if (extra) return extra;
   switch (state.State) {
     case "Opening":
       return say(key, "Starting the sensor's software");
@@ -182,9 +211,13 @@ function inState(state: StateLine, where: Where): Said {
     case "Storing":
       return say(key, "Saving the image on this computer");
     case "AllTaken":
-      return say(key, "Each slot that was asked for is taken");
+      return say(key, "Each slot that was asked for is taken. The sensor isn't ready any more", {
+        more: [
+          "The helper on this computer is an older one: for more X-rays begin a new series. An image that is to be taken again: press Retake.",
+        ],
+      });
     case "Stopping":
-      return say(key, "Waiting for the sensor's software to finish");
+      return say(key, "Waiting for the sensor's software to finish. The sensor isn't ready now");
     case "EndWaits":
       return state.WasAsked
         ? say(`${key} asked`, "If an exposure was just taken, wait until it appears. Then press End once more.", {
@@ -206,7 +239,7 @@ export const lacksWord =
 
 /** Of an image with rows missing, as the Windows app says it. It stays until somebody has done something about it. */
 export function incompleteWords(line: ImageLine): { first: string; words: string } {
-  const { Slot, MissingRows } = line;
+  const { Slot, MissingRows, Extra } = line;
   const many =
     MissingRows === null
       ? "nobody knows how many rows are"
@@ -214,7 +247,7 @@ export function incompleteWords(line: ImageLine): { first: string; words: string
         ? "1 row is"
         : `${MissingRows} rows are`;
   return {
-    first: `Do not expose ${Slot ? `slot ${Slot.Number} ` : ""}again before the dentist has looked at it.`,
+    first: `Do not expose ${Slot ? `slot ${Slot.Number} ` : ""}again${Extra ? ` for Extra ${Extra}` : ""} before the dentist has looked at it.`,
     words: `The image is incomplete: ${many} missing.${line.State === "Filed" && line.LacksWord ? ` ${lacksWord}` : ""}`,
   };
 }
@@ -241,7 +274,7 @@ const notBegun: Record<string, string> = {
 /** All that the page says about the series as it is. `where` belongs to the slot of the state. */
 export function saidOf(told: Told, where: Where): Said {
   const { now, isNow, link } = told;
-  if (now?.Is === "Over") return say("over", "The series is over");
+  if (now?.Is === "Over") return say("over", "The series is over. The sensor isn't ready any more");
   if (now?.Is === "NotBegun")
     return say("not begun", "The series wasn't begun. Nothing was exposed", { more: [notBegun[now.Why] ?? now.Why] });
   if (now?.Is === "Gone")

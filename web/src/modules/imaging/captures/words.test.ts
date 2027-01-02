@@ -37,6 +37,11 @@ test("the mount's name may still be on its way, and the slot unknown", () => {
   );
   expect(takenFor({ MountNum: 911, SlotNumber: null })).toBe("Mount, slot unknown");
   expect(takenFor({ MountNum: null, SlotNumber: null })).toBe("Single image");
+  const extra = { ...image, SlotNumber: null, IsAfterLastSlot: true };
+  expect(takenFor(extra)).toBe("Beside a mount, as an extra");
+  expect(placeWords(plan("Beside", "AfterLastSlot"), extra, undefined)).toBe(
+    "Beside its mount, not in a slot: it is an extra, taken after the last slot.",
+  );
 });
 
 test("missing rows, and nobody knows, are two things", () => {

@@ -1521,12 +1521,13 @@ async fn a_series_is_told_to_the_window_that_shows_it_and_ends_with_the_session(
     let (trial, door, helper, dir) = beside_a_helper("series").await;
     let says = |message: FromHelper| door.point.with(|hub, now| ((), hub.heard(helper, &message.write(), now)));
     let slot = |number: u16| Slot { item: 700 + u64::from(number), number, bits: 8 };
-    let wanted = a_wanted(Some(Mount { mount: 55, of: 2, next: vec![slot(1)] }));
+    let wanted = a_wanted(Some(Mount { mount: 55, of: 2, next: vec![slot(1)], extras: true }));
     let session = trial.app.sessions.all().pop().expect("the one who is signed in");
     let order = helper_file::tests::order();
     let ready = Ready { wanted, slots: vec![slot(1), slot(2)], order, why_8_bits: None };
     let series = crate::taking::begin(&door.point, &door.taking, &session, "mark", ready).expect("begun");
-    let is_opening = SeriesState { series: Some(series), no: 1, take: 1, slot: Some(slot(1)), next: vec![], is: Is::Opening, is_test_due: false };
+    let is_opening =
+        SeriesState { series: Some(series), no: 1, take: 1, slot: Some(slot(1)), next: vec![], is: Is::Opening, is_test_due: false, extras: true };
     says(FromHelper::State(is_opening.clone()));
 
     // A window that opens now learns how things stand, and then what comes.
@@ -1644,6 +1645,61 @@ async fn a_single_image_is_filed_with_the_teeth_that_were_chosen_before_it() {
         heard.push_str(&String::from_utf8_lossy(&piece.expect("whole")));
     }
     assert!(heard.contains(r#""ToothNumbers":"14,15""#) && heard.contains(r#"{"Is":"Teeth","ToothNumbers":"3"}"#), "{heard}");
+    std::fs::remove_dir_all(dir).expect("the test's own folder");
+}
+
+#[tokio::test]
+async fn extras_are_numbered_as_they_come_and_keep_their_number() {
+    let (trial, door, helper, dir) = beside_a_helper("extras").await;
+    let session = trial.app.sessions.all().pop().expect("the one who is signed in");
+    let slots = vec![Slot { item: 702, number: 1, bits: 8 }];
+    let wanted = a_wanted(Some(Mount { mount: 55, of: 1, next: slots.clone(), extras: true }));
+    let ready = Ready { wanted, slots, order: helper_file::tests::order(), why_8_bits: None };
+    let series = crate::taking::begin(&door.point, &door.taking, &session, "mark", ready).expect("begun");
+    let (image, files) = helper_file::tests::image(8, vec![0, 50, 100, 150, 200, 250, 30, 60]);
+    let extra = |key: u8, taken_at: i64| helper_protocol::Image {
+        image: helper_protocol::ImageKey::from_random([key; 16]),
+        series: Some(series),
+        slot: None,
+        user: Some(3),
+        device: Some(12),
+        taken_at,
+        ..image.clone()
+    };
+    let heard = |message: FromHelper| door.point.with(|hub, now| ((), hub.heard(helper, &message.write(), now)));
+    let file = async |image: &helper_protocol::Image| door.taking.file(image.clone(), files.clone(), trial.session.clone()).await;
+    let sent = || trial.made.lock().expect("no test panics while it holds this").sent.last().cloned().expect("filed");
+
+    // Two were taken while the connection was away, and are told together in any order.
+    let (first, second) = (extra(9, 1_000), extra(8, 2_000));
+    assert_eq!(file(&first).await, Err(NotFiled::Person), "nobody has heard of it");
+    heard(FromHelper::Waiting { images: vec![second.clone(), first.clone()], notes: vec![], more: false });
+    // Another one of the same exposure isn't numbered, and isn't filed by itself.
+    let unsure = helper_protocol::Image { is_unassigned: true, ..extra(7, 2_500) };
+    heard(FromHelper::Image(Box::new(unsure.clone())));
+    for (image, name) in [(&second, "Extra 2"), (&first, "Extra 1"), (&second, "Extra 2")] {
+        assert_eq!(file(image).await, Ok(9001.into()));
+        let sent = sent();
+        assert_eq!((&sent["Description"], &sent["Extra"], &sent["MountNum"]), (&json!(name), &json!(true), &json!(55)));
+        assert_eq!((&sent["CaptureKey"], sent.get("MountItemNum")), (&json!(image.image.to_string()), None));
+    }
+    assert_eq!(file(&unsure).await, Err(NotFiled::Person));
+    assert_eq!((door.taking.extra_of(&second), door.taking.extra_of(&unsure)), (Some(2), None));
+
+    // The page hears the number with the image.
+    let events = format!("/app/helper/series/{series}/events?Session={}", trial.session);
+    let mut window = trial.ask(Method::GET, &events, |_| ()).await.into_body().into_data_stream();
+    let mut heard = String::new();
+    while heard.matches("\"Image\"").count() < 6 {
+        let piece = timeout(Duration::from_secs(4), window.next()).await.expect("in time").expect("a line");
+        heard.push_str(&String::from_utf8_lossy(&piece.expect("whole")));
+    }
+    let lines: Vec<Value> = heard.lines().filter_map(|line| serde_json::from_str(line.strip_prefix("data:")?.trim()).ok()).collect();
+    let extra_of = |image: &helper_protocol::Image| {
+        lines.iter().find(|line| line["Image"] == image.image.to_string()).map(|line| (line["Extra"].clone(), line["Slot"].clone()))
+    };
+    assert_eq!((extra_of(&first), extra_of(&second)), (Some((json!(1), Value::Null)), Some((json!(2), Value::Null))));
+    assert_eq!(extra_of(&unsure), Some((Value::Null, Value::Null)));
     std::fs::remove_dir_all(dir).expect("the test's own folder");
 }
 

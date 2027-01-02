@@ -46,6 +46,14 @@ struct Kept {
     teeth: String,
     /// Those of each image, as they stood there when it came. An image that is offered again keeps them.
     of: HashMap<ImageKey, String>,
+    /// The images beside the mount after the last slot, in the order in which they came: their numbers.
+    extras: Vec<ImageKey>,
+}
+
+impl Kept {
+    fn extra(&self, image: ImageKey) -> Option<usize> {
+        self.extras.iter().position(|one| *one == image).map(|at| at + 1)
+    }
 }
 
 /// A series, as its session was told of it.
@@ -119,6 +127,11 @@ impl Taking {
         self.orders().get(&image.series?)?.of.get(&image.image).cloned()
     }
 
+    /// The number of an extra, under the same condition.
+    pub fn extra_of(&self, image: &Image) -> Option<usize> {
+        self.orders().get(&image.series?)?.extra(image.image)
+    }
+
     /// The mount of this session's series.
     pub fn mount(&self, session: &str, series: SeriesKey) -> Option<u64> {
         self.orders().get(&series).filter(|kept| kept.session == session)?.order.mount
@@ -170,14 +183,14 @@ impl Around for Arc<Taking> {
     /// Only for the one who took it, while they are signed in, and as it was ordered. On the number of a document the helper deletes its copy.
     fn file(&self, image: Image, files: Files, session: String) -> Answer<'_, Result<Recorded, NotFiled>> {
         Box::pin(async move {
-            let teeth = self.teeth_of(&image).unwrap_or_default();
+            let (teeth, extra) = (self.teeth_of(&image).unwrap_or_default(), self.extra_of(&image));
             let order = image.series.and_then(|series| {
                 let orders = self.orders();
                 let kept = orders.get(&series).filter(|kept| kept.session == session)?;
-                Some(Order { teeth, ..kept.order.clone() })
+                Some(Order { teeth, extra, ..kept.order.clone() })
             });
             let fits = |order: &Order| (image.patient, image.device, image.mount) == (Some(order.patient), order.device, order.mount);
-            let order = order.filter(fits).filter(|order| image.slot.is_some() == order.mount.is_some() && !image.is_unassigned);
+            let order = order.filter(fits).filter(|order| (image.slot.is_some() || extra.is_some()) == order.mount.is_some() && !image.is_unassigned);
             let (Some(order), Some(session)) = (order, self.session(&session)) else { return Err(NotFiled::Person) };
             helper_file::file(&self.app, &session, image, files, order).await
         })
@@ -196,10 +209,19 @@ impl Around for Arc<Taking> {
 
     fn tell(&self, session: &str, series: SeriesKey, what: ToPage) {
         let (kind, mut line) = shown(&what);
-        if let ToPage::Arrived(image, ..) | ToPage::Waits(image, ..) | ToPage::Filed(image, ..) = &what
-            && let Some(Kept { teeth, of, .. }) = self.orders().get_mut(&series).filter(|kept| kept.order.mount.is_none())
+        if let ToPage::Arrived(image, slot, _) | ToPage::Waits(image, slot, _) | ToPage::Filed(image, slot, ..) = &what
+            && let Some(kept) = self.orders().get_mut(&series)
         {
-            line["ToothNumbers"] = of.entry(*image).or_insert_with(|| teeth.clone()).as_str().into();
+            if kept.order.mount.is_none() {
+                let teeth = kept.of.entry(*image).or_insert_with(|| kept.teeth.clone());
+                line["ToothNumbers"] = teeth.as_str().into();
+            } else if slot.is_none() {
+                // Only one that may be filed by itself counts. Any other without a slot is nobody knows what.
+                if matches!(what, ToPage::Arrived(..)) && !kept.extras.contains(image) {
+                    kept.extras.push(*image);
+                }
+                line["Extra"] = kept.extra(*image).into();
+            }
         }
         if let Some(told) = self.told().get_mut(session).filter(|told| told.series == series) {
             match what {
@@ -265,6 +287,7 @@ fn shown(what: &ToPage) -> (String, Value) {
                 "Slot": state.slot.as_ref().map(slot),
                 "Next": state.next.iter().map(slot).collect::<Vec<_>>(),
                 "IsTestDue": state.is_test_due,
+                "Extras": state.extras,
             });
             let (word, more) = match state.is {
                 Is::Idle => ("Idle", json!({})),
@@ -337,7 +360,7 @@ pub fn begin(point: &Point, taking: &Arc<Taking>, session: &Arc<Session>, mark: 
             let begun = begun.map(|series| {
                 hub.watched(&session.id, series, false, now);
                 // Before the helper hears of it, so that no image comes without.
-                taking.orders().insert(series, Kept { session: session.id.clone(), order, teeth: String::new(), of: HashMap::new() });
+                taking.orders().insert(series, Kept { session: session.id.clone(), order, teeth: String::new(), of: HashMap::new(), extras: vec![] });
                 let told = Told { series, of, slots, is_over: false, windows: 0, now: BTreeMap::new(), tell: broadcast::channel(BEHIND).0 };
                 (series, taking.told().insert(session.id.clone(), told).is_none())
             });
@@ -457,7 +480,7 @@ mod tests {
         assert_eq!(shown(&ToPage::Over), ("state".into(), json!({ "Is": "Over" })));
         let place = Slot { item: 702, number: 2, bits: 8 };
         let failed = Is::Failed { why: Failure::NoImage, code: Some(5), may_be_exposed: true, may_hold: false, can_ask_again: false };
-        let state = State { series: None, no: 1, take: 3, slot: Some(place), next: vec![place], is: failed, is_test_due: false };
+        let state = State { series: None, no: 1, take: 3, slot: Some(place), next: vec![place], is: failed, is_test_due: false, extras: true };
         let (kind, line) = shown(&ToPage::State(state));
         assert_eq!(kind, "state");
         // Of the image itself too, as the helper goes on.
@@ -471,7 +494,7 @@ mod tests {
         assert_eq!(
             line,
             json!({
-                "Is": "State", "State": "Failed", "Take": 3, "IsTestDue": false,
+                "Is": "State", "State": "Failed", "Take": 3, "IsTestDue": false, "Extras": true,
                 "Slot": { "MountItemNum": 702, "Number": 2, "Bits": 8 }, "Next": [{ "MountItemNum": 702, "Number": 2, "Bits": 8 }],
                 "Why": "NoImage", "Code": 5, "MayBeExposed": true, "MayHold": false, "CanAskAgain": false,
             })

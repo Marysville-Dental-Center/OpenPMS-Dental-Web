@@ -612,7 +612,9 @@ impl Hub {
             }
             FromHelper::Image(image) => self.image(helper, *image, now),
             FromHelper::Note(note) => self.note(helper, note),
-            FromHelper::Waiting { images, notes, .. } => {
+            FromHelper::Waiting { mut images, notes, .. } => {
+                // In the order in which they were taken: extras are numbered as they come.
+                images.sort_by_key(|image| (image.taken_at, image.take));
                 images.into_iter().for_each(|image| self.image(helper, image, now));
                 notes.into_iter().for_each(|note| self.note(helper, note));
             }

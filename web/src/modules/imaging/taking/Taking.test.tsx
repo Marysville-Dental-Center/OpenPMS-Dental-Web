@@ -841,6 +841,83 @@ test("all are taken: the empty ones are offered", async () => {
   await waitFor(() => expect(sent("/target")[0]?.body).toEqual({ Take: 7, Next: [708, 709], AtOnce: false }));
 });
 
+// ---- After the last slot ----
+
+const extra = (number: number, State: ImageLine["State"], MissingRows = 0) =>
+  ({ ...image(number, State, `extra ${number}`, MissingRows), Slot: null, Extra: number }) as SeriesLine;
+const forExtra = { Slot: null, Next: [], Extras: true };
+const card = () => screen.getByRole("region", { name: "What the sensor does" });
+
+test("each slot is taken: the sensor is still ready, and what comes lies beside the mount with its number", async () => {
+  filled = new Map(Slots.map(({ MountItemNum }) => [MountItemNum, MountItemNum + 4000]));
+  const now = await running(ready(true, forExtra));
+  const words = await within(card()).findByText(/Each slot is taken\. The sensor is ready for Extra 1/);
+  expect(words.closest('[role="status"]')?.textContent).toMatch(/^Still ready/);
+  const beside = () => within(screen.getByRole("list", { name: "Beside the mount" }));
+  beside().getByText("Next image");
+  expect(isOff(button("Skip"))).toBe(true);
+  await expectNoAxeFaults();
+  // The image is filed, and lies in the mount without a slot.
+  now.say(state("Receiving", forExtra));
+  expect(within(card()).queryByText("Still ready")).toBeNull();
+  out = [5001];
+  now.say(extra(1, "Arrived"), state("Opening", { ...forExtra, Take: 8 }));
+  beside().getByRole("button", { name: "Extra 1, Filing" });
+  now.say(extra(1, "Filed"), ready(true, { ...forExtra, Take: 8 }));
+  within(card()).getByText(/The sensor is ready for Extra 2/);
+  await beside().findByRole("button", { name: "Extra 1" });
+  screen.getByText(/9 of 9 taken, 1 extra beside the mount/);
+  const large = within(screen.getByRole("region", { name: "Chosen image" }));
+  await large.findByText("Filed beside the mount");
+  large.getByText("Extra 1", { selector: "strong" });
+  // As in the Windows app an extra isn't taken again: another one is.
+  expect(large.queryByRole("button", { name: "Retake" })).toBeNull();
+  // While another image is looked at, it still says so.
+  fireEvent.click(place(3));
+  await large.findByText("Slot 3");
+  within(card()).getByText("Still ready");
+  fireEvent.click(beside().getByRole("button", { name: "Extra 1" }));
+  await large.findByText("Extra 1", { selector: "strong" });
+  // Nobody took an image for half an hour.
+  now.say(state("Stopping", forExtra));
+  within(card()).getByText(/The sensor isn't ready now/);
+  now.say({ Is: "Over" });
+  within(card()).getByText("The series is over. The sensor isn't ready any more");
+  expect(within(card()).queryByText("Still ready")).toBeNull();
+  expect(beside().queryByText("Next image")).toBeNull();
+});
+
+test("an exposure comes while a skipped slot is ordered: it is the extra's, and the slot is next", async () => {
+  filled = new Map(
+    Slots.filter(({ MountItemNum }) => MountItemNum !== 703).map((one) => [one.MountItemNum, one.MountItemNum + 4000]),
+  );
+  const now = await running(ready(true, forExtra));
+  await within(card()).findByText(/Only slot 3 is still empty\. The sensor is ready for Extra 1/);
+  fireEvent.click(place(3));
+  await waitFor(() => expect(sent("/target")[0]?.body).toEqual({ Take: 7, Next: [703], AtOnce: true }));
+  // The sensor was for the extra when it was exposed.
+  now.say(state("Receiving", { ...forExtra, Next: [Slots[2]] }));
+  expect(place(3).getAttribute("aria-label")).not.toMatch(/Next image/);
+  out = [5001];
+  now.say(extra(1, "Arrived"), extra(1, "Filed"), ready(true, { Take: 8, Slot: Slots[2], Next: [], Extras: true }));
+  await screen.findByText("Extra 1", { selector: "strong" });
+  await screen.findByText("Filed beside the mount");
+  within(card()).getByText("The sensor is ready. Slot 3 of 9");
+  expect(place(3).getAttribute("aria-label")).toMatch(/^Slot 3, empty, Next image/);
+  expect(screen.queryByText(/The helper was further already/)).toBeNull();
+});
+
+test("a retake while the sensor waits for an extra goes before it; an extra with rows missing says which it is", async () => {
+  filled = new Map(Slots.map(({ MountItemNum }) => [MountItemNum, MountItemNum + 4000]));
+  out = [5001];
+  await running(extra(1, "Filed", 12), ready(false, { ...forExtra, Take: 8 }));
+  await within(card()).findByText("Still waiting for X-rays");
+  screen.getByText("Do not expose again for Extra 1 before the dentist has looked at it.");
+  fireEvent.click(place(2));
+  await press("Retake");
+  await waitFor(() => expect(sent("/target")[0]?.body).toEqual({ Take: 8, Next: [702], AtOnce: true }));
+});
+
 test("leaving is asked about while it runs, and not once it is over", async () => {
   const now = await running(ready());
   fireEvent.click(screen.getByRole("link", { name: "Chart" }));
@@ -849,7 +926,7 @@ test("leaving is asked about while it runs, and not once it is over", async () =
   expect(location.pathname).toBe("/patients/912/capture");
   expect(streams()).toHaveLength(1);
   now.say({ Is: "Over" });
-  screen.getByText("The series is over");
+  screen.getByText("The series is over. The sensor isn't ready any more");
   await expectNoAxeFaults();
   beside = { ...beside, Of: { ...of, Slots, IsOver: true } };
   fireEvent.click(button("Back to the start"));

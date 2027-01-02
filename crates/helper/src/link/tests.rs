@@ -216,7 +216,7 @@ fn without_a_common_version_only_images_are_given_over() {
         device: 4,
     };
     assert_eq!(say(&mut link, FromHelper::Note(note.clone())), waiting(vec![], vec![note]));
-    let state = State { series: None, no: 1, take: 0, slot: None, next: vec![], is: helper_protocol::Is::Idle, is_test_due: false };
+    let state = State { series: None, no: 1, take: 0, slot: None, next: vec![], is: helper_protocol::Is::Idle, is_test_due: false, extras: false };
     assert_eq!(say(&mut link, FromHelper::State(state)), None);
     let send = FromServer::Send { image: image().image, ticket: [5; 32] };
     assert_eq!(hear(&mut link, send.clone(), 1), [Action::Heard(send)]);

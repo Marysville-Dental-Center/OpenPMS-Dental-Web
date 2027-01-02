@@ -24,9 +24,10 @@ import { imageIn } from "../changes/mounts";
 import { toEdit, toRetake } from "../changes/rights";
 import { numberingOf, teethWords } from "../teeth";
 import { AlwaysRotate, type MadeOf } from "./AlwaysRotate";
+import { Extras, extraIn, extrasOf } from "./Extras";
 import { Large, useSingle } from "./Large";
 import { MountNow } from "./MountNow";
-import { only, skip, takeLast, takeNext } from "./order";
+import { isForExtra, only, skip, takeLast, takeNext } from "./order";
 import { Singles } from "./Singles";
 import { StateCard } from "./StateCard";
 import { type SlotNow, slotsNow, teethOf } from "./slots";
@@ -67,7 +68,8 @@ export function Running({ series, of, madeOf, patient, lists, about, onOver }: R
   const view = answer.data?.data.Mount.PatNum === PatNum ? answer.data.data : undefined;
   const { save: saveDocument, isSaving: isTurning } = useSave("updateDocument");
 
-  const [chosen, setChosen] = useState<number | null>(null);
+  /** A slot by its number, or an extra by the key of its image. */
+  const [chosen, setChosen] = useState<number | string | null>(null);
   const onSound = useCallback((which: Sound) => {
     sound(which);
     // The newest one shows again, whatever somebody has looked at since.
@@ -114,10 +116,16 @@ export function Running({ series, of, madeOf, patient, lists, about, onOver }: R
 
   const stateSlot = told.now?.Is === "State" ? told.now.Slot : null;
   const own = slots.find((one) => one.number === stateSlot?.MountItemNum);
+  const extras = MountNum === null ? [] : extrasOf(told.images);
+  const isDone = (number: number) => slots.find((one) => one.number === number)?.is !== "empty";
+  const nextExtra =
+    state && view && isForExtra(state, isDone) ? Math.max(0, ...extras.map(({ Extra }) => Extra ?? 0)) + 1 : null;
+  const left = slots.filter(({ is }) => is === "empty").map(({ order }) => order);
   const said = saidOf(told, {
     slot: stateSlot?.Number ?? null,
     of: of.Slots.length,
     isFilled: own?.is === "filled",
+    extra: nextExtra === null ? null : { number: nextExtra, left },
   });
 
   const isEmpty = (number: number) => slots.find((one) => one.number === number)?.is === "empty";
@@ -157,6 +165,7 @@ export function Running({ series, of, madeOf, patient, lists, about, onOver }: R
   const incomplete = told.images.filter(
     (one) => isPart(one) && (slots.find(({ number }) => number === one.Slot?.MountItemNum)?.isPart ?? true),
   );
+  const isAllDone = state?.State === "AllTaken" || nextExtra !== null;
   const onRetake = async (slot: SlotNow) => {
     const there = view && image && imageIn(view, image.Document.DocNum ?? 0);
     if (!there) return;
@@ -175,14 +184,19 @@ export function Running({ series, of, madeOf, patient, lists, about, onOver }: R
   const lastLine = told.images.at(-1);
   const single = useSingle(PatNum, MountNum === null && lastLine?.State === "Filed" ? lastLine.DocNum : null);
   const shownSlot = slots.find((one) => one.number === (chosen ?? lastLine?.Slot?.MountItemNum));
-  const image = MountNum === null ? single : (shownSlot?.image ?? null);
+  const shownExtra = extras.find((one) => one.Image === (chosen ?? lastLine?.Image));
+  const inMount = shownExtra && view ? extraIn(view, shownExtra) : shownSlot?.image;
+  const image = MountNum === null ? single : (inMount ?? null);
   const shownLine =
-    MountNum === null ? lastLine : incomplete.find((one) => one.Slot?.MountItemNum === shownSlot?.number);
+    MountNum === null
+      ? lastLine
+      : (shownExtra ?? incomplete.find((one) => one.Slot?.MountItemNum === shownSlot?.number));
+  const filedWords = shownExtra ? "Filed beside the mount." : "Filed.";
   const isFiledNow = image !== null;
   const aboutImage = isFiledNow
     ? shownLine && isPart(shownLine)
-      ? `Filed. ${incompleteWords(shownLine).words}`
-      : "Filed"
+      ? `${filedWords} ${incompleteWords(shownLine).words}`
+      : filedWords.slice(0, -1)
     : lastLine && (lastLine.State === "Waits" || shownSlot?.is === "waits")
       ? "It waits under Unassigned Captures: a person must look at it first"
       : lastLine && shownSlot?.is !== "empty"
@@ -234,7 +248,7 @@ export function Running({ series, of, madeOf, patient, lists, about, onOver }: R
     </>
   ) : (
     <>
-      {state?.State === "AllTaken" && skipped.length > 0 && (
+      {state && isAllDone && skipped.length > 0 && (
         <Button busy={isBusy} onPress={() => void press(takeLast(state, skipped))}>
           {skipped.length === 1 ? "Take the empty slot" : `Take the ${skipped.length} empty slots`}
         </Button>
@@ -265,7 +279,15 @@ export function Running({ series, of, madeOf, patient, lists, about, onOver }: R
               onPress={(slot) => void onSlot(slot)}
               retakes={retakes.slots}
               teethWords={inWords}
-            />
+            >
+              <Extras
+                view={view}
+                extras={extras}
+                chosen={image ? (shownExtra?.Image ?? null) : null}
+                onPress={setChosen}
+                next={nextExtra}
+              />
+            </MountNow>
           ) : (
             <div className={styles.stage}>
               {answer.isError ? (
@@ -279,13 +301,14 @@ export function Running({ series, of, madeOf, patient, lists, about, onOver }: R
             <Whose patient={patient} patNum={PatNum} />
             <p className={styles.count} role="status">
               {MountNum === null ? `${told.images.length} taken` : `${taken} of ${slots.length} taken`}
+              {extras.length > 0 && `, ${extras.length === 1 ? "1 extra" : `${extras.length} extras`} beside the mount`}
               {filing > 0 && `, ${filing} on the way into the chart`}
             </p>
             <div className={styles.buttons}>
               {MountNum !== null && (
                 <Button
                   busy={isBusy}
-                  why={whyNot ?? (canSkip ? undefined : "No slot is waited for now.")}
+                  why={whyNot ?? (canSkip && nextExtra === null ? undefined : "No slot is waited for now.")}
                   onPress={() => state && void press(skip(state))}
                 >
                   Skip
@@ -294,7 +317,7 @@ export function Running({ series, of, madeOf, patient, lists, about, onOver }: R
               <Button
                 busy={isBusy}
                 why={whyNot}
-                {...(state?.State === "AllTaken" && skipped.length === 0 && { kind: "primary" as const })}
+                {...(isAllDone && skipped.length === 0 && { kind: "primary" as const })}
                 onPress={() => void press({ does: "stop" })}
               >
                 End
@@ -355,11 +378,11 @@ export function Running({ series, of, madeOf, patient, lists, about, onOver }: R
                   </p>
                 ),
             )}
-            {waiting.map(({ Image, Slot }) => (
+            {waiting.map(({ Image, Slot, Extra }) => (
               <p key={Image}>
                 {Slot
                   ? `An image for slot ${Slot.Number} waits under Unassigned Captures.`
-                  : "An image waits under Unassigned Captures."}
+                  : `${Extra ? `Extra ${Extra}` : "An image"} waits under Unassigned Captures.`}
               </p>
             ))}
             {state?.IsTestDue && (
@@ -369,7 +392,11 @@ export function Running({ series, of, madeOf, patient, lists, about, onOver }: R
             )}
             {of.Why8Bits && <p className={styles.quiet}>{`Images are taken with 8 bits: ${of.Why8Bits}`}</p>}
           </StateCard>
-          <Large name={shownSlot ? `Slot ${shownSlot.order}` : "Last image"} about={aboutImage} image={image}>
+          <Large
+            name={shownExtra ? `Extra ${shownExtra.Extra}` : shownSlot ? `Slot ${shownSlot.order}` : "Last image"}
+            about={aboutImage}
+            image={image}
+          >
             {image && (
               <div className={styles.buttons}>
                 <Button busy={isTurning} {...toEdit(missing, image.Document)} onPress={() => void turn()}>

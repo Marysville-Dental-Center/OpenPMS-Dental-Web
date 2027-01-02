@@ -25,7 +25,8 @@ fn it_goes_into_its_slot_only_if_that_is_sure() {
     assert_eq!(of(&image(), Some(&taken)), (To::Beside(Some(702)), Some("SlotTaken")));
     let changed = mount(|view| view["Items"][1]["MountItemNum"] = 710.into());
     assert_eq!(of(&image(), Some(&changed)), (To::Beside(None), Some("SlotGone")));
-    assert_eq!(of(&Image { slot: None, ..image() }, Some(&view)), (To::Beside(None), Some("SlotUnknown")));
+    assert_eq!(of(&Image { slot: None, is_unassigned: true, ..image() }, Some(&view)), (To::Beside(None), Some("SlotUnknown")));
+    assert_eq!(of(&Image { slot: None, is_unassigned: false, ..image() }, Some(&view)), (To::Beside(None), Some("AfterLastSlot")));
     assert_eq!(of(&Image { came: ImageKind::Extra, ..image() }, Some(&view)), (To::Beside(None), Some("OneMore")));
     assert_eq!(of(&image(), None), (To::Single, Some("MountGone")));
     assert_eq!(of(&Image { mount: None, slot: None, ..image() }, None), (To::Single, None));

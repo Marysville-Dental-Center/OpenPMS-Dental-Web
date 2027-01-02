@@ -125,6 +125,8 @@ struct Room {
     runs: Option<(Buttons, JoinHandle<io::Result<()>>)>,
     /// All series that began, or may have.
     series: Vec<SeriesKey>,
+    /// They go on beside the mount after the last slot.
+    extras: bool,
 }
 
 impl Room {
@@ -143,6 +145,7 @@ impl Room {
             log: Arc::default(),
             runs: None,
             series: vec![],
+            extras: false,
         };
         room.switch_on();
         room
@@ -231,7 +234,12 @@ impl Room {
             window: true,
         };
         let device = Device { device: 4, is_32_bit: false, settings, tested };
-        let mount = Mount { mount: 55, of: slots, next: (1..=slots).map(|number| Slot { item: 100 + u64::from(number), number, bits: 8 }).collect() };
+        let mount = Mount {
+            mount: 55,
+            of: slots,
+            next: (1..=slots).map(|number| Slot { item: 100 + u64::from(number), number, bits: 8 }).collect(),
+            extras: self.extras,
+        };
         let shown = Shown { patient: "Anna Sample".into(), ..Shown::default() };
         let wanted = Wanted { user: 3, device, patient: Some(912), mount: Some(mount), bits: 8, provider: None, shown };
         timeout(SECOND * 20, async {
@@ -371,7 +379,8 @@ impl Found {
             assert!(if is_whole { bytes.len() == picture.len() } else { bytes.len() <= picture.len() });
             let differs = (0..bytes.len() / row).find(|y| !is_missing(*y) && bytes[y * row..][..row] != picture[y * row..][..row]);
             assert_eq!(differs, None, "point by point what the sensor gave");
-            let other = slots.insert((image.series, image.slot.expect("a slot").number), image.image);
+            // An extra has none, and each is its own.
+            let other = image.slot.and_then(|slot| slots.insert((image.series, slot.number), image.image));
             assert_eq!(other, None, "one image for a slot: {:#?}", self.filed.iter().map(|(i, b)| (i, of(b))).collect::<Vec<_>>());
             assert_eq!((image.patient, image.mount), (Some(912), Some(55)));
         }
@@ -418,6 +427,19 @@ async fn three_slots_and_nothing_goes_wrong() {
     // The first says nothing for display, the second does; both have their description.
     let roles = |n: usize| found.filed[n].0.files.iter().map(|f| f.role).collect::<Vec<_>>();
     assert_eq!((roles(0), roles(1)), (vec![Role::Picture, Role::Description], vec![Role::Picture, Role::Display, Role::Description]));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn after_the_last_slot_every_exposure_is_an_extra_until_the_end() {
+    let mut room = Room::with(&[Taking::Well, Taking::Well, Taking::Well, Taking::Short, Taking::Late]).await;
+    room.extras = true;
+    room.start(2).await;
+    assert!(room.attend(None, SECOND * 30).await);
+    let found = room.check().await;
+    let extras: Vec<_> = found.filed.iter().filter(|(image, _)| image.slot.is_none()).map(|(image, _)| image.samples.missing() == Some(0)).collect();
+    assert_eq!((found.slots(), extras, found.exposures.len()), (vec![1, 2], vec![true, false], 5));
+    // The one after End waits for a person.
+    assert_eq!(found.held.iter().map(|(image, _)| image.is_unassigned).collect::<Vec<_>>(), [true]);
 }
 
 #[tokio::test(flavor = "multi_thread")]

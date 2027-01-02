@@ -205,6 +205,8 @@ struct Take {
     is_used: bool,
     /// What still comes is looked at by a person.
     is_left: bool,
+    /// It is for an extra, and somebody wants a slot first. An exposure from just before is still an extra, as the sensor was ready for one.
+    is_swapped: bool,
     /// Rows of its image are missing.
     is_incomplete: bool,
     /// Its slot is taken again before the next one.
@@ -324,6 +326,7 @@ impl Machine {
             next: run.iter().flat_map(|r| r.next.iter().copied()).collect(),
             is: self.is(),
             is_test_due: run.is_some_and(|r| r.is_test_due),
+            extras: run.is_some_and(Run::has_extras),
         }
     }
 
@@ -535,7 +538,8 @@ impl Machine {
             take.is_due = false;
         } else if at_once && !take.is_stopped && !take.is_used && take.stage != Stage::Receiving {
             // Skip is a person's word, so the source is disabled for it, in the right order.
-            take.is_left = true;
+            take.is_swapped = take.slot.is_none() && run.start.mount.is_some();
+            take.is_left = !take.is_swapped;
             take.is_due = false;
             self.stop_take(StopWhy::Person);
         }
@@ -643,7 +647,10 @@ impl Machine {
         let is_of_this_part = self.part.as_ref().is_some_and(|p| p.no == part);
         let mut take = self.run.as_mut().filter(|_| is_of_this_part).and_then(|r| r.take.as_mut()).filter(|t| t.no == no);
         let is_incomplete = arrived.samples.height != Some(arrived.samples.rows);
-        let is_its_own = arrived.kind == ImageKind::Asked && take.as_ref().is_some_and(|t| t.is_open && !t.is_again && !t.is_used && !t.is_left);
+        let is_its_own = take.as_ref().is_some_and(|t| {
+            let is_wanted = arrived.kind == ImageKind::Asked || arrived.kind == ImageKind::Late && t.is_swapped;
+            is_wanted && t.is_open && !t.is_again && !t.is_used && !t.is_left
+        });
         let image = Image {
             image: arrived.image,
             series: start.map(|s| s.series),
@@ -681,7 +688,8 @@ impl Machine {
         let Some(take) = run.take.as_mut().filter(|t| t.no == no && t.is_open && t.stage != Stage::Marking) else { return };
         take.is_open = false;
         // That the last images came once more says nothing about the slot: whether it still needs one was known before.
-        take.is_due = if take.is_again { take.is_due } else { !take.is_used && !take.is_left };
+        // An extra is due to nobody: what was ordered since comes first.
+        take.is_due = if take.is_again { take.is_due } else { !take.is_used && !take.is_left && take.slot.is_some() };
         run.trouble = None;
         run.is_unreadable |= ended.why == WhyEnded::LayoutUnusable;
         let was_under_way = take.stage == Stage::Receiving;
@@ -800,7 +808,7 @@ impl Machine {
         }
         // The disk is full, or the part went away meanwhile. There was no exposure.
         take.is_open = false;
-        take.is_due = true;
+        take.is_due = take.slot.is_some();
         take.mark = None;
         if at != At::Disk {
             run.trouble = Some(Trouble { why: Failure::DiskFull, code: None, may_be_exposed: false, may_hold: false });
@@ -867,6 +875,7 @@ impl Machine {
             is_stopped: false,
             is_used: false,
             is_left: false,
+            is_swapped: false,
             is_incomplete: false,
             is_due,
             is_coming: false,
@@ -1017,9 +1026,18 @@ impl Machine {
 }
 
 impl Run {
+    /// After the last slot it goes on beside the mount.
+    fn has_extras(&self) -> bool {
+        self.start.mount.as_ref().is_some_and(|mount| mount.extras)
+    }
+
     /// There is something to make the sensor ready for.
     fn has_next(&self) -> bool {
-        self.start.mount.is_none() || !self.next.is_empty() || self.wants_again || self.take.as_ref().is_some_and(|t| !t.is_open && t.is_due)
+        self.start.mount.is_none()
+            || self.has_extras()
+            || !self.next.is_empty()
+            || self.wants_again
+            || self.take.as_ref().is_some_and(|t| !t.is_open && t.is_due)
     }
 }
 

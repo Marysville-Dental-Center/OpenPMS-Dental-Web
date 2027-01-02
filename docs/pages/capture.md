@@ -42,13 +42,17 @@ Single images stand one after the other, and above them which teeth the next one
 | **Retake** (Image Create and Image Edit) | The image goes out of its slot first and stays beside the mount, called "Retake:" and its slot (`retakeMountImage`); only when that is done the slot is ordered, after the others. **Put the image back** takes the order back: first the helper's word that the slot isn't taken, then the image goes into it again, with its description |
 | **Rotate** | The image is turned by 90 degrees |
 | **Always rotate this slot** (Setup) | Only after the image was turned, and only if its mount was made from a layout for this series: after a reload the page doesn't know the layout any more. From now on each new image for the slot comes turned like this one, in this mount and in new ones of the layout (`setSlotRotation`), also when the slot is taken again in this series. Images that are there stay as they are |
-| **Skip** | The slot is left empty. When all others are taken, the empty ones are offered |
+| **Skip** | The slot is left empty. When all others are taken, the empty ones are offered, and the sensor is ready for an extra meanwhile |
 | **End** | Tells the helper once. What the second press means the helper decides, so the button rests a moment after each press and never sends one again by itself |
 | Arrow keys | From slot to slot |
 | **Teeth of the next image**, only for single images | Chosen before the exposure, by a click or by typing, and until an image begins to come. The image gets them, and they stay for the next one until somebody chooses others |
 | Leave the page | It asks. Half a minute after the last page that shows the series is gone, the helper ends it |
 
 An image that comes into the chart is heard as a short sound.
+
+**After the last slot** the sensor stays ready until **End**, for every mount and also for a single slot that is taken again ([helper.md](../helper.md#taking-x-rays)). Each further image is an extra and lies in a row under the mount: "Extra 1", "Extra 2". A click shows it
+large; there is no Retake for it. What the sensor does begins with a mark, "Still ready", or "Still waiting for X-rays" where the sensor doesn't report it itself. It stays in sight while another image is looked at, a screen reader reads it with each exposure, and it goes away at the moment in which the
+sensor isn't ready any more; then the words say that. A click on an empty slot, or **Retake**, comes before the extra. If an exposure was quicker, its image is the extra, and the page shows both.
 
 **The teeth of a single image** are kept by the web server with the series ([web-server.md](../web-server.md#taking-x-rays)): an image gets those that stood there when it came, and is filed with them, so Image Create is
 enough. Each choice is told at once, and "Teeth: 14, 15" beside what the sensor does is the web server's word and not the page's. If it couldn't be told, the page says what the next image gets, with **Try again**. What is no tooth gives none. They are still there after a reload, and each

@@ -34,7 +34,7 @@ fn start() -> Start {
         valid_until: 1_798_790_400_000,
         device: device(),
         patient: Some(912),
-        mount: Some(Mount { mount: 55, of: 18, next: vec![SLOT] }),
+        mount: Some(Mount { mount: 55, of: 18, next: vec![SLOT], extras: true }),
         bits: 8,
         user: 3,
         provider: Some(2),
@@ -116,7 +116,8 @@ fn helpers() -> Vec<FromHelper> {
     let failed = Is::Failed { why: Failure::Broken, code: Some(10), may_be_exposed: true, may_hold: true, can_ask_again: false };
     let ends = Is::EndWaits { asked: false };
     let states = [Is::Idle, Is::Opening, Is::Ready { says_so: false }, Is::Receiving, Is::Storing, Is::AllTaken, ends, Is::Stopping, failed];
-    let state = |is| FromHelper::State(State { series: Some(key(1)), no: 9, take: 4, slot: Some(SLOT), next: vec![], is, is_test_due: false });
+    let state =
+        |is| FromHelper::State(State { series: Some(key(1)), no: 9, take: 4, slot: Some(SLOT), next: vec![], is, is_test_due: false, extras: true });
     let mut all: Vec<_> = states.into_iter().map(state).collect();
     all.extend([
         FromHelper::Hello { versions: vec![1], program: "0.1.0".into(), helper: 7, signature: vec![1, 2, 255] },
@@ -189,7 +190,7 @@ fn a_kind_that_is_not_known_is_told_apart_from_a_broken_message() {
 fn a_patient_is_taken_with_8_bits_where_no_test_image_has_passed() {
     let mut start = start();
     start.device.tested = None;
-    start.mount = Some(Mount { mount: 55, of: 18, next: vec![Slot { bits: 8, ..SLOT }] });
+    start.mount = Some(Mount { mount: 55, of: 18, next: vec![Slot { bits: 8, ..SLOT }], extras: false });
     let message = FromServer::Start(Box::new(start));
     assert_eq!(FromServer::read(&message.write()), Ok(message));
 }
@@ -208,7 +209,7 @@ fn what_cannot_be_is_refused() {
     refused(with(|s| s.device.settings.source = "a\u{7}".into()), "the sensor's settings");
     refused(with(|s| s.device.tested = None), "more than 8 bits without a test image");
     refused(with(|s| s.bits = 12), "depth");
-    refused(with(|s| s.mount = Some(Mount { mount: 1, of: 1, next: vec![Slot { bits: 0, ..SLOT }] })), "depth");
+    refused(with(|s| s.mount = Some(Mount { mount: 1, of: 1, next: vec![Slot { bits: 0, ..SLOT }], extras: false })), "depth");
     refused(
         with(|s| {
             s.patient = None;
@@ -216,7 +217,7 @@ fn what_cannot_be_is_refused() {
         }),
         "a mount without a patient",
     );
-    refused(with(|s| s.mount = Some(Mount { mount: 1, of: 1, next: vec![SLOT; MAX_SLOTS + 1] })), "slots");
+    refused(with(|s| s.mount = Some(Mount { mount: 1, of: 1, next: vec![SLOT; MAX_SLOTS + 1], extras: false })), "slots");
     refused(FromServer::Filed { image: key(2), document: 0 }, "document");
 
     let refused = |change: fn(&mut Image), what| {

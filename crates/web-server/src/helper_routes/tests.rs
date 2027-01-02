@@ -323,7 +323,7 @@ impl Runs {
 
 fn runs(series: SeriesKey) -> FromHelper {
     let is = Is::Ready { says_so: false };
-    FromHelper::State(SeriesState { series: Some(series), no: 1, take: 1, slot: None, next: vec![], is, is_test_due: false })
+    FromHelper::State(SeriesState { series: Some(series), no: 1, take: 1, slot: None, next: vec![], is, is_test_due: false, extras: false })
 }
 
 /// Large enough to go in many pieces, and no piece like another.

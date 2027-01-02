@@ -121,7 +121,43 @@ test("'ready' stands nowhere but where the sensor itself says so", () => {
     after(opened, line(ready(true)), helper(false)),
     ...["Opening", "Receiving", "Storing", "AllTaken", "Stopping"].map((one) => now(state(one as "Opening"))),
   ];
-  for (const told of others) expect(all(told)).not.toMatch(/ready/i);
+  for (const told of others) expect(all(told).replaceAll("The sensor isn't ready", "")).not.toMatch(/ready/i);
+});
+
+test("after the last slot it says whether the sensor still waits, and for what", () => {
+  const extra = { slot: null, extra: { number: 2, left: [] } };
+  const more = { Extras: true, Slot: null, Next: [] };
+  const still = said(now(ready(true, more)), extra);
+  expect([still.kind, still.mark, still.words]).toEqual([
+    "calm",
+    "Still ready",
+    "Each slot is taken. The sensor is ready for Extra 2",
+  ]);
+  expect(still.more[0]).toBe("Each further exposure is kept beside the mount, until you press End.");
+  // Most sensors don't say it themselves.
+  const waits = said(now(ready(false, more)), extra);
+  expect(waits.mark).toBe("Still waiting for X-rays");
+  expect(`${waits.mark} ${waits.words}`).not.toMatch(/ready/i);
+  expect(said(now(ready(true, more)), { slot: null, extra: { number: 1, left: [3] } }).words).toBe(
+    "Only slot 3 is still empty. The sensor is ready for Extra 1",
+  );
+  // Nothing of that where it doesn't wait.
+  for (const one of ["Opening", "Receiving", "Storing", "Stopping"] as const) {
+    const it = said(now(state(one, more)), extra);
+    expect(it.mark).toBeUndefined();
+    expect(it.words.replace("The sensor isn't ready", "")).not.toMatch(/ready/i);
+  }
+  for (const told of [now(endWaits(false)), after(opened, line(ready(true, more)), broken)])
+    expect(said(told, extra)).not.toHaveProperty("mark");
+  // Another exposure, another sentence: it is read out each time.
+  const third = said(now(ready(true, { ...more, Take: 8 })), { slot: null, extra: { number: 3, left: [] } });
+  expect(third.key).not.toBe(still.key);
+});
+
+test("a helper from before isn't ready after the last slot, and that is said", () => {
+  const words = all(now(state("AllTaken", { Slot: null, Next: [] })));
+  expect(words).toContain("The sensor isn't ready any more");
+  expect(words).toContain("The helper on this computer is an older one: for more X-rays begin a new series.");
 });
 
 test("who may still get a held image by another way isn't led on by habit: no button is filled", () => {
@@ -186,8 +222,10 @@ test("the same when it is the helper that was away; what the web server kept of 
 test("the end is the end, also without a connection; but a state that follows counts", () => {
   const over = after(opened, line(ready()), line({ Is: "Over" }), broken);
   expect(isCutOff(over)).toBe(false);
-  expect(all(over)).toBe("The series is over");
-  expect(all(after(opened, line({ Is: "Over" }), { is: "gone" }))).toBe("The series is over");
+  expect(all(over)).toBe("The series is over. The sensor isn't ready any more");
+  expect(all(after(opened, line({ Is: "Over" }), { is: "gone" }))).toBe(
+    "The series is over. The sensor isn't ready any more",
+  );
   expect(all(after(opened, line({ Is: "Over" }), line(ready())))).toContain("waiting for the exposure");
   expect(all(after(opened, line({ Is: "NotBegun", Why: "DiskFull" })))).toMatch(/Nothing was exposed.*nearly full/);
 });

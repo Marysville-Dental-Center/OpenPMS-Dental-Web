@@ -123,7 +123,7 @@ can't pretend to be anybody. A number is never given twice. If the file is lost,
 | Server | `filed` | This image is filed, and the document's number. Now its copy may be deleted |
 | Server | `not_filed` | With the reason. The image stays |
 | Server | `discarded`, `noted` | A person discarded the image, and that is in the audit trail; this note is in it |
-| Helper | `state` | One of the states [below](#taking-x-rays), with the series, the number of the take, its slot and the next ones; and whether a test image is due, as the sensor's driver is another than the one it was taken with: until then 8 bits |
+| Helper | `state` | One of the states [below](#taking-x-rays), with the series, the number of the take, its slot and the next ones; whether it goes on [after the last slot](#taking-x-rays); and whether a test image is due, as the sensor's driver is another than the one it was taken with: until then 8 bits |
 | Helper | `refused` | The series isn't begun: another one runs, it came too late, the disk is nearly full |
 | Helper | `image` | An image is stored here: its key, series, slot, time, size, depth |
 | Helper | `note` | Something that may stand for an exposure without an image, for the audit trail. Kept on the disk like an image until it is `noted` |
@@ -156,8 +156,8 @@ stateDiagram-v2
   Opening --> Failed: no sensor, in use, no driver
   Ready --> Receiving: exposure
   Receiving --> Stored: on the disk, locked
-  Stored --> Ready: next slot
-  Stored --> Stopping: last slot and End
+  Stored --> Ready: next slot, or an extra after the last one
+  Stored --> Stopping: End
   Ready --> Stopping: stop
   Ready --> Failed: the source ended without an image, and holds none
   Ready --> Held: it may hold one
@@ -189,6 +189,18 @@ stateDiagram-v2
 clicks another slot meanwhile, that is for the next image, and the page says so: "Next image: 3. Then retake: 2."
 
 **Retake** moves the image to the side of the mount, never into the trash, and makes its slot the target again. **Skip** goes to the next empty slot.
+
+**After the last slot the sensor stays ready.** An exposure that meets a sensor that isn't ready is one for nothing, and the patient gets another; an image too many does no harm. So for every mount, also for
+one slot that is taken again:
+
+- When each slot that was ordered is taken, the sensor is made ready once more, without a slot, and so after each image until **End**. The same when only skipped slots are left.
+- Each image of such a take is an **extra**. It goes beside the mount, for the same patient, described "Extra 1", "Extra 2" and so on, in the order in which they came in this series. It is taken with 8 bits, as a file with more says which slot it shows.
+- The web server gives the number when it first hears of the image, and keeps it until the sign-out. If it was started anew before the image was filed, the image waits for a person. It is filed under the same key, so there is never a second document of it,
+  and is called "Recovered: Extra, number unknown".
+- A slot that is ordered meanwhile comes at once: the sensor is taken back from the extra and made ready for the slot. If an exposure came just before, the image is the extra that the sensor was ready for, and the slot is next.
+- An extra is never taken again or put back: another one is taken. It is due to nobody, so after a failure a slot that was ordered comes first.
+- It ends as a series ends: End, another patient, sign-out, the page gone, or 30 minutes without an image. What comes after that goes to the unassigned ones, like any other.
+- `start` asks for it (`extras`), and each `state` says whether the helper does it. A helper from before says nothing, and isn't ready after the last slot; the page then says that.
 
 **One series at a time per helper, one helper per series.** The sensor belongs to one patient at a time.
 
@@ -308,6 +320,7 @@ log.
 |---|---|
 | Opening | "Starting the sensor's software" |
 | Ready | "The sensor's software is open, waiting for the exposure. Slot 3 of 18". Only if the source reported it: "The sensor is ready" |
+| Ready for an extra | Marked "Still ready": "Each slot is taken. The sensor is ready for Extra 1". Without the source's own report: marked "Still waiting for X-rays", "The sensor's software is open and waits for the exposure of Extra 1" |
 | Receiving | "Receiving the image" |
 | Stored, not filed yet | "Saved on this computer. Filing" |
 | Filed | "Slot 3 is filed", with a sound |
@@ -321,7 +334,9 @@ log.
 | The sensor is unplugged or offline while it is waited for, if the source reports it | "The sensor isn't there", until the source says anything else: some never say that it is back |
 | The sensor handed earlier images over again, after **Ask for the image again** | "**Do not expose again yet.** The sensor's software has handed earlier images over again", with the way to the unassigned ones and **Go on without it** |
 | No connection, in the page | "No connection", and what was heard last as the past, never as "ready". A "do not expose" stays. Nothing can be pressed until the helper has said anew how things stand |
-| Stopping | "Waiting for the sensor's software to finish" |
+| Stopping | "Waiting for the sensor's software to finish. The sensor isn't ready now" |
+| The series is over, for whatever reason | "The series is over. The sensor isn't ready any more" |
+| Each slot is taken, with a helper from before | "Each slot that was asked for is taken. The sensor isn't ready any more", and that this helper is an older one |
 
 **The most important words are "do not expose again".** Each failure after an exposure begins with them, as the first thing people do is to repeat it.
 

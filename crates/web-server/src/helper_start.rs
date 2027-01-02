@@ -167,6 +167,8 @@ pub struct Order {
     pub slots: HashMap<u64, pixels::Slot>,
     /// Of a single image, as somebody has chosen them for it.
     pub teeth: String,
+    /// Of an extra, which was taken after the last slot and goes beside the mount: its number in the series, from 1.
+    pub extra: Option<usize>,
 }
 
 impl Order {
@@ -283,6 +285,7 @@ pub fn ready(asked: &Asked, known: Known, computer: &str, user: u64) -> Result<R
         study: mount.as_ref().and_then(|m| study(&m.mount)),
         slots: HashMap::new(),
         teeth: String::new(),
+        extra: None,
     };
     let (slots, for_mount, why_8_bits) = match &mount {
         None if asked.next.is_empty() => (vec![], None, Some("a single image doesn't say which teeth it shows")),
@@ -291,16 +294,16 @@ pub fn ready(asked: &Asked, known: Known, computer: &str, user: u64) -> Result<R
             let (slots, whys) = slots(mount, order.study.as_ref(), for_helper.tested.as_ref(), &mut order.slots);
             let next = next(mount, &slots, &asked.next)?;
             let why = next.iter().find_map(|slot| whys.get(&slot.item).copied());
-            let for_mount = Mount { mount: mount.mount.mount_num, of: u16::try_from(slots.len()).unwrap_or(u16::MAX), next };
+            let for_mount = Mount { mount: mount.mount.mount_num, of: u16::try_from(slots.len()).unwrap_or(u16::MAX), next, extras: true };
             (slots, Some(for_mount), why)
         }
     };
-    let bits = slots.iter().map(|slot| slot.bits).max().unwrap_or(8);
     // A picture for display is filed beside an original only as a pair, which isn't made here yet. What isn't filed isn't asked for.
     for_helper.settings.display_item = None;
     let mount_name = mount.map(|m| m.mount.description).unwrap_or_default();
     let shown = Shown { patient: name_of(&patient), birth_date: patient.birthdate.as_deref().and_then(date).unwrap_or_default(), mount: mount_name };
-    let wanted = Wanted { user, device: for_helper, patient: Some(asked.pat_num), mount: for_mount, bits, provider: asked.prov_num, shown };
+    // Without a slot no file of more than 8 bits can be made: of a single image, and of an extra.
+    let wanted = Wanted { user, device: for_helper, patient: Some(asked.pat_num), mount: for_mount, bits: 8, provider: asked.prov_num, shown };
     Ok(Ready { wanted, slots, order, why_8_bits })
 }
 

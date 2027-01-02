@@ -202,7 +202,7 @@ pub struct Start {
     pub patient: Option<u64>,
     /// The mount, or none for single images.
     pub mount: Option<Mount>,
-    /// The most bits of an image without a slot: 8 for single images, 16 for a test image.
+    /// The most bits of an image without a slot: 8 for a single image or an extra, 16 for a test image.
     pub bits: u8,
     /// The user who takes the images.
     pub user: u64,
@@ -221,6 +221,10 @@ pub struct Mount {
     pub of: u16,
     /// The slots to take, in order.
     pub next: Vec<Slot>,
+    /// After the last of them the sensor stays ready, and each further image is an extra: without a slot, beside the mount. A helper from before
+    /// passes it over, and its [`State::extras`] says so.
+    #[serde(default)]
+    pub extras: bool,
 }
 
 /// A place in a mount.
@@ -345,6 +349,9 @@ pub struct State {
     pub is: Is,
     /// The sensor's driver is another than the one of the test image. Until the next one, images are taken with 8 bits.
     pub is_test_due: bool,
+    /// It goes on after the last slot, as [`Mount::extras`] asks. Without it the sensor isn't ready any more then.
+    #[serde(default)]
+    pub extras: bool,
 }
 
 /// What is going on in a series.
@@ -364,7 +371,7 @@ pub enum Is {
     Receiving,
     /// It is being written to the disk.
     Storing,
-    /// Each slot has been taken. Waiting for a retake or the end.
+    /// Each slot has been taken, and no extras were asked for. Waiting for a retake or the end.
     AllTaken,
     /// The series is over, and the source is still enabled: disabling it could lose an exposure that it is reading out, so that is left to a person.
     /// "Do not expose."
@@ -493,7 +500,7 @@ pub struct Image {
     pub patient: Option<u64>,
     /// The mount.
     pub mount: Option<u64>,
-    /// The slot it was taken for.
+    /// The slot it was taken for. None with a mount, and not unassigned: an extra, which goes beside the mount ([`Mount::extras`]).
     pub slot: Option<Slot>,
     /// It came after the end, or more came than were asked for, or it was handed over again. Somebody must look; it never goes into a slot by
     /// itself. One with rows missing isn't among them: it goes into its slot, named as incomplete. The page says at once that an image for the slot waits, else the slot looks empty and is exposed again.

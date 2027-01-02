@@ -15,15 +15,22 @@ export function pendingOf(images: readonly ImageLine[], slot: number): "Arrived"
   return own.length > 0 ? "Filed" : null;
 }
 
+/** The sensor is for no slot, but for an extra: whatever is ordered now is to come before that, and not after it. */
+const isForNoSlot = (state: StateLine): boolean => state.Extras === true && state.Slot === null;
+
 const active = new Set(["Opening", "Ready", "Receiving", "Storing"]);
 
 /** The slot that the sensor is made ready for now, or about to be. */
 export function targetOf(state: StateLine, isDone: (slot: number) => boolean): Slot | null {
-  if (!active.has(state.State)) return null;
+  if (!active.has(state.State) || (isForNoSlot(state) && state.State !== "Opening")) return null;
   // Between two images the state still names the last one.
   if (state.State === "Opening" && state.Slot && isDone(state.Slot.MountItemNum)) return state.Next[0] ?? null;
   return state.Slot ?? state.Next[0] ?? null;
 }
+
+/** Each slot that was ordered is taken, and the next image goes beside the mount. */
+export const isForExtra = (state: StateLine, isDone: (slot: number) => boolean): boolean =>
+  state.Extras === true && active.has(state.State) && targetOf(state, isDone) === null;
 
 const numbers = (slots: readonly Slot[]) => slots.map((one) => one.MountItemNum);
 type Target = Extract<Order, { does: "target" }>;
@@ -32,13 +39,13 @@ const target = (Take: number, Next: readonly number[], AtOnce = false): Target =
   given: { Take, Next, AtOnce },
 });
 
-/** This one after the one that is waited for, then the others as they were. */
+/** This one after the one that is waited for, then the others as they were. At once, if the sensor waits for an extra. */
 export const takeNext = (state: StateLine, slot: number): Target =>
-  target(state.Take, [slot, ...numbers(state.Next).filter((one) => one !== slot)]);
+  target(state.Take, [slot, ...numbers(state.Next).filter((one) => one !== slot)], isForNoSlot(state));
 
 /** After all others that are ordered: as a retake, for which the patient's place needn't be left at once. */
 export const takeLast = (state: StateLine, slots: readonly number[]): Target =>
-  target(state.Take, [...numbers(state.Next).filter((one) => !slots.includes(one)), ...slots]);
+  target(state.Take, [...numbers(state.Next).filter((one) => !slots.includes(one)), ...slots], isForNoSlot(state));
 
 /** The slot isn't taken after all. */
 export const leaveOut = (state: StateLine, slot: number): Target => only(state, (one) => one !== slot);

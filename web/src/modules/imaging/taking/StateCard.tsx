@@ -5,6 +5,7 @@ import { Link } from "../../../app/Link";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { Icon } from "../../../ui/Icon";
+import { Mark } from "../../../ui/Mark";
 import { notToldOf } from "./refusals";
 import styles from "./Taking.module.css";
 import type { Series } from "./useSeries";
@@ -38,6 +39,13 @@ export function StateCard({ said, trouble, isBusy, onWay, patNum, children, acti
   const words = (
     <span key={key}>
       {said.first && <strong>{said.first} </strong>}
+      {said.mark && (
+        <>
+          <Mark kind="accent" icon="alert">
+            {said.mark}
+          </Mark>{" "}
+        </>
+      )}
       {said.words}
     </span>
   );
@@ -50,7 +58,11 @@ export function StateCard({ said, trouble, isBusy, onWay, patNum, children, acti
           {isDanger && words}
         </p>
       </div>
-      <p role="status" aria-atomic="true" className={isDanger ? "only-read" : styles.words}>
+      <p
+        role="status"
+        aria-atomic="true"
+        className={isDanger ? "only-read" : `${styles.words} ${said.mark ? styles.waiting : ""}`}
+      >
         {!isDanger && words}
       </p>
       {said.more.map((one) => (

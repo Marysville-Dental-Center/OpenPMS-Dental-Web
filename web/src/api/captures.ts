@@ -15,6 +15,8 @@ export interface Capture {
   MountNum: number | null;
   MountItemNum: number | null;
   SlotNumber: number | null;
+  /** It was taken after the last slot, to lie beside the mount. */
+  IsAfterLastSlot?: boolean;
   /** In UTC. */
   DateTaken: string;
   /** False: by the computer's own clock, and nobody knows how far that is off. */
@@ -47,6 +49,7 @@ export interface CapturePlan {
     | "SlotTaken"
     | "SlotGone"
     | "SlotUnknown"
+    | "AfterLastSlot"
     | "OneMore"
     | "MountGone"
     | "MountOfOtherPatient"

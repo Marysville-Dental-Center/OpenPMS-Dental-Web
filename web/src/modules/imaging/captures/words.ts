@@ -27,8 +27,15 @@ export const cameWords = ({ Came }: Capture): string =>
   })[Came];
 
 /** What it was taken for. */
-export const takenFor = ({ MountNum, SlotNumber }: Pick<Capture, "MountNum" | "SlotNumber">): string =>
-  MountNum === null ? "Single image" : SlotNumber === null ? "Mount, slot unknown" : `Mount, slot ${SlotNumber}`;
+export const takenFor = ({
+  MountNum,
+  SlotNumber,
+  IsAfterLastSlot = false,
+}: Pick<Capture, "MountNum" | "SlotNumber" | "IsAfterLastSlot">): string => {
+  if (MountNum === null) return "Single image";
+  if (SlotNumber !== null) return `Mount, slot ${SlotNumber}`;
+  return IsAfterLastSlot ? "Beside a mount, as an extra" : "Mount, slot unknown";
+};
 
 /** `mount`: its description, as soon as it is known. */
 export function placeWords({ To, Why }: CapturePlan, { SlotNumber }: Capture, mount: string | undefined): string {
@@ -41,6 +48,7 @@ export function placeWords({ To, Why }: CapturePlan, { SlotNumber }: Capture, mo
       SlotTaken: `${slot} has an image by now`,
       SlotGone: `${slot} isn't in it any more`,
       SlotUnknown: "nobody knows for which slot it was taken",
+      AfterLastSlot: "it is an extra, taken after the last slot",
       OneMore: "it is one more than was asked for, so nobody knows what it shows",
     };
     return `Beside ${inMount}, not in a slot${Why && why[Why] ? `: ${why[Why]}` : ""}.`;

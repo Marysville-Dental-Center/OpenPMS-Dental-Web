@@ -36,7 +36,7 @@ fn device() -> Device {
 
 /// A series for this patient over so many slots; 0 is a series of single images.
 fn start(series: u8, patient: u64, slots: u16) -> Start {
-    let mount = (slots > 0).then(|| Mount { mount: 55, of: slots, next: (1..=slots).map(slot).collect() });
+    let mount = (slots > 0).then(|| Mount { mount: 55, of: slots, next: (1..=slots).map(slot).collect(), extras: false });
     Start {
         series: key(series),
         no: 1,
@@ -159,6 +159,17 @@ impl Bench {
         assert_eq!(bench.is(), Is::Opening);
         bench.state_of(1, pipe::State::Ready { safe });
         assert_eq!(bench.is(), Is::Ready { says_so: false });
+        bench
+    }
+
+    /// The same, and it goes on beside the mount after the last slot.
+    fn with_extras(slots: u16, safe: bool) -> Self {
+        let mut bench = Self::new();
+        let mut start = start(1, 912, slots);
+        start.mount.as_mut().expect("a mount").extras = true;
+        bench.on(Event::Start(Box::new(start), MIN_FREE));
+        bench.sensor(Sensor::Opened(opened()));
+        bench.state_of(1, pipe::State::Ready { safe });
         bench
     }
 
@@ -896,6 +907,86 @@ fn a_retake_after_the_last_slot() {
     assert_eq!(b.is(), Is::AllTaken);
     assert_eq!(takes(&b.target(1, &[1], false)), [2]);
     assert_eq!(b.slot(), Some(1));
+}
+
+#[test]
+fn after_the_last_slot_the_sensor_stays_ready_for_extras() {
+    let mut b = Bench::with_extras(1, false);
+    assert!(b.machine.state().extras);
+    let actions = b.expose(1, 1);
+    // With 8 bits, as a file with more says which slot it shows.
+    assert!(actions.contains(&Action::Take(1, 2, pipe::Take { bits: 8, again: false })), "{actions:?}");
+    assert_eq!((b.is(), b.slot()), (Is::Opening, None));
+    b.state_of(2, pipe::State::Ready { safe: false });
+    assert_eq!(b.is(), Is::Ready { says_so: false });
+    assert_eq!(takes(&b.expose(2, 2)), [3]);
+    let extra = b.held(2);
+    assert_eq!((extra.mount, extra.slot, extra.is_unassigned), (Some(55), None, false));
+    // One more of the same exposure is nobody's.
+    b.state_of(3, pipe::State::Receiving);
+    b.image(3, 3);
+    b.sensor(Sensor::Image(3, Arrived { kind: ImageKind::Extra, ..arrived(4) }));
+    assert!(!b.held(3).is_unassigned && b.held(4).is_unassigned);
+    b.stored(3);
+    b.stored(4);
+    b.ended(3, WhyEnded::Delivered, 2, false);
+
+    // It ends as any series: what comes after that is looked at.
+    b.state_of(4, pipe::State::Ready { safe: false });
+    b.stop(Stop::Unused);
+    assert_eq!(b.is(), Is::EndWaits { asked: false });
+    b.image(4, 5);
+    assert!(b.held(5).is_unassigned);
+}
+
+#[test]
+fn an_exposure_while_a_slot_is_ordered_goes_where_the_sensor_was_ready() {
+    let order = || {
+        let mut b = Bench::with_extras(1, false);
+        b.expose(1, 1);
+        b.state_of(2, pipe::State::Ready { safe: false });
+        b
+    };
+    // The image is on its way already as the order comes: nothing is stopped, and the slot is the next one's.
+    let mut b = order();
+    b.state_of(2, pipe::State::Receiving);
+    assert!(!b.target(2, &[3], true).iter().any(|a| matches!(a, Action::Stop(..))));
+    b.image(2, 2);
+    b.stored(2);
+    assert_eq!(takes(&b.ended(2, WhyEnded::Delivered, 1, false)), [3]);
+    assert_eq!((b.held(2).slot, b.held(2).is_unassigned, b.slot()), (None, false, Some(3)));
+    // The order was first, and the source gives it while it is being stopped.
+    let mut b = order();
+    assert!(b.target(2, &[3], true).contains(&Action::Stop(1, 2, StopWhy::Person)));
+    b.sensor(Sensor::Image(2, Arrived { kind: ImageKind::Late, ..arrived(2) }));
+    b.stored(2);
+    assert_eq!(takes(&b.ended(2, WhyEnded::Stopped, 1, false)), [3]);
+    assert_eq!((b.held(2).slot, b.held(2).is_unassigned, b.slot()), (None, false, Some(3)));
+    // Nobody exposed: the slot comes at once.
+    let mut b = order();
+    b.target(2, &[3], true);
+    assert_eq!(takes(&b.ended(2, WhyEnded::Stopped, 0, false)), [3]);
+    assert_eq!(b.slot(), Some(3));
+    // The extra's image was here first. The order meant another moment, and the state that is told once more says so.
+    let mut b = order();
+    b.expose(2, 2);
+    let actions = b.target(2, &[3], true);
+    assert!(matches!(&actions[..], [Action::Say(FromHelper::State(s))] if s.take == 3 && s.slot.is_none() && s.next.is_empty()), "{actions:?}");
+}
+
+#[test]
+fn an_extra_that_failed_is_due_to_nobody() {
+    let mut b = Bench::with_extras(1, false);
+    b.expose(1, 1);
+    b.ended(2, WhyEnded::ClosedByPerson, 0, false);
+    assert_eq!(failed(b.is()).0, Failure::Closed);
+    b.target(2, &[3], false);
+    assert_eq!(takes(&b.again(Again::GoOn)), [3]);
+    assert_eq!(b.slot(), Some(3));
+    // Skip on the last slot that is left.
+    b.target(3, &[], true);
+    assert_eq!(takes(&b.ended(3, WhyEnded::Stopped, 0, false)), [4]);
+    assert_eq!(b.slot(), None);
 }
 
 #[test]

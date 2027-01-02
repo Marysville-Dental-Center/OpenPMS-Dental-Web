@@ -157,6 +157,55 @@
   background: var(--picture-edge);
 }
 
+/* ---- What was taken after the last slot, beside the mount ---- */
+
+.extras {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-3);
+  overflow-x: auto;
+  background: var(--picture-ground);
+  color: var(--picture-text);
+  list-style: none;
+}
+
+.extras li {
+  flex: none;
+  width: 9rem;
+}
+
+.extras .extra {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  border: 1px solid var(--picture-stroke);
+  border-radius: 0;
+  background: var(--picture-edge);
+  color: var(--picture-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.extras .extra[aria-pressed="true"] {
+  border-color: var(--picture-text);
+}
+
+.extras .extra:focus-visible {
+  outline: 2px solid var(--picture-chosen);
+  outline-offset: -2px;
+}
+
+.extras .next {
+  border: 3px dashed var(--picture-chosen);
+  cursor: default;
+}
+
 /* ---- The teeth of single images ---- */
 
 /* Where there isn't room for both they scroll, so that the patient and End are always there. */
@@ -273,6 +322,17 @@
 .words {
   font-size: var(--text-title);
   font-weight: var(--bold);
+}
+
+/* The sensor still waits for an exposure. It stays in sight like "Do not expose". */
+.waiting {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding: var(--space-3);
+  border: 2px solid var(--accent);
+  border-radius: var(--corner-field);
+  background: var(--surface-raised);
 }
 
 .marks,

@@ -34,6 +34,16 @@ fn described(own: &str, is_incomplete: bool) -> String {
     }
 }
 
+/// It was taken after the last slot, to lie beside the mount: nothing is unsure about it.
+pub fn is_extra(image: &Image) -> bool {
+    image.mount.is_some() && image.slot.is_none() && !image.is_unassigned
+}
+
+/// As the Windows app's `GetExtraLabel` names it.
+fn extra(number: usize) -> String {
+    format!("Extra {number}")
+}
+
 /// The description of an image that doesn't go where it was taken for. Translated from the Windows app's `GetRecoveredLabel` and `GetSlotLabel`.
 fn recovered(slot: Option<&pixels::Slot>) -> String {
     match slot.map(|slot| (slot.order, slot.teeth.trim())) {
@@ -166,6 +176,7 @@ fn make(image: &Image, files: &Files, order: &Order, chosen: Option<&Chosen>, ke
         (Some(slot), Some(To::Beside(_))) => format!("beside the mount, for slot {}", slot.order),
         (Some(slot), _) => format!("slot {}", slot.order),
         (None, Some(To::Beside(_))) => "beside the mount".into(),
+        (None, None) if order.mount.is_some() => format!("beside the mount, extra {}", order.extra.unwrap_or_default()),
         (None, _) => "a single image".into(),
     };
     if let Some(chosen) = chosen.filter(|chosen| chosen.recovery.kind == REASSIGNED) {
@@ -174,6 +185,10 @@ fn make(image: &Image, files: &Files, order: &Order, chosen: Option<&Chosen>, ke
     let is_in_slot = item.is_some() && !matches!(to, Some(To::Beside(_)));
     let lacks_word = is_in_slot && is_incomplete && !takes_word;
     let own = match chosen {
+        None => order.extra.filter(|_| item.is_none()).map(extra).unwrap_or_default(),
+        Some(chosen) if is_extra(image) && matches!(chosen.to, To::Beside(_)) => {
+            format!("Recovered: {}", order.extra.map_or_else(|| "Extra, number unknown".into(), extra))
+        }
         Some(chosen) if chosen.is_recovered && !is_in_slot => recovered(of_slot.as_ref()),
         // Of a whole one the API says it by itself.
         Some(chosen) if is_incomplete && chosen.recovery.kind == REASSIGNED => "Reassigned capture".into(),
@@ -187,7 +202,7 @@ fn make(image: &Image, files: &Files, order: &Order, chosen: Option<&Chosen>, ke
             pat_num: order.patient,
             mount_num: order.mount.filter(|_| to != Some(To::Single)),
             mount_item_num: item,
-            extra: matches!(to, Some(To::Beside(_))),
+            extra: matches!(to, Some(To::Beside(_))) || to.is_none() && item.is_none() && order.mount.is_some(),
             description,
             tooth_numbers: if item.is_none() && order.mount.is_none() { order.teeth.clone() } else { String::new() },
             images: vec![ready.as_filed.clone()],

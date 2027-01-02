@@ -26,6 +26,7 @@ pub fn order() -> Order {
         study: None,
         slots: HashMap::from([(702, slot)]),
         teeth: String::new(),
+        extra: None,
     }
 }
 
@@ -181,6 +182,33 @@ fn an_image_with_rows_missing_is_filed_in_its_slot_and_named_so() {
     let (whole, files) = image(8, vec![0; 8]);
     let made = make(&whole, &files, &order(), None, "k", false).expect("made");
     assert!(!made.lacks_word && !made.capture.log_text.contains("incomplete"));
+}
+
+#[test]
+fn an_extra_goes_beside_the_mount_with_its_number() {
+    let (mut extra, files) = image(8, vec![0, 50, 100, 150, 200, 250, 30, 60]);
+    extra.slot = None;
+    let key = key(extra.image, 0);
+    let third = Order { extra: Some(3), ..order() };
+    let made = make(&extra, &files, &third, None, &key, false).expect("made");
+    let c = &made.capture;
+    assert_eq!((c.mount_num, c.mount_item_num, c.extra, &c.description[..]), (Some(55), None, true, "Extra 3"));
+    assert!(c.recovery.is_none() && c.tooth_numbers.is_empty() && !made.lacks_word);
+    assert!(c.log_text.contains("target beside the mount, extra 3"), "{}", c.log_text);
+
+    // The web server was started anew before it heard that the image was filed: the number is gone, and that is said. Under the same key the API
+    // answers with the document that there is, and keeps its description.
+    let recovery =
+        Recovery { kind: "Assigned", pat_num_from: None, reason: None, received_at: String::new(), taken_by_user_num: None, text: String::new() };
+    let chosen = Chosen { to: To::Beside(None), is_recovered: true, is_part_enough: false, recovery };
+    let again = make(&extra, &files, &order(), Some(&chosen), &key, false).expect("made").capture;
+    assert_eq!((&again.capture_key, &again.images[0].file_key), (&c.capture_key, &c.images[0].file_key));
+    assert_eq!((again.extra, &again.description[..]), (true, "Recovered: Extra, number unknown"));
+    let known = make(&extra, &files, &third, Some(&chosen), &key, false).expect("made").capture;
+    assert_eq!(known.description, "Recovered: Extra 3");
+
+    extra.samples.height = Some(3);
+    assert_eq!(make(&extra, &files, &third, None, &key, false).expect("made").capture.description, "Extra 3 - Incomplete image");
 }
 
 #[test]

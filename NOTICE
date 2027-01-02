@@ -382,6 +382,10 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       from ImagingCapture/Session/CaptureSessionController.Retake.cs
       (CanAlwaysRotateSlot, SetSlotRotation) and CaptureSessionText.cs beside
       it (GetAlwaysRotateText), the fork's own part, AGPL-3.0-or-later
+  web/src/modules/imaging/taking/Extras.tsx
+    the extras beside the mount in a row, and the next one, written anew
+      from ImagingCapture/UI/CaptureSessionViewModel.cs, the fork's own part,
+      AGPL-3.0-or-later
   web/src/modules/imaging/taking/useWanted.ts and useStart.ts beside it
     a slot of a mount is taken again from Imaging: its image moves when the
     series begins, written anew
@@ -456,11 +460,12 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       ImagingCapture/Settings/, and CaptureBitDepthDecision.cs in
       ImagingCapture/Session/, the fork's own part, AGPL-3.0-or-later
 
-  crates/web-server/src/helper_file.rs: INCOMPLETE, described, recovered, and
-  the words of sentence for missing rows
+  crates/web-server/src/helper_file.rs: INCOMPLETE, described, extra,
+  recovered, and the words of sentence for missing rows
       from IncompleteDescription, GetDescription and the capture log entry in
       ImagingCapture/Save/RadiographSavePlan.cs, GetRecoveredLabel in
-      ImagingCapture/Recovery/CaptureRecoveryText.cs and GetSlotLabel in
+      ImagingCapture/Recovery/CaptureRecoveryText.cs, GetExtraLabel in
+      ImagingCapture/Session/CaptureSessionText.cs and GetSlotLabel in
       MountPlacement.cs, the fork's own part, AGPL-3.0-or-later
 
   crates/web-server/src/helper_stripes.rs, with its tests
