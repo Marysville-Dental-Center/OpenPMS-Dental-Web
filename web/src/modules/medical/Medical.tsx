@@ -8,7 +8,8 @@ import { useDecisions } from "../../app/decisions";
 import { ConsentLine } from "../../app/dictation/Consent";
 import { listPlace } from "../../app/dictation/jobs";
 import { useDictation } from "../../app/dictation/useDictation";
-import { isPrefOn } from "../../app/lists";
+import { isPrefOn, prefOf } from "../../app/lists";
+import { saysNoAllergies } from "../../app/noAllergies";
 import { useTell } from "../../app/notice";
 import { useAlerts } from "../../app/PatientAlerts";
 import { useSidePanel } from "../../app/panel";
@@ -145,6 +146,7 @@ function Page({ medical }: { medical: Ready }) {
   const { open } = useSidePanel();
   const { mayTake, mayStop, told } = useTakeAway(PatNum);
   const { lastChanged } = useAlerts(PatNum);
+  const noneNum = Number(prefOf(lists.Prefs, "AllergiesIndicateNone")) || 0;
   // Read beforehand, so that no panel waits for it.
   useDecisions(PatNum);
   const info = useInfo(medical);
@@ -430,7 +432,7 @@ function Page({ medical }: { medical: Ready }) {
             head="Allergy"
             rows={allergyRows(true)}
             hidden={hiddenOf("allergies", "Inactive", allergyRows(false))}
-            empty="No allergies are entered."
+            empty={history.Allergies.length > 0 ? "None is active." : "Nothing is entered: not asked yet."}
             add={adds.allergy}
             columns={[
               { head: "Reaction", show: reactionOf },
@@ -442,7 +444,15 @@ function Page({ medical }: { medical: Ready }) {
               return {
                 key,
                 name: allergyName(one),
-                look: one.StatusIsActive ? "danger" : undefined,
+                look:
+                  one.StatusIsActive &&
+                  !saysNoAllergies(
+                    one.Description ?? "",
+                    one.Reaction ?? "",
+                    noneNum > 0 && one.AllergyDefNum === noneNum,
+                  )
+                    ? "danger"
+                    : undefined,
                 onOpen: () => openAllergy(key),
                 menu: [
                   edit(() => openAllergy(key)),

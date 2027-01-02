@@ -51,6 +51,10 @@ const users = {
     has: ["AppointmentsModule", "AppointmentEdit", "FamilyModule", "ChartModule", "TPModule", "ImagingModule"],
     maySeeNames: true,
   },
+  "medical info viewed, without the Chart": {
+    has: ["AppointmentsModule", "AppointmentEdit", "FamilyModule", "MedicalInfoViewed"],
+    maySeeNames: true,
+  },
   hygienist: {
     has: ["AppointmentsModule", "AppointmentEdit", "ChartModule", "TPModule", "ImagingModule", "ManageModule"],
     maySeeNames: true,
@@ -89,7 +93,20 @@ async function bookOf({ has, maySeeNames, ...more }: (typeof users)[keyof typeof
     const Patients = body.Patients?.map((one: { PatNum: number }) =>
       one.PatNum === own?.PatNum ? { ...one, Premed: true, MedUrgNote: facts.note, HasMedicalAlert: true } : one,
     );
-    return Response.json({ ...body, ...(Patients && { Patients }) });
+    // The names, as the API has them: also for the Family Module alone, when they are asked for.
+    const MedicalAlerts = body.Patients?.map(({ PatNum }: { PatNum: number }) => ({
+      PatNum,
+      AllergiesState: PatNum === own?.PatNum ? "Listed" : "NotEntered",
+      Allergies: PatNum === own?.PatNum ? [{ Description: facts.allergy, Reaction: "Hives", IsUnknown: false }] : [],
+      ProblemsState: PatNum === own?.PatNum ? "Listed" : "NotEntered",
+      Problems: PatNum === own?.PatNum ? [{ DiseaseName: facts.problem, IsUnknown: false }] : [],
+    }));
+    const isAsked = new URL(address, "http://localhost").searchParams.get("Parts")?.includes("MedicalAlerts");
+    return Response.json({
+      ...body,
+      ...(Patients && { Patients }),
+      ...(isAsked && { MedicalAlertsShown: true, MedicalAlerts }),
+    });
   });
   vi.stubGlobal("EventSource", Stream);
   Element.prototype.scrollIntoView = () => {};
@@ -120,10 +137,13 @@ test.each(Object.keys(users) as (keyof typeof users)[])(
         said[place] = text;
       });
     };
-    await look("tile", () => tile.getAttribute("aria-label"));
+    await look("tile", () => tile.getAttribute("aria-label"), true);
     await act(async () => void fireEvent.pointerOver(tile, { pointerType: "mouse", buttons: 0 }));
-    await look("card", () =>
-      [...document.querySelectorAll<HTMLElement>("div[aria-hidden=true]")].map((one) => one.textContent).join(" "),
+    await look(
+      "card",
+      () =>
+        [...document.querySelectorAll<HTMLElement>("div[aria-hidden=true]")].map((one) => one.textContent).join(" "),
+      true,
     );
     fireEvent.click(tile);
     await look("panel", () => document.querySelector("[data-panel]")?.textContent, true);
@@ -140,6 +160,8 @@ test.each(Object.keys(users) as (keyof typeof users)[])(
     for (const { place, says, denies } of places) {
       // What is urgent stands in words everywhere, and for everybody.
       expect([place, urgent.filter((one) => !says.includes(one))]).toEqual([place, []]);
+      // An allergy by its name for who may read it, in each place, and for nobody else.
+      expect([place, says.includes("allergy")]).toEqual([place, maySeeNames]);
       // Nobody is left to take silence for "none": whoever may not read the names is told so in each place, and nobody else is.
       expect([place, denies]).toEqual([place, maySeeNames ? [] : names]);
       for (const other of places)

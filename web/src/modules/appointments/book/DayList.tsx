@@ -10,7 +10,7 @@ import { Grid } from "../../../ui/grid/Grid";
 import { Status } from "../../../ui/Mark";
 import type { MenuEntries } from "../../../ui/Menu";
 import { type Appointment, type BookLists, hasTime, isNote, lengthOf, minutesOf, type Patient } from "./answers";
-import { alertOf, labOf, nameIn, providersOf } from "./facts";
+import { alertOf, labOf, nameIn, providersOf, wordsOf } from "./facts";
 import type { View } from "./view";
 
 export function DayList({
@@ -165,9 +165,11 @@ function columnsOf(
       head: "Note",
       width: 100,
       grow: 2,
+      // An alert is never cut.
+      isWrapped: true,
       text: of((one) =>
         [
-          ...(alertOf(patientOf(one), maySeeAlerts)?.words ?? []),
+          ...wordsOf(alertOf(patientOf(one), maySeeAlerts)),
           one.Priority === "ASAP" && "ASAP",
           one.IsNewPatient && "New patient",
           labOf(one),

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What stands on an appointment, in the words of the Windows app (AppointmentPeriodTables.cs, ControlApptPanel.DrawElement).
 import { alertsNotShown, type MaySeeAlerts, othersNotShown } from "../../../app/alertsShown";
+import { noKnownAllergies, saysNoAllergies } from "../../../app/noAllergies";
 import { nameOf } from "../../../app/patient";
 import { shortDate, timeText } from "../../../ui/dates";
 import { dollars } from "../../../ui/money";
@@ -171,21 +172,49 @@ export function textOf({ name, field }: Fact, about: About): string {
   return say?.({ ...about, patient }) ?? "";
 }
 
+interface Alerts {
+  /** `!` for premedication, an urgent note or an allergy; `+` where only a problem is on file, or nobody has said which of the two. */
+  mark: "!" | "+" | null;
+  words: readonly string[];
+  /** In plain letters beside them: the problems of somebody with an alert, and that there are no known allergies. */
+  plain: readonly string[];
+}
+
 /**
  * What the day's answer knows of a patient's alerts, whatever the view shows. Premedication and the urgent note it has in words, and they stand there
- * for everybody who sees the book. Of allergies and problems it has only that there is something on file (`HasMedicalAlert`). `maySee`: whether
- * this person may read those by name (`useMaySeeAlerts`); others are told that there can be more than they see.
+ * for everybody who sees the book. The names of allergies and problems come for who may read them (`patient.alerts`); without them there is only that
+ * something is on file (`HasMedicalAlert`). `maySee`: whether this person may read the names (`useMaySeeAlerts`); others are told that there can be
+ * more than they see. An empty list says nothing here: nobody may have asked yet.
  */
-export function alertOf(
-  patient: Patient | undefined,
-  maySee: MaySeeAlerts,
-): { mark: "!" | "+"; words: string[] } | null {
+export function alertOf(patient: Patient | undefined, maySee: MaySeeAlerts): Alerts | null {
   if (!patient) return null;
   const urgent = [patient.Premed ? "Premedicate" : "", patient.MedUrgNote.trim()].filter((one) => one !== "");
-  if (urgent.length > 0) return { mark: "!", words: [...urgent, ...(maySee === false ? [othersNotShown] : [])] };
-  if (!patient.HasMedicalAlert) return null;
-  const words = maySee
-    ? ["Allergy or problem on file"]
-    : ["Medical alert", ...(maySee === false ? [alertsNotShown] : [])];
-  return { mark: "+", words };
+  const named = maySee ? patient.alerts : undefined;
+  if (!named) {
+    if (urgent.length > 0)
+      return { mark: "!", words: [...urgent, ...(maySee === false ? [othersNotShown] : [])], plain: [] };
+    if (!patient.HasMedicalAlert) return null;
+    const words = maySee
+      ? ["Allergy or problem on file"]
+      : ["Medical alert", ...(maySee === false ? [alertsNotShown] : [])];
+    return { mark: "+", words, plain: [] };
+  }
+  const listed = named.Allergies.filter((one) => !saysNoAllergies(one.Description, one.Reaction));
+  const allergies = listed.map(({ Description, Reaction, IsUnknown }) => {
+    const name = IsUnknown ? "an allergy whose name is gone" : Description;
+    return Reaction.trim() ? `${name} (${Reaction.trim()})` : name;
+  });
+  const problems = named.Problems.map(({ DiseaseName, IsUnknown }) =>
+    IsUnknown ? "a problem whose name is gone" : DiseaseName,
+  );
+  const words = [...urgent, ...(allergies.length > 0 ? [`Allergies: ${allergies.join(", ")}`] : [])];
+  const others = problems.length > 0 ? [`Problems: ${problems.join(", ")}`] : [];
+  const isNone = allergies.length === 0 && (named.AllergiesState === "None" || named.Allergies.length > 0);
+  const none = isNone ? [noKnownAllergies] : [];
+  if (words.length > 0) return { mark: "!", words, plain: [...others, ...none] };
+  if (others.length > 0) return { mark: "+", words: others, plain: none };
+  return isNone ? { mark: null, words: [], plain: none } : null;
 }
+
+/** All of it in words, the alerts first. */
+export const wordsOf = (alerts: Alerts | null): readonly string[] => (alerts ? [...alerts.words, ...alerts.plain] : []);

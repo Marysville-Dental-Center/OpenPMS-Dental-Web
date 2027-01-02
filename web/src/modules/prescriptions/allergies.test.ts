@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, test } from "vitest";
+import { namesOfNone } from "../../app/noAllergies";
 import {
   allergiesOf,
   byNumber,
@@ -143,4 +144,8 @@ test("the words are written as they are compared: small letters, no accents, eac
   for (const one of firsts) expect(others.has(one ?? "")).toBe(false);
   for (const one of common.words) expect([...firsts, ...others]).not.toContain(one);
   expect(new Set(common.words).size).toBe(common.words.length);
+});
+
+test("the patient's header and the book know the same names for no allergies", () => {
+  expect(namesOfNone).toEqual(words.none.names);
 });

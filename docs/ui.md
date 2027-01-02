@@ -90,6 +90,7 @@ The family and today's patients in Select Patient; saved lists; "In the Windows 
   they need and the header grows, with any letters and on any screen; the patient's age, phone number and the buttons give way first. Never "…" at the end of one as a page opens, and no number in their place. Who may not read them (`ChartModule` or `MedicalInfoViewed`) is told that they aren't shown, and never that there are none. Premedication and the urgent note they read all the same where an answer that the page holds anyway has them (the family, the account, the treatment plan, the day of the book); nothing is asked for it. `alertsAgree.test.tsx` holds that tile, card, panel and header never contradict each other. The Chart
   has them there too. On a phone they can need more than a third of the height: once the page below is scrolled, each keeps its first line, the allergies all their names, and a button or the top of the page shows them whole again. A panel that lies
   over the page begins below them.
+- **"No known allergies" is said only when somebody has entered it** (`app/noAllergies.ts`), in plain letters. An empty list of allergies never reads like that.
 - **Directions of a drug, a dose, a limit and an allergy's reaction are never cut off either,** in no list: the row gets a second line.
 
 ## Finding things

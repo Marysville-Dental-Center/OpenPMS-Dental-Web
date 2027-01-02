@@ -11,7 +11,10 @@ export type Appointment = Required<Schemas["AppointmentInPeriod"]> & {
   /** What the payers have to do with it (payer/useMarked.ts). */
   mark?: PayerMark;
 };
-export type Patient = Schemas["AppointmentPeriodPatient"];
+export type Patient = Schemas["AppointmentPeriodPatient"] & {
+  /** The allergies and problems by name, for who may read them (the part `MedicalAlerts`). */
+  alerts?: Schemas["AppointmentPeriodMedicalAlerts"];
+};
 export type Block = Required<NonNullable<Period["Schedules"]>[number]>;
 export type Operatory = ListRows["Operatories"];
 export type Provider = ListRows["Providers"];
@@ -51,3 +54,19 @@ export const isOfDay = (block: Block): boolean => minutesOf(block.StartTime) < 2
 
 export const colorOfProvider = (providers: BookLists["Providers"], number: number | null): number =>
   providers.find((one) => one.ProvNum === number)?.ProvColor ?? 0;
+
+/** The same patient with the same alerts is the same object, or every tile would be drawn anew at each read. */
+const withAlerts = new WeakMap<object, Patient>();
+/** Each patient of the day with the alerts that came beside them. */
+export function patientsOf({ Patients = [], MedicalAlerts = [] }: Partial<Period>): readonly Patient[] {
+  const all = new Map(MedicalAlerts.map((one) => [one.PatNum, one]));
+  return Patients.map((patient) => {
+    const alerts = all.get(patient.PatNum);
+    if (!alerts) return patient;
+    const before = withAlerts.get(patient);
+    if (before?.alerts === alerts) return before;
+    const now = { ...patient, alerts };
+    withAlerts.set(patient, now);
+    return now;
+  });
+}

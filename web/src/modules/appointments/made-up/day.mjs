@@ -601,6 +601,19 @@ function waitingNow(patients) {
 
 const next = (day) => new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 
+/** By the number: an allergy, a problem, an entry for none, an entry by its name for none, and nobody who asked. */
+const medicalOf = (PatNum) => {
+  const kind = ["allergy", "none", "named"][PatNum % 5] ?? "empty";
+  const allergy = { Description: "Made-up latex", Reaction: "Hives", IsUnknown: false };
+  return {
+    PatNum,
+    AllergiesState: { allergy: "Listed", none: "None", named: "Listed", empty: "NotEntered" }[kind],
+    Allergies: { allergy: [allergy], named: [{ Description: "NKDA", Reaction: "", IsUnknown: false }] }[kind] ?? [],
+    ProblemsState: "NotEntered",
+    Problems: [],
+  };
+};
+
 export function period({ DateFrom, DateTo, PinnedAptNums = "", ApptViewNum, Parts = "" }, patients) {
   const wanted = [];
   for (let day = DateFrom; day <= DateTo; day = next(day)) wanted.push(day);
@@ -616,6 +629,10 @@ export function period({ DateFrom, DateTo, PinnedAptNums = "", ApptViewNum, Part
     DateTo,
     Appointments,
     Patients: PatNums.map((number) => patientIn(patients.find((one) => one.PatNum === number))),
+    ...(Parts.split(",").includes("MedicalAlerts") && {
+      MedicalAlertsShown: true,
+      MedicalAlerts: PatNums.map(medicalOf),
+    }),
     Schedules: wanted.flatMap(blocksOf),
     WaitingRoom: waitingNow(patients),
     LabCases: [{ OperatoryNum: 1, NotReceived: Appointments.filter((one) => one.LabCases.length > 0).length }],

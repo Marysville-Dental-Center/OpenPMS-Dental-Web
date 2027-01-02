@@ -11,6 +11,7 @@ import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
 import { isPrefOn, prefOf, useLists } from "../../../app/lists";
 import { NotRead } from "../../../app/NotRead";
+import { noKnownAllergies } from "../../../app/noAllergies";
 import { type Alert, AlertsNotShown, useAlerts } from "../../../app/PatientAlerts";
 import { useSidePanel } from "../../../app/panel";
 import { type PanelProps, useOpenPanel } from "../../../app/panels";
@@ -86,7 +87,9 @@ function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
   const appointment = window?.Appointment;
   const inDay = useDaysPatient(appointment?.PatNum);
   const known: readonly Alert[] = useUrgentAlerts(appointment?.PatNum ?? null);
-  const { alerts, problems, isAllowed, isRefused, isFailed, readAgain } = useAlerts(appointment?.PatNum ?? null);
+  const { alerts, hasNoAllergies, problems, isAllowed, isRefused, isFailed, readAgain } = useAlerts(
+    appointment?.PatNum ?? null,
+  );
   const ready = useReadyCount(appointment?.PatNum ?? null, AptNum);
   if (!window || !appointment || !lists) {
     return (
@@ -248,6 +251,7 @@ function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
               <strong>{one.text}</strong>
             </p>
           ))}
+          {hasNoAllergies && <p>{noKnownAllergies}</p>}
           {problems.length > 0 && (
             <p>
               <span>Problems</span>

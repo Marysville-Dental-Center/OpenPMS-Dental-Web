@@ -3,6 +3,7 @@
 // compared here, and the related drugs that a dentist has approved. Nobody knows all of them: so nothing ever says that a drug is safe.
 // The rule stands as cases in allergy-cases.json, by which the Windows app asks the same.
 import type { Schemas } from "../../api/types";
+import { saysNoAllergies } from "../../app/noAllergies";
 import data from "./allergy-words.json";
 
 type History = Pick<Schemas["ChartModuleHealthHistory"], "Allergies">;
@@ -24,8 +25,6 @@ export interface Allergies {
 }
 
 const isOther = (name: string) => name.toLowerCase() === "other";
-const none = new Set(data.none.names);
-const isNoneName = (name: string) => none.has(name.trim().toLowerCase().replace(/\.$/, ""));
 
 /** The medication with this number and its generic one, each once. */
 const withGeneric = (number: number | null | undefined, medications: Medications): readonly Medication[] => {
@@ -43,8 +42,7 @@ export function allergiesOf({ Allergies }: History, medications: Medications, no
     const said = Allergy.Reaction?.trim() ?? "";
     const linked = withGeneric(AllergyDef?.MedicationNum, medications);
     return {
-      isNone:
-        (noneNum > 0 && Allergy.AllergyDefNum === noneNum) || isNoneName(name) || (isOther(name) && isNoneName(said)),
+      isNone: saysNoAllergies(name, said, noneNum > 0 && Allergy.AllergyDefNum === noneNum),
       text: said ? `${name} (${said})` : isOther(name) ? `${name} (without saying what)` : name,
       // One without an entry in the list, or called "Other", has only what was typed.
       names: [isOther(name) || !AllergyDef ? said : name, ...linked.map((one) => one.MedName ?? "")].filter(Boolean),

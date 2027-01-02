@@ -22,7 +22,7 @@ Read from the Windows app at 6db79b093, and compared with version 1.0.4. Files: 
 
 | Card | Columns | Beside it |
 |---|---|---|
-| Allergies | Allergy, Reaction with its date, Status | Show Inactive, Add |
+| Allergies | Allergy, Reaction with its date, Status. An entry that stands for none is not red. An empty list says that nobody has asked yet, never that there are none | Show Inactive, Add |
 | Medications | Brand (generic), Notes for Patient, Notes (of the generic, for all patients), Status; Source where an order came from eRx | Show Discontinued, Add, Current Meds Documented today |
 | Problems | Problem, Patient Note, Status. Resolved ones show, inactive ones are hidden | Show Inactive, Add |
 | Family Health History | Relationship, Name, Problem | Add |

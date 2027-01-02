@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The pinboard: appointments that are on their way to another place. From here they are dragged into the book, or put there by key.
-import { type PointerEvent, useRef } from "react";
+import { type PointerEvent, useMemo, useRef } from "react";
+import { useMaySeeAlerts } from "../../../app/alertsShown";
 import { useApi } from "../../../app/data";
 import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
@@ -12,7 +13,7 @@ import { useSave } from "../../../app/saving";
 import { Button } from "../../../ui/Button";
 import { useToday } from "../../../ui/dates";
 import { MenuButton } from "../../../ui/Menu";
-import { type Appointment, type BookLists, lengthOf, type Patient } from "../book/answers";
+import { type Appointment, type BookLists, lengthOf, type Patient, patientsOf } from "../book/answers";
 import { nameIn } from "../book/facts";
 import { stripOf } from "../book/look";
 import { ChangeProvider } from "./ChangeProvider";
@@ -33,17 +34,26 @@ export interface Pinned {
 export function usePinned(): Pinned {
   const pins = usePins();
   const today = useToday();
+  const { maySee } = useMaySeeAlerts();
   const { data, isPlaceholderData } = useApi(
     "getAppointmentPeriod",
-    { Query: { DateFrom: today, DateTo: today, PinnedAptNums: [...pins], Parts: ["Appointments"] } },
-    { isOn: pins.length > 0, keepsLast: true },
+    {
+      Query: {
+        DateFrom: today,
+        DateTo: today,
+        PinnedAptNums: [...pins],
+        Parts: maySee ? ["Appointments", "MedicalAlerts"] : ["Appointments"],
+      },
+    },
+    { isOn: pins.length > 0 && maySee !== null, keepsLast: true },
   );
+  const patients = useMemo(() => (data ? patientsOf(data.data) : none), [data]);
   if (pins.length === 0) return { appointments: none, patients: none, isRead: true };
   const rows = (data?.data.Appointments ?? none) as readonly Appointment[];
   return {
     // In the order in which they were put there.
     appointments: pins.flatMap((number) => rows.find((one) => one.AptNum === number) ?? none),
-    patients: data?.data.Patients ?? none,
+    patients,
     isRead: data !== undefined && !isPlaceholderData,
   };
 }

@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { expectNoAxeFaults, giveSizes } from "../ui/testing";
 import { Frame } from "./Frame";
-import { alertsOf } from "./PatientAlerts";
+import { alertsOf, isWithoutAllergies } from "./PatientAlerts";
 
 giveSizes();
 
@@ -32,6 +32,24 @@ test("premedication, the urgent note and the allergies that still are", () => {
     },
   ]);
   expect(alertsOf({ ...history, Premed: false, MedUrgNote: " ", Allergies: [] })).toEqual([]);
+});
+
+test("the entry for no allergies is none, by the practice's preference or by its name; an active one beside it wins", () => {
+  const entry = (Description: string, AllergyDefNum: number, StatusIsActive = true) =>
+    ({ Allergy: { AllergyDefNum, StatusIsActive }, AllergyDef: { Description } }) as never;
+  const own = entry("Asked: nothing", 5);
+  const named = entry("NKDA", 6);
+  const pills = entry("Made-up pills", 7);
+  const shown = (...Allergies: never[]) => alertsOf({ ...history, Premed: false, MedUrgNote: "", Allergies }, 5);
+  expect(shown(own)).toEqual([]);
+  expect(shown(named)).toEqual([]);
+  expect(shown(own, pills).map(({ text }) => text)).toEqual(["Made-up pills"]);
+  expect(isWithoutAllergies({ Allergies: [own] }, 5)).toBe(true);
+  expect(isWithoutAllergies({ Allergies: [named] })).toBe(true);
+  expect(isWithoutAllergies({ Allergies: [own, pills] }, 5)).toBe(false);
+  // An empty list, or one with nothing active, doesn't say that there are none.
+  expect(isWithoutAllergies({ Allergies: [] }, 5)).toBe(false);
+  expect(isWithoutAllergies({ Allergies: [entry("NKDA", 6, false)] }, 5)).toBe(false);
 });
 
 let rights: string[];

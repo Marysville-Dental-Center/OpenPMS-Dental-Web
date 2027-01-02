@@ -71,8 +71,49 @@ test("alerts stand first whatever the practice has chosen: what is urgent for ev
   const onFile = { Premed: false, MedUrgNote: " ", HasMedicalAlert: true };
   expect(seenBy(false, onFile)).toEqual([danger("Medical alert"), danger("Alerts aren't shown to you")]);
   expect(seenBy(null, onFile)).toEqual([danger("Medical alert")]);
-  expect(alertOf({ ...about({}, onFile).patient }, true)).toEqual({ mark: "+", words: ["Allergy or problem on file"] });
+  expect(alertOf({ ...about({}, onFile).patient }, true)).toEqual({
+    mark: "+",
+    words: ["Allergy or problem on file"],
+    plain: [],
+  });
   expect(alertOf({ ...about({}, onFile).patient, HasMedicalAlert: false }, false)).toBeNull();
+});
+
+test("the names of allergies come for who may read them; an entry for none is no alert, and an empty list says nothing", () => {
+  const plain = { Premed: false, MedUrgNote: "", HasMedicalAlert: true };
+  const latex = { Description: "Made-up latex", Reaction: "Hives", IsUnknown: false };
+  const none = { Description: "No known allergies.", Reaction: "", IsUnknown: false };
+  const named = (own: object, their: object = plain) => ({
+    ...about({}, their).patient,
+    alerts: {
+      PatNum: 1,
+      AllergiesState: "Listed" as const,
+      Allergies: [],
+      ProblemsState: "NotEntered" as const,
+      Problems: [],
+      ...own,
+    },
+  });
+  expect(alertOf(named({ Allergies: [latex, { ...latex, Description: "", IsUnknown: true }] }), true)).toEqual({
+    mark: "!",
+    words: ["Allergies: Made-up latex (Hives), an allergy whose name is gone (Hives)"],
+    plain: [],
+  });
+  // An active one beside the entry for none wins.
+  expect(alertOf(named({ Allergies: [none, latex] }), true)?.plain).toEqual([]);
+  const problem = { DiseaseName: "Made-up asthma", IsUnknown: false };
+  expect(alertOf(named({ AllergiesState: "None", Problems: [problem] }), true)).toEqual({
+    mark: "+",
+    words: ["Problems: Made-up asthma"],
+    plain: ["No known allergies"],
+  });
+  for (const own of [{ AllergiesState: "None" }, { Allergies: [none] }])
+    expect(alertOf(named(own), true)).toEqual({ mark: null, words: [], plain: ["No known allergies"] });
+  // Nobody has asked, or nothing is active: that is not the same as none, and nothing is said.
+  for (const AllergiesState of ["NotEntered", "NoneActive"])
+    expect(alertOf(named({ AllergiesState }, { ...plain, HasMedicalAlert: false }), true)).toBeNull();
+  // Who may not read them gets no name, also if one were there.
+  expect(JSON.stringify(alertOf(named({ Allergies: [latex] }), false))).not.toContain("latex");
 });
 
 test("the card has the practice's fields in their order, or the usual ones", () => {

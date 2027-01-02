@@ -5,6 +5,8 @@
 import { Button } from "../ui/Button";
 import { alertsNotShown, othersNotShown, useMaySeeAlerts, useUrgentAlerts } from "./alertsShown";
 import { useApi } from "./data";
+import { prefOf, useLists } from "./lists";
+import { noKnownAllergies, saysNoAllergies } from "./noAllergies";
 import styles from "./PatientAlerts.module.css";
 import { useOpenPanel } from "./panels";
 import { useLongAlerts } from "./useLongAlerts";
@@ -19,14 +21,31 @@ export interface Alert {
 
 type History = NonNullable<ReturnType<typeof useHistory>["data"]>["data"];
 
+const activeOf = ({ Allergies }: Pick<History, "Allergies">) =>
+  Allergies.filter(({ Allergy }) => Allergy.StatusIsActive !== false);
+type Row = History["Allergies"][number];
+/** `noneNum`: the entry of the practice's list that stands for no allergies. */
+const saysNone = ({ Allergy, AllergyDef }: Row, noneNum: number) =>
+  saysNoAllergies(
+    AllergyDef?.Description ?? "",
+    Allergy.Reaction ?? "",
+    noneNum > 0 && Allergy.AllergyDefNum === noneNum,
+  );
+
+/** Somebody has entered that there are none. An active allergy beside it wins, and an empty list doesn't say it. */
+export function isWithoutAllergies(history: Pick<History, "Allergies">, noneNum = 0): boolean {
+  const active = activeOf(history);
+  return active.length > 0 && active.every((one) => saysNone(one, noneNum));
+}
+
 /** From the health history: what is no longer so is not in it. */
-export function alertsOf({ Premed, MedUrgNote, Allergies }: History): readonly Alert[] {
-  const allergies = Allergies.filter(({ Allergy }) => Allergy.StatusIsActive !== false).map(
-    ({ Allergy, AllergyDef }) => {
+export function alertsOf({ Premed, MedUrgNote, Allergies }: History, noneNum = 0): readonly Alert[] {
+  const allergies = activeOf({ Allergies })
+    .filter((one) => !saysNone(one, noneNum))
+    .map(({ Allergy, AllergyDef }) => {
       const name = AllergyDef?.Description || "an allergy whose name is gone";
       return { name, whole: Allergy.Reaction ? `${name} (${Allergy.Reaction})` : name };
-    },
-  );
+    });
   const joined = (part: "name" | "whole") => allergies.map((one) => one[part]).join(", ");
   return [
     ...(Premed ? [{ name: "", text: "Premedicate" }] : []),
@@ -64,15 +83,25 @@ export function useAlerts(PatNum: number | null) {
   const isAllowed = maySee === true;
   const { data, error, isPending, refetch } = useHistory(PatNum ?? 0, isAllowed && PatNum !== null);
   // An answer that isn't one is none: "no alerts" is said by nobody who doesn't know it.
+  const { lists } = useLists("Prefs");
+  const numberOf = (pref: string) => Number(lists && prefOf(lists.Prefs, pref)) || 0;
+  const noneNum = numberOf("AllergiesIndicateNone");
+  const noProblem = numberOf("ProblemsIndicateNone");
+  // No alert waits for the practice's preferences. Until they are there, an entry for none is known by its name alone.
   const read = data?.data?.Allergies ? data.data : null;
   return {
     isAllowed,
     /** They are there or not: this person may not read them. */
     isRefused: maySee === false,
     /** `null`: not read, or not yet. */
-    alerts: read && alertsOf(read),
+    alerts: read && alertsOf(read, noneNum),
+    /** Somebody has entered that there are no known ones. */
+    hasNoAllergies: read !== null && isWithoutAllergies(read, noneNum),
     /** By name. They are no alerts, and the header doesn't have them. */
-    problems: read?.Problems.flatMap(({ DiseaseDef }) => DiseaseDef?.DiseaseName || []) ?? [],
+    problems:
+      read?.Problems.flatMap(({ Disease, DiseaseDef }) =>
+        noProblem > 0 && Disease.DiseaseDefNum === noProblem ? [] : DiseaseDef?.DiseaseName || [],
+      ) ?? [],
     /** The last change to an allergy, a problem or a medication; a moment. That somebody went through them isn't stored. */
     lastChanged: read?.LastReviewed ?? null,
     isFailed: isAllowed && !read && (error !== null || !isPending),
@@ -82,7 +111,7 @@ export function useAlerts(PatNum: number | null) {
 
 export function PatientAlerts({ PatNum, isSmall }: { PatNum: number; isSmall: boolean }) {
   const openPanel = useOpenPanel();
-  const { isAllowed, isRefused, alerts: read, isFailed, readAgain } = useAlerts(PatNum);
+  const { isAllowed, isRefused, alerts: read, hasNoAllergies, isFailed, readAgain } = useAlerts(PatNum);
   const popups = useApi("listFamilyPopups", { Query: { PatNum } }).data?.data?.Items;
   const count = popups?.filter((one) => one.IsForPatient && !one.IsArchived && !one.IsOver).length ?? 0;
   const urgent = useUrgentAlerts(isRefused ? PatNum : null);
@@ -111,6 +140,7 @@ export function PatientAlerts({ PatNum, isSmall }: { PatNum: number; isSmall: bo
           </p>
         ))}
         {isRefused && <AlertsNotShown className={styles.quiet} isBeside={urgent.length > 0} />}
+        {hasNoAllergies && <span className={styles.quiet}>{noKnownAllergies}</span>}
       </div>
       {isFolded && (
         <Button kind="subtle" icon="down" iconOnly onPress={unfold}>

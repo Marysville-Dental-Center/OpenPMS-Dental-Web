@@ -3,6 +3,7 @@
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useAddress } from "../../../app/address";
+import { useMaySeeAlerts } from "../../../app/alertsShown";
 import { useClinicHere } from "../../../app/clinicHere";
 import { useTimeAt } from "../../../app/clock";
 import { useApi } from "../../../app/data";
@@ -39,6 +40,7 @@ import {
   minutesOf,
   type Patient,
   type Period,
+  patientsOf,
 } from "../book/answers";
 import { Book, stepOf, useInView } from "../book/Book";
 import { DateBar, type Shape } from "../book/DateBar";
@@ -111,6 +113,7 @@ export default function Schedule() {
   const week = useMemo(() => (shape === "week" && lists ? weekOf(day, lists.Prefs) : null), [shape, lists, day]);
   const [from, to] = [week?.[0] ?? day, week?.at(-1) ?? day];
   const readyPart = useReadyPart();
+  const { maySee } = useMaySeeAlerts();
   const answer = useApi(
     "getAppointmentPeriod",
     {
@@ -119,10 +122,11 @@ export default function Schedule() {
         DateTo: to,
         // Always named, also the view "none": without operatories the API has no appointments.
         ApptViewNum: number ?? none,
-        Parts: [...(week ? inWeek : parts), ...readyPart],
+        // The names of allergies, for who may read them.
+        Parts: [...(week ? inWeek : parts), ...(maySee ? (["MedicalAlerts"] as const) : nothing), ...readyPart],
       },
     },
-    { shown: { Days: [from, to] }, isOn: number !== undefined && isAllowed, keepsLast: true },
+    { shown: { Days: [from, to] }, isOn: number !== undefined && isAllowed && maySee !== null, keepsLast: true },
   );
   const read = answer.data?.data;
   // While the next day is on its way, the old one stays, paler. It is never shown as if it were the new one.
@@ -308,9 +312,8 @@ function Days({
   const [day = ""] = days;
   const pinned = usePinned();
   const patients = useMemo(
-    () =>
-      new Map([...pinned.patients, ...(period.Patients ?? nothing)].map((one): [number, Patient] => [one.PatNum, one])),
-    [period.Patients, pinned.patients],
+    () => new Map([...pinned.patients, ...patientsOf(period)].map((one): [number, Patient] => [one.PatNum, one])),
+    [period, pinned.patients],
   );
   const { PatNum, select } = usePatient();
   const selected = useShownAppointment();

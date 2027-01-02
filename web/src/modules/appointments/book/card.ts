@@ -199,8 +199,12 @@ export function cardOf(fields: readonly string[], about: CardAbout): Card {
   });
   // Always there, whatever the practice has chosen for the card.
   const isSaid = (text: string) => lines.some((line) => line.kind === "text" && line.text === text);
-  const alerts = alertOf(about.patient, about.maySeeAlerts)?.words.filter((text) => !isSaid(text)) ?? [];
-  lines.unshift(...alerts.map((text): CardLine => ({ kind: "text", field: `Alert ${text}`, text, tone: "danger" })));
+  const alerts = alertOf(about.patient, about.maySeeAlerts);
+  const first = (texts: readonly string[] = [], tone: "danger" | "plain") =>
+    texts
+      .filter((text) => !isSaid(text))
+      .map((text): CardLine => ({ kind: "text", field: `Alert ${text}`, text, tone }));
+  lines.unshift(...first(alerts?.words, "danger"), ...first(alerts?.plain, "plain"));
   if (mark?.historyLine) lines.push({ kind: "text", field: "Payer history", text: mark.historyLine, tone: "danger" });
   return {
     title: fields.includes("Patient Name")

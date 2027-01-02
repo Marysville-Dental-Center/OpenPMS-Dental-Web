@@ -10,7 +10,7 @@ import { Status } from "../../../ui/Mark";
 import { onItsWay } from "../payer/words";
 import { type Appointment, type BookLists, isNote, lengthOf, minutesOf, type Patient } from "./answers";
 import styles from "./Book.module.css";
-import { alertOf, coloredProcedures, insuranceOf, nameIn, textOf } from "./facts";
+import { alertOf, coloredProcedures, insuranceOf, nameIn, textOf, wordsOf } from "./facts";
 import { type BookColors, colorOf, stripOf, timeBar } from "./look";
 import type { Fact, View } from "./view";
 
@@ -82,7 +82,7 @@ export function sentence({
     appointment.ProcDescript,
     appointment.mark?.preAuth,
     appointment.mark?.historyLine,
-    ...(alertOf(patient, maySeeAlerts)?.words ?? []),
+    ...wordsOf(alertOf(patient, maySeeAlerts)),
   ]
     .filter(Boolean)
     .join("; ");
@@ -167,10 +167,10 @@ export const Box = memo(function Box(props: BoxProps) {
         {/* Where the name needs the line, the time goes before what is done. */}
         <span className={`${styles.top} ${lines < 2 ? styles.single : ""}`}>
           <strong style={{ color: title && inkOf(title.color) }}>
-            {alert && (
+            {alert?.mark && (
               <b
                 className={`${styles.alarm} ${alert.mark === "+" ? styles.onFile : ""}`}
-                title={props.hasCard ? undefined : alert.words.join("\n")}
+                title={props.hasCard ? undefined : wordsOf(alert).join("\n")}
               >
                 {alert.mark}
               </b>
