@@ -295,9 +295,29 @@ test("who may not open the Chart is told that forms aren't shown, and nothing is
   Allergies = [entry("None", 6)];
   waiting = { Allergies: 1, Problems: 0, Medications: 0, Forms: [form(31, "Made-up latex")] };
   start("/patients/912/account");
-  await screen.findByText("No known allergies in the chart. Forms aren't shown to you");
+  await screen.findByText("No known allergies in the chart. What waits on forms isn't shown to you");
   expect(asked).not.toContain(read);
 });
+
+test.each([
+  ["nothing is on file", [], false],
+  ["beside an allergy of the chart", [entry("Made-up latex", 7)], true],
+])(
+  "who may not open the Chart is told so also where %s: silence would say that nothing waits",
+  async (_, chart, isShown) => {
+    rights = ["MedicalInfoViewed"];
+    Allergies = chart;
+    waiting = { Allergies: 1, Problems: 0, Medications: 0, Forms: [form(31, "Made-up kiwi")] };
+    start("/patients/912/account");
+    const line = await screen.findByText("What waits on forms isn't shown to you");
+    expect(line.title).toBe('You need the permission "Chart Module".');
+    // A plain line, and no alarm for who never may.
+    expect(line.closest("[data-alert]")).toBeNull();
+    expect(screen.queryAllByText(/Made-up latex/).length > 0).toBe(isShown);
+    expect(screen.queryByText(/Made-up kiwi/)).toBeNull();
+    expect(asked).not.toContain(read);
+  },
+);
 
 test("a server without the feature is asked for nothing more", async () => {
   Allergies = [entry("None", 6)];

@@ -143,7 +143,10 @@ async function serve(address: string, { method = "GET", body, headers }: Request
       ServerDateTime: new Date().toISOString(),
     });
   }
-  if (path === "/accountmodules/1") return say(200, accountOf());
+  if (path === "/accountmodules/1")
+    return granted.includes("AccountModule")
+      ? say(200, accountOf())
+      : say(403, { title: "No", status: 403, code: "not_granted", Permissions: ["AccountModule"] });
   if (path === "/payments/NewEdit" || path === "/payments/7/Edit") {
     asked.push(`${path}${url.search}`);
     return say(200, window);
@@ -1286,6 +1289,18 @@ test.each([
   if (isAsked) within(await screen.findByRole("dialog")).getByText(/CareCredit: \$10\.00/);
   else await waitFor(() => expect(sent[0]?.name).toBe("POST /cardtransactions/Start"));
   expect(asked.mock.calls.some(([address]) => String(address).includes("Sources=CareCredit"))).toBe(isAsked);
+});
+
+test("who may not see the account is told so in the place of what the family owes after the payment", async () => {
+  open();
+  const card = (await screen.findByRole("heading", { name: "After this payment" })).closest("section") as HTMLElement;
+  within(card).getByText("=Est Bal");
+  cleanup();
+  granted = all.filter((one) => one !== "AccountModule");
+  open();
+  const closed = (await screen.findByRole("heading", { name: "After this payment" })).closest("section") as HTMLElement;
+  within(closed).getByText(/You need the permission "Account Module"/);
+  expect(within(closed).queryByText("=Est Bal")).toBeNull();
 });
 
 test("with CareCredit switched off no card is charged before it is known whether the practice had it", async () => {

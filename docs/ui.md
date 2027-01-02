@@ -92,7 +92,8 @@ The family and today's patients in Select Patient; saved lists; "In the Windows 
   over the page begins below them.
 - **What a patient has said on a form and staff have not looked at yet stands beside what the chart has,** by name: "From a form, not in the chart yet: Latex, Kiwi", with the
   way to the form. In the header those are the allergies, after the alerts of the chart; on Medical, in Patient Info and in a prescription each stands with its list. Meanwhile "No known allergies"
-  and "not asked yet" don't stand there. Words and rules: `app/healthWaiting.ts`. With the server after 1.0.0 (`HealthWaiting` on `/eforms`).
+  and "not asked yet" don't stand there. Who may read the patient's alerts and not open the Chart (`MedicalInfoViewed` without `ChartModule`) isn't told by the server what waits: the header
+  then says "What waits on forms isn't shown to you", always, as a plain line, and never nothing at all. Words and rules: `app/healthWaiting.ts`. With the server after 1.0.0 (`HealthWaiting` on `/eforms`).
 - **"No known allergies" is said only when somebody has entered it** (`app/noAllergies.ts`), in plain letters. An empty list of allergies never reads like that.
 - **Directions of a drug, a dose, a limit and an allergy's reaction are never cut off either,** in no list: the row gets a second line.
 

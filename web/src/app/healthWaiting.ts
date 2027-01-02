@@ -19,6 +19,8 @@ export const waitingIn = (answer: object | undefined): HealthWaiting | null | un
 
 export const notInChart = "From a form, not in the chart yet";
 export const toLookAt = "From a form, to be looked at";
+/** To who may not open the Chart, wherever the lists are shown to them: silence would say that nothing waits. */
+export const waitsNotShown = "What waits on forms isn't shown to you";
 export const kinds: readonly Kind[] = ["Allergies", "Problems", "Medications"];
 const single: Readonly<Record<Kind, string>> = { Allergies: "allergy", Problems: "problem", Medications: "medication" };
 const counted = (count: number, kind: Kind): string => `${count} ${count === 1 ? single[kind] : kind.toLowerCase()}`;

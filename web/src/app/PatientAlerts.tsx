@@ -3,16 +3,25 @@
 // there whole, at any width and size of letters: it takes the lines that it needs, and the header grows (docs/ui.md). It is never cut off, and never
 // a number. Where it is so long that a phone has no room for the page below, each keeps its first line while that page is scrolled.
 import { useLocation } from "@tanstack/react-router";
-import { Button } from "../ui/Button";
+import { Button, blockedText } from "../ui/Button";
 import { alertsNotShown, othersNotShown, useMaySeeAlerts, useUrgentAlerts, waitsFor } from "./alertsShown";
 import { useApi } from "./data";
 import { FromForms, ToForm } from "./FromForms";
-import { type FormWaits, isAny, notInChart, toLookAt, useFormWaits, useHealthHistory } from "./healthWaiting";
+import {
+  type FormWaits,
+  isAny,
+  notInChart,
+  toLookAt,
+  useFormWaits,
+  useHealthHistory,
+  waitsNotShown,
+} from "./healthWaiting";
 import { prefOf, useLists } from "./lists";
 import { noKnownAllergies, saysNoAllergies } from "./noAllergies";
 import styles from "./PatientAlerts.module.css";
 import { useOpenPanel } from "./panels";
 import { placeAt } from "./places";
+import { useRights } from "./rights";
 import { useLongAlerts } from "./useLongAlerts";
 import { useRoom } from "./useRoom";
 
@@ -122,6 +131,7 @@ export function AlertsState({
   className?: string | undefined;
 }) {
   const { why } = useMaySeeAlerts();
+  const { missing } = useRights();
   if (isFailed)
     return (
       <Button kind="danger" icon="warning" onPress={readAgain}>
@@ -130,12 +140,13 @@ export function AlertsState({
     );
   if (isLooking) return <span className={className}>Looking for alerts...</span>;
   if (waits.is === "failed") return <FromForms of={waits} only="Allergies" />;
-  if (hasNoAllergies)
+  if (waits.is === "hidden")
     return (
-      <span className={className}>
-        {waits.is === "hidden" ? `${noKnownAllergies} in the chart. Forms aren't shown to you` : noKnownAllergies}
+      <span className={className} title={blockedText(missing("ChartModule"))}>
+        {hasNoAllergies ? `${noKnownAllergies} in the chart. ${waitsNotShown}` : waitsNotShown}
       </span>
     );
+  if (hasNoAllergies) return <span className={className}>{noKnownAllergies}</span>;
   if (!hasUnshown) return null;
   return (
     <span className={className} title={why}>

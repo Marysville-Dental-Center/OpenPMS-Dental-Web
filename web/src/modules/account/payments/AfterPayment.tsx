@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // After this payment: what the family owes now, and what it will owe with the splits that stand on the screen.
 import { useApi } from "../../../app/data";
+import { NotRead } from "../../../app/NotRead";
 import { Card } from "../../../ui/Card";
 import { showMoney } from "../../../ui/money";
 import type { Lists } from "../lists";
@@ -23,9 +24,17 @@ export function AfterPayment({
   lists: Lists;
   isInFamily: (PatNum: number) => boolean;
 }) {
-  const { data } = useApi("getAccountModule", { Path: { PatNum }, Query: { IsFamily: true, Entries: false } });
+  const { data, error, refetch } = useApi("getAccountModule", {
+    Path: { PatNum },
+    Query: { IsFamily: true, Entries: false },
+  });
   const aging = data?.data.Aging;
-  if (!aging) return null;
+  if (!aging)
+    return error ? (
+      <Card title="After this payment">
+        <NotRead error={error} onRetry={() => void refetch()} />
+      </Card>
+    ) : null;
   const isHidden = ({ UnearnedType }: Split) => lists.find("Defs", "DefNum", UnearnedType)?.ItemValue === "X";
   const counts = (one: Split) => isInFamily(one.PatNum) && !isHidden(one);
   // How a plan's payments count in the balance depends on the practice's kind of plans: only the API knows it.

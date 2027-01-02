@@ -8,7 +8,7 @@ import { useAutomations } from "../../app/automations/useAutomations";
 import { useClinics } from "../../app/clinics";
 import { useApi } from "../../app/data";
 import { FromForms } from "../../app/FromForms";
-import { type FormWaits, isAny, useFormWaits } from "../../app/healthWaiting";
+import { type FormWaits, isAny, useFormWaits, waitsNotShown } from "../../app/healthWaiting";
 import { Link } from "../../app/Link";
 import { isPrefOn, type Lists, prefOf, useLists } from "../../app/lists";
 import { useTell } from "../../app/notice";
@@ -181,7 +181,7 @@ function OfPatient({
   if (waits.is === "looking") return quiet("Reading the allergies");
   if (!allergies.isNone) return warned("Allergies not recorded. Ask the patient.");
   return waits.is === "hidden"
-    ? quiet("No known allergies in the chart. Forms aren't shown to you")
+    ? quiet(`No known allergies in the chart. ${waitsNotShown}`)
     : quiet("No known allergies");
 }
 
