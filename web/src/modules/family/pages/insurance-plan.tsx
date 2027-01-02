@@ -275,12 +275,12 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld, fresh, given }
     const at = fresh ? { PatPlanNum: saved.Edit.PatPlan?.PatPlanNum ?? null } : beside;
     if (PlanNum !== read.data.Plan.PlanNum) goTo(planAddress(PlanNum, at), { isInstead: true });
   };
-  const leaveAfter = (trouble: string | undefined, text: string) => {
+  const leaveAfter = (trouble: string | undefined, text: string, onThere?: () => void) => {
     if (trouble === "") return;
     if (trouble) return form.setFault(trouble);
     if (opened.PatPlanNum !== null) isFinished(opened.PatPlanNum);
     tell({ kind: "done", text });
-    goTo(back);
+    goTo(back, { ...(onThere && { onThere }) });
   };
   const openHistory = (of: number, InsSubNum: number) =>
     void open(
@@ -301,7 +301,22 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld, fresh, given }
     if (isLeftOver) return removeIt();
     if ((made.isNewCoverage && !isInDoubt()) || !edit.PatPlan) return giveUp();
     const hasCarrier = Boolean(edit.Carrier);
-    leaveAfter(await drop({ PatPlan: edit.PatPlan, title: name, hasCarrier }), "Dropped.");
+    const trouble = await drop({ PatPlan: edit.PatPlan, title: name, hasCarrier });
+    const isPopupWanted =
+      trouble === undefined &&
+      beside.hasEnded &&
+      (await ask({
+        title: "Add a popup?",
+        text: "Would you like to add a popup to collect new insurance information from patient?",
+        yes: "Add popup",
+        no: "No",
+      }));
+    const Text = "Insurance expired.  Collect new insurance information.";
+    leaveAfter(
+      trouble,
+      "Dropped.",
+      isPopupWanted && PatNum !== null ? () => void openPanel("popups", { PatNum, Text }) : undefined,
+    );
   };
   const deletePlan = async () => {
     if (isLeftOver) return removeIt();
@@ -332,7 +347,7 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld, fresh, given }
   const goes = isElsewhere && isNow;
   // biome-ignore lint/correctness/useExhaustiveDependencies: once for each plan that it is on
   useEffect(() => {
-    if (own && goes) goTo(planAddress(own, beside), { isInstead: true });
+    if (own && goes) goTo(planAddress(own, { ...beside, hasEnded: false }), { isInstead: true });
   }, [own, goes]);
   useKeys(isPicking ? [] : [{ keys: "Ctrl+S", does: "Save", run: () => void save() }]);
   const mayPick = made.isNewPlan ? undefined : missing("InsPlanPickListExisting").needs;

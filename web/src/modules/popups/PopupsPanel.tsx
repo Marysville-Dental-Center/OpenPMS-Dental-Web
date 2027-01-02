@@ -49,18 +49,23 @@ const fresh = 0;
 export function PopupsPanel({
   PatNum,
   edits,
+  begins,
   onClose,
 }: {
   PatNum: number;
   /** One that is open for changing at once. */
   edits?: number;
+  /** What a new one begins with, which is open at once. */
+  begins?: string | undefined;
   onClose: () => void;
 }) {
   const [withArchived, setWithArchived] = useState(false);
   const inputs = { Query: { PatNum, ...(withArchived && { WithArchived: true }) } };
   const answer = useApi("listFamilyPopups", inputs, { keepsLast: true });
   const { lists, error, refetch } = useLists("Userods", "Prefs");
-  const [open, setOpen] = useState<number | null>(edits ?? null);
+  const [open, setOpen] = useState<number | null>(begins === undefined ? (edits ?? null) : fresh);
+  /** For the first new one only. */
+  const [begun, setBegun] = useState(begins);
   const [sort, setSort] = useState<SortColumn | "">("");
   const [isDown, setDown] = useState(false);
   const said = useSaid(PatNum);
@@ -75,7 +80,14 @@ export function PopupsPanel({
     // Of this one the card over the page shows what comes up.
     ...(withArchived ? [{ name: "listFamilyPopups" as const, inputs: { Query: { PatNum } } }] : []),
   ];
-  const shared = { PatNum, screens, onEnd: () => setOpen(null) };
+  const shared = {
+    PatNum,
+    screens,
+    onEnd: () => {
+      setOpen(null);
+      setBegun(undefined);
+    },
+  };
   return (
     <Panel
       title="Popups"
@@ -129,7 +141,7 @@ export function PopupsPanel({
             </ul>
           )}
           {open === fresh ? (
-            <Form lists={lists} {...shared} />
+            <Form lists={lists} begins={begun} {...shared} />
           ) : (
             <div className={styles.line}>
               <Button icon="add" onPress={() => setOpen(fresh)}>
@@ -200,12 +212,14 @@ function Line({ row, lists, onEdit }: { row: Row; lists: Known; onEdit: () => vo
 /** A new one, or one that is there: text, for whom, until when. */
 function Form({
   row,
+  begins,
   PatNum,
   screens,
   lists,
   onEnd,
 }: {
   row?: Row;
+  begins?: string | undefined;
   PatNum: number;
   screens: readonly Screen[];
   lists: Known;
@@ -217,7 +231,7 @@ function Form({
     const minutes = usualMinutes(prefOf(lists.Prefs, "PopupsDisableTimeSpan"));
     return { text: "", level: "Patient", end: minutes === null ? null : endAfter(minutes) };
   });
-  const [draft, setDraft] = useState(first);
+  const [draft, setDraft] = useState(begins === undefined ? first : { ...first, text: begins });
   const [isEndUnread, setEndUnread] = useState(false);
   const [fault, setFault] = useState<string | null>(null);
   const [hasHistory, setHistory] = useState(row?.IsArchived === true);

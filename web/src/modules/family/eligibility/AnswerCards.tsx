@@ -66,7 +66,7 @@ interface Props {
   /** Whose answer it is, for the way to their page. */
   aboutNum: number | null;
   lists: Lists;
-  /** The plan as one came from it. */
+  /** The plan as one came from it, for one that has ended. */
   planPage: string;
   /** Why nothing of the answer is taken over. */
   off: Blocked;

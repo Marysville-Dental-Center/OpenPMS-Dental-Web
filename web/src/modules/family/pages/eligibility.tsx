@@ -218,7 +218,8 @@ function OfCoverage({
             <AnswerOfPayer
               // Another answer has other lines: no tick goes over to it.
               key={Ack.EtransNum}
-              {...{ PatNum, PatPlanNum, lists, about, aboutNum, planPage, off }}
+              {...{ PatNum, PatPlanNum, lists, about, aboutNum, off }}
+              planPage={planAddress(PlanNum, { PatPlanNum, isVerifying, hasEnded: true })}
               plan={stored}
               etag={plan.data?.etag ?? null}
               readPlan={() => plan.refetch()}

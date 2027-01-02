@@ -505,6 +505,35 @@ test("dropping asks first and leads back to the patient's insurance", async () =
   await waitFor(() => expect(window.location.pathname).toBe("/patients/912/insurance"));
 });
 
+test("a plan that the payer calls ended: once it is dropped a popup is offered, begun on the next page and not stored", async () => {
+  others["GET /popups/ByFamily"] = (say) => say(200, { Items: [] });
+  others["GET /patients/912"] = (say) => say(200, { PatNum: 912, SuperFamily: 0 });
+  const question = "Would you like to add a popup to collect new insurance information from patient?";
+  open("/insurance/plans/5?patplan=9&ended=1");
+  await more(/^More for Anna/, "Drop");
+  await answer("Drop");
+  expect(await screen.findByText(question)).toBeTruthy();
+  expect(sent("DELETE /patplans/9")).toHaveLength(1);
+  await answer("Add popup");
+  expect(await screen.findByRole("complementary", { name: "Popups" })).toBeTruthy();
+  expect(window.location.pathname).toBe("/patients/912/insurance");
+  expect(await screen.findByLabelText("Text")).toHaveProperty(
+    "value",
+    "Insurance expired.  Collect new insurance information.",
+  );
+  await expectNoAxeFaults();
+  expect(asked.filter((one) => one.name.startsWith("POST /popups"))).toEqual([]);
+});
+
+test("No to the popup only leads back", async () => {
+  open("/insurance/plans/5?patplan=9&ended=1");
+  await more(/^More for Anna/, "Drop");
+  await answer("Drop");
+  await answer("No");
+  await waitFor(() => expect(window.location.pathname).toBe("/patients/912/insurance"));
+  expect(screen.queryByRole("complementary", { name: "Popups" })).toBeNull();
+});
+
 test("with others on the plan Delete takes only this subscription, and a refusal is said", async () => {
   others["GET /insplans/5/Subscribers"] = (say) => say(200, { Items: [], Count: 2, HasMore: true });
   others["DELETE /inssubs/3"] = (say) =>

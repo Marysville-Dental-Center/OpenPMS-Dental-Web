@@ -98,7 +98,8 @@ export interface PanelInputs {
       };
   /** A patient's letters and labels, or the properties of one chart letter. */
   letters: { PatNum: number; tab?: "letter" | "merge" | "chart" | "labels" } | { DocNum: number };
-  popups: { PatNum: number };
+  /** With `Text` a new one is begun with it, for the patient alone. It is stored only when somebody saves it. */
+  popups: { PatNum: number; Text?: string };
   /**
    * A new consent form: one of the practice's, or with null the one that every practice has. It asks for what the form wants and isn't given, and goes
    * to the page that fills it. `TreatmentPlanProcNums`: those that the form's text lists, in place of all planned ones.

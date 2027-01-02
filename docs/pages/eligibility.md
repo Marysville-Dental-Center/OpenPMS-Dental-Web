@@ -90,7 +90,7 @@ Taking over and Delete need `InsPlanEdit`.
 | Dates go into the note, the subscription and the history with the import | Each is a line to tick |
 | The plan's benefits stand below the answer and can be changed there | Before shows them beside the line that is about the same; the others are on the plan's page, one click away |
 | A Canadian request opens Edit Transaction | It opens Transmission from the list of requests, and the page shows the newest of the others |
-| A plan that has ended: drop it? | Says that it has ended, and leads to Drop on the plan's page |
+| A plan that has ended: drop it? | Says that it has ended, and leads to Drop on the plan's page. Once it is dropped from there, the page asks whether to add a popup about new insurance |
 | The benefits are saved with the plan's window | Saved here |
 | The clearinghouse is the one of the clinic one works in | The one of the patient's clinic |
 | The raw text shows who it is | Names and the member number are never in it: they stand on the page. Birth date and SSN by the same permissions as elsewhere |

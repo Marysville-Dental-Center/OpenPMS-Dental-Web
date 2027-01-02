@@ -3,6 +3,6 @@
 import type { PanelProps } from "../../../app/panels";
 import { PopupsPanel } from "../PopupsPanel";
 
-export default function Popups({ inputs: { PatNum }, onClose }: PanelProps<"popups">) {
-  return <PopupsPanel key={PatNum} PatNum={PatNum} onClose={onClose} />;
+export default function Popups({ inputs: { PatNum, Text }, onClose }: PanelProps<"popups">) {
+  return <PopupsPanel key={`${PatNum} ${Text ?? ""}`} PatNum={PatNum} begins={Text} onClose={onClose} />;
 }

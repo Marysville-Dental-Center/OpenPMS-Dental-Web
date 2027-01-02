@@ -11,8 +11,11 @@ export interface Beside {
    * Windows app opens the plan from there too.
    */
   isVerifying?: boolean;
+  /** It was opened from an answer of the payer that says the plan has ended. */
+  hasEnded?: boolean;
 }
 const verifying = "from=verification";
+const ended = "ended=1";
 
 /** A coverage, and the way it was opened, for the page of its plan and for that of its benefits. */
 export const coverageIn = (PatPlanNum: number, isVerifying = false): string =>
@@ -21,7 +24,7 @@ export const coverageIn = (PatPlanNum: number, isVerifying = false): string =>
 /** Only numbers stand in an address, and where one came from. A new plan has its own (fresh.ts). */
 export function planAddress(PlanNum: number, from: Partial<Beside> = {}): string {
   const beside = from.PatPlanNum
-    ? coverageIn(from.PatPlanNum, from.isVerifying)
+    ? `${coverageIn(from.PatPlanNum, from.isVerifying)}${from.hasEnded ? `&${ended}` : ""}`
     : from.InsSubNum
       ? `?sub=${from.InsSubNum}`
       : "";
@@ -36,7 +39,13 @@ export function besideIn(search: string): Beside {
     return Number.isInteger(value) && value > 0 ? value : null;
   };
   const isVerifying = query.get("from") === "verification";
-  return { PatPlanNum: number("patplan"), InsSubNum: number("sub"), ...(isVerifying && { isVerifying }) };
+  const hasEnded = query.get("ended") === "1";
+  return {
+    PatPlanNum: number("patplan"),
+    InsSubNum: number("sub"),
+    ...(isVerifying && { isVerifying }),
+    ...(hasEnded && { hasEnded }),
+  };
 }
 
 export interface Made extends Pick<Opened, "isNewPlan" | "isNewCoverage"> {

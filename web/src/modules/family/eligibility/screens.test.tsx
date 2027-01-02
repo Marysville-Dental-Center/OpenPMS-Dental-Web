@@ -283,6 +283,19 @@ test("a plan for this subscriber alone can be asked for, and the plan's end goes
   expect(planSaves()[0]?.body).not.toHaveProperty("Benefits");
 });
 
+test("an answer that the plan has ended leads to it, and its page knows from where", async () => {
+  const SubscriberDates = [{ Qualifier: "347", DateFrom: "2020-12-31", DateTo: null }];
+  const Ack = { EtransNum: 71, Etype: "BenefitResponse271", MessageText: usual, ETag: '"ack"' };
+  others["GET /etranss/70/Edit"] = (say) =>
+    say(200, { Etrans: etrans, Ack, BenefitAnswer: { SubscriberDates, IsGroupNumMatch: true }, Covers: [912] });
+  open();
+  const address = (await screen.findByRole("link", { name: "open the plan" })).getAttribute("href");
+  expect(address).toMatch(/^\/insurance\/plans\/5\?patplan=\d+&ended=1$/);
+  expect(screen.getByRole("link", { name: "Open the plan" }).getAttribute("href")).toBe(
+    address?.replace("&ended=1", ""),
+  );
+});
+
 test("somebody else has changed the plan: nothing is written over, and the next save goes on from theirs", async () => {
   open();
   await tick(/Restorative/);
