@@ -79,6 +79,13 @@ describe("a save", () => {
     ]);
     expect(body).not.toHaveProperty("IsNewSchedule");
   });
+  test("a plan with a number of payments and an amount keeps both, until a schedule is made anew", () => {
+    const old = { ...window, PayPlan: { ...window.PayPlan, NumberOfPayments: 12, PayAmt: 30.21 } } as typeof window;
+    const mine = fixedOf(old, at);
+    expect(fixedBody(old, mine)).toMatchObject({ NumberOfPayments: 12, PayAmt: 30.21 });
+    expect(fixedBody(old, { ...mine, charges: [], isNewSchedule: true })).toMatchObject({ PayAmt: 30.21 });
+    expect(fixedBody(old, { ...mine, isNewSchedule: true })).toMatchObject({ NumberOfPayments: 12, PayAmt: 0 });
+  });
   test("a patient plan keeps its credits; work that isn't done has no day", () => {
     const Charges = [{ PayPlanChargeNum: 3, ChargeType: "Credit" as const, ChargeDate: "9999-12-31", ProcNum: 5 }];
     const old = { ...window, Type: "Patient" as const, Charges };
