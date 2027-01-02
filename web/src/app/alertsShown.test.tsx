@@ -88,7 +88,7 @@ test("a read of the page's own that is on its way is waited for; the row is read
   await act(async () =>
     comesNow({ data: { Family: { Members: [person(false, "Its own")] } }, etag: null, asOf: null }),
   );
-  expect(shown()).toBe("Med Urgent:Its own");
+  await waitFor(() => expect(shown()).toBe("Med Urgent:Its own"));
   await wait();
   expect(asked).toEqual([]);
   cleanup();
@@ -127,4 +127,27 @@ test("the page that has a read of its own is given time to begin it; the others 
   await comes(family, { Family: { Members: [person(false, "Its own")] } }, 1000);
   await act(async () => void (await new Promise((done) => setTimeout(done, 400))));
   expect([shown(), asked]).toEqual(["Med Urgent:Its own", []]);
+});
+
+/** A part whose read begins while it is drawn. */
+function Begins({ read }: { read: () => Promise<object> }) {
+  if (!memory.getQueryState(family)) void memory.fetchQuery({ queryKey: family, queryFn: read });
+  return null;
+}
+test("a read that begins while something else is drawn changes the words only afterwards", async () => {
+  const told = vi.spyOn(console, "error").mockImplementation(() => {});
+  let comesNow = (_: object) => {};
+  const read = () => new Promise<object>((done) => (comesNow = done));
+  const page = (isThere: boolean) => (
+    <QueryClientProvider client={memory}>
+      <Words PatNum={912} asksAfter={null} />
+      {isThere && <Begins read={read} />}
+    </QueryClientProvider>
+  );
+  const { rerender } = render(page(false));
+  rerender(page(true));
+  await act(async () => comesNow({ data: { Family: { Members: [person(true, "")] } }, etag: null, asOf: null }));
+  await waitFor(() => expect(shown()).toBe(":Premedicate"));
+  expect(told.mock.calls.map(([text]) => text)).toEqual([]);
+  told.mockRestore();
 });

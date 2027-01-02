@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Who may read a patient's alerts by name, for every place that shows them: the patient's header, the appointment's page and panel, the tile of the book, its
 // card and the list of the day. Who may not is told so, and nothing is asked for: silence would be taken for a patient without any.
-import { type QueryClient, useQueryClient } from "@tanstack/react-query";
+import { notifyManager, type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { type Answer, ApiError } from "../api/client";
 import type { Operations } from "../api/types";
@@ -96,7 +96,8 @@ export interface UrgentAlerts {
 export function useUrgentAlerts(PatNum: number | null, asksAfter: number | null = null): UrgentAlerts {
   const memory = useQueryClient();
   const words = useSyncExternalStore(
-    useCallback((listener) => memory.getQueryCache().subscribe(listener), [memory]),
+    // Told afterwards: a read can begin while another part of the page is being drawn, and this one may not change then.
+    useCallback((listener) => memory.getQueryCache().subscribe(notifyManager.batchCalls(listener)), [memory]),
     () => (PatNum === null ? notHeld : heldOf(memory, PatNum)),
   );
   /** Whose row is read. From then on it is kept, and read again when something of it changes. */
