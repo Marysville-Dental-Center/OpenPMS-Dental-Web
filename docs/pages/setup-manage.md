@@ -82,7 +82,7 @@ end, or a table that is still open, isn't saved. Who may only look sees what it 
 | One period | Start, end and paycheck, in this order. No day is in two periods |
 | Delete Selected | Not one that is over, and not when a time on the clock would be left without a period. One by itself can be deleted |
 | Generate Many | By weeks, every 2 weeks, monthly or twice a month; the paychecks on a day of the week, or so many days after, around weekends if one likes. They show first, each can be changed or left out, and all are saved with the choices they were made with |
-| Rules | For everybody or for some; each of several people gets a rule. At least one thing has to be in it. Hours a day don't go together with times of the day: where both are there, a line says for whom. Several are deleted with one question |
+| Rules | For everybody or for some; each of several people gets a rule. At least one thing has to be in it. Hours a day don't go together with times of the day: where both are there, a line says for whom. With clinics, who is offered goes by the clinic one works in (`Employees.GetEmpsForClinic`), and a rule's own employee is always among them. **Before 6 AM** and **After 5 PM** fill in Rate 2. Several are deleted with one question |
 
 **Permission:** Setup; for periods and rules Edit All Time Cards is enough too.
 

@@ -2,6 +2,7 @@
 // Time Card Setup (FormTimeCardSetup.cs, FormPayPeriodEdit.cs, FormPayPeriodManager.cs, FormTimeCardRuleEdit.cs).
 
 import { useState } from "react";
+import { useClinicHere } from "../../../app/clinicHere";
 import { type ListRows, type Lists, prefOf, useLists } from "../../../app/lists";
 import { useSidePanel } from "../../../app/panel";
 import { useRights } from "../../../app/rights";
@@ -45,10 +46,12 @@ import {
   type RuleDraft,
   ruleFault,
   rulesAtOdds,
+  worksIn,
 } from "./timeRules";
 
 type PayPeriod = ListRows["PayPeriods"];
-type Given = Lists<"PayPeriods" | "TimeCardRules" | "Employees" | "Prefs">;
+const needed = ["PayPeriods", "TimeCardRules", "Employees", "Prefs", "Userods", "UserClinics"] as const;
+type Given = Lists<(typeof needed)[number]>;
 const periods: Table<"PayPeriodNum"> = {
   lists: ["PayPeriods"],
   key: "PayPeriodNum",
@@ -69,7 +72,7 @@ const rules: Table<"TimeCardRuleNum"> = {
 const textOf = ({ DateStart, DateStop }: Period) => `${shortDate(DateStart)} to ${shortDate(DateStop)}`;
 
 export function TimeCards() {
-  const { lists, error } = useLists("PayPeriods", "TimeCardRules", "Employees", "Prefs");
+  const { lists, error } = useLists(...needed);
   return (
     <PreferencePage page={timeCardsPage} where="Setup > Manage > Time Cards">
       {lists ? (
@@ -480,7 +483,9 @@ const clock = (text: string | undefined) => {
   return minutes === null ? "" : timeText(minutes);
 };
 
-function Rules({ lists: { TimeCardRules, Employees } }: { lists: Given }) {
+function Rules({ lists }: { lists: Given }) {
+  const { TimeCardRules, Employees } = lists;
+  const clinic = useClinicHere();
   const allowed = useAllowed();
   const { open, close } = useSidePanel();
   const ask = useAsk();
@@ -501,12 +506,17 @@ function Rules({ lists: { TimeCardRules, Employees } }: { lists: Given }) {
   const rows = TimeCardRules.toSorted((one, other) => order(one).localeCompare(order(other), "en-US"));
   const odd = rulesAtOdds(TimeCardRules, nameOf);
   const picked = rows.filter(({ TimeCardRuleNum }) => chosen.has(TimeCardRuleNum));
+  const isNarrowed = prefOf(lists.Prefs, "EasyNoClinics") === "0" && clinic !== undefined;
+  const isOffered = (one: Given["Employees"][number]) =>
+    !one.IsHidden && (!isNarrowed || worksIn(one.EmployeeNum, clinic, lists.Userods, lists.UserClinics));
   const edit = (row?: Rule) =>
     void open(
       <RulePanel
         key={row?.TimeCardRuleNum ?? 0}
         row={row}
-        employees={Employees.filter((one) => !one.IsHidden || one.EmployeeNum === row?.EmployeeNum)}
+        // The rule's own one is always among them: Save would make it everybody's otherwise.
+        employees={Employees.filter((one) => isOffered(one) || one.EmployeeNum === row?.EmployeeNum)}
+        isNarrowed={isNarrowed}
         nameOf={nameOf}
         readOnly={readOnly}
         onClose={close}
@@ -601,12 +611,15 @@ function Rules({ lists: { TimeCardRules, Employees } }: { lists: Given }) {
 function RulePanel({
   row,
   employees,
+  isNarrowed,
   nameOf,
   readOnly,
   onClose,
 }: {
   row: Rule | undefined;
   employees: Given["Employees"];
+  /** To those of the clinic one works in. */
+  isNarrowed: boolean;
   nameOf: (key: number | null) => string;
   readOnly: boolean;
   onClose: () => void;
@@ -614,6 +627,7 @@ function RulePanel({
   const again = useListsAgain();
   const { save, isSaving } = useTable<"TimeCardRuleNum", Rule>(rules);
   const many = useSave("createTimeCardRules");
+  const ofClinic = "Those of the clinic that you work in.";
   const choices = employees
     .map(({ EmployeeNum, IsHidden }) => ({
       value: EmployeeNum,
@@ -668,6 +682,7 @@ function RulePanel({
                 canBeNone
                 none="All Employees"
                 readOnly={readOnly}
+                {...(isNarrowed && { hint: ofClinic })}
                 choices={
                   row.EmployeeNum && !choices.some(({ value }) => value === row.EmployeeNum)
                     ? [...choices, { value: row.EmployeeNum, text: nameOf(row.EmployeeNum) }]
@@ -678,7 +693,7 @@ function RulePanel({
             ) : (
               <PickManyField
                 label="Employees"
-                hint="Each gets a rule of their own."
+                hint={`Each gets a rule of their own.${isNarrowed ? ` ${ofClinic}` : ""}`}
                 things="employees"
                 none="All Employees"
                 values={new Set(chosen)}
@@ -718,6 +733,12 @@ function RulePanel({
                 readOnly={readOnly}
                 onChange={ifRead((next) => set({ after: next, ...(next !== null && { hours: "" }) }))}
               />
+              {!readOnly && (
+                <div className={styles.line}>
+                  <Button onPress={() => set({ before: 6 * 60, hours: "" })}>Before 6 AM</Button>
+                  <Button onPress={() => set({ after: 17 * 60, hours: "" })}>After 5 PM</Button>
+                </div>
+              )}
             </Fields>
           ),
         },

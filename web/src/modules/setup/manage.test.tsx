@@ -25,6 +25,7 @@ import {
   type Rule,
   ruleFault,
   rulesAtOdds,
+  worksIn,
 } from "./manage/timeRules";
 import { openAt } from "./testing";
 
@@ -335,5 +336,55 @@ test("several rules are deleted with one question", async () => {
   fireEvent.click(within(question).getByRole("button", { name: "Delete" }));
   await waitFor(() =>
     expect(last("POST /api/v1/timecardrules/DeleteMany")?.body).toEqual({ TimeCardRuleNums: [8501, 8502] }),
+  );
+});
+
+test("who is offered for a rule goes by the clinics of their users", () => {
+  const user = (UserNum: number, EmployeeNum: number, ClinicNum: number | null) => ({
+    UserNum,
+    EmployeeNum,
+    ClinicNum,
+  });
+  // 1 has no user, 2 one of the headquarters, 3 one who may work everywhere, 4 one for clinic 30 only.
+  const users = [user(12, 2, null), user(13, 3, 31), user(14, 4, 30)];
+  const own = [{ UserNum: 14, ClinicNum: 30 }];
+  const inClinic = (clinic: number) => [1, 2, 3, 4].filter((one) => worksIn(one, clinic, users, own));
+  expect(inClinic(0)).toEqual([1, 2, 3]);
+  expect(inClinic(30)).toEqual([3, 4]);
+  expect(inClinic(31)).toEqual([3]);
+});
+
+test("a rule offers those of the clinic one works in, its own employee too, and brings the usual times", async () => {
+  const { last, lists } = openAt("/setup/manage/time-cards", {
+    has: ["Setup"],
+    clinics: { Enabled: true, IsRestricted: true, ClinicNums: [30] },
+    lists: {
+      Clinics: [{ ClinicNum: 30, Abbr: "North", Description: "North", IsHidden: false, ItemOrder: 0 }],
+      Prefs: [{ PrefName: "EasyNoClinics", ValueString: "0" }],
+      Employees: [{ EmployeeNum: 77, FName: "Nora", LName: "North", IsHidden: false }],
+      Userods: [{ UserNum: 78, UserName: "nora", EmployeeNum: 77, ClinicNum: 30, IsHidden: false }],
+      UserClinics: [{ UserClinicNum: 1, UserNum: 78, ClinicNum: 30 }],
+    },
+  });
+  const rules = await screen.findByRole("table", { name: "Rules" });
+  const own = (lists.TimeCardRules as Rule[]).find(({ EmployeeNum }) => EmployeeNum)?.EmployeeNum;
+  const named = (lists.Employees as { EmployeeNum: number; FName: string }[]).find((one) => one.EmployeeNum === own);
+  fireEvent.click(within(rules).getAllByRole("button", { name: new RegExp(`^${named?.FName}`) })[0] as HTMLElement);
+  const panel = await screen.findByRole("complementary", { name: "Edit Time Card Rule" });
+  fireEvent.click(within(panel).getByRole("combobox", { name: /^Employee/ }));
+  const offered = within(await screen.findByRole("listbox")).getAllByRole("option");
+  expect(
+    offered.map(({ textContent }) => textContent).filter((one) => !/^(All Employees|None)/.test(one ?? "")),
+  ).toEqual([`${named?.FName} Specimen`, "Nora North"]);
+  fireEvent.click(offered.find(({ textContent }) => textContent === "Nora North") as HTMLElement);
+  fireEvent.click(within(panel).getByRole("button", { name: "Before 6 AM" }));
+  fireEvent.click(within(panel).getByRole("button", { name: "After 5 PM" }));
+  fireEvent.click(within(panel).getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(last("PUT /api/v1/timecardrules/{}")?.body).toMatchObject({
+      EmployeeNum: 77,
+      BeforeTimeOfDay: "06:00:00",
+      AfterTimeOfDay: "17:00:00",
+    }),
   );
 });

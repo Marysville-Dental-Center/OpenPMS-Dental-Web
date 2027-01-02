@@ -217,3 +217,22 @@ export function rulesAtOdds(rules: readonly Rule[], nameOf: (employee: number) =
     .filter((one) => isAtOdds([...everyone, ...rules.filter(({ EmployeeNum }) => EmployeeNum === one)]))
     .map(nameOf);
 }
+
+/**
+ * Whether an employee is offered in a clinic, by the users that are theirs (Employees.GetEmpsForClinic). 0 is the headquarters, which has those
+ * who belong to no clinic by themselves.
+ */
+export function worksIn(
+  employee: number,
+  clinic: number,
+  users: readonly Pick<ListRows["Userods"], "UserNum" | "EmployeeNum" | "ClinicNum">[],
+  userClinics: readonly Pick<ListRows["UserClinics"], "UserNum" | "ClinicNum">[],
+): boolean {
+  const own = users.filter(({ EmployeeNum }) => EmployeeNum === employee);
+  if (own.length === 0) return clinic === 0;
+  return own.some((user) => {
+    if (!user.ClinicNum) return clinic === 0;
+    const may = userClinics.filter(({ UserNum }) => UserNum === user.UserNum);
+    return may.length === 0 || (clinic !== 0 && may.some(({ ClinicNum }) => ClinicNum === clinic));
+  });
+}
