@@ -58,6 +58,8 @@ type Beside = Pick<EntryRow, (typeof beside)[number]>;
 export interface Payment {
   mode: Mode;
   isPreAuth: boolean;
+  /** By procedure on a capitation claim: each row stays what it is. */
+  isCapitation: boolean;
   lines: readonly PayLine[];
   /** The insurance payment plan that it is paid on; 0 for none. */
   PayPlanNum: number;
@@ -137,7 +139,7 @@ export function beginPayment(
   const payPlans = keepsPlans ? [] : (PaymentEntry?.PayPlans ?? []);
   const PayPlanNum = payPlans.length === 1 ? (payPlans[0]?.PayPlanNum ?? 0) : 0;
   const begun = (lines: readonly PayLine[]): Begun => ({
-    payment: { mode, isPreAuth, lines, payPlans, PayPlanNum, keepsPlans },
+    payment: { mode, isPreAuth, isCapitation, lines, payPlans, PayPlanNum, keepsPlans },
   });
 
   if (mode === "Supplemental") {
@@ -307,13 +309,16 @@ const isDifferent = (one: PayLine): boolean => {
 };
 
 /** What a row becomes, as the window sets it. It is sent with every row: of a total that is spread, this is what receives the procedures. */
-function statusAfter({ mode, isPreAuth }: Payment, { kind, of, more }: PayLine): EntryRow["Status"] {
+function statusAfter({ mode, isPreAuth, isCapitation }: Payment, { kind, of, more }: PayLine): EntryRow["Status"] {
   // The only one that can be chosen: a capitation plan's total is also a capitation claim.
   if (kind === "Total") return more.Status ?? "Received";
   if (kind === "Supplemental") return "Supplemental";
   if (isPreAuth) return "Preauth";
+  // By the claim and not by the row: the API refuses the whole payment otherwise. On a capitation claim a row stays what it is; a payment has
+  // no word for "not received", so that one goes without.
+  if (mode === "ByProcedure") return !isCapitation ? "Received" : of.Status === "CapClaim" ? "CapClaim" : undefined;
   if (of.Status === "Supplemental" || of.Status === "CapClaim") return of.Status;
-  return mode === "ByProcedure" || of.Status === "NotReceived" || of.Status === "Received" ? "Received" : undefined;
+  return of.Status === "NotReceived" || of.Status === "Received" ? "Received" : undefined;
 }
 
 // ---- Edit Claim Procedure on a row ------------------------------------------------------------------------------------------------------

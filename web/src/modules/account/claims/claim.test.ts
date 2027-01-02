@@ -505,6 +505,22 @@ describe("a payment", () => {
     expect(sent(changed(begin("ByTotal")))).toEqual(["CapClaim"]);
   });
 
+  test.each([
+    ["P", "NotReceived", "Received", "Received"],
+    ["P", "CapClaim", "Received", "Received"],
+    ["Cap", "CapClaim", "CapClaim", "CapClaim"],
+    ["Cap", "NotReceived", undefined, "NotReceived"],
+  ] as const)(
+    "by procedure on a claim %s a row %s becomes what the claim makes it",
+    (ClaimType, Status, sent, shown) => {
+      const payment = begin("ByProcedure", dataOf({ claim: { ClaimType }, ClaimProcs: [row(1, 11, { Status })] }));
+      const [first] = payment.lines;
+      if (!first) throw new Error("no row");
+      expect(paymentBody(payment).Procedures?.[0]?.Status).toBe(sent);
+      expect(toEdit(payment, first, today).Status).toBe(shown);
+    },
+  );
+
   test("a write-off below nothing only with a supplemental payment", () => {
     const payment = changeLine(begin("ByProcedure"), "1", { writeOff: -100 });
     expect(paymentFault(payment)).toBe("Only supplemental payments can have a negative write-off.");
