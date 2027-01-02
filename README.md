@@ -53,6 +53,7 @@ cargo run -p web-server        # http://127.0.0.1:8080
 ## Documents
 
 - [Design](docs/design.md): how it is built, and its [goals](docs/design.md#1-goals)
+- [Screenshots](docs/screenshots.md): all pictures in one place
 - [How it looks and works](docs/ui.md): navigation, search, pages, keys
 - [Plan](docs/plan.md) and [parity](docs/parity.md): what comes when, and every window of the Windows app with its new place
 - [Web server](docs/web-server.md) and [helper](docs/helper.md)
