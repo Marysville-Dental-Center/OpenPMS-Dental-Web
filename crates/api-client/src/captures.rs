@@ -57,6 +57,9 @@ pub struct Capture {
     /// Of an image without a slot.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub description: String,
+    /// Of an image without a slot: one in a slot has the slot's.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub tooth_numbers: String,
     /// Its files.
     pub images: Vec<CaptureFile>,
     /// When it was taken.

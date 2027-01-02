@@ -25,6 +25,7 @@ pub fn order() -> Order {
         mount: Some(55),
         study: None,
         slots: HashMap::from([(702, slot)]),
+        teeth: String::new(),
     }
 }
 

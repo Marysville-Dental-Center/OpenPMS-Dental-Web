@@ -408,10 +408,7 @@ async fn assign(State(door): Shared, Path(image): Path<String>, headers: HeaderM
     let category = looked.category().or(asked.doc_category).ok_or_else(no_category)?;
     let (device, source, device_name, turning) = sensor(&door.app, &session, image.device).await?;
     let (to, mount) = (looked.plan.to, looked.mount.as_ref().filter(|_| looked.plan.to != To::Single));
-    let slots = mount.iter().flat_map(|view| &view.items).filter(|item| item.item_order > 0).map(|item| {
-        let slot = pixels::Slot { teeth: item.tooth_numbers.clone(), order: item.item_order, degrees: item.rotate_on_acquire };
-        (item.mount_item_num, slot)
-    });
+    let slots = mount.iter().flat_map(|view| &view.items).filter(|item| item.item_order > 0).map(|item| (item.mount_item_num, item.for_file()));
     let order = Order {
         patient: looked.patient,
         device,
@@ -424,6 +421,8 @@ async fn assign(State(door): Shared, Path(image): Path<String>, headers: HeaderM
         mount: mount.map(|view| view.mount.mount_num),
         study: mount.and_then(|view| study(&view.mount)),
         slots: slots.collect::<HashMap<_, _>>(),
+        // Known as long as the one who took it is signed in.
+        teeth: door.taking.teeth_of(&image).unwrap_or_default(),
     };
     let is_recovered = looked.plan.why.is_some() && !matches!(to, To::Slot(_));
     let chosen = Chosen { to, is_recovered, is_part_enough: asked.as_it_is, recovery: recovery(&image, &computer, None) };
@@ -491,6 +490,7 @@ async fn reassign(State(door): Shared, Path(image): Path<String>, headers: Heade
         mount: None,
         study: None,
         slots: HashMap::new(),
+        teeth: String::new(),
     };
     let recovery = recovery(&image, &computer, Some(reason));
     let chosen = Chosen { to: To::Single, is_recovered: false, is_part_enough: asked.as_it_is, recovery };

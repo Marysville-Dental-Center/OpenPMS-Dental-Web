@@ -96,6 +96,8 @@ export type ImageLine = {
   Slot: Slot | null;
   /** So many rows never came: 0 of a whole image. Null: nobody knows. An incomplete one goes into its slot too. */
   MissingRows: number | null;
+  /** Of a single image: those that were chosen before it. It is filed with them. */
+  ToothNumbers?: string;
 } & (
   | { State: "Arrived" | "Waits" }
   /** LacksWord: it is incomplete, and its description in the chart doesn't say so. */
@@ -106,6 +108,8 @@ export type SeriesLine =
   | StateLine
   | ImageLine
   | { Is: "Helper"; IsConnected: boolean }
+  /** Which teeth the next single image gets. */
+  | { Is: "Teeth"; ToothNumbers: string }
   | { Is: "NotBegun"; Why: "Busy" | "TooLate" | "DiskFull" | (string & {}) }
   | { Is: "Over" };
 
@@ -126,12 +130,16 @@ export async function beginSeries(
 export type Order =
   /** All that comes next, in order. `Take` is the one that the page saw: when the helper is further it passes this over. `AtOnce` leaves the slot that is waited for. */
   | { does: "target"; given: { Take: number; Next: readonly number[]; AtOnce: boolean } }
+  /** Which teeth the next single image shows, as they are stored: "14,15". The web server keeps them, and the helper hears nothing of them. */
+  | { does: "teeth"; given: { ToothNumbers: string } }
+  /** A slot of the mount was changed: the web server reads it once more. */
+  | { does: "mount" }
   /** After a failure. */
   | { does: "again"; given: { How: "SameImage" | "GoOn" | "EndPart" } }
   /** The second time means more than the first, so this is never sent again by itself. */
   | { does: "stop" };
 
-/** Done is only that the helper was told. What becomes of it comes by the stream. */
+/** Done is only that it was told. What becomes of it comes by the stream. */
 export async function order(series: string, what: Order): Promise<void> {
   await send("POST", at(series, what.does), "given" in what ? what.given : undefined, {}, secret());
 }

@@ -119,6 +119,13 @@ pub struct Item {
     pub tooth_numbers: String,
 }
 
+impl Item {
+    /// What a file says of an image in it.
+    pub fn for_file(&self) -> pixels::Slot {
+        pixels::Slot { teeth: self.tooth_numbers.clone(), order: self.item_order, degrees: self.rotate_on_acquire }
+    }
+}
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "PascalCase")]
 pub struct DocumentShown {
@@ -158,6 +165,19 @@ pub struct Order {
     pub study: Option<pixels::Mount>,
     /// By `MountItemNum`.
     pub slots: HashMap<u64, pixels::Slot>,
+    /// Of a single image, as somebody has chosen them for it.
+    pub teeth: String,
+}
+
+impl Order {
+    /// The slots as they are now: how an image lies in the next file, and which teeth it shows. Where each image goes stays as it was ordered.
+    pub fn renew(&mut self, mount: &MountView) {
+        for item in mount.items.iter().filter(|_| self.mount == Some(mount.mount.mount_num)) {
+            if let Some(slot) = self.slots.get_mut(&item.mount_item_num) {
+                *slot = item.for_file();
+            }
+        }
+    }
 }
 
 /// A series that may begin.
@@ -262,6 +282,7 @@ pub fn ready(asked: &Asked, known: Known, computer: &str, user: u64) -> Result<R
         mount: asked.mount_num,
         study: mount.as_ref().and_then(|m| study(&m.mount)),
         slots: HashMap::new(),
+        teeth: String::new(),
     };
     let (slots, for_mount, why_8_bits) = match &mount {
         None if asked.next.is_empty() => (vec![], None, Some("a single image doesn't say which teeth it shows")),
@@ -294,7 +315,7 @@ fn slots(
     let mut items: Vec<&Item> = view.items.iter().filter(|item| item.item_order > 0).collect();
     items.sort_by_key(|item| (item.item_order, item.mount_item_num));
     let slots = items.into_iter().map(|item| {
-        let slot = pixels::Slot { teeth: item.tooth_numbers.clone(), order: item.item_order, degrees: item.rotate_on_acquire };
+        let slot = item.for_file();
         let (bits, why) = match study {
             None => (8, Some("the server gives no name yet under which its images belong together")),
             Some(_) => helper_device::bits(&slot, view.mount.flip_on_acquire, tested),
@@ -402,6 +423,11 @@ pub async fn known(app: &App, session: &Session, asked: &Asked) -> Result<Known,
     let nobody = || Refusal::new(StatusCode::NOT_FOUND, "not_found", "There is no such patient, or they are archived or deleted.");
     let patient = found.items.into_iter().find(|one| one.pat_num == asked.pat_num).ok_or_else(nobody)?;
     Ok(Known { patient, zone: practice::zone(app, session).await?, device, settings, mount, category })
+}
+
+/// The mount as it is now.
+pub async fn mount(app: &App, session: &Session, number: u64) -> Result<MountView, Refusal> {
+    Ok(session.ask(&app.api, |token| async move { app.api.get(&token, &format!("/mounts/{number}/View")).await }).await?)
 }
 
 #[cfg(test)]

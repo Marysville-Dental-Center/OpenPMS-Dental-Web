@@ -2,6 +2,7 @@
 // The image that was just taken lay wrong and somebody has turned it: then each later one for this slot can come turned so by itself. After
 // ImagingCapture/Session/CaptureSessionController.Retake.cs (CanAlwaysRotateSlot, SetSlotRotation).
 import { useQueryClient } from "@tanstack/react-query";
+import { order } from "../../../api/helper";
 import { useTell } from "../../../app/notice";
 import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
@@ -24,7 +25,14 @@ export function newTurn({ image, item }: Pick<SlotNow, "image" | "item">): (type
   return turn === turnOf(item.RotateOnAcquire) ? undefined : turn;
 }
 
-export function AlwaysRotate({ slot, madeOf, mountNum }: { slot: SlotNow; madeOf: MadeOf; mountNum: number }) {
+interface AlwaysRotateProps {
+  series: string;
+  slot: SlotNow;
+  madeOf: MadeOf;
+  mountNum: number;
+}
+
+export function AlwaysRotate({ series, slot, madeOf, mountNum }: AlwaysRotateProps) {
   const memory = useQueryClient();
   const tell = useTell();
   const { missing } = useRights();
@@ -41,6 +49,13 @@ export function AlwaysRotate({ slot, madeOf, mountNum }: { slot: SlotNow; madeOf
       return tell({ kind: "warning", text: `Always rotate this slot: ${title}. ${text}` });
     }
     void memory.invalidateQueries({ queryKey: ["getReferenceData", "MountItemDefs"] });
+    try {
+      // Else a retake of it in this series would say in its file that it lies as before.
+      await order(series, { does: "mount" });
+    } catch {
+      const text = `Slot ${slot.order} of "${madeOf.name}" now turns ${turn} degrees on acquire, but this series wasn't told. End it before you take this slot again.`;
+      return tell({ kind: "warning", text });
+    }
     tell({ kind: "done", text: `Slot ${slot.order} of "${madeOf.name}" now turns ${turn} degrees on acquire.` });
   };
   return (

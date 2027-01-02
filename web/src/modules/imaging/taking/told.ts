@@ -21,9 +21,14 @@ export interface Told {
   images: readonly ImageLine[];
   /** Slots for which the sensor's software may hold an image. They say so until an image has come for them, also once somebody has gone on. */
   held: readonly number[];
+  /** Which teeth the next single image gets: "14,15". */
+  teeth: string;
 }
 
-export const nothingTold: Told = { link: "opening", hasHelper: null, now: null, isNow: false, images: [], held: [] };
+export const nothingTold: Told = {
+  ...{ link: "opening", hasHelper: null, now: null, isNow: false },
+  ...{ images: [], held: [], teeth: "" },
+};
 
 export type Heard = { is: "opened" | "broken" | "gone" } | { is: "line"; line: SeriesLine };
 
@@ -53,6 +58,8 @@ export function hear(told: Told, heard: Heard): Told {
       const at = line.Slot?.MountItemNum;
       return { ...told, images, held: isKnown ? told.held : told.held.filter((one) => one !== at) };
     }
+    case "Teeth":
+      return { ...told, teeth: line.ToothNumbers };
     case "State": {
       const at = line.State === "Failed" && line.MayHold ? line.Slot?.MountItemNum : undefined;
       const held = at === undefined || told.held.includes(at) ? told.held : [...told.held, at];

@@ -189,6 +189,7 @@ fn make(image: &Image, files: &Files, order: &Order, chosen: Option<&Chosen>, ke
             mount_item_num: item,
             extra: matches!(to, Some(To::Beside(_))),
             description,
+            tooth_numbers: if item.is_none() && order.mount.is_none() { order.teeth.clone() } else { String::new() },
             images: vec![ready.as_filed.clone()],
             date_created: taken_at,
             prov_num: order.provider,

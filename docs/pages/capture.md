@@ -41,7 +41,7 @@ Single images stand one after the other, and above them which teeth the next one
 | A click on a filled slot | Its image shows large. Nothing is ordered by this |
 | **Retake** (Image Create and Image Edit) | The image goes out of its slot first and stays beside the mount, called "Retake:" and its slot (`retakeMountImage`); only when that is done the slot is ordered, after the others. **Put the image back** takes the order back: first the helper's word that the slot isn't taken, then the image goes into it again, with its description |
 | **Rotate** | The image is turned by 90 degrees |
-| **Always rotate this slot** (Setup) | Only after the image was turned, and only if its mount was made from a layout for this series: after a reload the page doesn't know the layout any more. From now on each new image for the slot comes turned like this one, in this mount and in new ones of the layout (`setSlotRotation`). Images that are there stay as they are |
+| **Always rotate this slot** (Setup) | Only after the image was turned, and only if its mount was made from a layout for this series: after a reload the page doesn't know the layout any more. From now on each new image for the slot comes turned like this one, in this mount and in new ones of the layout (`setSlotRotation`), also when the slot is taken again in this series. Images that are there stay as they are |
 | **Skip** | The slot is left empty. When all others are taken, the empty ones are offered |
 | **End** | Tells the helper once. What the second press means the helper decides, so the button rests a moment after each press and never sends one again by itself |
 | Arrow keys | From slot to slot |
@@ -50,9 +50,9 @@ Single images stand one after the other, and above them which teeth the next one
 
 An image that comes into the chart is heard as a short sound.
 
-**The teeth of a single image** are stored by the page once the image is in the chart (`updateDocument`, as its details, so that Image Create is enough). They never take the place of teeth that somebody else has given it meanwhile. When they
-couldn't be stored the page says so and has **Store them**, and leaving the page asks. What is no tooth gives none, and the page says that too. An image that waits for a person gets its teeth by hand once it is filed. After a reload the page doesn't know any more
-which teeth were chosen for an image that was still on its way.
+**The teeth of a single image** are kept by the web server with the series ([web-server.md](../web-server.md#taking-x-rays)): an image gets those that stood there when it came, and is filed with them, so Image Create is
+enough. Each choice is told at once, and "Teeth: 14, 15" beside what the sensor does is the web server's word and not the page's. If it couldn't be told, the page says what the next image gets, with **Try again**. What is no tooth gives none. They are still there after a reload, and each
+image keeps its own. One that waits for a person gets them too, if it is assigned to this patient before the one who took it signs out.
 
 **An incomplete image** lies in its slot like the others, and the series goes on ([helper.md](../helper.md#an-incomplete-image)). It is heard as two low tones, and its slot says "Incomplete". Under the words about
 the sensor stands "Do not expose slot 3 again before the dentist has looked at it", with how many rows are missing, as long as it lies there. If its description

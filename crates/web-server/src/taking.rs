@@ -6,17 +6,17 @@ use crate::{
     App, helper_file,
     helper_hub::{Missing, Recorded, ToPage},
     helper_routes::{Around, Files, Meeting},
-    helper_start::{NotReady, Order, Ready},
+    helper_start::{MountView, NotReady, Order, Ready},
     log,
     sessions::Session,
     utc::utc,
 };
 use axum::response::sse::Event;
 use futures_util::{Stream, stream};
-use helper_protocol::{Image, Is, NotFiled, Note, SeriesKey, Slot, State, What};
+use helper_protocol::{Image, ImageKey, Is, NotFiled, Note, SeriesKey, Slot, State, What};
 use serde_json::{Value, json};
 use std::{
-    collections::{BTreeMap, HashMap, VecDeque},
+    collections::{BTreeMap, HashMap, HashSet, VecDeque},
     convert::Infallible,
     pin::Pin,
     sync::{Arc, Mutex, MutexGuard, PoisonError},
@@ -34,8 +34,18 @@ pub struct Taking {
     app: Arc<App>,
     /// By session: one takes one series at a time.
     told: Mutex<HashMap<String, Told>>,
-    /// What the images of each series need to be filed, and its session: also of the series before, as their images may still be on their way.
-    orders: Mutex<HashMap<SeriesKey, (String, Order)>>,
+    /// What the images of each series need to be filed: also of the series before, as their images may still be on their way.
+    orders: Mutex<HashMap<SeriesKey, Kept>>,
+}
+
+/// What is kept of a series to file its images.
+struct Kept {
+    session: String,
+    order: Order,
+    /// Of single images: what somebody has chosen for the next one. It stays until they choose others.
+    teeth: String,
+    /// Those of each image, as they stood there when it came. An image that is offered again keeps them.
+    of: HashMap<ImageKey, String>,
 }
 
 /// A series, as its session was told of it.
@@ -66,7 +76,7 @@ impl Taking {
         self.told.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn orders(&self) -> MutexGuard<'_, HashMap<SeriesKey, (String, Order)>> {
+    fn orders(&self) -> MutexGuard<'_, HashMap<SeriesKey, Kept>> {
         self.orders.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
@@ -89,6 +99,46 @@ impl Taking {
         let all = self.told();
         let told = all.get(session).filter(|told| told.series == series)?;
         items.iter().map(|item| told.slots.iter().find(|slot| slot.item == *item).copied()).collect()
+    }
+
+    /// The teeth of the next single image. `false`: it isn't the series of this session, or its images go into slots, which have teeth of their own.
+    pub fn choose(&self, session: &str, series: SeriesKey, teeth: &str) -> bool {
+        if self.series(session) != Some(series) {
+            return false;
+        }
+        match self.orders().get_mut(&series).filter(|kept| kept.order.mount.is_none()) {
+            Some(kept) => teeth.clone_into(&mut kept.teeth),
+            None => return false,
+        }
+        self.hear(session, series, "teeth".into(), &json!({ "Is": "Teeth", "ToothNumbers": teeth }));
+        true
+    }
+
+    /// The teeth of a single image, if the one who took it is still signed in.
+    pub fn teeth_of(&self, image: &Image) -> Option<String> {
+        self.orders().get(&image.series?)?.of.get(&image.image).cloned()
+    }
+
+    /// The mount of this session's series.
+    pub fn mount(&self, session: &str, series: SeriesKey) -> Option<u64> {
+        self.orders().get(&series).filter(|kept| kept.session == session)?.order.mount
+    }
+
+    /// The mount of this series as it is now.
+    pub fn renew(&self, series: SeriesKey, mount: &MountView) {
+        if let Some(kept) = self.orders().get_mut(&series) {
+            kept.order.renew(mount);
+        }
+    }
+
+    /// For the windows of this session, and kept for one that opens later. What still comes of the series before has no place in this one.
+    fn hear(&self, session: &str, series: SeriesKey, kind: String, line: &Value) {
+        let line = Line::from(line.to_string());
+        if let Some(told) = self.told().get_mut(session).filter(|told| told.series == series) {
+            told.now.insert(kind, Arc::clone(&line));
+            // Nobody listening is no fault.
+            let _ = told.tell.send(line);
+        }
     }
 
     /// Taking X-rays is work, and the API sees nothing of it: without this somebody would be signed out between two exposures.
@@ -120,8 +170,12 @@ impl Around for Arc<Taking> {
     /// Only for the one who took it, while they are signed in, and as it was ordered. On the number of a document the helper deletes its copy.
     fn file(&self, image: Image, files: Files, session: String) -> Answer<'_, Result<Recorded, NotFiled>> {
         Box::pin(async move {
-            let order = image.series.and_then(|series| self.orders().get(&series).cloned());
-            let order = order.filter(|(of, _)| *of == session).map(|(_, order)| order);
+            let teeth = self.teeth_of(&image).unwrap_or_default();
+            let order = image.series.and_then(|series| {
+                let orders = self.orders();
+                let kept = orders.get(&series).filter(|kept| kept.session == session)?;
+                Some(Order { teeth, ..kept.order.clone() })
+            });
             let fits = |order: &Order| (image.patient, image.device, image.mount) == (Some(order.patient), order.device, order.mount);
             let order = order.filter(fits).filter(|order| image.slot.is_some() == order.mount.is_some() && !image.is_unassigned);
             let (Some(order), Some(session)) = (order, self.session(&session)) else { return Err(NotFiled::Person) };
@@ -141,19 +195,20 @@ impl Around for Arc<Taking> {
     }
 
     fn tell(&self, session: &str, series: SeriesKey, what: ToPage) {
-        let (kind, line) = shown(&what);
-        let line = Line::from(line.to_string());
-        // What still comes of the series before has no place in this one.
+        let (kind, mut line) = shown(&what);
+        if let ToPage::Arrived(image, ..) | ToPage::Waits(image, ..) | ToPage::Filed(image, ..) = &what
+            && let Some(Kept { teeth, of, .. }) = self.orders().get_mut(&series).filter(|kept| kept.order.mount.is_none())
+        {
+            line["ToothNumbers"] = of.entry(*image).or_insert_with(|| teeth.clone()).as_str().into();
+        }
         if let Some(told) = self.told().get_mut(session).filter(|told| told.series == series) {
             match what {
                 ToPage::Over | ToPage::NotBegun(_) => told.is_over = true,
                 ToPage::State(_) => told.is_over = false,
                 _ => {}
             }
-            told.now.insert(kind, Arc::clone(&line));
-            // Nobody listening is no fault.
-            let _ = told.tell.send(line);
         }
+        self.hear(session, series, kind, &line);
         let is_work = matches!(what, ToPage::Arrived(..) | ToPage::State(State { is: Is::Receiving, .. }));
         if let Some(session) = self.session(session).filter(|_| is_work) {
             self.works(&session);
@@ -163,6 +218,17 @@ impl Around for Arc<Taking> {
     fn line(&self, text: &str) {
         log::note("helper", text);
     }
+}
+
+/// Whether the API stores these as teeth: `2,3,A`, in American numbers, each once at most. With 50 or an S more, a tooth beside that one.
+pub fn are_teeth(text: &str) -> bool {
+    let is_tooth = |one: &str| match one.as_bytes() {
+        [b'A'..=b'T'] | [b'A'..=b'T', b'S'] => true,
+        [b'1'..=b'9', ..] => one.parse::<u8>().is_ok_and(|number| matches!(number, 1..=32 | 51..=82)),
+        _ => false,
+    };
+    let all: Vec<&str> = text.split(',').collect();
+    text.is_empty() || all.iter().all(|one| is_tooth(one)) && all.iter().collect::<HashSet<_>>().len() == all.len()
 }
 
 pub fn slot(slot: &Slot) -> Value {
@@ -176,7 +242,7 @@ fn name(variant: impl std::fmt::Debug) -> String {
 
 /// What the page is told, and under which name the last of its kind is kept.
 fn shown(what: &ToPage) -> (String, Value) {
-    let image = |image: &helper_protocol::ImageKey, place: &Option<Slot>, missing: &Missing, state: &str, recorded: Option<Recorded>| {
+    let image = |image: &ImageKey, place: &Option<Slot>, missing: &Missing, state: &str, recorded: Option<Recorded>| {
         let place = place.as_ref().map(slot);
         let mut line = json!({ "Is": "Image", "Image": image, "Slot": place, "State": state, "MissingRows": missing });
         if let Some(Recorded { document, lacks_word }) = recorded {
@@ -271,7 +337,7 @@ pub fn begin(point: &Point, taking: &Arc<Taking>, session: &Arc<Session>, mark: 
             let begun = begun.map(|series| {
                 hub.watched(&session.id, series, false, now);
                 // Before the helper hears of it, so that no image comes without.
-                taking.orders().insert(series, (session.id.clone(), order));
+                taking.orders().insert(series, Kept { session: session.id.clone(), order, teeth: String::new(), of: HashMap::new() });
                 let told = Told { series, of, slots, is_over: false, windows: 0, now: BTreeMap::new(), tell: broadcast::channel(BEHIND).0 };
                 (series, taking.told().insert(session.id.clone(), told).is_none())
             });
@@ -284,7 +350,7 @@ pub fn begin(point: &Point, taking: &Arc<Taking>, session: &Arc<Session>, mark: 
             session.over().await;
             // Its windows end with it.
             taking.told().remove(&session.id);
-            taking.orders().retain(|_, (of, _)| *of != session.id);
+            taking.orders().retain(|_, kept| kept.session != session.id);
             point.with(|hub, now| ((), hub.signed_out(&session.id, now)));
         });
     }
@@ -374,6 +440,16 @@ mod tests {
         assert!(!text.contains("912"), "the patient stands beside it");
         (note.is_time_sure, note.mount, note.slot, note.code) = (true, None, None, None);
         assert!(sentence(&note).contains("00:00:00Z, device 4, exposure 3"));
+    }
+
+    #[test]
+    fn what_is_no_tooth_is_no_tooth() {
+        for right in ["", "1", "14,15", "32,A,T", "51,AS"] {
+            assert!(are_teeth(right), "{right}");
+        }
+        for wrong in ["0", "33", "01", "+1", "14, 15", "14,", "14,14", "U", "a", "14-15", "83", "1S"] {
+            assert!(!are_teeth(wrong), "{wrong}");
+        }
     }
 
     #[test]

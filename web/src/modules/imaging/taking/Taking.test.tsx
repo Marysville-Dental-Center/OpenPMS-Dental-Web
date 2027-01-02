@@ -3,7 +3,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setSession } from "../../../api/client";
-import type { SeriesLine } from "../../../api/helper";
+import type { ImageLine, SeriesLine } from "../../../api/helper";
 import { Frame } from "../../../app/Frame";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import { lists as madeUpLayouts } from "../made-up/images.mjs";
@@ -471,83 +471,84 @@ test("single images go into the category for X-rays", async () => {
   });
 });
 
-const singles = async () => {
-  const teeth = new Map<number, string>();
+const singles = async (...lines: SeriesLine[]) => {
   views = Object.fromEntries(
-    [5001, 5002, 5003].map((DocNum) => [
+    [5001, 5002].map((DocNum) => [
       `/documents/${DocNum}/View`,
-      () => ({
-        Document: { ...documentOf(DocNum, 0).Document, MountItemNum: null, ToothNumbers: teeth.get(DocNum) ?? "" },
-        ETag: `"${DocNum}-${teeth.get(DocNum) ?? ""}"`,
-      }),
+      () => ({ Document: { ...documentOf(DocNum, 0).Document, MountItemNum: null }, ETag: `"${DocNum}"` }),
     ]),
   );
   beside = { ...beside, Series: "one", Of: { ...of, MountNum: null, DocCategory: 102, Slots: [] } };
   open();
   const now = await stream();
   act(() => now.onopen?.());
-  now.say({ Is: "Helper", IsConnected: true }, none(ready()));
+  now.say({ Is: "Helper", IsConnected: true }, ...lines, none(ready()));
   await screen.findByRole("heading", { name: "Teeth of the next image" });
-  return { now, teeth };
+  return now;
 };
-const none = (line: object) => ({ ...line, Slot: null, ...("Next" in line && { Next: [] }) });
-const type = (text: string) =>
-  fireEvent.change(screen.getByRole("textbox", { name: "Tooth Numbers" }), { target: { value: text } });
-const teethSent = () => asked.filter(({ name }) => name.startsWith("PUT /documents/"));
+const none = (line: object) => ({ ...line, Slot: null, ...("Next" in line && { Next: [] }) }) as SeriesLine;
+const single = (number: number, State: ImageLine["State"], ToothNumbers: string) =>
+  ({ ...image(number, State), Slot: null, ToothNumbers }) as SeriesLine;
+const typing = () => screen.getByRole<HTMLInputElement>("textbox", { name: "Tooth Numbers" });
+const type = (text: string) => fireEvent.change(typing(), { target: { value: text } });
+const teethSent = () => sent("/teeth").map(({ body }) => body?.ToothNumbers);
 
-test("a single image gets the teeth that were chosen before it, and they stay for the next one", async () => {
+test("the teeth of the next single image are told to the web server, which says what each image has got", async () => {
   // The right to make images is enough for that.
   granted = ["ImageCreate", "ImagingModule"];
-  const { now } = await singles();
+  const now = await singles();
   const tooth = screen.getByRole("button", { name: "Tooth 14" });
   fireEvent.click(tooth);
+  await waitFor(() => expect(teethSent()).toEqual(["14"]));
+  // It is shown as what the next image gets only when the web server has said so.
+  expect(screen.queryByText("Tooth: 14")).toBeNull();
+  now.say({ Is: "Teeth", ToothNumbers: "14" });
+  screen.getByText("Tooth: 14");
   type("14-15");
+  await waitFor(() => expect(teethSent()).toEqual(["14", "14,15"]));
+  now.say({ Is: "Teeth", ToothNumbers: "14,15" });
   screen.getByText("Teeth: 14, 15");
   await expectNoAxeFaults();
   // While one is on its way nothing changes any more.
   now.say(none(state("Receiving")));
   expect(isOff(tooth)).toBe(true);
-  now.say(none(image(1, "Arrived")), none(ready()));
+  now.say(single(1, "Arrived", "14,15"), none(ready()));
   expect(isOff(tooth)).toBe(false);
-  expect(teethSent()).toEqual([]);
-  // The next one's are chosen already as the first one comes into the chart.
-  type("3");
-  now.say(none(image(1, "Filed")));
-  await waitFor(() => expect(teethSent()).toHaveLength(1));
-  now.say(none(image(2, "Arrived")), none(image(2, "Filed")), none(image(3, "Arrived")), none(image(3, "Filed")));
-  await waitFor(() => expect(teethSent()).toHaveLength(3));
-  expect(teethSent().map(({ name, body }) => [name, body])).toEqual([
-    ["PUT /documents/5001", { ToothNumbers: "14,15", Reason: "ItemInfo" }],
-    ["PUT /documents/5002", { ToothNumbers: "3", Reason: "ItemInfo" }],
-    ["PUT /documents/5003", { ToothNumbers: "3", Reason: "ItemInfo" }],
-  ]);
-  // Told once more, as after a break, nothing goes twice.
-  now.say(none(image(1, "Filed")), none(image(3, "Filed")));
-  await new Promise((done) => setTimeout(done, 50));
-  expect(teethSent()).toHaveLength(3);
+  // What is no tooth gives none.
+  type("99");
+  await waitFor(() => expect(teethSent()).toEqual(["14", "14,15", ""]));
+  now.say({ Is: "Teeth", ToothNumbers: "" }, single(1, "Filed", "14,15"), single(2, "Arrived", ""));
+  expect(typing().value).toBe("99");
+  await waitFor(() => expect(screen.getAllByText("Teeth: 14, 15")).toHaveLength(1));
+  // The page has nothing to store, so leaving asks only for the series.
+  expect(asked.some(({ name }) => name.startsWith("PUT /documents/"))).toBe(false);
+  now.say(single(3, "Waits", "3"));
+  screen.getByText(
+    /^Image 3 waits for a person\. It is filed with its teeth if that is done before you sign out\. Tooth: 3\./,
+  );
 });
 
-test("teeth of a single image that weren't stored are told and go again; what isn't a tooth gives none", async () => {
-  const { now, teeth } = await singles();
-  type("14");
-  instead = [["PUT /documents/5001", no(409, "made_up")]];
-  now.say(none(image(1, "Arrived")), none(image(1, "Filed")));
-  await screen.findByText("Image 1 is stored without its teeth.");
-  await press("Store them");
-  await waitFor(() => expect(screen.queryByText("Image 1 is stored without its teeth.")).toBeNull());
-  expect(teethSent()).toHaveLength(2);
-  // The answer was lost, but the teeth are there: nothing goes a second time.
-  instead = [["PUT /documents/5002", lost]];
-  now.say(none(image(2, "Arrived")), none(image(2, "Filed")));
-  await screen.findByText("Image 2 is stored without its teeth.");
-  teeth.set(5002, "14");
-  await press("Store them");
-  await waitFor(() => expect(screen.queryByText("Image 2 is stored without its teeth.")).toBeNull());
-  expect(teethSent()).toHaveLength(3);
-  type("99");
-  now.say(none(image(3, "Arrived")), none(image(3, "Filed")));
-  await screen.findByText("Image 3 has no teeth: what was typed wasn't a tooth.");
-  expect(teethSent()).toHaveLength(3);
+test("a page that is opened anew knows the teeth; what the web server didn't get is said, and goes once more", async () => {
+  const now = await singles({ Is: "Teeth", ToothNumbers: "14" });
+  expect(typing().value).toBe("14");
+  instead = [["POST /app/helper/series/one/teeth", lost]];
+  type("3");
+  await screen.findByText("The next image still gets the teeth from before. Tooth: 14.");
+  await expectNoAxeFaults();
+  fireEvent.click(button("Try again"));
+  await waitFor(() => expect(teethSent()).toEqual(["3", "3"]));
+  await waitFor(() => expect(screen.queryByText(/^The next image still gets/)).toBeNull());
+  now.say({ Is: "Teeth", ToothNumbers: "3" });
+  // Only the answer was lost: what the web server says counts.
+  instead = [["POST /app/helper/series/one/teeth", lost]];
+  type("5");
+  await screen.findByText("The next image still gets the teeth from before. Tooth: 3.");
+  now.say({ Is: "Teeth", ToothNumbers: "5" });
+  await waitFor(() => expect(screen.queryByText(/^The next image still gets/)).toBeNull());
+  // Chosen in another window of the same person.
+  now.say({ Is: "Teeth", ToothNumbers: "A" });
+  await waitFor(() => expect(typing().value).toBe("A"));
+  expect(teethSent()).toEqual(["3", "3", "5"]);
 });
 
 test("no helper is paired: how one does it; a mount alone can be made", async () => {
@@ -706,6 +707,7 @@ test("an image that was turned: the slot can turn each later one, if the mount w
   ];
   await press("Always rotate this slot");
   await screen.findByText('Slot 2 of "Bitewings, 4" now turns 90 degrees on acquire.');
+  expect(sent("/one/mount")).toHaveLength(1);
   expect(sent("/RotateOnAcquire").at(-1)?.body).toEqual({ MountDefNum: expect.any(Number), DegreesRotated: 90 });
   await waitFor(() => expect(screen.queryByRole("button", { name: "Always rotate this slot" })).toBeNull());
 });

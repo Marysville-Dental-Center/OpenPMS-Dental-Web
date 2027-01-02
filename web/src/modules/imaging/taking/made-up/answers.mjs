@@ -136,12 +136,13 @@ export function begin(world) {
           Slot: now.slot,
           State: "Arrived",
           MissingRows: now.slot?.Number === 3 ? 210 : 0,
+          ...(isSingle() && { ToothNumbers: now.teeth }),
         };
         now.images.push(one);
         say(one);
-        const { of, slot: at } = now;
+        const { of, slot: at, teeth } = now;
         setTimeout(
-          () => now && image(one, { State: "Filed", DocNum: file(of, at), LacksWord: false }),
+          () => now && image(one, { State: "Filed", DocNum: file(of, at, teeth), LacksWord: false }),
           pace.filing,
         ).unref?.();
         take();
@@ -149,7 +150,7 @@ export function begin(world) {
     });
   };
   /** Any X-ray of somebody else becomes the new one. */
-  const file = ({ PatNum, MountNum }, at) => {
+  const file = ({ PatNum, MountNum }, at, ToothNumbers) => {
     const session = { user: { has: ["ImageCreate", "ImageEdit", "ImageDelete"] } };
     drawn += 1;
     const DocNum = drawer * 1000 + drawn;
@@ -163,6 +164,14 @@ export function begin(world) {
         nums: [MountNum],
         session,
         given: { Document: seen(1), MountItemNum: at.MountItemNum, InSlot: null },
+      });
+    else if (ToothNumbers)
+      saves["PUT /documents/{}"]({
+        nums: [DocNum],
+        session,
+        given: { ToothNumbers, Reason: "ItemInfo" },
+        request: { headers: { "if-match": seen(1).ETag } },
+        answer: { setHeader() {} },
       });
     return DocNum;
   };
@@ -192,7 +201,16 @@ export function begin(world) {
       const { PatNum, MountNum = null, Next = [], ImagingDeviceNum, ProvNum = null, DocCategory = null } = given;
       const Slots = MountNum === null ? [] : slotsOf(MountNum);
       const of = { PatNum, MountNum, ImagingDeviceNum, DocCategory, ProvNum, Slots, Why8Bits: null, IsOver: false };
-      now = { key: `series-${Date.now()}`, of, streams: new Set(), images: [], take: 0, slot: null, next: [] };
+      now = {
+        key: `series-${Date.now()}`,
+        of,
+        streams: new Set(),
+        images: [],
+        take: 0,
+        slot: null,
+        next: [],
+        teeth: "",
+      };
       now.next = named(Next);
       take();
       return { body: { Series: now.key, Slots, Why8Bits: null } };
@@ -209,13 +227,17 @@ export function begin(world) {
         clearInterval(alive);
         own.streams.delete(answer);
       });
-      for (const line of [{ Is: "Helper", IsConnected: true }, ...now.images, now.state])
+      const teeth = { Is: "Teeth", ToothNumbers: now.teeth };
+      for (const line of [{ Is: "Helper", IsConnected: true }, teeth, ...now.images, now.state])
         answer.write(`event: helper\ndata: ${JSON.stringify(line)}\n\n`);
       // It stays open: nothing is to be written as an answer any more.
       return new Promise(() => {});
     }
     if (what === "stop") over();
-    else if (what === "target" && given.Take === now.take) {
+    else if (what === "teeth") {
+      now.teeth = given.ToothNumbers;
+      say({ Is: "Teeth", ToothNumbers: now.teeth });
+    } else if (what === "target" && given.Take === now.take) {
       now.next = named(given.Next);
       if (given.AtOnce || now.state.State === "AllTaken") take();
       else

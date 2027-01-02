@@ -56,6 +56,8 @@ pub fn routes(door: &Arc<Door>) -> Router {
         .route("/app/helper/series", post(begin))
         .route("/app/helper/series/{series}/events", get(events))
         .route("/app/helper/series/{series}/target", post(target))
+        .route("/app/helper/series/{series}/teeth", post(teeth))
+        .route("/app/helper/series/{series}/mount", post(mount))
         .route("/app/helper/series/{series}/again", post(again))
         .route("/app/helper/series/{series}/stop", post(stop))
         .route("/app/helpers", get(list))
@@ -230,6 +232,33 @@ async fn target(State(door): Shared, Path(series): Path<String>, headers: Header
     let slots = slots.ok_or_else(|| Refusal::new(StatusCode::UNPROCESSABLE_ENTITY, "unknown_slot", "A slot isn't in the mount of this series."))?;
     let is_told = door.point.with(|hub, now| hub.target(&session.id, series, take, slots, at_once, now));
     pressed(&door, &session, is_told, "series: target")
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct Teeth {
+    tooth_numbers: String,
+}
+
+/// The teeth that the next single image shows. The helper hears nothing of them: they are filed with the image.
+async fn teeth(State(door): Shared, Path(series): Path<String>, headers: HeaderMap, Json(asked): Json<Teeth>) -> Result<Response, Refusal> {
+    let session = guard::from_page(&door.app, &Method::POST, &headers)?;
+    if !taking::are_teeth(&asked.tooth_numbers) {
+        return Err(Refusal::new(StatusCode::UNPROCESSABLE_ENTITY, "unknown_tooth", "This isn't a list of teeth."));
+    }
+    if !door.taking.choose(&session.id, key(&series)?, &asked.tooth_numbers) {
+        return Err(no_series());
+    }
+    pressed(&door, &session, true, "series: teeth")
+}
+
+/// A slot of the mount was changed while its series runs. Its next image lies in its file as the slot says now.
+async fn mount(State(door): Shared, Path(series): Path<String>, headers: HeaderMap) -> Result<Response, Refusal> {
+    let session = guard::from_page(&door.app, &Method::POST, &headers)?;
+    let series = key(&series)?;
+    let number = door.taking.mount(&session.id, series).ok_or_else(no_series)?;
+    door.taking.renew(series, &helper_start::mount(&door.app, &session, number).await?);
+    pressed(&door, &session, true, "series: mount")
 }
 
 #[derive(Deserialize)]

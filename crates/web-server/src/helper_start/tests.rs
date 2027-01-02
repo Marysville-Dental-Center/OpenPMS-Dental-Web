@@ -162,6 +162,20 @@ fn nobody_is_exposed_for_an_image_that_could_not_be_filed() {
 }
 
 #[test]
+fn a_slot_that_was_changed_meanwhile_counts_for_its_next_image() {
+    let mut order = decided(|_| ()).expect("nothing is in the way").order;
+    let mut now = known(|k| k["Mount"]["Items"][0]["RotateOnAcquire"] = json!(270)).mount.expect("a mount");
+    let item = now.items[0].mount_item_num;
+    let (before, count) = (order.slots[&item].degrees, order.slots.len());
+    now.mount.mount_num += 1;
+    order.renew(&now);
+    assert_eq!(order.slots[&item].degrees, before, "another mount");
+    now.mount.mount_num -= 1;
+    order.renew(&now);
+    assert_eq!((order.slots[&item].degrees, order.slots.len()), (270, count));
+}
+
+#[test]
 fn single_images_go_into_the_category_that_the_page_names() {
     let single = Asked { mount_num: None, doc_category: Some(135), ..asked(&[]) };
     let Ready { wanted, slots, order, .. } = ready(&single, known(|k| k["Mount"] = json!(null)), "ROOM-3", 7).expect("nothing is in the way");

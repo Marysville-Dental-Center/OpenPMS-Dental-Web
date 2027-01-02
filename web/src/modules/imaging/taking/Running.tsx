@@ -91,24 +91,16 @@ export function Running({ series, of, madeOf, patient, lists, about, onOver }: R
     if (unread) void memory.invalidateQueries({ queryKey: ["getMountView", inputs], exact: true });
   }, [filed, unread]);
 
-  const teeth = useTeeth(MountNum === null, told);
+  const teeth = useTeeth(series, told);
   const inWords = (stored: string) => teethWords(stored, lists.toothNumbers);
   const isRunning = !isOver;
-  const isHeld = isRunning || teeth.isOpen;
   useBlocker({
-    disabled: !isHeld,
-    enableBeforeUnload: isHeld,
+    disabled: !isRunning,
+    enableBeforeUnload: isRunning,
     shouldBlockFn: async () =>
       !(await ask({
-        title: isRunning ? "Leave while X-rays are taken?" : "Leave before the teeth are stored?",
-        text: [
-          isRunning &&
-            "The series ends half a minute later, if no other page shows it. What was taken is kept and filed.",
-          teeth.isOpen &&
-            "The teeth of at least one image aren't stored yet. You would have to choose them again in Imaging.",
-        ]
-          .filter(Boolean)
-          .join(" "),
+        title: "Leave while X-rays are taken?",
+        text: "The series ends half a minute later, if no other page shows it. What was taken is kept and filed.",
         yes: "Leave",
         no: "Stay",
         isCareful: true,
@@ -221,7 +213,7 @@ export function Running({ series, of, madeOf, patient, lists, about, onOver }: R
   const queue = slots.filter(({ after }) => after !== null).sort((a, b) => (a.after ?? 0) - (b.after ?? 0));
   const skipped = slots.filter(({ is, isHeld }) => is === "empty" && !isHeld).map(({ number }) => number);
   const filledInQueue = queue.filter(({ is }) => is !== "empty");
-  const nextTeeth = next ? inWords(teethOf(next)) : MountNum === null && !isOver && inWords(teeth.chosen.value);
+  const nextTeeth = next ? inWords(teethOf(next)) : MountNum === null && !isOver && inWords(teeth.kept);
   const waiting = told.images.filter(({ State, Slot }) => {
     const at = slots.find((one) => one.number === Slot?.MountItemNum);
     return State === "Waits" && at?.is !== "filled";
@@ -262,8 +254,8 @@ export function Running({ series, of, madeOf, patient, lists, about, onOver }: R
         <div className={styles.main}>
           {MountNum === null ? (
             <div className={styles.oneByOne}>
-              {!isOver && <TeethBefore teeth={teeth} numbering={numberingOf(lists.toothNumbers)} />}
-              <Singles patNum={PatNum} images={told.images} teeth={teeth.of} teethWords={inWords} />
+              {!isOver && <TeethBefore teeth={teeth} numbering={numberingOf(lists.toothNumbers)} inWords={inWords} />}
+              <Singles patNum={PatNum} images={told.images} teethWords={inWords} />
             </div>
           ) : view ? (
             <MountNow
@@ -354,29 +346,15 @@ export function Running({ series, of, madeOf, patient, lists, about, onOver }: R
               </div>
             ))}
             {retakes.open.length > 0 && <p className={styles.quiet}>A retake is a second exposure.</p>}
-            {told.images.map((one, at) => {
-              const own = teeth.of.get(one.Image);
-              if (!own || own.is === "stored" || (own.is === "waits" && one.State !== "Waits")) return null;
-              const which = inWords(own.teeth);
-              if (own.is === "failed" && one.State === "Filed")
-                return (
-                  <Bar key={one.Image} kind="danger">
-                    <strong>{`Image ${at + 1} is stored without its teeth.`}</strong> {`${which}. ${own.why}`}{" "}
-                    <Button kind="link" onPress={() => teeth.again(one.Image, one.DocNum)}>
-                      Store them
-                    </Button>
-                  </Bar>
-                );
-              return (
-                <p key={one.Image} className={styles.quiet}>
-                  {own.is === "unread"
-                    ? `Image ${at + 1} has no teeth: what was typed wasn't a tooth.`
-                    : own.is === "other"
-                      ? `Somebody has given image ${at + 1} its teeth already. ${which}.`
-                      : `Image ${at + 1} waits for a person, who gives it its teeth after that. ${which}.`}
-                </p>
-              );
-            })}
+            {told.images.map(
+              (one, at) =>
+                one.State === "Waits" &&
+                one.ToothNumbers && (
+                  <p key={one.Image} className={styles.quiet}>
+                    {`Image ${at + 1} waits for a person. It is filed with its teeth if that is done before you sign out. ${inWords(one.ToothNumbers)}.`}
+                  </p>
+                ),
+            )}
             {waiting.map(({ Image, Slot }) => (
               <p key={Image}>
                 {Slot
@@ -409,7 +387,7 @@ export function Running({ series, of, madeOf, patient, lists, about, onOver }: R
                   </Button>
                 )}
                 {shownSlot && madeOf && MountNum !== null && isRunning && (
-                  <AlwaysRotate slot={shownSlot} madeOf={madeOf} mountNum={MountNum} />
+                  <AlwaysRotate series={series} slot={shownSlot} madeOf={madeOf} mountNum={MountNum} />
                 )}
               </div>
             )}

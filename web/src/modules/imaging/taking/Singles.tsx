@@ -5,17 +5,15 @@ import { onPicture } from "../../../ui/image-viewer/onPicture";
 import { Picture, useSingle } from "./Large";
 import styles from "./Taking.module.css";
 import { isPart } from "./told";
-import type { TeethOf } from "./useTeeth";
 
 interface SinglesProps {
   patNum: number;
   images: readonly ImageLine[];
-  teeth: ReadonlyMap<string, TeethOf>;
   /** "Teeth 14, 15", as the practice counts them. */
   teethWords: (stored: string) => string;
 }
 
-export function Singles({ patNum, images, teeth, teethWords }: SinglesProps) {
+export function Singles({ patNum, images, teethWords }: SinglesProps) {
   return (
     <div className={`${styles.stage} ${onPicture}`}>
       {images.length === 0 ? (
@@ -24,7 +22,7 @@ export function Singles({ patNum, images, teeth, teethWords }: SinglesProps) {
         <ul className={styles.singles}>
           {images.map((one, at) => (
             <li key={one.Image}>
-              <One patNum={patNum} line={one} number={at + 1} teeth={teethWords(teeth.get(one.Image)?.teeth ?? "")} />
+              <One patNum={patNum} line={one} number={at + 1} teeth={teethWords(one.ToothNumbers ?? "")} />
             </li>
           ))}
         </ul>

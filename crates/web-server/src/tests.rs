@@ -10,7 +10,7 @@ use crate::{
     helper_hub::{Do, Recorded, Wanted},
     helper_pairing::Known,
     helper_routes::Around,
-    helper_start::{self, Ready},
+    helper_start::{self, Order, Ready},
     papers::Desk,
     prints::{PrintSystem, Prints},
     routes,
@@ -1490,11 +1490,8 @@ async fn beside_a_helper(name: &str) -> (Trial, Arc<door::Door>, u64, std::path:
     (trial, door, helper, dir)
 }
 
-#[tokio::test]
-async fn a_series_is_told_to_the_window_that_shows_it_and_ends_with_the_session() {
-    let (trial, door, helper, dir) = beside_a_helper("series").await;
-    let says = |message: FromHelper| door.point.with(|hub, now| ((), hub.heard(helper, &message.write(), now)));
-    let slot = |number: u16| Slot { item: 700 + u64::from(number), number, bits: 8 };
+/// A series as it is begun at the helper.
+fn a_wanted(mount: Option<Mount>) -> Wanted {
     let settings = pipe::Device {
         source: "Made-up Sensor".into(),
         safe_capability: None,
@@ -1508,15 +1505,23 @@ async fn a_series_is_told_to_the_window_that_shows_it_and_ends_with_the_session(
         byte_order: pipe::ByteOrder::Little,
         window: true,
     };
-    let wanted = Wanted {
+    Wanted {
         user: 3,
         device: helper_protocol::Device { device: 4, is_32_bit: false, settings, tested: None },
         patient: Some(912),
-        mount: Some(Mount { mount: 55, of: 2, next: vec![slot(1)] }),
+        mount,
         bits: 8,
         provider: None,
         shown: OfPatient::default(),
-    };
+    }
+}
+
+#[tokio::test]
+async fn a_series_is_told_to_the_window_that_shows_it_and_ends_with_the_session() {
+    let (trial, door, helper, dir) = beside_a_helper("series").await;
+    let says = |message: FromHelper| door.point.with(|hub, now| ((), hub.heard(helper, &message.write(), now)));
+    let slot = |number: u16| Slot { item: 700 + u64::from(number), number, bits: 8 };
+    let wanted = a_wanted(Some(Mount { mount: 55, of: 2, next: vec![slot(1)] }));
     let session = trial.app.sessions.all().pop().expect("the one who is signed in");
     let order = helper_file::tests::order();
     let ready = Ready { wanted, slots: vec![slot(1), slot(2)], order, why_8_bits: None };
@@ -1589,6 +1594,60 @@ async fn a_series_is_told_to_the_window_that_shows_it_and_ends_with_the_session(
 }
 
 #[tokio::test]
+async fn a_single_image_is_filed_with_the_teeth_that_were_chosen_before_it() {
+    let (trial, door, helper, dir) = beside_a_helper("teeth").await;
+    let session = trial.app.sessions.all().pop().expect("the one who is signed in");
+    let order = Order { mount: None, slots: HashMap::new(), ..helper_file::tests::order() };
+    let ready = Ready { wanted: a_wanted(None), slots: vec![], order, why_8_bits: None };
+    let series = crate::taking::begin(&door.point, &door.taking, &session, "mark", ready).expect("begun");
+    let press = async |what: &str, body: Value| {
+        let request = Request::post(format!("/app/helper/series/{series}/{what}"))
+            .header("host", "pms.example.com")
+            .header("cookie", &trial.cookie)
+            .header("sec-fetch-site", "same-origin")
+            .header("openpms-session", &trial.session)
+            .header("openpms-csrf", &trial.csrf)
+            .header("content-type", "application/json");
+        trial.send(request.body(Body::from(body.to_string())).expect("a valid request"), |_| ()).await
+    };
+    let choose = async |teeth: &str| press("teeth", json!({ "ToothNumbers": teeth })).await;
+    let (first, files) = helper_file::tests::image(8, vec![0, 50, 100, 150, 200, 250, 30, 60]);
+    let (slot, mount) = (None, None);
+    let first = helper_protocol::Image { series: Some(series), slot, mount, ..first };
+    let second = helper_protocol::Image { image: helper_protocol::ImageKey::from_random([8; 16]), ..first.clone() };
+    let comes = |image: &helper_protocol::Image| {
+        let message = FromHelper::Image(Box::new(image.clone())).write();
+        door.point.with(|hub, now| ((), hub.heard(helper, &message, now)));
+    };
+    let file = async |image: &helper_protocol::Image| {
+        assert_eq!(door.taking.file(image.clone(), files.clone(), trial.session.clone()).await, Ok(9001.into()));
+        trial.made.lock().expect("no test panics while it holds this").sent.last().expect("filed")["ToothNumbers"].clone()
+    };
+
+    assert_eq!(choose("14,15").await.status(), StatusCode::NO_CONTENT);
+    comes(&first);
+    // They are changed for the next one while this one is still on its way; and it may be offered again.
+    assert_eq!(choose("3").await.status(), StatusCode::NO_CONTENT);
+    comes(&first);
+    comes(&second);
+    assert_eq!((file(&first).await, file(&second).await), (json!("14,15"), json!("3")));
+    assert_eq!(file(&first).await, json!("14,15"), "the same when it is sent once more");
+    assert_eq!(code(choose("14-15").await).await, is(422, "unknown_tooth"));
+    assert_eq!(code(press("mount", json!({})).await).await, is(404, "no_series"), "it has none");
+
+    // A page that is loaded anew is told which were chosen, and what each image has.
+    let events = format!("/app/helper/series/{series}/events?Session={}", trial.session);
+    let mut window = trial.ask(Method::GET, &events, |_| ()).await.into_body().into_data_stream();
+    let mut heard = String::new();
+    while !heard.contains(r#""Is":"Teeth""#) {
+        let piece = timeout(Duration::from_secs(4), window.next()).await.expect("in time").expect("a line");
+        heard.push_str(&String::from_utf8_lossy(&piece.expect("whole")));
+    }
+    assert!(heard.contains(r#""ToothNumbers":"14,15""#) && heard.contains(r#"{"Is":"Teeth","ToothNumbers":"3"}"#), "{heard}");
+    std::fs::remove_dir_all(dir).expect("the test's own folder");
+}
+
+#[tokio::test]
 async fn a_series_begins_as_the_api_has_it_and_its_images_go_into_the_chart() {
     let (trial, door, _, dir) = beside_a_helper("begins").await;
     let begin = async |body: Value, with_helper: bool| {
@@ -1623,6 +1682,16 @@ async fn a_series_begins_as_the_api_has_it_and_its_images_go_into_the_chart() {
         "Slots": begun["Slots"], "Why8Bits": begun["Why8Bits"], "IsOver": false,
     });
     assert_eq!(now["Of"], of);
+
+    // The page has changed a slot: the mount is read once more.
+    let changed = Request::post(format!("/app/helper/series/{series}/mount"))
+        .header("host", "pms.example.com")
+        .header("cookie", &trial.cookie)
+        .header("sec-fetch-site", "same-origin")
+        .header("openpms-session", &trial.session)
+        .header("openpms-csrf", &trial.csrf);
+    let changed = trial.send(changed.body(Body::empty()).expect("a valid request"), |_| ()).await;
+    assert_eq!(changed.status(), StatusCode::NO_CONTENT);
 
     // Its image is filed in the slot.
     let (mut image, files) = helper_file::tests::image(8, vec![0, 50, 100, 150, 200, 250, 30, 60]);

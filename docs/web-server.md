@@ -248,10 +248,12 @@ The code: [`helper_start.rs`](../crates/web-server/src/helper_start.rs) for the 
 | `POST /app/helper/series` | `{ "PatNum": 912, "ImagingDeviceNum": 12, "MountNum": 55, "Next": [702, 703], "ProvNum": 3 }`. Without `MountNum` and `Next`, but with `DocCategory`: single images. The page makes the mount before (`createMountFromDef`) | 201 `{ "Series": "...", "Slots": [{ "MountItemNum": 702, "Number": 1, "Bits": 8 }], "Why8Bits": "..." }`. Why none begins: below |
 | `GET /app/helper/series/{Series}/events?Session=<SessionId>` | For `EventSource` | The stream below. 404 `no_series`: not a series of this session |
 | `POST /app/helper/series/{Series}/target` | `{ "Take": 3, "Next": [702, 703], "AtOnce": false }`: the take that the page saw, and all the next slots in order, by `MountItemNum` | 204. 422 `unknown_slot`: one isn't in this mount |
+| `POST /app/helper/series/{Series}/teeth` | `{ "ToothNumbers": "14,15" }`: which teeth the next single image shows, in American numbers. They stay until others are chosen | 204. 422 `unknown_tooth`: it isn't a list of teeth. 404 `no_series` also for a series in a mount, whose slots have teeth of their own |
+| `POST /app/helper/series/{Series}/mount` | After a slot of the mount was changed: the web server reads it once more, so that the next image for it says in its file how it lies now | 204 |
 | `POST /app/helper/series/{Series}/again` | `{ "How": "SameImage" }`, `GoOn` or `EndPart`, after a failure | 204 |
 | `POST /app/helper/series/{Series}/stop` | | 204. Each press is told: the second means more than the first |
 
-The last three of them: 409 `helper_not_told` when the helper isn't connected or the series is over. They count as activity, and so does each image that comes.
+`target`, `again` and `stop`: 409 `helper_not_told` when the helper isn't connected or the series is over. All five count as activity, and so does each image that comes.
 
 **The open stream is the sign that a page shows the series.** So a page opens it when it shows the series, and closes it when it turns to another patient. 30 seconds after the last one is gone the series ends.
 It also ends when the person is signed out. Each event is called `helper`. Who opens the stream is first told how things stand, so nothing has to be kept in the browser:
@@ -263,7 +265,8 @@ It also ends when the person is signed out. Each event is called `helper`. Who o
 | `NotBegun` | `Why`: `Busy`, `TooLate`, `DiskFull` |
 | `Over` | The series is over: nothing more is exposed. Images of it may still be on their way, and come as `Image`. Only the helper's word makes it so. If the connection goes before the helper has said that the series began, nobody knows whether it did: the page hears `Helper` with `false`, and `Over` or a `State` once the helper is back |
 | `State` | `State`, `Take`, `Slot` and `Next` (`MountItemNum`, `Number`, `Bits`), `IsTestDue`. `State` is `Opening`, `Ready` (with `SaysSo`: only then the page may say "ready"), `Receiving`, `Storing`, `AllTaken`, `EndWaits` (with `WasAsked`), `Stopping` or `Failed` (with `Why`, `Code`, `MayBeExposed`, `MayHold`, `CanAskAgain`). What each means: [helper.md](helper.md#taking-x-rays) |
-| `Image` | `Image`, `Slot`, `MissingRows` (0 of a whole image; `null`: nobody knows), `State`: `Arrived`, `Filed` (with `DocNum`, and `LacksWord`: it is incomplete, and its description couldn't be made to say so), or `Waits`: a person must look, and the slot must not look empty |
+| `Teeth` | `ToothNumbers`: what the next single image gets |
+| `Image` | `Image`, `Slot`, `MissingRows` (0 of a whole image; `null`: nobody knows), `ToothNumbers` (only of a single image), `State`: `Arrived`, `Filed` (with `DocNum`, and `LacksWord`: it is incomplete, and its description couldn't be made to say so), or `Waits`: a person must look, and the slot must not look empty |
 
 **Before a series begins** the web server asks the API, in the name of who is signed in, for the patient, the sensor with its settings, the mount and its category. An image that
 can't be filed afterwards is an exposure too many, so all of it is looked at first:
@@ -282,11 +285,10 @@ can't be filed afterwards is an exposure too many, so all of it is looked at fir
 **Filing.** An image goes into the chart by itself only if it is of a series that this session has begun, for the patient, mount and sensor of that series, and has its slot. Anything else waits for a
 person. The web server makes the file, gives it to the API (`uploadDocumentFile`) and files it with one call (`fileCapture`). Its `CaptureKey` is the key that the helper gave the
 image when it arrived, so an image that is sent again is filed once. When the API can't be asked (no connection, 408, 429, 502 to 504) the same is tried again by itself. If the
-patient was merged into another, it is filed for the one who was kept. Any other refusal needs a person, and the helper keeps its copy. One with rows missing goes the same way, and is then
+patient was merged into another, it is filed for the one who was kept. Any other refusal needs a person, and the helper keeps its copy. A single image is filed with the teeth that were chosen when it came; the web server keeps them by the image until the sign-out. One with rows missing goes the same way, and is then
 named incomplete ([helper.md](helper.md#an-incomplete-image)).
 
-**Not built yet:** filing a picture for display beside its original as a pair (until then the sensor isn't asked for one, so nothing is left out unseen), a second exposure for a slot that has an image,
-and the teeth of single images: the [page](pages/capture.md#while-it-runs-x-ray-capture) stores them itself after the image was filed.
+**Not built yet:** filing a picture for display beside its original as a pair (until then the sensor isn't asked for one, so nothing is left out unseen), and a second exposure for a slot that has an image.
 
 **Images that wait for a person.** What each way means: [helper.md](helper.md#images-that-couldnt-be-filed). The code: [`helper_waiting.rs`](../crates/web-server/src/helper_waiting.rs). `{Image}` is the image's key.
 
