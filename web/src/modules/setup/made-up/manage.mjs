@@ -300,6 +300,11 @@ export function makeManage({ lists, check, touch, table }) {
       lists.TimeCardRules.push(...made);
       return { Items: made };
     },
+    "POST /api/v1/timecardrules/DeleteMany": (_user, { TimeCardRuleNums }) => {
+      lists.TimeCardRules = lists.TimeCardRules.filter(
+        ({ TimeCardRuleNum }) => !TimeCardRuleNums.includes(TimeCardRuleNum),
+      );
+    },
     "GET /api/v1/tasklists/Tree": () => ({ Items: taskLists, ServerDateTime: "2027-01-12T11:59:00-08:00" }),
     "POST /api/v1/userods/SetInboxes": (_user, { Items }) => {
       for (const { UserNum, TaskListInBox } of Items)

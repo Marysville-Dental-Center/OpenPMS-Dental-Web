@@ -324,3 +324,16 @@ test("a rule doesn't lose its time of day because it was mistyped", async () => 
   await within(panel).findByText(/^Please fix data entry errors first\. Rate 2 after: /);
   expect(last("PUT /api/v1/timecardrules/1")).toBeUndefined();
 });
+
+test("several rules are deleted with one question", async () => {
+  const { last } = openAt("/setup/manage/time-cards", { has: ["Setup"] });
+  const rules = await screen.findByRole("table", { name: "Rules" });
+  for (const box of within(rules).getAllByRole("checkbox", { name: /^Select the rule of/ })) fireEvent.click(box);
+  fireEvent.click(screen.getByRole("button", { name: "Delete Selected" }));
+  const question = await screen.findByRole("dialog", { name: "Delete all selected rules?" });
+  expect(question.textContent).toMatch(/All Employees; /);
+  fireEvent.click(within(question).getByRole("button", { name: "Delete" }));
+  await waitFor(() =>
+    expect(last("POST /api/v1/timecardrules/DeleteMany")?.body).toEqual({ TimeCardRuleNums: [8501, 8502] }),
+  );
+});

@@ -485,6 +485,10 @@ function Rules({ lists: { TimeCardRules, Employees } }: { lists: Given }) {
   const { open, close } = useSidePanel();
   const ask = useAsk();
   const { remove } = useTable<"TimeCardRuleNum", Rule>(rules);
+  const many = useSave("deleteTimeCardRules");
+  const again = useListsAgain();
+  const said = useSaid();
+  const [chosen, setChosen] = useState<ReadonlySet<number>>(new Set());
   const readOnly = Boolean(allowed.needs || allowed.why);
   const employee = (key: number | null) => Employees.find(({ EmployeeNum }) => EmployeeNum === key);
   const nameOf = (key: number | null) => {
@@ -496,6 +500,7 @@ function Rules({ lists: { TimeCardRules, Employees } }: { lists: Given }) {
     `${one.IsOvertimeExempt ? 1 : 0}${one.EmployeeNum ? 1 : 0}${employee(one.EmployeeNum)?.LName ?? ""}`;
   const rows = TimeCardRules.toSorted((one, other) => order(one).localeCompare(order(other), "en-US"));
   const odd = rulesAtOdds(TimeCardRules, nameOf);
+  const picked = rows.filter(({ TimeCardRuleNum }) => chosen.has(TimeCardRuleNum));
   const edit = (row?: Rule) =>
     void open(
       <RulePanel
@@ -507,6 +512,13 @@ function Rules({ lists: { TimeCardRules, Employees } }: { lists: Given }) {
         onClose={close}
       />,
     );
+  const eraseMany = async () => {
+    const text = picked.map(({ EmployeeNum }) => nameOf(EmployeeNum)).join("; ");
+    if (!(await ask({ title: "Delete all selected rules?", text, yes: "Delete", isDanger: true }))) return;
+    const sent = await many.save({ Body: { TimeCardRuleNums: picked.map(({ TimeCardRuleNum }) => TimeCardRuleNum) } });
+    again("TimeCardRules");
+    if (said(sent, "The rules are deleted.")) setChosen(new Set());
+  };
   const erase = async (row: Rule) => {
     const title = "Delete this time card rule?";
     if (!(await ask({ title, text: nameOf(row.EmployeeNum), yes: "Delete", isDanger: true }))) return;
@@ -524,9 +536,16 @@ function Rules({ lists: { TimeCardRules, Employees } }: { lists: Given }) {
     <Card
       title="Rules"
       actions={
-        <Button icon="add" {...allowed} onPress={() => edit()}>
-          Add
-        </Button>
+        <>
+          {picked.length > 0 && (
+            <Button kind="danger" {...allowed} busy={many.isSaving} onPress={() => void eraseMany()}>
+              Delete Selected
+            </Button>
+          )}
+          <Button icon="add" {...allowed} onPress={() => edit()}>
+            Add
+          </Button>
+        </>
       }
     >
       {odd.length > 0 && (
@@ -539,8 +558,28 @@ function Rules({ lists: { TimeCardRules, Employees } }: { lists: Given }) {
         rows={rows}
         rowKey={({ TimeCardRuleNum }) => TimeCardRuleNum}
         nameOf={({ EmployeeNum }) => nameOf(EmployeeNum)}
+        nameAt={1}
         onOpen={edit}
         columns={[
+          {
+            id: "pick",
+            head: "Select",
+            width: "4.5rem",
+            kind: "show",
+            show: ({ TimeCardRuleNum, EmployeeNum }) => (
+              <CheckField
+                label={`Select the rule of ${nameOf(EmployeeNum)}`}
+                labelHidden
+                checked={chosen.has(TimeCardRuleNum)}
+                onChange={(is) => {
+                  const next = new Set(chosen);
+                  if (is) next.add(TimeCardRuleNum);
+                  else next.delete(TimeCardRuleNum);
+                  setChosen(next);
+                }}
+              />
+            ),
+          },
           text("who", "Employee", ({ EmployeeNum }) => nameOf(EmployeeNum)),
           text("hours", "OT after x Hours", ({ OverHoursPerDay }) => hoursText(minutesIn(OverHoursPerDay))),
           text("before", "Rate 2 before", ({ BeforeTimeOfDay }) => clock(BeforeTimeOfDay), true),

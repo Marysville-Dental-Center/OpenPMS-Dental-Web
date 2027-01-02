@@ -2541,6 +2541,7 @@ export interface Operations {
   deleteTaskSubscription: { Path: { TaskSubscriptionNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteTimeAdjust: { Path: { TimeAdjustNum: number }; Answer: undefined };
   deleteTimeCardRule: { Path: { TimeCardRuleNum: number }; Answer: undefined };
+  deleteTimeCardRules: { Body: { TimeCardRuleNums: Array<number> }; Answer: undefined };
   deleteToothInitial: { Path: { ToothInitialNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteTransaction: { Path: { TransactionNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteTreatPlan: { Path: { TreatPlanNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };

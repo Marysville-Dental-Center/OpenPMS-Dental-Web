@@ -433,6 +433,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteTaskSubscription: ["DELETE", "/tasksubscriptions/{TaskSubscriptionNum}"],
   deleteTimeAdjust: ["DELETE", "/timeadjusts/{TimeAdjustNum}"],
   deleteTimeCardRule: ["DELETE", "/timecardrules/{TimeCardRuleNum}"],
+  deleteTimeCardRules: ["POST", "/timecardrules/DeleteMany"],
   deleteToothInitial: ["DELETE", "/toothinitials/{ToothInitialNum}"],
   deleteTransaction: ["DELETE", "/transactions/{TransactionNum}"],
   deleteTreatPlan: ["DELETE", "/treatplans/{TreatPlanNum}"],

@@ -426,6 +426,7 @@ DELETE	/tasknotes/{TaskNoteNum}	deleteTaskNote	save
 DELETE	/tasksubscriptions/{TaskSubscriptionNum}	deleteTaskSubscription	save
 DELETE	/timeadjusts/{TimeAdjustNum}	deleteTimeAdjust	save
 DELETE	/timecardrules/{TimeCardRuleNum}	deleteTimeCardRule	save
+POST	/timecardrules/DeleteMany	deleteTimeCardRules	save
 DELETE	/toothinitials/{ToothInitialNum}	deleteToothInitial	save
 DELETE	/transactions/{TransactionNum}	deleteTransaction	save
 DELETE	/treatplans/{TreatPlanNum}	deleteTreatPlan	save
