@@ -114,6 +114,15 @@ test("where Open leads: the action first, then the code, what it is about, the r
   expect(to({ Resource: "/unknown/3", RunNum: 4, JobNum: 2 })).toBe("/workflow?run=4");
   expect(to({ JobNum: 2 })).toBe("/workflow?tab=jobs");
   expect(to({})).toBeNull();
+  // What a patient said on a form is decided at that form, and what their health history leaves out at the medical page.
+  const References = [
+    { Kind: "Patient", Num: 912, PatNum: 912 },
+    { Kind: "EForm", Num: 761, PatNum: 912 },
+  ] as never;
+  expect(to({ Code: "eform_import.761", References })).toBe("/patients/912/forms?Import=761&Is=eForm");
+  expect(to({ Code: "eform_import.761" })).toBeNull();
+  const account = { Action: "OpenPatient", ActionKeys: { PatNum: 912 } } as const;
+  expect(to({ Code: "health_history_left_out.912", ...account })).toBe("/patients/912/medical");
   expect(to({ State: "Resolved", Resource })).toBeNull();
   expect(resourceOf("/supplies/40/../1")).toBeNull();
   expect(resourceOf("https://www.example.com/supplies/1")).toBeNull();

@@ -73,6 +73,13 @@ test("what a patient reads and what is stored are two things where the choice ha
     { text: "Other", stored: "Other" },
     { text: "Nonbinary", stored: "Other" },
   ]);
+  // Without a word of the practice's own an answer about an allergy is kept as it reads, and any other as none.
+  const open = { PickListVis: "Yes|No", PickListDb: "|" };
+  const stored = (DbLink: string) => choicesOf({ ...open, DbLink } as never).map((one) => one.stored);
+  expect([stored("allergy:Made-up latex"), stored("Gender")]).toEqual([
+    ["Yes", "No"],
+    ["", ""],
+  ]);
 });
 
 test("a field has its part of the whole row, whatever shows of it", () => {

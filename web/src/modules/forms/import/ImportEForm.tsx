@@ -13,7 +13,7 @@ import { Empty, Failed, Loading } from "../../../ui/States";
 import { isSigned, openedOf } from "../eform/draft";
 import { familyOf } from "../eform/family";
 import { type Field, hiddenIn } from "../eform/rules";
-import { type AroundEForm, bodyOfEForm, type Picked, pendingOf, rowsOfEForm, takenOn } from "./eform-rows";
+import { type AroundEForm, bodyOfEForm, type Picked, pendingOf, rowsOfEForm, takenOn, type Waits } from "./eform-rows";
 import { ImportAnswers, Shell, type Source } from "./ImportAnswers";
 import { listsOf } from "./rows";
 import { withPending } from "./typed-insurance";
@@ -83,6 +83,12 @@ function usePicked(fields: readonly Field[] | undefined, choices: Schemas["InsPl
   return { ...state, retry: () => setAttempt((count) => count + 1) };
 }
 
+/** Of this one form. Our types don't have it yet. */
+const waitsIn = (history: object | undefined, EFormNum: number): Waits | undefined =>
+  (
+    history as { HealthWaiting?: { Forms?: readonly (Waits & { EFormNum: number })[] } | null } | undefined
+  )?.HealthWaiting?.Forms?.find((one) => one.EFormNum === EFormNum);
+
 export function ImportEForm({
   PatNum,
   EFormNum,
@@ -121,9 +127,19 @@ export function ImportEForm({
   const choices = useApi("getInsPlansToChoose", { Path: { PatNum }, Query: { ForForm: true } }, { isOn: hasPick });
   const { picked, error: pickError, retry } = usePicked(hasPick ? opened?.fields : undefined, choices.data?.data);
 
+  // What the API says still waits of it. An older one says nothing of that, and whoever may not read it goes by the answers.
+  const hasHealth = opened?.fields.some(
+    ({ DbLink, FieldType }) => FieldType === "MedicationList" || /^(allerg|problem)/.test(DbLink),
+  );
+  const history = useApi("getMedicalHistory", { Path: { PatNum } }, { isOn: hasHealth ?? false });
+  const waits = useMemo(() => waitsIn(history.data?.data, EFormNum), [history.data, EFormNum]);
+
   const now = chart.data?.data;
   const allergies = definitions.data?.data.Items;
-  const isReady = (!hasAllergies || allergies) && (!hasPick || (choices.data && picked));
+  const isReady =
+    (!hasHealth || history.data || history.error) &&
+    (!hasAllergies || allergies) &&
+    (!hasPick || (choices.data && picked));
   const around = useMemo((): AroundEForm | null => {
     if (!opened || !now || !lists || !isReady) return null;
     const { fields, answers, isMinor, form, head } = opened;
@@ -147,8 +163,9 @@ export function ImportEForm({
       patFields: { defs: lists.PatFieldDefs, items: lists.PatFieldPickItems },
       // On, where nobody has said otherwise.
       asOther: { allergies: isOn("EFormImportAllergiesAsOther"), problems: isOn("EFormImportProblemsAsOther") },
+      waits,
     };
-  }, [opened, now, lists, isReady, allergies, choices.data, picked, today, inPractice, EFormNum, PatNum]);
+  }, [opened, now, lists, isReady, allergies, choices.data, picked, waits, today, inPractice, EFormNum, PatNum]);
 
   const words = (heading: string, text: string) => (
     <Shell PatNum={PatNum}>

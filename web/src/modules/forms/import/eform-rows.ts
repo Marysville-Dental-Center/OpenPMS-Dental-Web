@@ -5,7 +5,17 @@
 import type { Schemas } from "../../../api/types";
 import { type Day, parts, readDate, shortDate } from "../../../ui/dates";
 import type { Family } from "../eform/family";
-import { type Field, insuranceChildren, medicationsIn, nameOf, ordinalOf } from "../eform/rules";
+import {
+  type Field,
+  insuranceChildren,
+  medicationsIn,
+  nameOf,
+  ordinalOf,
+  type Says,
+  saysOf,
+  wordsOf,
+} from "../eform/rules";
+import type { Wait } from "../eform/waits";
 import { hintFor, isSameName } from "./alike";
 import type { Answers } from "./reading-form";
 import {
@@ -54,7 +64,14 @@ export interface AroundEForm extends Around {
   };
   /** What the practice's list doesn't have is added as "Other". */
   asOther: { allergies: boolean; problems: boolean };
+  /** What the API says waits of this form. None, where it says nothing of it: then the answers alone count. */
+  waits?: Waits | undefined;
 }
+type Section = "Allergies" | "Problems" | "Medications";
+export type Waits = Readonly<
+  Partial<Record<Section, readonly (Wait & Partial<Record<(typeof keys)[number], number>>)[]>>
+>;
+const keys = ["AllergyNum", "DiseaseNum", "MedicationPatNum"] as const;
 
 const hiddenWords = "The form doesn't show this question any more, because of another answer.";
 
@@ -143,11 +160,16 @@ const wasShown = (around: AroundEForm, changedAt: string | null | undefined): bo
 const whichOne = "The patient has several of this name: choose which one is meant.";
 const newerWords = "It was entered or changed in the chart after the form.";
 const noneToo = 'The form says "None" as well: ask the patient.';
+/** An answer that is neither Yes nor No for certain. */
+const unclearWords = (answer: string, isInChart: boolean) =>
+  `The patient's answer is “${answer}”, and the form doesn't say for certain whether that is a Yes or a No. Look at the form, or ask the patient: ${
+    isInChart ? "until then the chart keeps it." : "tick it if it is a Yes."
+  }`;
 const notChecked = "The form may not have shown that the chart has it. Ask the patient before you make it inactive.";
 const askFirst =
   "The chart has it, and the patient's list on the form doesn't. Ask the patient: until then nothing is changed.";
 
-const entryRow = (group: Pick<Group, "list">, entry: Entry, given: string | null): Row => ({
+const entryRow = (group: { list: Section }, entry: Entry, given: string | null): Row => ({
   key: `${group.list} ${entry.number}`,
   section: group.list,
   name: calledOf(entry),
@@ -177,6 +199,20 @@ const splitTyped = (text: string) =>
     .filter(Boolean);
 const has = (names: readonly string[], name: string) => names.some((one) => isSameName(one, name));
 
+/** What the patient read, where that isn't the name itself. */
+function questionOf(field: Field | undefined, name: string): string | undefined {
+  const asked = field ? nameOf(field).trim() : "";
+  return !asked || asked === field?.DbLink || isSameName(asked, name) ? undefined : asked;
+}
+/** As the API reads the answer: one that it can't tell for certain waits with it, though the question is set to import by itself. */
+function saidOf({ waits }: AroundEForm, list: Section, field: Field): Says {
+  const says = saysOf(field);
+  const isLeft = waits?.[list]?.some(
+    ({ EFormFieldNum, Reason }) => EFormFieldNum === field.EFormFieldNum && Reason === "by_hand",
+  );
+  return says && field.ValueString.trim() && field.AutoImport && isLeft ? "unclear" : says;
+}
+
 function namedRows(around: AroundEForm, group: Group): Row[] {
   const { given } = around;
   const ofGroup = given.filter(({ DbLink }) => DbLink.startsWith(group.boxes));
@@ -187,10 +223,20 @@ function namedRows(around: AroundEForm, group: Group): Row[] {
       ofGroup.filter(({ DbLink }) => DbLink.slice(group.boxes.length) === name),
     );
     if (!field) return [];
-    const isYes = field.ValueString === "X" || field.ValueString === "Y";
-    // No answer to Yes or No says nothing. A box that isn't checked does, when the patient saw the check mark.
-    const isEmpty = !isYes && field.FieldType === "RadioButtons" && field.ValueString !== "N";
-    return [{ name, field, isYes, isEmpty, isNo: field.ValueString === "N" }];
+    const says = saidOf(around, group.list, field);
+    return [
+      {
+        name,
+        field,
+        words: wordsOf(field),
+        question: questionOf(field, name),
+        isYes: says === "yes",
+        // No answer to Yes or No says nothing. A box that isn't checked does, when the patient saw the check mark.
+        isEmpty: says === "",
+        isNo: says === "no" && Boolean(field.ValueString.trim()),
+        isUnclear: says === "unclear",
+      },
+    ];
   });
   const typedField = linked(around, group.typed, "TextField");
   const noneField = linked(around, group.none, "CheckBox");
@@ -198,17 +244,21 @@ function namedRows(around: AroundEForm, group: Group): Row[] {
 
   const typed = splitTyped(typedField?.ValueString ?? "");
   const named = [...boxes.filter(({ isYes }) => isYes).map(({ name }) => name), ...typed];
-  const saysNone = noneField?.ValueString === "X";
-  // What the form names counts then, and "None" stops nothing.
-  const saysBoth = saysNone && named.length > 0;
+  const saysNone = noneField?.ValueString.trim().toUpperCase() === "X";
+  // What the form names counts then, and "None" stops nothing. So may an answer that nobody can tell.
+  const saysBoth = saysNone && (named.length > 0 || boxes.some(({ isUnclear }) => isUnclear));
   // "Other" alone names none of those that the chart calls by a text.
   const isNamed = (entry: Entry) =>
     isOther(entry) && entry.text.trim() ? has(named, entry.text) : has(named, entry.name);
 
   const ofEntry = (entry: Entry): Row[] => {
+    const box =
+      boxes.find(({ name }) => isSameName(name, entry.name)) ??
+      (isOther(entry) ? boxes.find(({ name }) => isSameName(name, entry.text)) : undefined);
     const row: Row = {
-      ...entryRow(group, entry, isNamed(entry) ? "Yes" : null),
+      ...entryRow(group, entry, isNamed(entry) ? (box?.isYes ? box.words : "Yes") : null),
       unlisted: isNamed(entry) ? unlistedEntry(group.known, entry) : undefined,
+      question: box?.question,
     };
     const stop = (field: Field | undefined, said: string, isTicked: boolean, hint?: string) =>
       marked(
@@ -218,15 +268,13 @@ function namedRows(around: AroundEForm, group: Group): Row[] {
       );
     const isLater = isNewer(around, entry.changedAt);
     if (saysNone && !saysBoth) return stop(noneField, "None", !isLater, isLater ? newerWords : undefined);
-    const box =
-      boxes.find(({ name }) => isSameName(name, entry.name)) ??
-      (isOther(entry) ? boxes.find(({ name }) => isSameName(name, entry.text)) : undefined);
     const isTypedToo = typed.some((one) => !boxNames.includes(one) && isSameName(one, entry.name));
+    if (box?.isUnclear) return stop(box.field, box.words, false, unclearWords(box.words, true));
     if (box && !box.isYes && !box.isEmpty && !isTypedToo) {
       const same = group.active.filter(({ name }) => isSameName(name, entry.name));
       const isUnknown = isSameName(box.name, "Other") && new Set(same.map(({ text }) => plainText(text))).size > 1;
-      if (isUnknown) return stop(box.field, box.isNo ? "No" : "Not checked", false, whichOne);
-      if (box.isNo) return stop(box.field, "No", !isLater, isLater ? newerWords : undefined);
+      if (isUnknown) return stop(box.field, box.isNo ? box.words : "Not checked", false, whichOne);
+      if (box.isNo) return stop(box.field, box.words, !isLater, isLater ? newerWords : undefined);
       const isSeen = wasShown(around, entry.changedAt);
       return stop(box.field, "Not checked", isSeen, isSeen ? undefined : isLater ? newerWords : notChecked);
     }
@@ -246,25 +294,52 @@ function namedRows(around: AroundEForm, group: Group): Row[] {
     listed: group.listed,
     isMedication: false,
   };
-  const add = (field: Field | undefined, name: string): Row[] => {
+  const add = (field: Field | undefined, name: string, box?: (typeof boxes)[number]): Row[] => {
     const unlisted = unlistedIn(group.known, name);
     const isVague = isSameName(name, "Other");
-    const hints = [isVague && vagueWords([]), hintFor(name, names), saysBoth && noneToo].filter(Boolean);
+    const hints = [
+      isVague && vagueWords([]),
+      box?.isUnclear && unclearWords(box.words, false),
+      hintFor(name, names),
+      saysBoth && noneToo,
+    ].filter(Boolean);
     const row: Row = {
-      ...entryRow(group, { number: 0, name, text: "", changedAt: null }, "Yes"),
+      ...entryRow(group, { number: 0, name, text: "", changedAt: null }, box?.words ?? "Yes"),
       key: `${group.list} add ${name.toLowerCase()}`,
       name,
+      question: box?.question,
       now: "",
       nowText: "",
       entry: null,
     };
-    const isTicked = !isVague && (!unlisted || group.asOther);
+    const isTicked = !isVague && !box?.isUnclear && (!unlisted || group.asOther);
     const line = acting(row, "Add", group.add(name), isTicked, hints.join(" ") || undefined);
     return marked(around, field, { ...line, unlisted });
   };
   const ofChart = (name: string) =>
     group.active.some((one) => isSameName(one.name, name) || (isOther(one) && isSameName(one.text, name)));
-  const fromBoxes = boxes.filter(({ name, isYes }) => isYes && !ofChart(name));
+  const fromBoxes = boxes.filter(({ name, isYes, isUnclear }) => (isYes || isUnclear) && !ofChart(name));
+  // Nothing is to be done with these, and the patient has said them.
+  const said = (key: string, name: string, given: string, field: Field | undefined, more: Partial<Row> = {}) =>
+    marked(around, field, {
+      ...entryRow(group, { number: 0, name, text: "", changedAt: null }, given),
+      key: `${group.list} said ${key}`,
+      name,
+      now: "",
+      nowText: "",
+      entry: null,
+      ...more,
+    });
+  const saidNo = boxes
+    .filter(({ name, isNo }) => isNo && !ofChart(name) && !has(typed, name))
+    .flatMap(({ name, words, field, question }) => said(name.toLowerCase(), name, words, field, { question }));
+  const saidNone =
+    saysNone && (saysBoth || group.active.length === 0)
+      ? said("none", group.list === "Allergies" ? "No allergies" : "No problems", "Yes", noneField, {
+          question: questionOf(noneField, group.list === "Allergies" ? "No allergies" : "No problems"),
+          hint: saysBoth ? "The form names some as well: ask the patient." : undefined,
+        })
+      : [];
   const fromText = typed.filter(
     (name, at) =>
       // The box of that name counts, and not what was typed as well.
@@ -291,8 +366,10 @@ function namedRows(around: AroundEForm, group: Group): Row[] {
           },
         ]
       : []),
-    ...fromBoxes.flatMap(({ field, name }) => add(field, name)),
+    ...fromBoxes.flatMap((box) => add(box.field, box.name, box)),
     ...fromText.flatMap((name) => add(typedField, name)),
+    ...saidNo,
+    ...saidNone,
   ];
 }
 
@@ -589,7 +666,8 @@ function pickedRows(around: AroundEForm): Row[] {
           Phone: saidOf("CarrierPhone"),
         };
       } else from = around.picked.get(answer);
-      if (!from) return [{ ...row("Existing"), hint: "The insurance that was picked isn't there any more." }];
+      const gone = "The insurance that was picked isn't there any more.";
+      if (!from) return [{ ...row("Existing"), hint: gone, isWaiting: true }];
       const { PatNumSubscriber, CarrierName, SubscriberID, ...others } = from;
       const subscriber = nameIn(PatNumSubscriber);
       const said = [
@@ -818,8 +896,51 @@ function patFieldRows(around: AroundEForm): Row[] {
 
 // ---- All of them, and what is sent ---------------------------------------------------------------------------------------------------------
 
+type WaitOf = NonNullable<Waits[Section]>[number];
+const fieldOf = ({ given }: AroundEForm, { EFormFieldNum }: WaitOf): Field | undefined =>
+  given.find((one) => EFormFieldNum && one.EFormFieldNum === EFormFieldNum);
+/**
+ * Everything that the API says waits has a line, whatever its reason is, also one that this page doesn't know: nobody is to close the form without
+ * having seen it. A line that is there and offers nothing says that it waits.
+ */
+function withWaiting(around: AroundEForm, section: Section, rows: readonly Row[]): readonly Row[] {
+  const waits = around.waits?.[section] ?? [];
+  const nameIn = (wait: WaitOf): string => {
+    const field = fieldOf(around, wait);
+    return wait.Name?.trim() || (field ? nameOf(field) : "") || "An answer";
+  };
+  const isAbout = (wait: WaitOf, row: Row): boolean => {
+    const entry = keys.map((key) => wait[key]).find(Boolean);
+    if (entry && row.entry === entry) return true;
+    if (!wait.Name?.trim()) return wait.Reason === "none_and_named" && row.key === `${section} said none`;
+    return [nameIn(wait), `Other - ${nameIn(wait)}`].some((one) => isSameName(row.name, one));
+  };
+  return [
+    ...rows.map((row) =>
+      row.kind === "shown" && waits.some((wait) => isAbout(wait, row)) ? { ...row, isWaiting: true } : row,
+    ),
+    ...waits
+      .filter((wait) => !rows.some((row) => isAbout(wait, row)))
+      .map((wait, at): Row => {
+        const field = fieldOf(around, wait);
+        const name = nameIn(wait);
+        return {
+          ...entryRow({ list: section }, { number: 0, name, text: "", changedAt: null }, field ? wordsOf(field) : null),
+          key: `${section} waits ${at}`,
+          now: "",
+          nowText: "",
+          entry: null,
+          question: questionOf(field, name),
+          hint: "It waits for a decision: look at the form, and enter in the chart what is right.",
+          isWaiting: true,
+        };
+      }),
+  ];
+}
+
 export function rowsOfEForm(around: AroundEForm, edits: Edits = {}): Row[] {
   const said = answersIn(around);
+  const [allergies, problems] = groupsOf(around);
   const picks = around.given.filter(({ FieldType }) => FieldType === "InsPick").map(({ DbLink }) => ordinalOf(DbLink));
   // Where a place of the insurance is picked, its questions belong to what is picked.
   const typedInsurance = insuranceRows(around, said)
@@ -828,13 +949,9 @@ export function rowsOfEForm(around: AroundEForm, edits: Edits = {}): Row[] {
   const rows = [
     ...personRows(around, said),
     ...typedInsurance,
-    ...groupsOf(around)
-      .slice(0, 1)
-      .flatMap((group) => namedRows(around, group)),
-    ...medicationRows(around),
-    ...groupsOf(around)
-      .slice(1)
-      .flatMap((group) => namedRows(around, group)),
+    ...withWaiting(around, "Allergies", allergies ? namedRows(around, allergies) : []),
+    ...withWaiting(around, "Medications", medicationRows(around)),
+    ...withWaiting(around, "Problems", problems ? namedRows(around, problems) : []),
     ...pickedRows(around),
     ...patFieldRows(around),
     ...vitalRows(around),

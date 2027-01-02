@@ -72,6 +72,18 @@ function byAction({ Action, ActionKeys: keys }: Workflow): Target | null {
   return window ? to("setup", ...window) : null;
 }
 
+/** About what a patient said on a form or in their health history: where somebody decides about it, whatever else the alert offers. */
+function ofPatientsAnswers({ Code, References = [] }: Workflow): Target | null {
+  const [, what, number] = /^(eform_import|health_history_left_out)\.([1-9]\d{0,17})$/.exec(Code ?? "") ?? [];
+  if (!what) return null;
+  if (what === "health_history_left_out") return to("patients", "Medical", `/patients/${number}/medical`);
+  const PatNum =
+    References.find(({ Kind }) => Kind === "EForm")?.PatNum ?? References.find(({ Kind }) => Kind === "Patient")?.Num;
+  return withNumber(PatNum, (one) =>
+    to("patients", "Import of the form", `/patients/${one}/forms?Import=${number}&Is=eForm`),
+  );
+}
+
 /** Some say by their code what they are about. */
 function byCode(Code: string): Target | null {
   const [, what, number] = /^([a-z_]+)\.(0|[1-9]\d{0,17})$/.exec(Code) ?? [];
@@ -109,6 +121,7 @@ function byResource(Resource: string | null | undefined): Target | null {
 export function workflowTarget(alert: Workflow): Target | null {
   if (alert.State === "Resolved") return null;
   return (
+    ofPatientsAnswers(alert) ??
     byAction(alert) ??
     byCode(alert.Code ?? "") ??
     byResource(alert.Resource) ??

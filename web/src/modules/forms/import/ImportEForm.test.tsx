@@ -243,6 +243,50 @@ test("its lines beside the chart; the insurance goes first, then all the rest in
   ]);
 });
 
+test("an answer that is neither Yes nor No stands there in the patient's words, and the form isn't closed without naming it", async () => {
+  const choices = { PickListVis: "Ja|Nein", PickListDb: "Ja|Nein", AutoImport: true };
+  form.Fields = [
+    field(1, "RadioButtons", "Are you allergic to latex?", "Ja", { DbLink: "allergy:Made-up latex", ...choices }),
+  ];
+  definitions = [{ AllergyDefNum: 1, Description: "Made-up latex" }];
+  const answer = (EFormFieldNum: number, Name: string) => ({ EFormFieldNum, Reason: "by_hand", Name });
+  fates = {
+    "/chartmodules/912/MedicalHistory": [
+      {
+        HealthWaiting: {
+          Forms: [
+            { EFormNum: 761, Allergies: [answer(1, "Made-up latex")], Problems: [answer(9, "Made-up gout")] },
+            { EFormNum: 760, Allergies: [answer(1, "Of another form")] },
+          ],
+        },
+      },
+    ],
+  };
+  await open();
+  const line = within(lineOf("Made-up latex"));
+  for (const words of ["Ja", "Are you allergic to latex?", "Add"]) expect(line.getByText(words)).toBeTruthy();
+  expect(line.getByText(/doesn't say for certain/)).toBeTruthy();
+  expect(isTicked("Made-up latex")).toBe(false);
+  // What only the server knows of has its line too, and another form's isn't here.
+  expect(within(lineOf("Made-up gout")).getByText(/waits for a decision/)).toBeTruthy();
+  expect(screen.queryByText("Of another form")).toBeNull();
+  await expectNoAxeFaults();
+  press("Mark as imported");
+  const box = within(await screen.findByRole("dialog", { name: "2 answers aren't decided" }));
+  for (const name of ["Made-up latex", "Made-up gout"]) box.getByText(name);
+  box.getByText(/answered “Ja”, isn't ticked: the chart won't have it/);
+  await expectNoAxeFaults();
+  fireEvent.click(box.getByRole("button", { name: "Go back" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(saves()).toEqual([]);
+  // Somebody has decided that it is a Yes.
+  fireEvent.click(line.getByRole("checkbox"));
+  press("Import 1 answer");
+  fireEvent.click(await screen.findByRole("button", { name: "Import the others" }));
+  await atList();
+  expect(saves()[0]?.body).toMatchObject({ Health: { Allergies: [{ Do: "Add", Name: "Made-up latex" }] } });
+});
+
 test("an insurance without an answer goes again as it was, with its key, before anything else", async () => {
   fates = { "/inspendings": ["lost"] };
   await open();
