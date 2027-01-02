@@ -276,7 +276,7 @@ what was ordered: the web server compares patient, mount and user with the serie
 | Person signed out, server restarted, helper restarted in the middle | Waits. Somebody with the right opens the list |
 | The slot was filled by someone else meanwhile (`slot_taken`) | Waits; offered for the side of the mount |
 | The patient was merged into another | Filed for the patient who was kept; the API names that one |
-| The patient was deleted, the mount is gone, the category is missing | Waits, with the reason |
+| The patient was deleted, the mount is gone, the category is missing | Waits, with the reason, and isn't tried again by itself. So also when the page took an empty mount back and an image came after all: it is filed in the chart by itself |
 | The sensor handed an image over again, which may be the patient's before | Waits. Nobody is suggested as its patient. Only the page of the series that asked for it may [place it](#handed-over-again) |
 
 **What one can do with it**

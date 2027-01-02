@@ -7,7 +7,7 @@ use crate::{
     door,
     hand::{Hands, Time},
     helper_file,
-    helper_hub::{Do, Recorded, Wanted},
+    helper_hub::{Do, Now, Recorded, Wanted},
     helper_pairing::Known,
     helper_routes::Around,
     helper_start::{self, Order, Ready},
@@ -88,6 +88,8 @@ pub struct Asked {
     is_there: Option<u64>,
     /// An image that waits is in the chart of patient 912 already, in slot 702.
     is_in_slot: bool,
+    /// Mount 55 was discarded: whoever names it hears 404.
+    is_mount_gone: bool,
     /// The next filing is refused with this code.
     refuses: Option<&'static str>,
     /// The next filing, or discarding, is done and its answer can't be read.
@@ -483,12 +485,20 @@ fn known(what: &'static str) -> axum::routing::MethodRouter<Made> {
 }
 
 /// Mount 55, as it stands now.
-async fn mount(State(made): State<Made>) -> Json<Value> {
+async fn mount(State(made): State<Made>) -> Response {
     let mut mount = helper_start::tests::answers()["Mount"].take();
-    if made.lock().expect("no test panics while it holds this").is_in_slot {
+    let asked = made.lock().expect("no test panics while it holds this");
+    if asked.is_mount_gone {
+        return no_such_mount();
+    }
+    if asked.is_in_slot {
         mount["Documents"][0]["Document"]["MountItemNum"] = 702.into();
     }
-    Json(mount)
+    Json(mount).into_response()
+}
+
+fn no_such_mount() -> Response {
+    (StatusCode::NOT_FOUND, Json(json!({ "title": "There is no such mount", "status": 404, "code": "not_found" }))).into_response()
 }
 
 /// Which images are filed already: under the first key that is asked for, or none.
@@ -513,6 +523,9 @@ async fn capture(State(made): State<Made>, Json(body): Json<Value>) -> Response 
     }
     if let Some(code) = asked.refuses.take() {
         return (StatusCode::CONFLICT, Json(json!({ "title": "No", "status": 409, "code": code }))).into_response();
+    }
+    if asked.is_mount_gone && body["MountNum"] == 55 {
+        return no_such_mount();
     }
     if asked.is_merged && body["PatNum"] == 912 {
         let references = json!([{ "kind": "Patient", "num": 913 }]);
@@ -1693,6 +1706,75 @@ async fn an_image_that_was_handed_over_again_is_placed_by_the_one_whose_series_a
     assert_eq!(content(answer).await, json!({ "DocNum": 9001, "PatNum": 912, "LacksWord": false }));
     let sent = trial.made.lock().expect("no test panics while it holds this").sent.last().cloned().expect("filed");
     assert_eq!((&sent["PatNum"], &sent["MountItemNum"], &sent["Recovery"]["Kind"]), (&json!(912), &json!(702), &json!("Assigned")));
+    std::fs::remove_dir_all(dir).expect("the test's own folder");
+}
+
+#[tokio::test]
+async fn an_image_whose_mount_was_discarded_before_it_came_waits_for_a_person_and_is_not_lost() {
+    let (trial, door, helper, dir) = beside_a_helper("late").await;
+    let made = || trial.made.lock().expect("no test panics while it holds this");
+    let session = trial.app.sessions.all().pop().expect("the one who is signed in");
+    let slots = vec![Slot { item: 702, number: 1, bits: 8 }];
+    let wanted = a_wanted(Some(Mount { mount: 55, of: 1, next: slots.clone(), extras: true }));
+    let ready = Ready { wanted, slots, order: helper_file::tests::order(), why_8_bits: None };
+    let series = crate::taking::begin(&door.point, &door.taking, &session, "mark", ready).expect("begun");
+    let (image, files) = helper_file::tests::image(8, vec![0, 50, 100, 150, 200, 250, 30, 60]);
+    let (role, samples) = files[0].clone();
+    let taken = helper_protocol::Image { series: Some(series), user: Some(3), ..image };
+    let extra = helper_protocol::Image { image: helper_protocol::ImageKey::from_random([9; 16]), slot: None, ..taken.clone() };
+    let offer = |image: &helper_protocol::Image| {
+        let message = FromHelper::Image(Box::new(image.clone())).write();
+        door.point.with(|hub, now| ((), hub.heard(helper, &message, now)));
+    };
+    let waiting = async || content(trial.ask(Method::GET, "/app/captures", |_| ()).await).await["Captures"].as_array().cloned().unwrap_or_default();
+
+    // They were exposed, the page knew of none, and took the empty mount back. Then they come, in the series' own order.
+    made().is_mount_gone = true;
+    for (one, number) in [(&taken, 1), (&extra, 2)] {
+        offer(one);
+        timeout(Duration::from_secs(4), door.point.comes(one.image, role, samples.clone())).await.expect("its file is asked for");
+        timeout(Duration::from_secs(4), async {
+            while waiting().await.len() < number {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .expect("it waits for a person");
+    }
+    // Each was tried once for the mount, counts as filed nowhere, and is still its patient's.
+    assert_eq!(made().sent.len(), 2);
+    assert!(made().filed.is_empty());
+    for one in waiting().await {
+        assert_eq!((&one["PatNum"], &one["MountNum"]), (&json!(912), &json!(55)), "{one}");
+    }
+    // However long it waits beside a helper that is there, nobody tries it against that mount again.
+    door.point.with(|hub, now| {
+        let later = Now { at: now.at + Duration::from_secs(3600), ms: now.ms + 3_600_000 };
+        let mut todo = hub.heard(helper, &FromHelper::Alive.write(), later);
+        todo.extend(hub.tick(later));
+        ((), todo)
+    });
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    let waits = waiting().await.len();
+    assert_eq!((made().sent.len(), waits), (2, 2));
+
+    // A person sees why, and files it in the chart by itself. Only then it waits no more.
+    let at = format!("/app/captures/{}", taken.image);
+    let plan = content(trial.ask(Method::GET, &format!("{at}/Plan"), |_| ()).await).await;
+    assert_eq!((&plan["To"], &plan["Why"], &plan["PatNum"], &plan["MountNum"]), (&json!("Single"), &json!("MountGone"), &json!(912), &Value::Null));
+    let request = Request::post(format!("{at}/Assign"))
+        .header("host", "pms.example.com")
+        .header("cookie", &trial.cookie)
+        .header("sec-fetch-site", "same-origin")
+        .header("openpms-session", &trial.session)
+        .header("openpms-csrf", &trial.csrf)
+        .header("content-type", "application/json");
+    let request = request.body(Body::from(json!({ "To": "Single", "DocCategory": 135 }).to_string())).expect("a valid request");
+    let (answer, ()) = tokio::join!(trial.send(request, |_| ()), door.point.comes(taken.image, role, samples.clone()));
+    assert_eq!(content(answer).await, json!({ "DocNum": 9001, "PatNum": 912, "LacksWord": false }));
+    let sent = made().sent.last().cloned().expect("filed");
+    assert_eq!((&sent["PatNum"], sent.get("MountNum"), sent.get("MountItemNum")), (&json!(912), None, None));
+    assert_eq!(waiting().await.len(), 1);
     std::fs::remove_dir_all(dir).expect("the test's own folder");
 }
 
