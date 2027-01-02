@@ -19,7 +19,7 @@ in the Windows app yet are marked so in the menus.
 
 ## In short
 
-- **Everything the Windows app can do,** in the way of the web, and easy for somebody who knows Open Dental: the same modules, words and colors.
+- **Everything the Windows app can do,** in the way of the web, and easy for somebody who knows Open Dental: the same modules and words.
 - **Runs in the practice,** beside the Windows app and on the same data. No cloud, and nothing is sent to anybody.
 - **Never touches the database.** Everything goes through the OpenPMS API, which checks each request.
 - **Keeps nothing about patients in the browser.**
