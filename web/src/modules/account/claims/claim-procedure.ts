@@ -207,6 +207,9 @@ export interface OfPayment {
 /** What a row can become by a payment. */
 export const paymentStatuses: ReadonlySet<Status> = new Set(["Received", "Supplemental", "Preauth", "CapClaim"]);
 
+/** What a payment doesn't take with it, in the words of the Windows app. */
+const beforePayment = "Change this in Edit Claim, before the payment.";
+
 export function rowHolds(
   window: Window,
   from: From,
@@ -257,7 +260,7 @@ export function rowHolds(
       isOnCheck ? { why: "It is attached to an insurance check." } : payment,
       writeOff,
     ),
-    status: isGiven ? "The payment gives it its status." : statusHold(window),
+    status: isGiven ? beforePayment : statusHold(window),
     noBill: Boolean(row.ClaimNum),
     provider: Boolean(row.ClaimNum) && isAttached && isOff(missing("ClaimProcClaimAttachedProvEdit")),
     paymentDay: isOnCheck,
@@ -267,9 +270,8 @@ export function rowHolds(
     writeOff: isReadHere || isOff(writeOff) || Boolean(ofPayment?.writeOffWhy),
     writeOffEst: isOff(writeOff),
     isOnCheck,
-    payPlan: isGiven ? "The payment gives it its plan." : undefined,
-    copayAndPercent:
-      ofPayment && "A payment doesn't change the overrides of copay and percentage. They are changed on the claim.",
+    payPlan: isGiven ? beforePayment : undefined,
+    copayAndPercent: ofPayment && beforePayment,
   };
 }
 

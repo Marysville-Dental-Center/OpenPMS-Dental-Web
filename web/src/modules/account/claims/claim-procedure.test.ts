@@ -187,8 +187,9 @@ test("a row of a payment: its status, its plan, copay and percentage aren't chan
   expect(rowHolds(stored, "claim", rights(), ofNew)).toMatchObject({
     save: {},
     delete: { why: "It is stored on the claim, and is deleted there." },
-    status: "The payment gives it its status.",
-    payPlan: "The payment gives it its plan.",
+    status: "Change this in Edit Claim, before the payment.",
+    payPlan: "Change this in Edit Claim, before the payment.",
+    copayAndPercent: "Change this in Edit Claim, before the payment.",
     writeOff: false,
   });
   expect(rowHolds(made, "claim", rights(), ofNew).delete).toEqual({});
