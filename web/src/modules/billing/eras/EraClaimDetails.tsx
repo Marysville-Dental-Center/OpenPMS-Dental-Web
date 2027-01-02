@@ -30,10 +30,10 @@ export function Table({
 }) {
   const look = (at: number) => (heads[at]?.isAmount ? tables.amount : undefined);
   return (
-    // biome-ignore lint/a11y/noNoninteractiveTabindex: where there is little room it is scrolled sideways with the keys
     <section
       className={heads[0]?.at ? `${tables.table} ${lines.lines}` : tables.table}
       aria-label={label}
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: where there is little room it is scrolled sideways with the keys
       tabIndex={0}
       data-scrolls-sideways={mayScroll || undefined}
     >
