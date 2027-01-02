@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The history of the patient's payor types, and the panel in which one is added or changed.
+// The history of the patient's payor types: a card of Family, and a panel beside other pages. One is added or changed in a panel.
 import { useCallback, useMemo, useState } from "react";
 import { ApiError } from "../../api/client";
 import type { Schemas } from "../../api/types";
@@ -10,7 +10,7 @@ import { useSidePanel } from "../../app/panel";
 import { troubleOf } from "../../app/problems";
 import { type Screen, useSave } from "../../app/saving";
 import { Bar } from "../../ui/Bar";
-import { Button } from "../../ui/Button";
+import { type Blocked, Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
 import { DateField } from "../../ui/DateField";
 import { useAsk } from "../../ui/Dialog";
@@ -197,13 +197,64 @@ function Edit(given: Given & { others: readonly PayorType[]; PayorTypeNum: numbe
   );
 }
 
-export function PayorTypes({ actions, ...given }: Given & { actions: CardActions }) {
-  const { PatNum, lists } = given;
-  const { open, close } = useSidePanel();
+function useHistory({ PatNum, lists }: Given) {
   const { name, inputs } = listOf(PatNum);
   const all = useApi(name, inputs, { old: { ...old, PatNum } });
   const others = all.data?.data.Items;
   const rows = useMemo(() => payorTypeRows(others ?? [], lists), [others, lists]);
+  return { rows, others, error: all.isError && !others ? all.error : null };
+}
+
+/** The list itself. `off`: why it is only shown. */
+function History({
+  rows,
+  others,
+  error,
+  onOpen,
+  off = {},
+}: ReturnType<typeof useHistory> & { onOpen: (row: PayorTypeRow) => void; off?: Blocked }) {
+  if (error) return <p>{`The payor types cannot be shown now. ${troubleOf(error).title}.`}</p>;
+  return (
+    <Grid
+      label="Payor types"
+      rows={rows}
+      columns={columns}
+      rowKey={rowKey}
+      {...(!off.why && { onOpen })}
+      note={noteOf}
+      menu={([row]) => (row ? [{ text: "Edit", icon: "edit", onSelect: () => onOpen(row), ...off }] : [])}
+      empty={others ? "No payor types." : "Loading..."}
+    />
+  );
+}
+
+/** From another page, as the Chart opens them in the Windows app. One that is added or changed takes the place of the list until it is closed. */
+export function PayorTypesPanel({ onClose, ...given }: Given & { onClose: () => void }) {
+  const history = useHistory(given);
+  const [at, setAt] = useState<number | "new" | null>(null);
+  const shared = { ...given, others: history.others ?? [], onClose: () => setAt(null) };
+  if (at === "new") return <Add {...shared} />;
+  if (at !== null) return <Edit {...shared} PayorTypeNum={at} />;
+  return (
+    <Panel
+      title="Payor types"
+      onClose={onClose}
+      buttons={
+        <Button icon="add" onPress={() => setAt("new")}>
+          Add
+        </Button>
+      }
+    >
+      <History {...history} onOpen={({ PayorTypeNum }) => setAt(PayorTypeNum)} />
+    </Panel>
+  );
+}
+
+export function PayorTypes({ actions, ...given }: Given & { actions: CardActions }) {
+  const { PatNum, lists } = given;
+  const { open, close } = useSidePanel();
+  const history = useHistory(given);
+  const { others } = history;
   const edit = useCallback(
     ({ PayorTypeNum }: PayorTypeRow) =>
       void open(
@@ -226,22 +277,9 @@ export function PayorTypes({ actions, ...given }: Given & { actions: CardActions
       icon="insurance"
       actions={<Actions of={actions} doing={{ Add: add }} more="More for payor types" />}
     >
-      {all.isError && !others ? (
-        <p>{`The payor types cannot be shown now. ${troubleOf(all.error).title}.`}</p>
-      ) : (
-        <div className={styles.whole}>
-          <Grid
-            label="Payor types"
-            rows={rows}
-            columns={columns}
-            rowKey={rowKey}
-            {...(!lists.isFamilyElsewhere && { onOpen: edit })}
-            note={noteOf}
-            menu={([row]) => (row ? [{ text: "Edit", icon: "edit", onSelect: () => edit(row), ...off }] : [])}
-            empty={others ? "No payor types." : "Loading..."}
-          />
-        </div>
-      )}
+      <div className={styles.whole}>
+        <History {...history} onOpen={edit} off={off} />
+      </div>
     </Card>
   );
 }

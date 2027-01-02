@@ -252,7 +252,7 @@ export function factsOf(chart: Chart, lists: Lists, today: Day): readonly Fact[]
 }
 
 /** Where a field is changed, as a double click on it opens in the Windows app. Nothing for what only counts. */
-export type InfoPlace = "medical" | "referrals" | "family" | "patient";
+export type InfoPlace = "medical" | "referrals" | "payors" | "family" | "patient";
 const ofMedical = new Set([
   "Premedicate",
   "Med Urgent",
@@ -266,8 +266,9 @@ const ofMedical = new Set([
 export function placeOfField(field: string): InfoPlace | null {
   if (ofMedical.has(field)) return "medical";
   if (field === "Referred From") return "referrals";
-  // The practice's own fields and the payor types are on the page Family.
-  if (field === "Payor Types" || field === "PatFields") return "family";
+  if (field === "Payor Types") return "payors";
+  // The practice's own fields are on the page Family.
+  if (field === "PatFields") return "family";
   return field === "Broken Appts" ? null : "patient";
 }
 

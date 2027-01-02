@@ -295,7 +295,7 @@ test("in Canada a lab fee is attached to the procedure beside it, and taken off 
 test("Patient Info: each field leads to where it is changed, and a masked birth date is shown on request", async () => {
   server.permissions = [...grants(), { PermType: "PatientDOBView" }, { PermType: "PatientEdit" }];
   server.lists = {
-    DisplayFields: ["Birthdate", "Broken Appts", "Med Urgent"].map((InternalName, ItemOrder) => ({
+    DisplayFields: ["Birthdate", "Broken Appts", "Med Urgent", "Payor Types"].map((InternalName, ItemOrder) => ({
       ...{
         DisplayFieldNum: ItemOrder + 1,
         Category: "ChartPatientInformation",
@@ -315,7 +315,11 @@ test("Patient Info: each field leads to where it is changed, and a masked birth 
   expect(bodies()).toEqual([{ Field: "Birthdate", Place: "ChartModule" }]);
   fireEvent.click(info.getByRole("button", { name: "Hide" }));
   info.getByText(/xx\/xx\/xxxx/);
-  fireEvent.click(info.getByRole("button", { name: "Med Urgent" }));
+  fireEvent.click(info.getByRole("button", { name: "Payor Types" }));
+  await panel("Payor types");
+  expect(location.pathname).toBe("/patients/912/chart");
+  fireEvent.click(within(await panel("Payor types")).getByRole("button", { name: "Close" }));
+  fireEvent.click(within(await panel("Patient Info")).getByRole("button", { name: "Med Urgent" }));
   await waitFor(() => expect(location.pathname).toBe("/patients/912/medical"));
 });
 

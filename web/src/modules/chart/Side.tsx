@@ -2,6 +2,7 @@
 // The treatment note and Patient Info: beside the teeth in short, and all of it in a panel.
 import { useRouter } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { Inside } from "../../app/Inside";
 import { useTell } from "../../app/notice";
 import { useSidePanel } from "../../app/panel";
 import { useOpenPanel } from "../../app/panels";
@@ -98,7 +99,7 @@ function useBirthdate(PatNum: number) {
 
 /** All fields that the practice has chosen, as in the Windows app: each leads to where it is changed. */
 export function InfoPanel({ live }: { live: Live }) {
-  const { close } = useSidePanel();
+  const { open, close } = useSidePanel();
   const { facts, treatment, PatNum } = useNow(live);
   const router = useRouter();
   const openPanel = useOpenPanel();
@@ -108,6 +109,13 @@ export function InfoPanel({ live }: { live: Live }) {
     medical: { onPress: () => router.history.push(`/patients/${PatNum}/medical`) },
     family: { onPress: () => router.history.push(`/patients/${PatNum}/family`) },
     referrals: { onPress: () => void openPanel("referrals-patient", { PatNum }, { comesBack: true }) },
+    payors: {
+      onPress: () =>
+        void open((done) => <Inside id="payor-types" PatNum={PatNum} onClose={done} />, {
+          name: `payor types of ${PatNum}`,
+          comesBack: true,
+        }),
+    },
     patient: {
       onPress: () => void openPanel("patient-edit", { PatNum }, { comesBack: true }),
       ...missing("PatientEdit"),

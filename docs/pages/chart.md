@@ -748,7 +748,7 @@ what the teeth were like follows from the rows that are there ([which procedures
 | Line of text below the chart | The same |
 | Grip at the corner; double click on it | The line between left and right; double click for the usual size |
 | Treatment note; saved when the mouse or cursor leaves | The pencil at the note, or **Treatment Note** in the head of the page, opens it beside the page; saved with **Save**. Nothing is saved by leaving: what isn't saved is asked about |
-| Patient Info, double click on a row | In the panel Patient Info the name of each field leads to its place: Medical, Referrals, Edit Patient, and for the practice's own fields and the payor types the page Family. Broken appointments are only counted. Medical facts and restrictions have the practice's color at their edge |
+| Patient Info, double click on a row | In the panel Patient Info the name of each field leads to its place: Medical, Referrals, Edit Patient, the payor types, and for the practice's own fields the page Family. Broken appointments are only counted. Medical facts and restrictions have the practice's color at their edge |
 | Right click > View DOB | **View DOB** at the field, where the birth date is masked. The audit trail says so |
 | Copying cells and rows (menu of every list) | `Ctrl+C` in the grid |
 
