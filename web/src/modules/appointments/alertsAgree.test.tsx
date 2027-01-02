@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // One patient with premedication, an urgent note, an allergy and a problem, as four kinds of users meet them: on the tile of the book, on its card, in
-// the panel and in the patient's header. What one of these says in words no other may call "not shown", and none may be silent where names are kept
-// from somebody: that would be taken for a patient without any.
+// the panel, in the patient's header, and on the patient's and the appointment's page opened afresh, where nothing has come from the book. What one
+// of these says in words no other may call "not shown", and none may be silent where names are kept from somebody: that would be taken for a patient
+// without any.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { Frame } from "../../app/Frame";
@@ -118,14 +119,17 @@ async function bookOf({ has, maySeeNames, ...more }: (typeof users)[keyof typeof
     if (!found) throw new Error("The patient isn't in the book");
     return found;
   });
-  return { tile, reads, PatNum: own?.PatNum ?? 0 };
+  /** The patient's row, for who may not read the names and comes by the address alone. */
+  const row = vi.fn(() => ({ status: 200, body: { PatNum: own?.PatNum, Premed: true, MedUrgNote: facts.note } }));
+  practice.instead.set(`/patients/${own?.PatNum}`, row);
+  return { tile, reads, row, PatNum: own?.PatNum ?? 0, AptNum: own?.AptNum ?? 0 };
 }
 
 test.each(Object.keys(users) as (keyof typeof users)[])(
-  "%s: tile, card, panel and header say the same",
+  "%s: tile, card, panel, header and the pages opened afresh say the same",
   async (who) => {
     const { maySeeNames } = users[who];
-    const { tile, reads, PatNum } = await bookOf(users[who]);
+    const { tile, reads, row, PatNum, AptNum } = await bookOf(users[who]);
     const said: Record<string, string> = {};
     /** Waits until the place has what belongs there: the rights, and the names where they are read. */
     const look = async (place: string, textOf: () => string | null | undefined, hasNames = false) => {
@@ -155,8 +159,25 @@ test.each(Object.keys(users) as (keyof typeof users)[])(
     const header = await screen.findByRole("region", { name: "Patient" });
     await look("header", () => within(header).getByText(facts.note).closest("section")?.textContent, true);
 
+    // All that came from the book was enough.
+    expect(row).not.toHaveBeenCalled();
+    // By the address, a reload, a new tab: nothing is there but what the page itself asks for.
+    for (const [place, address] of [
+      ["patient's appointments afresh", `/patients/${PatNum}/appointments`],
+      ["appointment's page afresh", `/appointments/${AptNum}`],
+    ] as const) {
+      cleanup();
+      history.replaceState(null, "", address);
+      render(<Frame />);
+      await look(place, () => screen.queryByText(facts.note)?.closest("section, main")?.textContent, true);
+    }
+    expect(row).toHaveBeenCalledTimes(maySeeNames ? 0 : 2);
+
     const places = Object.entries(said).map(([place, text]) => ({ place, ...reading(text) }));
-    expect(places.map(({ place }) => place)).toEqual(["tile", "card", "panel", "header"]);
+    expect(places.map(({ place }) => place)).toEqual([
+      ...["tile", "card", "panel", "header"],
+      ...["patient's appointments afresh", "appointment's page afresh"],
+    ]);
     for (const { place, says, denies } of places) {
       // What is urgent stands in words everywhere, and for everybody.
       expect([place, urgent.filter((one) => !says.includes(one))]).toEqual([place, []]);

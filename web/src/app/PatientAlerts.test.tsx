@@ -54,6 +54,8 @@ test("the entry for no allergies is none, by the practice's preference or by its
 
 let rights: string[];
 let isBroken = false;
+/** What the server says to `getPatient`, one after the other; the last one stays. */
+let row: { status: number; body: object }[];
 const asked: string[] = [];
 class Stream extends EventTarget {
   close() {}
@@ -61,6 +63,7 @@ class Stream extends EventTarget {
 beforeEach(() => {
   rights = ["ChartModule"];
   isBroken = false;
+  row = [{ status: 200, body: { PatNum: 912, Premed: true, MedUrgNote: note } }];
   asked.length = 0;
   vi.stubGlobal("EventSource", Stream);
   vi.stubGlobal("fetch", async (address: string) => {
@@ -90,6 +93,10 @@ beforeEach(() => {
         : isBroken
           ? say({ code: "internal", title: "", status: 500 }, 500)
           : say(history);
+    if (path === "/patients/912") {
+      const [now] = row.length > 1 ? row.splice(0, 1) : row;
+      return say(now?.body, now?.status);
+    }
     if (path === "/popups/ByFamily")
       return say({
         PatNum: 912,
@@ -123,17 +130,55 @@ test("they stand whole in the patient's header, with the popups; without room be
   expect(shown()).toHaveLength(3);
 });
 
-test("who may not read them isn't asked to try again: it says that they aren't shown, and nothing is asked for", async () => {
+const reads = () => asked.filter((one) => one === "/patients/912");
+const unshown = "Other alerts aren't shown to you";
+
+test("who may not read the names reads what is urgent from the patient's row, asked for once; until then it says that it looks", async () => {
   rights = ["FamilyModule", "AppointmentsModule"];
   start();
-  const words = await screen.findByText("Alerts aren't shown to you");
+  await screen.findByText("Looking for alerts...");
+  expect(screen.queryByText(/aren't shown/)).toBeNull();
+  const words = await screen.findByText(unshown);
   expect(words.title).toBe('You need the permission "Chart Module" or "Medical Info Viewed".');
-  expect(screen.queryByText(/couldn't be read/)).toBeNull();
+  expect(shown()).toEqual(["Premedicate", note]);
+  expect(screen.queryByText(/Looking for alerts|couldn't be read/)).toBeNull();
+  expect(reads()).toHaveLength(1);
   expect(asked).not.toContain("/chartmodules/912/HealthHistory");
-  cleanup();
+});
+
+test("nothing urgent: it says that the alerts aren't shown, and not that there are others", async () => {
+  rights = ["FamilyModule"];
+  row = [{ status: 200, body: { PatNum: 912, Premed: false, MedUrgNote: "" } }];
+  start();
+  await screen.findByText("Alerts aren't shown to you");
+  expect(shown()).toEqual([]);
+});
+
+test("the row that can't be read is said to be so, and is read again", async () => {
+  rights = ["AppointmentsModule"];
+  const [good] = row;
+  row = [{ status: 500, body: { code: "internal", title: "", status: 500 } }, good as (typeof row)[number]];
+  start();
+  const again = await screen.findByRole("button", { name: "Alerts couldn't be read: try again" });
+  expect(screen.queryByText(/aren't shown/)).toBeNull();
+  fireEvent.click(again);
+  await screen.findByText(unshown);
+  expect(shown()).toEqual(["Premedicate", note]);
+});
+
+test("who may not have the row either is told that they aren't shown, and not to try again", async () => {
+  rights = ["Setup"];
+  row = [{ status: 403, body: { code: "not_granted", title: "", status: 403 } }];
+  start();
+  await screen.findByText("Alerts aren't shown to you");
+  expect(screen.queryByText(/couldn't be read/)).toBeNull();
+});
+
+test("Medical Info Viewed is enough for all of them, and then the row isn't asked for", async () => {
   rights = ["MedicalInfoViewed"];
   start();
   await waitFor(() => expect(shown()).toHaveLength(3));
+  expect(reads()).toEqual([]);
 });
 
 test("so long that the page has no room: once it is scrolled each keeps its first line, and a press or its top shows them whole", async () => {

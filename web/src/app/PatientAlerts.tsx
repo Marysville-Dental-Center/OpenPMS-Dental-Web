@@ -2,13 +2,15 @@
 // What nobody may miss about a patient, on each of their pages: premedication, the urgent medical note, allergies, and the popups. It stands
 // there whole, at any width and size of letters: it takes the lines that it needs, and the header grows (docs/ui.md). It is never cut off, and never
 // a number. Where it is so long that a phone has no room for the page below, each keeps its first line while that page is scrolled.
+import { useLocation } from "@tanstack/react-router";
 import { Button } from "../ui/Button";
-import { alertsNotShown, othersNotShown, useMaySeeAlerts, useUrgentAlerts } from "./alertsShown";
+import { alertsNotShown, othersNotShown, useMaySeeAlerts, useUrgentAlerts, waitsFor } from "./alertsShown";
 import { useApi } from "./data";
 import { prefOf, useLists } from "./lists";
 import { noKnownAllergies, saysNoAllergies } from "./noAllergies";
 import styles from "./PatientAlerts.module.css";
 import { useOpenPanel } from "./panels";
+import { placeAt } from "./places";
 import { useLongAlerts } from "./useLongAlerts";
 import { useRoom } from "./useRoom";
 
@@ -61,26 +63,13 @@ const useHistory = (PatNum: number, isOn: boolean) =>
     { isOn, old: { types: ["patient.*", "patientnote.*", "allergy.*", "allergydef.*"], PatNum } },
   );
 
-/** In their place, for who may not read them. */
-export function AlertsNotShown({
-  className,
-  isBeside = false,
-}: {
-  className?: string | undefined /** Of some that do. */;
-  isBeside?: boolean;
-}) {
-  const { why } = useMaySeeAlerts();
-  return (
-    <span className={className} title={why}>
-      {isBeside ? othersNotShown : alertsNotShown}
-    </span>
-  );
-}
-
 /** The alerts of a patient as their header has them, for where they stand elsewhere. */
 export function useAlerts(PatNum: number | null) {
   const { maySee } = useMaySeeAlerts();
   const isAllowed = maySee === true;
+  const isRefused = maySee === false;
+  const place = useLocation({ select: ({ pathname }) => placeAt(pathname)?.place.id });
+  const urgent = useUrgentAlerts(PatNum, isRefused ? waitsFor(place) : null);
   const { data, error, isPending, refetch } = useHistory(PatNum ?? 0, isAllowed && PatNum !== null);
   // An answer that isn't one is none: "no alerts" is said by nobody who doesn't know it.
   const { lists } = useLists("Prefs");
@@ -89,12 +78,14 @@ export function useAlerts(PatNum: number | null) {
   const noProblem = numberOf("ProblemsIndicateNone");
   // No alert waits for the practice's preferences. Until they are there, an entry for none is known by its name alone.
   const read = data?.data?.Allergies ? data.data : null;
+  const isUnread = isAllowed && !read && (error !== null || !isPending);
+  const isFailed = isUnread || (isRefused && urgent.isFailed);
   return {
     isAllowed,
-    /** They are there or not: this person may not read them. */
-    isRefused: maySee === false,
-    /** `null`: not read, or not yet. */
-    alerts: read && alertsOf(read, noneNum),
+    /** As the header has them; for who may not read the names what is urgent, in words. `null`: not read, or not yet. */
+    alerts: isRefused ? urgent.alerts : read && alertsOf(read, noneNum),
+    /** What is urgent, where an answer on the page has it, until the others are read or where that fails. */
+    urgent: urgent.alerts ?? [],
     /** Somebody has entered that there are no known ones. */
     hasNoAllergies: read !== null && isWithoutAllergies(read, noneNum),
     /** By name. They are no alerts, and the header doesn't have them. */
@@ -104,18 +95,46 @@ export function useAlerts(PatNum: number | null) {
       ) ?? [],
     /** The last change to an allergy, a problem or a medication; a moment. That somebody went through them isn't stored. */
     lastChanged: read?.LastReviewed ?? null,
-    isFailed: isAllowed && !read && (error !== null || !isPending),
-    readAgain: () => void refetch(),
+    /** There can be others, which this person may not read. Not before it is known whether something is urgent. */
+    hasUnshown: isRefused && urgent.alerts !== null,
+    isFailed,
+    /** Neither there nor failed: silence would be taken for a patient without any. */
+    isLooking: !isFailed && (isRefused ? urgent.alerts === null : !read),
+    readAgain: () => (isRefused ? urgent.readAgain() : void refetch()),
   };
+}
+
+/** What stands beside the alerts, or in their place. */
+export function AlertsState({
+  of: { alerts, hasNoAllergies, hasUnshown, isFailed, isLooking, readAgain },
+  className,
+}: {
+  of: ReturnType<typeof useAlerts>;
+  className?: string | undefined;
+}) {
+  const { why } = useMaySeeAlerts();
+  if (isFailed)
+    return (
+      <Button kind="danger" icon="warning" onPress={readAgain}>
+        Alerts couldn't be read: try again
+      </Button>
+    );
+  if (isLooking) return <span className={className}>Looking for alerts...</span>;
+  if (hasNoAllergies) return <span className={className}>{noKnownAllergies}</span>;
+  if (!hasUnshown) return null;
+  return (
+    <span className={className} title={why}>
+      {alerts && alerts.length > 0 ? othersNotShown : alertsNotShown}
+    </span>
+  );
 }
 
 export function PatientAlerts({ PatNum, isSmall }: { PatNum: number; isSmall: boolean }) {
   const openPanel = useOpenPanel();
-  const { isAllowed, isRefused, alerts: read, hasNoAllergies, isFailed, readAgain } = useAlerts(PatNum);
+  const all = useAlerts(PatNum);
   const popups = useApi("listFamilyPopups", { Query: { PatNum } }).data?.data?.Items;
   const count = popups?.filter((one) => one.IsForPatient && !one.IsArchived && !one.IsOver).length ?? 0;
-  const urgent = useUrgentAlerts(isRefused ? PatNum : null);
-  const alerts: readonly Alert[] = read ?? urgent;
+  const alerts: readonly Alert[] = all.alerts ?? [];
   // 1: there is no room beside the name for all of them in one line, so they have lines of their own below it.
   const { step, box } = useRoom(1, `${isSmall} ${JSON.stringify(alerts)}`);
   const { isFolded, unfold } = useLongAlerts(box, alerts.length > 0);
@@ -126,21 +145,13 @@ export function PatientAlerts({ PatNum, isSmall }: { PatNum: number; isSmall: bo
       data-place={place}
     >
       <div ref={box} className={styles.box}>
-        {isFailed ? (
-          <Button kind="danger" icon="warning" onPress={readAgain}>
-            Alerts couldn't be read: try again
-          </Button>
-        ) : (
-          isAllowed && !read && <span className={styles.quiet}>Reading the alerts</span>
-        )}
         {alerts.map(({ name, text, short }) => (
           <p key={name} data-alert="">
             {name && <span className={styles.quiet}>{name}</span>}
             <strong>{isFolded && short ? short : text}</strong>
           </p>
         ))}
-        {isRefused && <AlertsNotShown className={styles.quiet} isBeside={urgent.length > 0} />}
-        {hasNoAllergies && <span className={styles.quiet}>{noKnownAllergies}</span>}
+        <AlertsState of={all} className={styles.quiet} />
       </div>
       {isFolded && (
         <Button kind="subtle" icon="down" iconOnly onPress={unfold}>

@@ -5,14 +5,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { Answer } from "../../../api/client";
-import { useUrgentAlerts } from "../../../app/alertsShown";
 import { CallButton } from "../../../app/call";
 import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
 import { isPrefOn, prefOf, useLists } from "../../../app/lists";
 import { NotRead } from "../../../app/NotRead";
-import { noKnownAllergies } from "../../../app/noAllergies";
-import { type Alert, AlertsNotShown, useAlerts } from "../../../app/PatientAlerts";
+import { AlertsState, useAlerts } from "../../../app/PatientAlerts";
 import { useSidePanel } from "../../../app/panel";
 import { type PanelProps, useOpenPanel } from "../../../app/panels";
 import { nameOf, usePatient } from "../../../app/patient";
@@ -86,10 +84,7 @@ function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
   const window = answer.data?.data;
   const appointment = window?.Appointment;
   const inDay = useDaysPatient(appointment?.PatNum);
-  const known: readonly Alert[] = useUrgentAlerts(appointment?.PatNum ?? null);
-  const { alerts, hasNoAllergies, problems, isAllowed, isRefused, isFailed, readAgain } = useAlerts(
-    appointment?.PatNum ?? null,
-  );
+  const all = useAlerts(appointment?.PatNum ?? null);
   const ready = useReadyCount(appointment?.PatNum ?? null, AptNum);
   if (!window || !appointment || !lists) {
     return (
@@ -239,33 +234,25 @@ function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
         {appointment.AptStatus === "Broken" && <Mark kind="danger">Broken</Mark>}
         {appointment.AptStatus === "Complete" && <Mark kind="good">Complete</Mark>}
         {/* The names are for those who may read them; others learn that there is something. */}
-        {!isAllowed && alertOf(inDay, false)?.mark === "+" && <Mark kind="danger">Medical alert</Mark>}
+        {!all.isAllowed && alertOf(inDay, false)?.mark === "+" && <Mark kind="danger">Medical alert</Mark>}
         {appointment.Priority === "ASAP" && <Mark kind="accent">ASAP</Mark>}
         {appointment.IsNewPatient && <Mark kind="accent">New patient</Mark>}
       </div>
-      {(isAllowed || isRefused || known.length > 0) && (
-        <div className={styles.alerts}>
-          {(alerts ?? known).map((one) => (
-            <p key={one.name} data-alert="">
-              {one.name && <span>{one.name}</span>}
-              <strong>{one.text}</strong>
-            </p>
-          ))}
-          {hasNoAllergies && <p>{noKnownAllergies}</p>}
-          {problems.length > 0 && (
-            <p>
-              <span>Problems</span>
-              {problems.join(", ")}
-            </p>
-          )}
-          {isRefused && <AlertsNotShown isBeside={known.length > 0} />}
-          {isFailed && (
-            <Button kind="danger" icon="warning" onPress={readAgain}>
-              Alerts couldn't be read: try again
-            </Button>
-          )}
-        </div>
-      )}
+      <div className={styles.alerts}>
+        {(all.alerts ?? all.urgent).map((one) => (
+          <p key={one.name} data-alert="">
+            {one.name && <span>{one.name}</span>}
+            <strong>{one.text}</strong>
+          </p>
+        ))}
+        {all.problems.length > 0 && (
+          <p>
+            <span>Problems</span>
+            {all.problems.join(", ")}
+          </p>
+        )}
+        <AlertsState of={all} />
+      </div>
       {!isNote && (
         <>
           <PickField
