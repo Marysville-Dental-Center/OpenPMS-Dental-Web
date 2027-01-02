@@ -3,7 +3,6 @@
 
 import { useState } from "react";
 import { useApi } from "../../../app/data";
-import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { useUnsaved } from "../../../app/panel";
 import { useRights } from "../../../app/rights";
@@ -13,10 +12,13 @@ import { Card } from "../../../ui/Card";
 import { ChoiceField, TextField } from "../../../ui/Field";
 import { Loading } from "../../../ui/States";
 import { faultText } from "../asking";
-import { codeOf } from "../codes";
+import { AddCode } from "../CodesField";
+import { codeOf, withCode } from "../codes";
 import { useTyping } from "../draft";
 import { preAuthOf } from "../lists/carrier";
+import { rowOf } from "../preferences/edit";
 import { SettingsPage } from "../preferences/SettingsPage";
+import type { Preferences } from "../preferences/usePreferences";
 import setup from "../Setup.module.css";
 import { type FollowUp, followUpFault, followUpOf, followUpTo } from "./clearing";
 import styles from "./Insurance.module.css";
@@ -33,7 +35,7 @@ export const Predeterminations = () => (
   <SettingsPage
     page={predeterminationPage}
     where="Setup > Family / Insurance"
-    actions={({ see }) => (
+    actions={(settings) => (
       <>
         <Card title="What happens" level={3}>
           <ol className={styles.steps}>
@@ -45,7 +47,7 @@ export const Predeterminations = () => (
             ))}
           </ol>
         </Card>
-        <Unknown typed={see.now("PredetCandidateCodes")} />
+        <Candidates settings={settings} />
       </>
     )}
   >
@@ -53,12 +55,26 @@ export const Predeterminations = () => (
   </SettingsPage>
 );
 
-/** They may stand there, but one should know. */
-function Unknown({ typed }: { typed: string }) {
-  const { lists } = useLists("ProcedureCodes");
-  const { unknown } = preAuthOf(typed, (code) => !lists || codeOf(lists.ProcedureCodes, code) !== undefined);
-  if (unknown.length === 0) return null;
-  return <p role="status">{`These procedure codes do not exist yet: ${unknown.join(", ")}.`}</p>;
+const candidates = "PredetCandidateCodes";
+
+/** One more for the list, and which of it don't exist: they may stand there, but one should know. */
+function Candidates({ settings: { lists, see, isLocked, change } }: { settings: Preferences }) {
+  const codes = lists?.ProcedureCodes ?? [];
+  const typed = see.now(candidates);
+  const { unknown } = preAuthOf(typed, (code) => !lists || codeOf(codes, code) !== undefined);
+  const row = rowOf(candidates);
+  return (
+    <>
+      {row && !isLocked && (
+        <AddCode
+          label="Add a candidate procedure code"
+          codes={codes}
+          onPick={(code) => void change(row, withCode(typed, code))}
+        />
+      )}
+      {unknown.length > 0 && <p role="status">{`These procedure codes do not exist yet: ${unknown.join(", ")}.`}</p>}
+    </>
+  );
 }
 
 /** The job of the server. It has its own permission, and is saved by itself. */
@@ -93,7 +109,8 @@ function Job({ number }: { number: number }) {
   if (answer.error) return <p role="alert">{faultText(answer.error)}</p>;
   if (!answer.data || (!tree.data && !tree.error)) return <Loading />;
   const settings = answer.data.data.Settings as Readonly<Record<string, unknown>>;
-  const lists = (tree.data?.data.Items ?? [])
+  const all = tree.data?.data.Items ?? [];
+  const lists = all
     .filter(({ IsArchived, DateType }) => !IsArchived && DateType === "None")
     .map(({ TaskListNum, Descript }) => ({ value: TaskListNum ?? 0, text: Descript ?? "" }))
     .toSorted((one, other) => one.text.localeCompare(other.text));
@@ -103,6 +120,8 @@ function Job({ number }: { number: number }) {
       settings={settings}
       etag={answer.data.etag}
       taskLists={lists}
+      // One that is archived or of a date isn't offered, but has its name.
+      nameOf={(list) => all.find(({ TaskListNum }) => TaskListNum === list)?.Descript || "A deleted task list"}
       onSaved={() => void answer.refetch()}
     />
   );
@@ -121,12 +140,14 @@ function Form({
   settings,
   etag,
   taskLists,
+  nameOf,
   onSaved,
 }: {
   number: number;
   settings: Readonly<Record<string, unknown>>;
   etag: string | null;
   taskLists: readonly { value: number; text: string }[];
+  nameOf: (taskList: number) => string;
   onSaved: () => void;
 }) {
   const { mine: draft, isChanged, set: put, newest, reset } = useTyping(followUpOf(settings));
@@ -173,7 +194,7 @@ function Form({
           choices={[
             { value: 0, text: "The front desk's (the server's default)" },
             ...taskLists,
-            ...(isThere ? [] : [{ value: draft.TaskListNum, text: "A deleted task list" }]),
+            ...(isThere ? [] : [{ value: draft.TaskListNum, text: nameOf(draft.TaskListNum) }]),
           ]}
           onChange={(TaskListNum) => set({ TaskListNum })}
         />

@@ -39,7 +39,7 @@ Delete: not while a plan uses it, or a provider has it as the default.
 
 ## Predeterminations
 
-`FormPredeterminationSetup`. Codes and quiet time are settings of the practice. The follow-up belongs to a job of the server and is saved by itself; what the job has beside it stays. Codes that the practice doesn't have may stand there, and the page says which.
+`FormPredeterminationSetup`. Codes and quiet time are settings of the practice. The follow-up belongs to a job of the server and is saved by itself; what the job has beside it stays. Codes that the practice doesn't have may stand there, and the page says which. One can be picked from the list of procedure codes. A task list that is archived keeps its name; one that is gone is called deleted.
 
 ## Insurance Blue Book
 

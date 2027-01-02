@@ -304,6 +304,18 @@ test("predeterminations: the settings of the practice, and those of the server b
   );
   fireEvent.change(screen.getByLabelText(/^Candidate procedure codes/), { target: { value: "EX501,EX999" } });
   await screen.findByText("These procedure codes do not exist yet: EX999.");
+  fireEvent.click(screen.getByRole("combobox", { name: "Add a candidate procedure code" }));
+  fireEvent.click(await screen.findByRole("option", { name: /EX504/ }));
+  await waitFor(() =>
+    expect(screen.getByLabelText<HTMLInputElement>(/^Candidate procedure codes/).value).toBe("EX501,EX999,EX504"),
+  );
   openAt("/setup/insurance/predeterminations", { has: ["Setup"] });
   await screen.findByText(/need the Workflow Setup permission/);
+});
+
+test("predeterminations: an archived task list keeps its name, one that is gone is called deleted", async () => {
+  const { routes } = openAt("/setup/insurance/predeterminations", { has: ["Setup", "WorkflowSetup"] });
+  routes["PUT /api/v1/workflow/jobs/{}"]?.(0, { Settings: { Task: { TaskListNum: 8804 } } });
+  await screen.findByRole("option", { name: "Made-up old list" });
+  expect(screen.queryByText("A deleted task list")).toBeNull();
 });
