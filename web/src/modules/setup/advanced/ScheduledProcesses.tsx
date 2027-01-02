@@ -3,13 +3,11 @@
 // what its check of insurance does with the answers.
 import type { Schemas } from "../../../api/types";
 import { useInPractice, useTimeAt } from "../../../app/clock";
-import { useApi } from "../../../app/data";
 import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
 import { useRights } from "../../../app/rights";
 import { useAsk } from "../../../ui/Dialog";
 import { timeText, useToday } from "../../../ui/dates";
-import { Mark } from "../../../ui/Mark";
 import { TimeField } from "../../../ui/TimeField";
 import { ifRead } from "../../../ui/wrong";
 import { EditList } from "../EditList";
@@ -21,6 +19,7 @@ import { RecordPanel } from "../RecordPanel";
 import styles from "../Setup.module.css";
 import { type Table, useTable } from "../table";
 import { useWhole } from "../whole";
+import { JobState, useJobs } from "./jobs";
 import { useMoment } from "./times";
 
 type Process = Required<Schemas["ScheduledProcess"]>;
@@ -55,15 +54,6 @@ export function processFault(
     : null;
 }
 
-const states: Partial<Record<Schemas["WorkflowRunState"], { text: string; kind: "plain" | "attention" | "danger" }>> = {
-  Queued: { text: "Waiting", kind: "plain" },
-  Running: { text: "Running", kind: "plain" },
-  Succeeded: { text: "Done", kind: "plain" },
-  PartlySucceeded: { text: "Done in part", kind: "attention" },
-  Failed: { text: "Failed", kind: "danger" },
-  Cancelled: { text: "Canceled", kind: "attention" },
-};
-
 /** Two of the choices only some servers follow, and name them among their features. */
 const ofSome = ["InsBatchVerifyCreateAdjustments", "InsBatchVerifyChangeInsHist"];
 export const verifyPage = (features: readonly string[] | undefined): Page => ({
@@ -80,15 +70,9 @@ export const verifyPage = (features: readonly string[] | undefined): Page => ({
 
 export function ScheduledProcesses() {
   const { rows, error, refetch } = useWhole("listScheduledProcesses", {}, { types: ["scheduledprocess.*"] });
-  const { missing, may, isKnown } = useRights();
+  const { missing } = useRights();
   // When a job ran last is the job's to say, for those who may see the jobs.
-  const jobs = useApi(
-    "listWorkflowJobs",
-    {},
-    { isOn: isKnown && may("WorkflowSetup"), old: { types: ["workflow.*"] } },
-  );
-  const parts = useApi("getCapabilities", {}).data?.data.Parts;
-  const features = parts?.flatMap(({ Resources }) => Resources).find(({ Path }) => Path === "/workflow/jobs")?.Features;
+  const { jobs, features } = useJobs();
   const { open, close } = useSidePanel();
   const { save, remove, isSaving } = useTable<"ScheduledProcessNum", Process>(table);
   const ask = useAsk();
@@ -101,7 +85,7 @@ export function ScheduledProcesses() {
   const readOnly = Boolean(allowed.needs || allowed.why);
   const minutesOf = ({ TimeToRun }: Process) => (TimeToRun ? inPractice(TimeToRun).minutes : null);
   const jobOf = ({ ScheduledAction }: Process) =>
-    jobs.data?.data.Items.find(({ JobType }) => JobType === actionOf(ScheduledAction)?.job);
+    jobs?.find(({ JobType }) => JobType === actionOf(ScheduledAction)?.job);
   const all = (rows ?? []).toSorted((one, other) => (minutesOf(one) ?? 0) - (minutesOf(other) ?? 0));
   const nameOf = (row: Process) => `${actionOf(row.ScheduledAction)?.text ?? row.ScheduledAction} at ${timeOf(row)}`;
   const timeOf = (row: Process) => {
@@ -208,12 +192,7 @@ export function ScheduledProcesses() {
               id: "state",
               head: "How it went",
               kind: "show",
-              show: (row) => {
-                const job = jobOf(row);
-                if (job && !job.Enabled) return <Mark kind="attention">Off in Workflow</Mark>;
-                const state = job?.LastRunState ? states[job.LastRunState] : undefined;
-                return state && <Mark kind={state.kind}>{state.text}</Mark>;
-              },
+              show: (row) => jobs && <JobState job={jobOf(row)} without="Not in Workflow" />,
             },
           ]}
           menu={(row) => [

@@ -20,6 +20,8 @@ import { EditList } from "../EditList";
 import { ListPage } from "../ListPage";
 import { hmsOf, minutesIn } from "../manage/timeRules";
 import { RecordPanel } from "../RecordPanel";
+import { JobState, useJobs } from "./jobs";
+import { useMoment } from "./times";
 
 type Hie = Required<Schemas["HieClinic"]>;
 interface Row {
@@ -61,11 +63,15 @@ export function HieSetup() {
   const { open, close } = useSidePanel();
   const { save, isSaving } = useSave("replaceHieClinics");
   const check = useSave("checkHieExportFolder");
+  const { jobs, features } = useJobs();
+  const moment = useMoment();
   const ask = useAsk();
   const allowed = missing("Setup");
   const readOnly = Boolean(allowed.needs || allowed.why);
   const all = (answer.data?.data.Items ?? []) as readonly Hie[];
   const of = (clinic: number) => all.find(({ ClinicNum }) => (ClinicNum ?? 0) === clinic);
+  const jobOf = ({ hie }: Row) =>
+    jobs?.find(({ JobType, Settings }) => JobType === "HieExport" && Settings["HieClinicNum"] === hie?.HieClinicNum);
   const rows: readonly Row[] = [
     ...(clinics?.isRestricted ? [] : [{ clinic: 0, name: "Practice", hie: of(0) }]),
     ...(clinics?.isOn && lists
@@ -119,11 +125,14 @@ export function HieSetup() {
     <ListPage
       title="HIE"
       where="Setup > Advanced Setup"
-      about="Summaries of care for a health information exchange. The server writes them into the folder at the time of the day."
+      about="Summaries of care for a health information exchange. The server writes them into the folder every 5 minutes for an hour, from the time of the day."
       isReady={lists !== undefined && answer.data !== undefined}
       error={error ?? answer.error}
       onRetry={() => void answer.refetch()}
     >
+      {features && !features.includes("HieExport") && (
+        <Bar kind="warning">This server doesn't export them yet: nothing is written until it does.</Bar>
+      )}
       <EditList<Row>
         label="HIE by clinic"
         rows={rows}
@@ -155,6 +164,24 @@ export function HieSetup() {
             kind: "show",
             show: ({ hie }) => hie && timeText(minutesIn(hie.TimeOfDayExportCCD) ?? 0),
           },
+          ...(jobs
+            ? [
+                {
+                  id: "last",
+                  head: "Time of Last Run",
+                  kind: "show" as const,
+                  isExtra: true,
+                  show: (row: Row) => moment(jobOf(row)?.LastRunAt),
+                },
+                {
+                  id: "state",
+                  head: "How it went",
+                  kind: "show" as const,
+                  show: (row: Row) =>
+                    row.hie?.IsEnabled && <JobState job={jobOf(row)} without="Its job is made shortly" />,
+                },
+              ]
+            : []),
         ]}
         menu={(row) => [{ text: readOnly ? "Open" : "Edit", onSelect: () => edit(row) }]}
       />

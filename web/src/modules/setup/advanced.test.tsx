@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Setup > Advanced Setup: what the server does at which time, whom it knows, and where files go.
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { expectNoAxeFaults } from "../../ui/testing";
 import { draftOf, hieFault } from "./advanced/Hie";
@@ -108,4 +108,27 @@ test("where the images are is said, and not changed here", async () => {
   expect(await screen.findByText(/In a folder/)).toBeTruthy();
   expect(await screen.findByLabelText("Export Path")).toBeTruthy();
   await expectNoAxeFaults();
+});
+
+test("who may see the jobs of Workflow sees how those of a setting went", async () => {
+  const job = (JobType: string, more: object) => ({ JobNum: 1, JobType, Enabled: true, Settings: {}, ...more });
+  const jobs = [
+    job("InsuranceCheck", { Enabled: false }),
+    job("HieExport", {
+      Settings: { HieClinicNum: 9901 },
+      LastRunAt: "2027-01-11T21:05:00-08:00",
+      LastRunState: "Failed",
+    }),
+  ];
+  const given = { has: ["Setup", "WorkflowSetup"] };
+  openAt("/setup/advanced/hie", given).routes["GET /api/v1/workflow/jobs"] = () => ({ Items: jobs, Next: null });
+  const row = (await screen.findByText("Failed")).closest("tr") as HTMLElement;
+  expect(within(row).getByText("01/11/2027 9:05 PM")).toBeTruthy();
+  cleanup();
+  openAt("/setup/advanced/scheduled-processes", given).routes["GET /api/v1/workflow/jobs"] = () => ({
+    Items: jobs,
+    Next: null,
+  });
+  expect(await screen.findByText("Off in Workflow")).toBeTruthy();
+  expect(screen.getByText("Not in Workflow")).toBeTruthy();
 });
