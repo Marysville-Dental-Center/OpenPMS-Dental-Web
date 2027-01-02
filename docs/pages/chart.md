@@ -261,6 +261,9 @@ usual columns are shown.
 Time, End Time, Length, Priority, Prognosis, Date TP, Date Entry, Quadrant, Abbr, Locked, HL7 Sent, Clinic, ClinicDesc, Attachment. The note stands below its row
 over the columns from the third on.
 
+A row of today has **Today**, bold, in place of its date, so that what belongs to this visit is found among the rows of years. The date shows when the mouse rests
+there, and it is what is copied, found by typing and printed. The Windows app has the date alone.
+
 **Rows** (`ChartModules.MakeProgNotes`). Colors are definitions of `ProgNoteColors` by place, text and background.
 
 | Kind | Description | Note | Color |

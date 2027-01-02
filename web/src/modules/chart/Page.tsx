@@ -127,7 +127,10 @@ export function Everything({
     () => filterOf(showing, { teeth, showsPlans, showsAutomatic: isAutomaticShown }),
     [showing, teeth, showsPlans, isAutomaticShown],
   );
-  const columns = useMemo(() => columnsOf(view, lists, isTouch || isUpright), [view, lists, isTouch, isUpright]);
+  const columns = useMemo(
+    () => columnsOf(view, lists, isTouch || isUpright, today),
+    [view, lists, isTouch, isUpright, today],
+  );
   const { all, byKey, lines } = useLines({ chart, rows, lists, today }, filter, columns, wanted);
 
   const plans = useMemo(() => (chart.TreatPlans ? currentPlans(chart) : null), [chart]);

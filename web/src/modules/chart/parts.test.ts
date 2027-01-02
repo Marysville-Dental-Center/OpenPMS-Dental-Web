@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Patient Info, planned appointments, treatment plans and columns. Expected from FillPtInfo, MakePlannedApt, SchedulingReleaseLogic,
 // FillGridTpProcs and DisplayFields of the Windows app.
+import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import type { Schemas } from "../../api/types";
 import { columnsOf, columnsOffered } from "./columns";
@@ -222,6 +223,16 @@ test("treatment plans: the active one first, its procedures by priority, tooth a
     planLines(plans.slice(0, count), lines, makeLists()).map((line) => line.heading ?? line.tooth);
   expect(teeth(1)).toEqual(["3", "14", "14", "2"]);
   expect(teeth(2)).toEqual(["Active", "3", "14", "14", "2", "Other", "2"]);
+});
+
+test("a row of today says so in a word, and its date stays what is copied and printed", () => {
+  const [date] = columnsOf(undefined, makeLists(), false, "2027-01-12");
+  const shownOn = (day: string) => {
+    const line = { day } as Parameters<NonNullable<typeof date>["text"]>[0];
+    return [renderToStaticMarkup(date?.show?.(line)), date?.hint?.(line), date?.text(line)];
+  };
+  expect(shownOn("2027-01-12")).toEqual(["<strong>Today</strong>", "01/12/2027", "01/12/2027"]);
+  expect(shownOn("2027-01-11")).toEqual(["01/11/2027", undefined, "01/11/2027"]);
 });
 
 test("columns: those of the view, or the usual ones", () => {

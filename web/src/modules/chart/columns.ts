@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The columns of the progress notes: those of the chart view, with its names, widths and order, or the usual ones.
-import { shortDate } from "../../ui/dates";
+import { createElement } from "react";
+import { type Day, shortDate } from "../../ui/dates";
 import type { Column } from "../../ui/grid/arrange";
 import { readMoney } from "../../ui/money";
 import type { ChartView, Lists } from "./lists";
@@ -78,8 +79,21 @@ const known: Readonly<Record<string, Known>> = {
 /** The widths are those of the Windows app, whose letters are smaller and stand nearer to the lines. */
 const roomy = (width: number): number => Math.round(width * 1.05 + 6);
 
+/**
+ * What is of this visit is found at once among the rows of years: the word and not only a color. Its date stays what is copied, found by typing and printed.
+ */
+const ofToday = (today: Day): Partial<Column<Line>> => ({
+  show: ({ day }) => (day === today ? createElement("strong", null, "Today") : shortDate(day)),
+  hint: ({ day }) => (day === today ? shortDate(day) : undefined),
+});
+
 /** `isNarrow`: only the most important ones show; the others can still be asked for at the head of the list. */
-export function columnsOf(view: ChartView | undefined, lists: Lists, isNarrow = false): readonly Column<Line>[] {
+export function columnsOf(
+  view: ChartView | undefined,
+  lists: Lists,
+  isNarrow = false,
+  today?: Day,
+): readonly Column<Line>[] {
   const own = view ? lists.fields.filter((field) => field.ChartViewNum === view.ChartViewNum) : [];
   const fields =
     own.length > 0
@@ -96,6 +110,7 @@ export function columnsOf(view: ChartView | undefined, lists: Lists, isNarrow = 
       head: Description || InternalName,
       width: isDescription ? 140 : roomy(Math.max(ColumnWidth || one.width, one.least ?? 0)),
       text: one.text,
+      ...(InternalName === "Date" && today && ofToday(today)),
       ...(one.align && { align: one.align }),
       ...(one.sortBy && { sortBy: one.sortBy }),
       ...(isDescription && { grow: 1 }),
