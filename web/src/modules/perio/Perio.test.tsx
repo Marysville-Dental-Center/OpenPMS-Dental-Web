@@ -386,3 +386,17 @@ test("Add pressed again makes no second exam: an empty one of today is told, and
   await act(async () => void fireEvent.click(await screen.findByRole("button", { name: "Add another" })));
   await waitFor(() => expect(made()).toHaveLength(2));
 });
+
+test("an exam that goes on says where, and one press begins at the first tooth", async () => {
+  known.exams = [exam(2, "2026-12-31", [reading("Probing", 1, 3, 2, 3), reading("Probing", 2, 3, 2, 3)])];
+  await open();
+  expect(title()).toContain("Goes on at Tooth 3, facial");
+  await expectNoAxeFaults();
+  await press("Begin at tooth 1");
+  expect(title()).not.toContain("Goes on");
+  expect(cursor()?.getAttribute("aria-label")).toBe("Probing, tooth 1, facial, distal, 3");
+  key("5");
+  expect(cursor()?.getAttribute("aria-label")).toBe("Probing, tooth 1, facial, middle, 2");
+  // It stays, so that nothing moves below the hand.
+  expect(screen.getByRole("button", { name: "Begin at tooth 1" })).toBeTruthy();
+});

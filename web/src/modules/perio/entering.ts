@@ -8,6 +8,7 @@ import {
   type Flag,
   flags,
   marksAt,
+  noChart,
   numberAt,
   type Reading,
   readingOf,
@@ -66,6 +67,8 @@ export interface Entering {
   readonly changed: readonly Changed[];
   /** What Undo goes back to, the last one at the end. */
   readonly before: readonly Before[];
+  /** It was begun another time, and goes on after its last number. */
+  readonly isResumed?: boolean;
 }
 
 const wayOf = ({ options, direction, chosen, skipped }: Entering): Way => ({
@@ -109,7 +112,13 @@ function afterLast(first: Entering): Entering {
     now = moved(now);
     if (hasNumber(now)) last = now;
   }
-  return isAtEnd(last) ? first : moved(last);
+  return isAtEnd(last) ? first : { ...moved(last), isResumed: true };
+}
+
+/** Where an exam begins that nobody has typed into. */
+export function toFirst(now: Entering): Entering {
+  const { cells, direction, chosen } = opened(noChart, now.skipped, now.options, now.canEdit);
+  return { ...now, cells, direction, chosen, teeth: [], isTenDown: false };
 }
 
 /** The same exam with what somebody else has saved in it, while nothing of one's own waits. The cursor stays. */

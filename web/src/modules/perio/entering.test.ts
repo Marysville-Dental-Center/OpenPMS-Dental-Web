@@ -12,6 +12,7 @@ import {
   opened,
   renewed,
   skipsAsked,
+  toFirst,
   toothClicked,
   usualOptions,
   withOptions,
@@ -277,6 +278,10 @@ test("an exam that was left halfway goes on after its last number, and a full on
   const again = opened(begun.chart, [1], usualOptions, true);
   expect(again.cells).toEqual([at("Probing", 3, "MB")]);
   expect(numbersBefore(again)).toEqual([4, 3, 2]);
+  expect(again.isResumed).toBe(true);
+  expect(begun.isResumed).toBeUndefined();
+  // And back to where a new one begins: the first tooth that isn't skipped.
+  expect(toFirst(again)).toMatchObject({ cells: [at("Probing", 2, "DB")], direction: "Left", chart: begun.chart });
   // Over to the other side: also the direction is the one of there.
   const over = press(clicked(press(fresh(), "3"), at("Probing", 16, "ML")), "5");
   const back = opened(over.chart, [], usualOptions, true);

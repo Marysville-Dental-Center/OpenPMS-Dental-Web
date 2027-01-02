@@ -24,7 +24,7 @@ import { AdvanceSequence, ExamNotes, Exams, Index, NumberPad, NumbersInRed, Plaq
 import { allReadings } from "./chart";
 import { useClosing } from "./closing";
 import type { Entering } from "./entering";
-import { isAtEnd, skipsAsked } from "./entering";
+import { isAtEnd, skipsAsked, toFirst } from "./entering";
 import { numberOf } from "./exams";
 import type { Drawn } from "./graphical/scene";
 import { bindingsOf, spaceBar } from "./keys";
@@ -32,7 +32,7 @@ import { EditPerioDate, RedPanel } from "./Panels";
 import styles from "./Perio.module.css";
 import { PerioGrid } from "./PerioGrid";
 import { type Content, NoPicture, pictureOf, pngOf } from "./picture";
-import { placeName } from "./places";
+import { isSame, placeName, toothName, toothOf } from "./places";
 import type { Settings } from "./settings";
 import { type Done, type Perio as Everything, usePerio } from "./usePerio";
 import { roomFor, rowsShown, teethOf, termOf } from "./view";
@@ -364,6 +364,9 @@ function Page({ perio, settings }: { perio: Everything; settings: Settings }) {
         ? `${teeth} ${teeth === 1 ? "tooth" : "teeth"} selected`
         : cell && placeName(cell, settings.numbering);
   const atEnd = !isGraphical && entering !== null && isAtEnd(entering);
+  // The button stays as long as the exam is shown, so that nothing moves below a hand that types.
+  const begin = !isGraphical && entering?.isResumed && entering.canEdit ? toFirst(entering).cells[0] : undefined;
+  const goesOn = begin && cell && count === 1 && entering?.before.length === 0 && !isSame(begin, cell);
   const saved = now.isSaving
     ? "saving"
     : now.savedAt !== null && !trouble
@@ -420,13 +423,27 @@ function Page({ perio, settings }: { perio: Everything; settings: Settings }) {
         title="Perio Chart"
         about={
           <output>
-            {[!isGraphical && where, atEnd && "last place: another number replaces this one", saved]
+            {[
+              !isGraphical && (goesOn ? `Goes on at ${where}` : where),
+              atEnd && "last place: another number replaces this one",
+              saved,
+            ]
               .filter(Boolean)
               .join(" · ")}
           </output>
         }
         actions={
           <>
+            {begin && (
+              <Button
+                onPress={() => {
+                  change(toFirst);
+                  toChart();
+                }}
+              >
+                {`Begin at tooth ${toothName(toothOf(begin), settings.numbering)}`}
+              </Button>
+            )}
             {others.map((action) => (
               <Button
                 key={action.name}

@@ -159,7 +159,7 @@ Another exam, or Add, doesn't come before the numbers are saved. A colleague's n
 - **The marks** in the card Index are buttons too.
 - **The rows grow** with the window. Two earlier exams always have room, up to five where the window is high; then the chart is scrolled. Where it isn't wide enough, or a panel is
   open, the cards go below the chart.
-- **An exam that was left halfway goes on after its last number.** The old window begins at the first tooth each time, where the next numbers take the place of those that are there.
+- **An exam that was left halfway goes on after its last number.** The title says so, "Goes on at Tooth 25, facial", and **Begin at tooth 1** leads to the first tooth that isn't skipped. The old window begins there each time, where the next numbers take the place of those that are there.
 - **At the last place** the cursor stays, as in the old window, and another number replaces the one there. The line beside the title says so.
 - **The pad's first line** is large: the tooth and side where one is, the last three numbers, and Undo.
 - **On a tablet** a number pad stands beside the chart: 0 to 9, 10, back, and the four marks. Where the chart has the whole width, as on a tablet that is held upright, the pad stays at the
