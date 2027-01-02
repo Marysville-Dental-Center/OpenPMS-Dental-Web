@@ -51,7 +51,7 @@ export interface PickManyFieldProps<T extends string | number> extends Shared<T>
   things: string;
 }
 
-/** With more than so many there is a search. */
+/** With more than so many there is a search from the beginning. In a shorter list it comes with the first letter that somebody types. */
 const many = 8;
 
 /** One of a list. */
@@ -240,8 +240,14 @@ const wordsOf = (text: string) =>
     .split(/[^\p{L}\d]+/u)
     .filter(Boolean);
 
-const beginsWith = ({ text, short }: Choice<string | number>, letter: string) =>
-  [short, text].some((one) => one?.toLowerCase().startsWith(letter.toLowerCase()));
+/** Of those that were found, the one whose name begins with what was typed goes before one that has it in a later word. */
+const nearest = (found: readonly Choice<string | number>[], typed: string): number =>
+  Math.max(
+    0,
+    found.findIndex(({ text, short }) =>
+      [short, text].some((one) => one?.toLowerCase().startsWith(typed.trim().toLowerCase())),
+    ),
+  );
 
 function List<T extends string | number>({
   label,
@@ -271,21 +277,30 @@ function List<T extends string | number>({
   const [isAll, setAll] = useState(false);
   const there = choices.filter((choice) => isAll || !choice.isHidden || isOn(choice));
   const hasHidden = there.length < choices.length;
+  const [typed, setTyped] = useState(first);
+  // All letters of a name count together, in a short list too: one by one "lat" would go from Latex on to what begins with A.
+  const [isTyping, setTyping] = useState(first !== "");
   // All of them: the search doesn't come and go with the hidden ones.
-  const hasSearch = search !== undefined || choices.length > many;
-  const [typed, setTyped] = useState(hasSearch ? first : "");
+  const hasSearch = search !== undefined || choices.length > many || isTyping;
+  const foundBy = (text: string) => {
+    const words = wordsOf(text);
+    return there.filter((choice) => {
+      if (search) return true;
+      // Signs alone are no words: they have to stand in the name.
+      if (words.length === 0) return `${choice.short ?? ""} ${choice.text}`.includes(text.trim());
+      const own = wordsOf(`${choice.short ?? ""} ${choice.text}`);
+      return words.every((word) => own.some((one) => one.startsWith(word)));
+    });
+  };
   const asked = wordsOf(typed);
-  const found = there.filter((choice) => {
-    if (search) return true;
-    const own = wordsOf(`${choice.short ?? ""} ${choice.text}`);
-    return asked.every((word) => own.some((one) => one.startsWith(word)));
-  });
-  const [active, setActive] = useState(() =>
-    Math.max(0, first && !hasSearch ? found.findIndex((one) => beginsWith(one, first)) : found.findIndex(isOn)),
-  );
+  const found = foundBy(typed);
+  const markFor = (text: string) => (search || text.trim() === "" ? 0 : nearest(foundBy(text), text));
+  const [active, setActive] = useState(() => (first ? markFor(first) : Math.max(0, found.findIndex(isOn))));
   const now = Math.min(active, found.length - 1);
 
-  useEffect(() => begin.current?.focus(), []);
+  // Also when the search comes with the first letter.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another one has the focus then
+  useEffect(() => begin.current?.focus(), [hasSearch]);
   const onType = useRef(search?.onType);
   onType.current = search?.onType;
   useEffect(() => {
@@ -324,8 +339,9 @@ function List<T extends string | number>({
       if (search && !search.isCurrent) isWaiting.current = true;
       else if (choice) onPick(choice, onClose);
     } else if (!hasSearch && isLetter(event)) {
-      const by = [...found.slice(now + 1), ...found.slice(0, now + 1)].find((one) => beginsWith(one, event.key));
-      if (by) setActive(found.indexOf(by));
+      setTyping(true);
+      setTyped(event.key);
+      setActive(markFor(event.key));
     } else return;
     event.preventDefault();
     event.stopPropagation();
@@ -361,7 +377,7 @@ function List<T extends string | number>({
             value={typed}
             onChange={(event) => {
               setTyped(event.target.value);
-              setActive(0);
+              setActive(markFor(event.target.value));
               isWaiting.current = false;
               search?.onType(event.target.value);
             }}

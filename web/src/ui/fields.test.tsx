@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The fields whose lists open below them.
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { type ComponentProps, useState } from "react";
-import { beforeEach, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { ColorField } from "./ColorField";
 import { DateField } from "./DateField";
 import { DateTimeField } from "./DateTimeField";
@@ -68,6 +68,93 @@ test("one of a list: by mouse, by arrow and by letter; the hidden ones on demand
   key("ArrowDown");
   key("Escape");
   expect(screen.queryByRole("listbox")).toBeNull();
+});
+
+// No letter chooses a name that doesn't have what was typed: that name, or nothing. In a short list and in a long one.
+describe.each([0, 12])("a name that is typed, in a list with %i more", (more) => {
+  const list = (...texts: string[]) =>
+    [...texts, ...Array.from({ length: more }, (_, at) => `Sample ${at}`)].map((text, at) => ({
+      value: at + 10,
+      text,
+    }));
+  const some = list("Anesthetic", "Codeine", "Latex", "Lanolin", "Old rows, latex", "Penicillin");
+  const show = (choices = some) => {
+    render(<One choices={choices} value={null} />);
+    act(() => field().focus());
+  };
+  const search = () => screen.getByRole("combobox", { name: "Search Provider" }) as HTMLInputElement;
+  /** As it comes from the keys: the first letter opens the list, and the others go to the search. */
+  const type = (letters: string) => {
+    key(letters[0] as string);
+    for (let length = 2; length <= letters.length; length++)
+      fireEvent.change(search(), { target: { value: letters.slice(0, length) } });
+  };
+  /** The one that a screen reader is told of. */
+  const marked = () => {
+    const id = document.activeElement?.getAttribute("aria-activedescendant");
+    return id ? document.getElementById(id)?.textContent : undefined;
+  };
+
+  test("is that name: its later letters don't lead to another one", async () => {
+    show();
+    type("lat");
+    expect(document.activeElement).toBe(search());
+    expect(search().value).toBe("lat");
+    // Its name begins so. The other has it in a later word.
+    expect(marked()).toBe("Latex");
+    expect(names()).toEqual(["Latex", "Old rows, latex"]);
+    await expectNoAxeFaults();
+    key("Enter");
+    expect(change.mock.calls).toEqual([[12]]);
+    expect(document.activeElement).toBe(field());
+  });
+
+  test("two that begin alike are both there, and the arrows go on from the marked one", () => {
+    show();
+    type("la");
+    expect(names()).toEqual(["Latex", "Lanolin", "Old rows, latex"]);
+    expect(marked()).toBe("Latex");
+    key("ArrowDown");
+    expect(marked()).toBe("Lanolin");
+    key("Enter");
+    expect(change.mock.calls).toEqual([[13]]);
+  });
+
+  test("one whose name begins so is marked before one that stands above it", () => {
+    show(list("Dust, latex", "Latex"));
+    type("l");
+    expect(marked()).toBe("Latex");
+  });
+
+  test("what isn't there marks nobody, Enter takes nobody, and it is said; with a letter less it is there again", () => {
+    show();
+    for (const letters of ["lax", "z", "?"]) {
+      type(letters);
+      expect(marked()).toBeUndefined();
+      expect(screen.getByRole("status").textContent).toBe("Nothing found.");
+      key("Enter");
+      expect(screen.getByRole("listbox")).toBeTruthy();
+      key("Escape");
+    }
+    type("lax");
+    fireEvent.change(search(), { target: { value: "la" } });
+    expect(marked()).toBe("Latex");
+    key("Escape");
+    expect(change).not.toHaveBeenCalled();
+  });
+});
+
+test("a short list that was opened by mouse: no search until somebody types, and then the name that was typed", () => {
+  const choices = ["Anesthetic", "Latex"].map((text, value) => ({ value, text }));
+  render(<One choices={choices} value={null} />);
+  fireEvent.click(field());
+  expect(screen.queryByRole("combobox", { name: "Search Provider" })).toBeNull();
+  key("l");
+  const search = screen.getByRole("combobox", { name: "Search Provider" });
+  expect(document.activeElement).toBe(search);
+  fireEvent.change(search, { target: { value: "lat" } });
+  key("Enter");
+  expect(change.mock.calls).toEqual([[1]]);
 });
 
 test("who may only read doesn't open it", () => {
