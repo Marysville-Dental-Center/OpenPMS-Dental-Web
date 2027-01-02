@@ -88,27 +88,36 @@ export function PatientProvider({ children, asksFirst = false }: { children: Rea
     );
   }, []);
 
-  /** On a patient's page the address changes too, and the module stays. */
+  /** Where a patient's page goes with another one: the address changes, and the module stays. Null: the page stays as it is. */
+  const addressWith = useCallback((next: number | null): string | null => {
+    const from = inAddress(now.current.path);
+    if (from === null || from === next) return null;
+    return next === null ? "/" : now.current.path.replace(/^\/patients\/\d+/, `/patients/${next}`);
+  }, []);
+  /** `isAsked`: about what isn't saved somebody was asked already, so the router doesn't ask once more. */
   const show = useCallback(
-    (next: number | null) => {
+    (next: number | null, isAsked = false) => {
+      const address = addressWith(next);
       if (next !== null) letIn(next);
       take(next);
-      const from = inAddress(now.current.path);
-      if (from === null || from === next) return;
+      if (address === null) return;
+      const options = isAsked ? { ignoreBlocker: true } : undefined;
       // Back would lead to whom one may not see.
-      if (next === null) router.history.replace("/");
-      else router.history.push(now.current.path.replace(/^\/patients\/\d+/, `/patients/${next}`));
+      if (next === null) router.history.replace(address, undefined, options);
+      else router.history.push(address, undefined, options);
     },
-    [router, take, letIn],
+    [router, take, letIn, addressWith],
   );
 
+  /** One question, where something isn't saved. Before it is answered nothing changes, neither here nor in the other windows. */
   const select = useCallback(
     async (next: number | null) => {
-      if (next !== now.current.PatNum && inAddress(now.current.path) !== null && !(await mayLeave())) return;
-      show(next);
+      const address = addressWith(next);
+      if (address !== null && !(await mayLeave(address))) return;
+      show(next, true);
       if (now.current.follows) channel.current?.postMessage({ PatNum: next } satisfies Said);
     },
-    [mayLeave, show],
+    [mayLeave, show, addressWith],
   );
 
   // A link, the button Back or a bookmark led to another patient.

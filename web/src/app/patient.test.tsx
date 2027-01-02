@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { createMemoryHistory, createRootRoute, createRouter, RouterProvider, useBlocker } from "@tanstack/react-router";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, test } from "vitest";
 import { AskProvider } from "../ui/Dialog";
-import { SidePanelProvider } from "./panel";
+import { SidePanelProvider, useSidePanel, useUnsaved } from "./panel";
 import { PatientProvider, usePatient } from "./patient";
 
 beforeEach(cleanup);
@@ -14,13 +14,24 @@ function Who() {
   return <p>{selected.PatNum ?? "nobody"}</p>;
 }
 
-async function start(address: string) {
+/** A form with something typed, in a frame that asks before one leaves it, as the Shell does. */
+function Typed() {
+  const { mayLeave } = useSidePanel();
+  useUnsaved(true);
+  useBlocker({
+    shouldBlockFn: async ({ current, next }) => current.pathname !== next.pathname && !(await mayLeave(next.pathname)),
+  });
+  return null;
+}
+
+async function start(address: string, isTyped = false) {
   const root = createRootRoute({
     component: () => (
       <AskProvider>
         <SidePanelProvider>
           <PatientProvider>
             <Who />
+            {isTyped && <Typed />}
           </PatientProvider>
         </SidePanelProvider>
       </AskProvider>
@@ -77,5 +88,44 @@ test("a page holds the window at its patient only as long as it is there; what a
   act(() => selected.setFollows(false));
   expect(window.name).not.toBe("");
   act(() => selected.setFollows(true));
+  other.close();
+});
+
+const question = () => screen.findByRole("dialog");
+const answer = (name: string) => act(async () => void fireEvent.click(screen.getByRole("button", { name })));
+/** What the other windows hear. */
+const otherWindow = () => {
+  const heard: unknown[] = [];
+  const channel = new BroadcastChannel("openpms-patient");
+  channel.onmessage = ({ data }) => "PatNum" in data && heard.push(data.PatNum);
+  return { heard, close: () => channel.close() };
+};
+/** Long enough for a second question, and for the other window to hear. */
+const aMoment = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+test("something isn't saved: who leaves it for another patient is asked once, and then the other windows go along", async () => {
+  const router = await start("/patients/912/chart", true);
+  const other = otherWindow();
+  act(() => void selected.select(913));
+  await question();
+  await answer("Leave without saving");
+  await aMoment();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(router.history.location.pathname).toBe("/patients/913/chart");
+  expect(selected.PatNum).toBe(913);
+  expect(other.heard).toEqual([913]);
+  other.close();
+});
+
+test("who stays keeps the patient, here and in the other windows", async () => {
+  const router = await start("/patients/912/chart", true);
+  const other = otherWindow();
+  act(() => void selected.select(913));
+  await question();
+  await answer("Stay");
+  await aMoment();
+  expect(router.history.location.pathname).toBe("/patients/912/chart");
+  expect(selected.PatNum).toBe(912);
+  expect(other.heard).toEqual([]);
   other.close();
 });
