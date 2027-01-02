@@ -204,12 +204,27 @@ test("a claim that an earlier check has paid: the ERA counts as finalized, and i
   });
   await claims();
   const button = screen.getByRole("button", { name: "Finalize Payment" });
-  await waitFor(() => expect(of("GET /claims/501/Edit").length).toBeGreaterThan(0));
   expect(button.getAttribute("aria-disabled")).not.toBe("true");
   press("Finalize Payment");
   const question = await screen.findByRole("dialog", { name: "Finalize the payment anyway?" });
   press("Yes", question);
   await waitFor(() => expect(of("POST /etranss/700/Finalize")).toHaveLength(1));
+});
+
+test("an ERA that counts as finalized reads its claims only when it is to be finalized again", async () => {
+  const { of } = open(one, {
+    has,
+    instead: (asked) => {
+      const answer = received(7)(asked);
+      return asked.name === "GET /etranss/700/Era" ? { ...answer, Summary: { Status: "Finalized" } } : answer;
+    },
+  });
+  await claims();
+  await expectNoAxeFaults();
+  expect(of("GET /claims/501/Edit")).toHaveLength(0);
+  press("Finalize Payment");
+  await screen.findByText("What was entered is on a payment already; there is nothing to finalize.");
+  expect(of("POST /etranss/700/Finalize")).toHaveLength(0);
 });
 
 test("money that was typed since the ERA was finalized goes on a payment of its number only after a question", async () => {

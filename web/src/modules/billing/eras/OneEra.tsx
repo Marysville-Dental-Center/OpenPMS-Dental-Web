@@ -116,11 +116,14 @@ const entered: Record<rules.Entered, { text: string; kind: MarkKind }> = {
   unmatched: { text: "No match", kind: "danger" },
 };
 
-/** Looked at where the server would finalize it: the button is closed when a new payment would have nothing on it. */
+/**
+ * Looked at where the server would finalize it: the button is closed when a new payment would have nothing on it. Of an ERA that counts as finalized all
+ * claims would be read, as nothing is left on any: that waits until somebody presses the button.
+ */
 function useIsNothingLeft(era: rules.Era, claims: readonly rules.EraClaim[]): boolean {
   const { missing } = useRights();
   const [found, setFound] = useState<{ of: unknown; is: boolean }>();
-  const isOpen = rules.finalizeOff(era) === null;
+  const isOpen = rules.finalizeOff(era) === null && !rules.countsAsFinalized(era);
   // biome-ignore lint/correctness/useExhaustiveDependencies: what somebody may do stays as it is while the page is open
   useEffect(() => {
     let isGone = false;
