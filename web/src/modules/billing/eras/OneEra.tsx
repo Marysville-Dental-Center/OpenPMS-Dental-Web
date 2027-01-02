@@ -248,6 +248,7 @@ function Shown({
         <Card title="Provider Adjustments" isFlush>
           <Table
             label="Adjustments beside the claims"
+            mayScroll
             heads={[
               { text: "NPI" },
               { text: "FiscalPeriod" },

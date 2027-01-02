@@ -6,6 +6,18 @@
   max-width: 44rem;
 }
 
+/* A long name of a procedure takes more lines, as a button alone would not. */
+.lines table tr > [data-at="name"] {
+  white-space: normal;
+}
+
+.lines table tr > [data-at="name"] button {
+  justify-content: start;
+  max-width: 100%;
+  text-align: start;
+  white-space: normal;
+}
+
 @container (max-width: 44rem) {
   .lines table,
   .lines thead,
@@ -61,14 +73,6 @@
 
   .lines table tr > [data-at="name"] {
     grid-column: 12 / span 5;
-  }
-
-  /* A long name of a procedure takes more lines, as a button alone would not. */
-  .lines table tr > [data-at="name"] button {
-    justify-content: start;
-    max-width: 100%;
-    text-align: start;
-    white-space: normal;
   }
 
   /* The payer's table has neither a provider nor a tooth */

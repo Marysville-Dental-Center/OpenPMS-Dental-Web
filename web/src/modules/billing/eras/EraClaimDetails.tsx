@@ -17,6 +17,7 @@ export function Table({
   heads,
   rows,
   foot,
+  mayScroll = false,
 }: {
   /** For those who hear the page, and who scroll it sideways with the keys. */
   label: string;
@@ -24,11 +25,18 @@ export function Table({
   heads: readonly { text: string; isAmount?: boolean; at?: string }[];
   rows: readonly { key: string | number; cells: readonly string[]; isMarked?: boolean }[];
   foot?: readonly string[];
+  /** One with many columns, beside an open panel: it is scrolled in itself. */
+  mayScroll?: boolean;
 }) {
   const look = (at: number) => (heads[at]?.isAmount ? tables.amount : undefined);
   return (
     // biome-ignore lint/a11y/noNoninteractiveTabindex: where there is little room it is scrolled sideways with the keys
-    <section className={heads[0]?.at ? `${tables.table} ${lines.lines}` : tables.table} aria-label={label} tabIndex={0}>
+    <section
+      className={heads[0]?.at ? `${tables.table} ${lines.lines}` : tables.table}
+      aria-label={label}
+      tabIndex={0}
+      data-scrolls-sideways={mayScroll || undefined}
+    >
       <table>
         <thead>
           <tr>
