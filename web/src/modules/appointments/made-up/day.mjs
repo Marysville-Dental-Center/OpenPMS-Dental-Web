@@ -313,9 +313,12 @@ const mark = (one) => {
   one.ETag = `"${version}"`;
 };
 
+const weekdayOf = (day) => new Date(`${day}T00:00:00Z`).getUTCDay();
+/** On weekends, but not today: the look at the pages opens today's visits, on whichever day it runs. */
+const isClosed = (day) => [0, 6].includes(weekdayOf(day)) && day !== now().day;
+
 function makeDay(day, patients) {
-  const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
-  if (weekday === 0 || weekday === 6) return [];
+  if (isClosed(day)) return [];
   const roll = dice(day);
   const first = (Date.parse(`${day}T00:00:00Z`) / 86_400_000) * 100;
   const all = [];
@@ -429,7 +432,7 @@ const dayOf = (day, patients) => {
 /** The blockouts of each day, as they were changed since the start. */
 const blockouts = new Map();
 function blocksOf(day) {
-  const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
+  const weekday = weekdayOf(day);
   const count = (Date.parse(`${day}T00:00:00Z`) / 86_400_000) * 100;
   const block = (number, SchedType, start, stop, more) => ({
     ScheduleNum: count + number,
@@ -451,14 +454,14 @@ function blocksOf(day) {
   if (!blockouts.has(day))
     blockouts.set(
       day,
-      weekday === 0 || weekday === 6
+      isClosed(day)
         ? []
         : [
             block(90, "Blockout", 720, 780, { BlockoutType: 451, OperatoryNums: [1, 2, 3, 4, 5, 6] }),
             block(91, "Blockout", 840, 900, { BlockoutType: 452, OperatoryNums: [6], Note: "Keep free until noon." }),
           ],
     );
-  if (weekday === 0 || weekday === 6) return blockouts.get(day);
+  if (isClosed(day)) return blockouts.get(day);
   return [
     block(1, "Practice", 0, 0, { Note: weekday === 1 ? "Team meeting at 7:45." : "" }),
     ...[1, 2, 3, 4].flatMap((ProvNum) => [
@@ -739,7 +742,7 @@ export function newEdit(PatNum, patients) {
     Covers: { PatNums: [PatNum] },
   };
 }
-/** What a visit has that is made without one of its own, as its length and its provider: today's first. The practice is closed on weekends: then that of the next day. */
+/** What a visit has that is made without one of its own, as its length and its provider: the first of today, or of the next day that has one. */
 function anyVisit(patients) {
   let day = now().day;
   while (dayOf(day, patients).length === 0) day = plus(day, 1);
