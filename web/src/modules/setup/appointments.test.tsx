@@ -82,9 +82,18 @@ test("rules are changed in their row", async () => {
 });
 
 test("a field with its list of values", async () => {
-  const { last } = openAt("/setup/appointments/appointment-field-defs", { lists });
+  const { last } = openAt("/setup/appointments/appointment-field-defs", {
+    lists: {
+      ...lists,
+      FieldDefLinks: [
+        { FieldDefLinkNum: 1, FieldDefNum: 62, FieldDefType: "Appointment", FieldLocation: "AppointmentEdit" },
+      ],
+    },
+  });
   await screen.findByRole("table", { name: "Appointment Field Defs" });
   expect(screen.getByText("Yes, No")).toBeTruthy();
+  // By Field Display.
+  expect(screen.getAllByRole("cell", { name: "Hidden" })).toHaveLength(1);
   press("Interpreter");
   await screen.findByRole("heading", { name: "Edit Appointment Field Def" });
   expect(panel().queryByLabelText("The values")).toBeNull();

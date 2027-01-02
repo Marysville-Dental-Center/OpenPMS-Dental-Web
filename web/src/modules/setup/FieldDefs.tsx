@@ -48,7 +48,7 @@ export const linesOf = (pickList: string): readonly string[] =>
     .filter(Boolean);
 
 export function ApptFieldDefs() {
-  const { lists, error, refetch } = useLists("ApptFieldDefs");
+  const { lists, error, refetch } = useLists("ApptFieldDefs", "FieldDefLinks");
   const { missing } = useRights();
   const { open, close } = useSidePanel();
   const { save, remove, isSaving } = useTable<"ApptFieldDefNum", Def>(table);
@@ -121,6 +121,10 @@ export function ApptFieldDefs() {
     if (!saved.ok) tell({ kind: "danger", text: faultText(saved.error) });
     again("ApptFieldDefs");
   };
+  /** By Field Display, in the window of the appointment. */
+  const isHidden = (row: Def) =>
+    lists?.FieldDefLinks.some((one) => one.FieldDefType === "Appointment" && one.FieldDefNum === row.ApptFieldDefNum) ??
+    false;
   const columns: readonly EditColumn<Def>[] = [
     { id: "name", head: "Field Name", kind: "show", show: (row) => row.FieldName },
     {
@@ -136,6 +140,7 @@ export function ApptFieldDefs() {
       isExtra: true,
       show: (row) => (row.FieldType === "PickList" ? linesOf(row.PickList).join(", ") : ""),
     },
+    { id: "hidden", head: "Is Hidden", kind: "show", show: (row) => (isHidden(row) ? "Hidden" : "") },
   ];
   return (
     <ListPage

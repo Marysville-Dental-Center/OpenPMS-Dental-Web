@@ -28,7 +28,7 @@ Right: `Setup`; to read the appointments that overlap also `AppointmentsModule`.
 | Appointment Types | The list is saved as a whole with its two switches, as the window does when it closes. Time in the steps of the book; without one the procedures say it. With the first required procedure all are needed, until one says that one is enough. A new color: whether future appointments take it is asked. Blockout types on which nobody may schedule aren't offered | `FormApptTypes:391`, `FormApptTypeEdit:80`, `FormApptTypeEdit:418` |
 | Delete a type | Refused while it is in use; hide it instead | `FormApptTypeEdit:118` |
 | Appointment Rules | Description and two codes that exist; changed in the row. Enabled counts at once | `FrmApptRuleEdit` |
-| Appointment Field Defs | A name that no other field has, large and small letters being the same; text or a list with a value on each line. Delete is refused while an appointment has something in it | `FrmApptFieldDefEdit` |
+| Appointment Field Defs | A name that no other field has, large and small letters being the same; text or a list with a value on each line. Delete is refused while an appointment has something in it. One that Field Display hides says so | `FrmApptFieldDefEdit` |
 
 **Operations:** `getAllAppointmentTypes`, `replaceAppointmentTypes`; `getAppointmentRule` and its three saves; `getApptFieldDef` and its three saves, `reorderApptFieldDefs`. Right: `Setup`.
 
