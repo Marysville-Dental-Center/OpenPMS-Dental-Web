@@ -163,7 +163,7 @@ test("typed from paper with another amount: it stands above the claims, whether 
   );
   expect(within(row("Test, Gina")).getByText("Yes, look")).toBeTruthy();
   screen.getByText(
-    "Example, Eva: 90.00 was entered on this claim already, this payment isn't. The payer's message says 140.00.",
+    "Example, Eva: 90.00 was entered on this claim already. The payer's message says 140.00. It may be this payment.",
   );
   expect(within(row("Example, Eva")).getByText("No, look")).toBeTruthy();
   expect(within(row("Model, Carla")).getByText("No")).toBeTruthy();

@@ -270,8 +270,10 @@ export const linesToLook = (claims: readonly EraClaim[]): string[] =>
     if (before !== null) {
       const paid = sumOf(togetherWith(claims, claim), "Paid");
       const message = paid === null ? "" : ` The payer's message says ${showMoney(paid)}.`;
-      const is = enteredOf(claim) === "maybe" ? "and may be this payment" : "this payment isn't";
-      return [`${nameText(claim.Patient)}: ${showMoney(before)} was entered on this claim already, ${is}.${message}`];
+      // Whether it is this payment nobody knows here: also what the server counts as another one may be this, typed by hand.
+      return [
+        `${nameText(claim.Patient)}: ${showMoney(before)} was entered on this claim already.${message} It may be this payment.`,
+      ];
     }
     const gap = notOnClaim(claims, claim);
     if (!gap) return [];

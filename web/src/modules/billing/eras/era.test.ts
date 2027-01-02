@@ -136,11 +136,9 @@ test("a claim on which this payment isn't entered says what insurance has paid o
   const Sums = { InsPayEst: 0, InsPayAmt: 165.2, WriteOffEst: 0, WriteOff: 0 };
   const typed = eraClaim(1, { MatchKind: "Attached", Paid: 183.2, Sums });
   const line =
-    "Model, Carla: 165.20 was entered on this claim already, this payment isn't. The payer's message says 183.20.";
+    "Model, Carla: 165.20 was entered on this claim already. The payer's message says 183.20. It may be this payment.";
   expect(one.linesToLook([typed])).toEqual([line]);
-  expect(one.linesToLook([{ ...typed, MayBeEntered: true }])).toEqual([
-    "Model, Carla: 165.20 was entered on this claim already, and may be this payment. The payer's message says 183.20.",
-  ]);
+  expect(one.linesToLook([{ ...typed, MayBeEntered: true }])).toEqual([line]);
   expect(one.linesToLook([{ ...typed, Sums: { ...Sums, InsPayAmt: 0 } }])).toEqual([]);
   expect(one.linesToLook([{ ...typed, IsReversal: true }])).toEqual([]);
   expect(one.linesToLook([{ ...typed, MatchKind: "Detached" }])).toEqual([]);
