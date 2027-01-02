@@ -1367,6 +1367,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   setRecallStatuses: ["POST", "/recalls/SetStatus"],
   setRecallTypeTriggers: ["POST", "/recalltypes/{RecallTypeNum}/Triggers"],
   setRequiredFieldConditions: ["PUT", "/requiredfields/{RequiredFieldNum}/Conditions/{ConditionType}"],
+  setSlotRotation: ["POST", "/mountitems/{MountItemNum}/RotateOnAcquire"],
   setSpeechDevices: ["PUT", "/speech/devices"],
   setSpeechReviewAssistants: ["PUT", "/speech/reviewassistants"],
   setSupplyOnHand: ["POST", "/supplies/{SupplyNum}/SetOnHand"],
