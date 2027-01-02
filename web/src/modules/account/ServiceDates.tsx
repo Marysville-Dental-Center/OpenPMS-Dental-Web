@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The account by date of service, in place of the ledger. What one chooses here is chosen among the entries too, so the same can be done.
+import { useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useRights } from "../../app/rights";
 import {
@@ -19,7 +20,7 @@ import { Grid } from "../../ui/grid/Grid";
 import type { Key } from "../../ui/grid/select";
 import { fitted } from "../../ui/grid/widths";
 import styles from "./Account.module.css";
-import { asMenu, entryActions } from "./actions";
+import { asMenu, attachmentRuns, entryActions } from "./actions";
 import type { Entry } from "./entry-words";
 import type { LedgerProps } from "./Ledger";
 import { ledgerRows } from "./ledger-rows";
@@ -74,6 +75,7 @@ export function ServiceDates({
   onMarked: (entries: readonly Entry[]) => void;
 }) {
   const { missing } = useRights();
+  const router = useRouter();
   const open = useOpening();
   const isNarrow = useMedia(upright);
   const [turned, setTurned] = useState<ReadonlySet<string>>(new Set());
@@ -127,6 +129,7 @@ export function ServiceDates({
       "add-adjustment": () => onAdjust(chosenEntries),
       refund: () => onRefund(chosenEntries),
       ...chargeRuns(chosenEntries, charges),
+      ...attachmentRuns(chosenEntries, (address) => router.history.push(address)),
     });
   };
   const isComing = isOther || !items;

@@ -706,12 +706,7 @@ describe("actions", () => {
       gone.includes(permission) ? { needs: permission } : {};
   const names = (entries: readonly Entry[], of = lists) =>
     entryActions(entries, of).map((one) => (one === "line" ? "line" : one.name));
-  const attachments = [
-    "Snip Attachment for DentalXChange",
-    "Select Attachment for DentalXChange",
-    "Paste Attachment(s) for DentalXChange",
-    "View Sent Attachments for DentalXChange",
-  ];
+  const attachments = ["Snip Attachment", "Select Attachment", "Paste Attachment(s)", "View Attachments"];
   const last = ["line", "Service Date View", "Service Date View Window"];
   const charge = (number: number, Note = "") =>
     entry("PayPlanCharge", { PayPlan: { PayPlanNum: 1, PayPlanChargeNum: number, Note } });
@@ -753,9 +748,9 @@ describe("actions", () => {
     });
     expect(state([payment(1), payment(1)], "Refund")?.kind).toBe("notYet");
     expect(state([payment(1), payment(2)], "Refund")?.kind).toBe("notNow");
-    expect(state([claim(1)], "Snip Attachment for DentalXChange")?.kind).toBe("notYet");
-    expect(state([claim(1)], "Snip Attachment for DentalXChange", without("ClaimView"))?.kind).toBe("missing");
-    expect(state([claim(1), claim(2)], "Snip Attachment for DentalXChange")?.kind).toBe("notNow");
+    expect(state([claim(1)], "Snip Attachment")?.kind).toBe("notYet");
+    expect(state([claim(1)], "Snip Attachment", without("ClaimView"))?.kind).toBe("missing");
+    expect(state([claim(1), claim(2)], "Select Attachment")?.kind).toBe("notNow");
     expect(state([charge(1, "Down Payment")], "Edit Charge")?.kind).toBe("notNow");
     expect(stateOf({}, without())).toEqual({ kind: "can" });
   });

@@ -840,6 +840,43 @@ test("a file is stored as it is added, and is on the claim with Save", async () 
   });
 });
 
+test("from the account: with a picture from Imaging, with what was copied, or with what is there, once", async () => {
+  const read = vi.fn().mockRejectedValue(new Error("not allowed"));
+  vi.spyOn(navigator, "clipboard", "get").mockReturnValue({ read } as unknown as Clipboard);
+  const router = open("/claims/14?enter=paste");
+  const panel = await screen.findByRole("complementary", { name: "Claim Attachments" });
+  await within(panel).findByText(/Press Ctrl\+V here instead/);
+  expect(read).toHaveBeenCalledTimes(1);
+  expect(router.history.location.href).toBe("/claims/14");
+  cleanup();
+  open("/claims/14?enter=attachments");
+  await screen.findByText("Nothing is attached.", { selector: "aside *, [role=complementary] *" });
+  expect(read).toHaveBeenCalledTimes(1);
+  cleanup();
+  open("/claims/14?enter=image");
+  const picking = await screen.findByRole("complementary", { name: "Claim Attachments" });
+  await waitFor(() => expect(within(picking).queryByRole("button", { name: "Paste Image" })).toBe(null));
+  expect(sent).toEqual([]);
+  vi.restoreAllMocks();
+});
+
+test("from the account without the permission for a claim that was sent: it is named, and nothing opens", async () => {
+  granted = ["ClaimView"];
+  const router = open("/claims/14?enter=attachments");
+  await waitFor(() => expect(router.history.location.href).toBe("/claims/14"));
+  await screen.findByText(/^Note:/);
+  const said = screen.getAllByRole("status").map((one) => one.textContent);
+  expect(said.join()).toContain('You need the permission "Claim Sent Edit".');
+  expect(screen.queryByRole("complementary", { name: "Claim Attachments" })).toBe(null);
+});
+
+test("from the account to the claim on its form", async () => {
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:made-up");
+  open("/claims/14?enter=paper");
+  await within(await screen.findByRole("complementary", { name: "Claim" })).findByTitle("Claim on paper");
+  vi.restoreAllMocks();
+});
+
 test("a file that is still being read counts already: Save waits, closing asks, and after that nothing is stored", async () => {
   vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:made-up");
   let goOn = () => {};

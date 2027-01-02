@@ -878,10 +878,10 @@ app's search uses this table, so an old name leads to the new place. Click a lin
 | Refund | Right-click or ... menu of a payment > Refund | `/payments/{PayNum}` |
 | Edit Charge | Right-click or ... menu of a plan charge > Edit Charge | `/payment-plans/{PayPlanNum}` |
 | Delete Charge | Right-click or ... menu of a plan charge > Delete Charge | `/payment-plans/{PayPlanNum}` |
-| Snip Attachment for DentalXChange | Claim's ... menu > Attachments > Snip: Windows+Shift+S, then paste | (panel of Claim) |
-| Select Attachment for DentalXChange | Claim's ... menu > Attachments > Select from Imaging | (panel of Claim) |
-| Paste Attachment(s) for DentalXChange | Claim's ... menu > Attachments > Paste | (panel of Claim) |
-| View Sent Attachments for DentalXChange | Claim's ... menu > Attachments > View Sent | (panel of Claim) |
+| Snip Attachment for DentalXChange | Windows+Shift+S, then right click of the claim > Paste Attachment(s) | (panel of Claim) |
+| Select Attachment for DentalXChange | Right click or ... menu of a claim > Select Attachment | (panel of Claim) |
+| Paste Attachment(s) for DentalXChange | Right click or ... menu of a claim > Paste Attachment(s) | (panel of Claim) |
+| View Sent Attachments for DentalXChange | Right click or ... menu of a claim > View Attachments | (panel of Claim) |
 | Refund (work not performed) | Right-click or ... menu of a payment > Refund (work not performed) | `/payments/{PayNum}` |
 | Sales Tax | Account, Quick Procs menu > Sales Tax | `/patients/{PatNum}/account` |
 | Service Date View | Right-click or ... menu of the ledger > Service Date View | `/patients/{PatNum}/account` |
@@ -1476,6 +1476,7 @@ Where both programs show or do something else with the same data, although the w
 | `claim` | Date on Seat and Send on Prep Date save first what was changed in the window | What is typed in Edit Claim is saved there, and these are on the page of the claim | It stays so |
 | `claim` | For an ortho payment that goes to the claim with the banding that claim opens over this one, and afterwards the other procedures of this claim can be paid | The page goes to that claim; the other procedures are paid when one comes back | It stays so |
 | `claim-attachments` | A file from the computer or the clipboard is filed among the patient's images too. Word and text files can be attached | It goes on the claim only. Pictures and PDFs, which the API can print with the claim | It stays so, unless the first is wanted |
+| `claim-attachments` | In the account, the entries of a claim's row send a picture to DentalXChange at once, by itself, and cut it out of the screen | They put it on the claim, with which it goes along. Windows cuts it out (Windows+Shift+S), then it is pasted | It stays so as long as the sign-in to DentalXChange is the program's alone; a page can't cut out of the screen |
 | `ortho-case` | A case is closed only with a completed debond, and its plan is made from its window | The same; a plan is made on its own page and then chosen in the case | It stays so |
 | `cards` | A card number can be typed, of which the last four digits are saved | Only four digits can be typed | It stays so: no card number in the page |
 | `cards` | Next Charge Date counts from the start date, also when that is over | It counts from today then | It stays so |

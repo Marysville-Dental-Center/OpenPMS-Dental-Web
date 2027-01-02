@@ -566,6 +566,26 @@ test("from the opened claim to its page, where the payment is open already", asy
   expect(grid).toBeTruthy();
 });
 
+test.each([
+  ["Select Attachment", "image"],
+  ["Paste Attachment(s)", "paste"],
+  ["View Attachments", "attachments"],
+])("%s in the menu of a claim's row goes to the claim with them", async (name, enter) => {
+  // What can't be done says why, in its name as well.
+  const named = (text: string) => text.startsWith(name);
+  granted = ["AccountModule", "ClaimView", "ClaimSentEdit"];
+  const pushed = vi.spyOn(window.history, "pushState");
+  open("/patients/912/account");
+  const grid = await ledger();
+  fireEvent.contextMenu(row(grid, /Made-up filling/));
+  expect((await screen.findByRole("menuitem", { name: named })).getAttribute("aria-disabled")).toBe("true");
+  fireEvent.keyDown(document.activeElement as Element, { key: "Escape" });
+  fireEvent.contextMenu(row(grid, /Pri Claim/));
+  fireEvent.click(await screen.findByRole("menuitem", { name: named }));
+  await waitFor(() => expect(pushed.mock.calls.map((one) => String(one[2]))).toContain(`/claims/3?enter=${enter}`));
+  pushed.mockRestore();
+});
+
 test("a claim opened without the permission names it", async () => {
   open("/patients/912/account");
   const grid = await ledger();

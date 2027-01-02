@@ -174,28 +174,33 @@ export function entryActions(
         ]
       : []),
     ...(charges.length > 0 ? [action("delete-charge", "Delete Charge", { needs: "PayPlanEdit" })] : []),
-    // For a clearinghouse that Canada doesn't have.
+    // In the Windows app they go to DentalXChange by themselves, which Canada doesn't have. Here they go along with the claim.
     ...(lists.isCanada
       ? []
       : [
-          action("snip-attachment", "Snip Attachment for DentalXChange", { ...attachment, short: "Snip Attachment" }),
-          action("select-attachment", "Select Attachment for DentalXChange", {
+          action("snip-attachment", "Snip Attachment", {
             ...attachment,
-            short: "Select Attachment",
+            notYet: "A page can't cut out of the screen. Press Windows+Shift+S, and then Paste Attachment(s).",
           }),
-          action("paste-attachment", "Paste Attachment(s) for DentalXChange", {
-            ...attachment,
-            short: "Paste Attachment(s)",
-          }),
-          action("sent-attachments", "View Sent Attachments for DentalXChange", {
-            ...attachment,
-            short: "View Sent Attachments",
-          }),
+          action("select-attachment", "Select Attachment", attachment),
+          action("paste-attachment", "Paste Attachment(s)", attachment),
+          action("view-attachments", "View Attachments", attachment),
         ]),
     "line",
     action("service-date-view", isByServiceDate ? "Transaction View" : "Service Date View"),
     action("service-date-window", "Service Date View Window"),
   ];
+}
+
+/** What the entries for attachments do: they open the claim with its attachments, for a picture from Imaging or for what was copied. */
+export function attachmentRuns(entries: readonly Entry[], go: (address: string) => void): Doing {
+  const ClaimNum = entries.find(({ Claim }) => Claim)?.Claim?.ClaimNum;
+  const to = (enter: string) => (ClaimNum ? () => go(`/claims/${ClaimNum}?enter=${enter}`) : undefined);
+  return {
+    "select-attachment": to("image"),
+    "paste-attachment": to("paste"),
+    "view-attachments": to("attachments"),
+  };
 }
 
 /** Of a claim that is opened in the list. */

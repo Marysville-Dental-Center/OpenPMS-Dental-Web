@@ -27,8 +27,13 @@ import { ShownFile } from "./ShownFile";
 import { useClaimSaves } from "./saves";
 
 const title = "Claim Attachments";
-/** `narrative`: it is to go along as a file, which is stored as the panel opens. */
-export const AttachmentsPanel = (given: Opened & { narrative?: string }) => (
+interface Start {
+  /** It is to go along as a file, which is stored as the panel opens. */
+  narrative?: string;
+  /** What one came for: a picture from Imaging, or what was copied. */
+  start?: "image" | "paste";
+}
+export const AttachmentsPanel = (given: Opened & Start) => (
   <OfClaim title={title} {...given}>
     {({ data }) => <Form data={data} {...given} />}
   </OfClaim>
@@ -43,7 +48,7 @@ interface Coming {
   why: string | null;
 }
 
-function Form({ data: read, ClaimNum, narrative: toAttach, onClose }: { data: Data; narrative?: string } & Opened) {
+function Form({ data: read, ClaimNum, narrative: toAttach, start, onClose }: { data: Data } & Start & Opened) {
   /** As it was when one began. Who saves over something newer is told. */
   const [data] = useState(read);
   const { Claim } = data;
@@ -53,7 +58,7 @@ function Form({ data: read, ClaimNum, narrative: toAttach, onClose }: { data: Da
   const [coming, setComing] = useState<readonly Coming[]>([]);
   const [narrative, setNarrative] = useState(Claim.Narrative ?? "");
   const [chosen, setChosen] = useState<string | null>(all[0]?.key ?? null);
-  const [isPicking, setPicking] = useState(false);
+  const [isPicking, setPicking] = useState(start === "image");
   const [isPickingEob, setPickingEob] = useState(false);
   const [message, setMessage] = useState<{ text: string; isDoubt: boolean } | null>(null);
   const [isSaving, setSaving] = useState(false);
@@ -146,6 +151,13 @@ function Form({ data: read, ClaimNum, narrative: toAttach, onClose }: { data: Da
       });
     }
   };
+
+  const isPasted = useRef(false);
+  useEffect(() => {
+    if (start !== "paste" || isPasted.current) return;
+    isPasted.current = true;
+    void readClipboard();
+  });
 
   const save = async () => {
     if (isSaving) return false;

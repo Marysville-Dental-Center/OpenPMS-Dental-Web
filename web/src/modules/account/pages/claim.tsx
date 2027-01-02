@@ -39,7 +39,14 @@ import { ClaimProcedure } from "../claims/ClaimProcedurePanel";
 import { beginPayment, type Mode, type Payment, stillOpen } from "../claims/claim-payment";
 import { type ClaimProc, claimRows, type Data } from "../claims/claim-rows";
 import { resendChoices, saveBody, saveFault } from "../claims/claim-save";
-import { claimBlocks, deleteQuestion, mainAction, splitProcedures, typeText } from "../claims/claim-state";
+import {
+  claimBlocks,
+  deleteQuestion,
+  mainAction,
+  splitProcedures,
+  typeText,
+  usualPayment,
+} from "../claims/claim-state";
 import { type About, EditClaim } from "../claims/EditClaim";
 import { EnterPayment, modeNames } from "../claims/EnterPayment";
 import { FinalizePayment, wordsOf } from "../claims/FinalizePayment";
@@ -144,6 +151,7 @@ const payFault = (error: unknown): string => {
 };
 const notSavedYet = "A payment is typed that is not saved yet. Save Payment first, or cancel it.";
 const isOff = ({ needs, why }: Blocked) => Boolean(needs || why);
+const isAttaching = (enter: string | undefined) => enter === "attachments" || enter === "image" || enter === "paste";
 
 type Outcome = { ok: true } | { ok: false; error: unknown };
 
@@ -180,8 +188,7 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
   } | null>(null);
   const blocks = claimBlocks(data, lists, rights, { today, isNew: isNewNow, heldBy });
   const isPreAuth = Claim.ClaimType === "PreAuth";
-  // By procedure, as the amounts of most EOBs are; as a total where that is the only way.
-  const usual: Mode = isOff(blocks.byProcedure) && !isOff(blocks.byTotal) ? "ByTotal" : "ByProcedure";
+  const usual: Mode = usualPayment(blocks) === "byTotal" ? "ByTotal" : "ByProcedure";
   // From the account one comes here to enter a payment: then that is open already.
   const [{ enter }, setAddress] = useAddress();
   // With the claim as it was when one began: a payment is never entered on a claim that is another one by now, and the same payment sent
@@ -409,17 +416,33 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
     router.history.push(`/insurance/payments?payment=${ClaimPaymentNum}${more}`);
   const eras = data.EraEtransNums.map((num, at) => ({ value: String(num), label: `ERA ${at + 1}` }));
   const untold = fresh.isNew ? undefined : openNarrative(data);
-  const attach = async (narrative?: string) => {
+  const attach = async (narrative?: string, start?: "image" | "paste") => {
     // Whichever way it comes: the payer reads the file, so nobody attaches one with question marks unasked.
     const missing = narrative === undefined ? [] : lettersNotShown(narrative);
     const text = `The file can't show these letters: ${missing.join(" ")}. A question mark stands in their place.`;
     if (missing.length > 0 && !(await ask({ title: "Attach the narrative?", text, yes: "Attach" }))) return;
     void open(
-      <AttachmentsPanel ClaimNum={ClaimNum} {...(narrative !== undefined && { narrative })} onClose={close} />,
+      <AttachmentsPanel
+        ClaimNum={ClaimNum}
+        {...(narrative !== undefined && { narrative })}
+        {...(start && { start })}
+        onClose={close}
+      />,
       // The panel in which it was written stays below until the claim has it.
       { name: `claim attachments ${ClaimNum}`, comesBack: narrative !== undefined },
     );
   };
+  // From the account one comes here for its attachments and its form as well. They open once, and not again when the page is loaded anew.
+  const isBegun = useRef(false);
+  useEffect(() => {
+    if (isBegun.current || (enter !== "paper" && !isAttaching(enter))) return;
+    isBegun.current = true;
+    setAddress({ enter: undefined }, { replace: true });
+    const off = enter === "paper" ? paperOff : fresh.isNew ? { why: "Save the new claim first." } : blocks.save;
+    if (isOff(off)) tell({ kind: "info", text: blockedText(off) ?? "" });
+    else if (enter === "paper") paper();
+    else void attach(undefined, enter === "attachments" ? undefined : enter);
+  });
   const edit = (about: About = "Claim", note?: string) =>
     void open(
       <EditClaim

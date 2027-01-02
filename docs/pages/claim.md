@@ -6,7 +6,7 @@ Opened from [the account](account.md): a claim with its procedures, what it send
 Enter Payment, Finalize Payment, and the panels Edit Claim and Add Status, against made-up answers; not yet tried with the API's trial server. New Claim and Create New Claim are built too.
 What is missing stands under [Not built](#not-built).
 
-**Address** `/claims/{ClaimNum}`, with `?enter=payment` when Enter Payment is to be open already; **Enter payment** of a claim that is opened in the account goes there. It needs `ClaimView`.
+**Address** `/claims/{ClaimNum}`, with `?enter=payment` when Enter Payment is to be open already, `attachments`, `image` or `paste` for the attachments (as they are, with the patient's images, with what was copied), and `paper` for the claim on its form. The account goes there from a claim's row and from what opens below it. What can't be done with the claim now is said. It needs `ClaimView`.
 
 | File | What it knows |
 |---|---|

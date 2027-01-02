@@ -303,10 +303,10 @@ Account: context menu	Add Adjustment	adjustment	Right-click or ... menu of a pro
 Account: context menu	Refund	payment	Right-click or ... menu of a payment > Refund
 Account: context menu	Edit Charge	payment-plan	Right-click or ... menu of a plan charge > Edit Charge
 Account: context menu	Delete Charge	payment-plan	Right-click or ... menu of a plan charge > Delete Charge
-Account: context menu	Snip Attachment for DentalXChange	claim-attachments	Claim's ... menu > Attachments > Snip: Windows+Shift+S, then paste
-Account: context menu	Select Attachment for DentalXChange	claim-attachments	Claim's ... menu > Attachments > Select from Imaging
-Account: context menu	Paste Attachment(s) for DentalXChange	claim-attachments	Claim's ... menu > Attachments > Paste
-Account: context menu	View Sent Attachments for DentalXChange	claim-attachments	Claim's ... menu > Attachments > View Sent
+Account: context menu	Snip Attachment for DentalXChange	claim-attachments	Windows+Shift+S, then right click of the claim > Paste Attachment(s)
+Account: context menu	Select Attachment for DentalXChange	claim-attachments	Right click or ... menu of a claim > Select Attachment
+Account: context menu	Paste Attachment(s) for DentalXChange	claim-attachments	Right click or ... menu of a claim > Paste Attachment(s)
+Account: context menu	View Sent Attachments for DentalXChange	claim-attachments	Right click or ... menu of a claim > View Attachments
 Account: context menu	Refund (work not performed)	payment	Right-click or ... menu of a payment > Refund (work not performed)
 Account: button	Default	ortho-case	Account > Ortho Case, button Default beside date or months
 Account: button	Override	ortho-case	Account > Ortho Case: change date or months in place

@@ -5,12 +5,14 @@ import { useEffect, useMemo, useRef } from "react";
 import { useApi } from "../../app/data";
 import { troubleOf } from "../../app/problems";
 import { useRights } from "../../app/rights";
+import { type Blocked, blockedText } from "../../ui/Button";
+import { useToday } from "../../ui/dates";
 import { showMoney } from "../../ui/money";
 import { Failed, Loading, Locked, Nothing } from "../../ui/States";
 import styles from "./Account.module.css";
 import { claimActions } from "./actions";
 import { claimRows, storedTotals, type Totals } from "./claims/claim-rows";
-import { mainAction } from "./claims/claim-state";
+import { claimBlocks, usualPayment } from "./claims/claim-state";
 import type { Lists } from "./lists";
 import { ActionButton } from "./Part";
 
@@ -27,6 +29,7 @@ const amounts = [
 export function ClaimDetails({ ClaimNum, lists }: { ClaimNum: number; lists: Lists }) {
   const { missing } = useRights();
   const router = useRouter();
+  const today = useToday();
   const blocked = missing("ClaimView");
   const isAllowed = !blocked.needs;
   const { data, error, refetch } = useApi("getClaimEdit", { Path: { ClaimNum } }, { isOn: isAllowed });
@@ -51,8 +54,15 @@ export function ClaimDetails({ ClaimNum, lists }: { ClaimNum: number; lists: Lis
   }
   const doing: Record<string, (() => void) | undefined> = {
     "open-claim": () => router.history.push(`/claims/${ClaimNum}`),
-    "enter-payment":
-      mainAction(data.data) === "pay" ? () => router.history.push(`/claims/${ClaimNum}?enter=payment`) : undefined,
+    "enter-payment": () => router.history.push(`/claims/${ClaimNum}?enter=payment`),
+    "claim-attachments": () => router.history.push(`/claims/${ClaimNum}?enter=attachments`),
+    "print-claim": () => router.history.push(`/claims/${ClaimNum}?enter=paper`),
+  };
+  const blocks = claimBlocks(data.data, lists, { missing }, { today });
+  const off: Record<string, Blocked> = {
+    "enter-payment": blocks[usualPayment(blocks)],
+    "claim-attachments": blocks.save,
+    "print-claim": missing("ClaimSend"),
   };
   const totals = storedTotals(data.data, rows);
   return (
@@ -105,9 +115,10 @@ export function ClaimDetails({ ClaimNum, lists }: { ClaimNum: number; lists: Lis
         </table>
       )}
       <div className={styles.actions}>
-        {claimActions.map((one) => (
-          <ActionButton key={one.id} action={one} onPress={doing[one.id]} />
-        ))}
+        {claimActions.map((one) => {
+          const notNow = blockedText(off[one.id] ?? {});
+          return <ActionButton key={one.id} action={{ ...one, ...(notNow && { notNow }) }} onPress={doing[one.id]} />;
+        })}
       </div>
       <span ref={end} className={styles.end} />
     </div>

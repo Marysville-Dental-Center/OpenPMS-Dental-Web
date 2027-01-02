@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The entries of the account. It selects what belongs together, opens claims and filters by kind; the days to show come from outside.
+import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useRights } from "../../app/rights";
 import { upright, useMedia } from "../../app/useMedia";
@@ -12,7 +13,7 @@ import { MenuButton } from "../../ui/Menu";
 import { Segments } from "../../ui/Segments";
 import { Empty } from "../../ui/States";
 import styles from "./Account.module.css";
-import { asMenu, entryActions } from "./actions";
+import { asMenu, attachmentRuns, entryActions } from "./actions";
 import { ClaimDetails } from "./ClaimDetails";
 import { claimState, claimTone, type Entry } from "./entry-words";
 import { type Filter, filters } from "./filters";
@@ -102,6 +103,7 @@ export function Ledger({
   onPayPlans: (PayPlanNums: ReadonlySet<number>) => void;
 }) {
   const { missing } = useRights();
+  const router = useRouter();
   // There the amounts need the room that the provider has.
   const isNarrow = useMedia(upright);
   const open = useOpening();
@@ -169,6 +171,7 @@ export function Ledger({
       "add-adjustment": () => onAdjust(chosenEntries),
       refund: () => onRefund(chosenEntries),
       ...chargeRuns(chosenEntries, charges),
+      ...attachmentRuns(chosenEntries, (address) => router.history.push(address)),
     });
   };
   const marked = rows.filter((row) => !isNoRecord(row) && selected.has(row.key));

@@ -509,7 +509,7 @@ Several rows: as in every grid. A click in the ledger takes the selection in Pay
 | Refund | Off | Exactly one payment; other rows don't matter |
 | Edit Charge | Off | One row, a plan's charge, not "Down Payment" |
 | Delete Charge | Off | At least one plan's charge; the rest passed over |
-| Attachments of a claim | Off | Exactly one claim; further conditions in `claim-attachments` |
+| Attachments of a claim | Off | Exactly one claim. Select, Paste and View open the claim with its attachments: with the pictures of Imaging, with what was copied, or with what is there. Further conditions are said on the claim |
 | Program links | | The selected procedures go along |
 
 ### 4.3 Opening, by double click or Enter
@@ -637,7 +637,7 @@ The address carries the view: `/patients/912/account?family=1&from=2027-01-01&to
 
 Until its phase a button stands in its place and says that it comes later.
 
-**Built:** all but the following. **Not here yet**, each says so where it stands: the entries for attachments in the menu of a claim's row, and an old questionnaire of the Communications Log.
+**Built:** all but the following. **Not here yet**, and it says so where it stands: an old questionnaire of the Communications Log.
 
 ## 7. Where each old function went
 
@@ -683,10 +683,10 @@ Until its phase a button stands in its place and says that it comes later.
 | 36 | Refund (work not performed) | In `payment` |
 | 37 | Right click: Edit Charge | Same: a panel, as in `payment-plan` |
 | 38 | Right click: Delete Charge | Same |
-| 39 | Right click: Snip Attachment for DentalXChange | Claim's **...** menu > Attachments: `claim-attachments` |
-| 40 | Right click: Select Attachment for DentalXChange | Same as 39 |
-| 41 | Right click: Paste Attachment(s) for DentalXChange | Same as 39 |
-| 42 | Right click: View Sent Attachments for DentalXChange | Same as 39 |
+| 39 | Right click: Snip Attachment for DentalXChange | Windows cuts it out with Windows+Shift+S, then Paste Attachment(s). The entry says so |
+| 40 | Right click: Select Attachment for DentalXChange | **Select Attachment**: the claim's attachments open with the patient's images. It goes along when the claim is sent, to whichever clearinghouse ([claim](claim.md)) |
+| 41 | Right click: Paste Attachment(s) for DentalXChange | **Paste Attachment(s)**: they open with what was copied |
+| 42 | Right click: View Sent Attachments for DentalXChange | **View Attachments**: they open with what goes along or went. What DentalXChange says of them is in the Windows app |
 | 43 | Right click: Service Date View | Same, and the button Service Date View above the entries; there Transaction View leads back |
 | 44 | Right click: Service Date View Window | As 32 |
 | 45 | Right click: Copy Cell Text, Copy Rows, links in the text | The grid: `Ctrl+C`, its menu, links |

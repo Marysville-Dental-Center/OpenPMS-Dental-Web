@@ -87,6 +87,13 @@ export type ClaimAction =
   | "split"
   | "delete";
 
+/** By procedure, as the amounts of most EOBs are; as a total where that is the only way. */
+export const usualPayment = ({
+  byProcedure,
+  byTotal,
+}: Record<"byProcedure" | "byTotal", Blocked>): "byProcedure" | "byTotal" =>
+  (byProcedure.needs || byProcedure.why) && !byTotal.needs && !byTotal.why ? "byTotal" : "byProcedure";
+
 const noCorrection = (entered: readonly ClaimProc[]): string =>
   entered.length === 0
     ? "No payment is entered yet."
