@@ -26,6 +26,8 @@ export function mergedNote(theirs: string, begun: string, mine: string): string 
 export function withAddition(begun: string, draft: string, stored: string): string | null {
   const [before, now] = [plain(begun).replace(/\n+$/, ""), plain(stored)];
   if (!now.startsWith(before)) return null;
+  // A save without an answer was done after all: its words are in the draft already.
+  if (plain(draft).startsWith(now)) return plain(draft);
   const added = now.slice(before.length);
   // The last word goes on.
   if (before && added && !added.startsWith("\n")) return null;
@@ -42,6 +44,20 @@ export function newWords(begun: string, note: string): readonly [before: string,
   while (end < now.length - start && end < old.length - start && now.at(-1 - end) === old.at(-1 - end)) end += 1;
   const at = now.length - end;
   return [now.slice(0, start).join(""), now.slice(start, at).join(""), now.slice(at).join("")];
+}
+
+/** What came into a text after it was sent: behind it, or the new words in it. */
+export function cameLater(sent: string, now: string): string {
+  const [before, after] = [plain(sent), plain(now)];
+  return after.startsWith(before) ? after.slice(before.length) : newWords(before, after)[1];
+}
+/** The same behind what the note is now, where that is another text than the one that was sent. Null: nothing came. */
+export function withLater(sent: string, now: string, stored: string): string | null {
+  const later = cameLater(sent, now);
+  if (!later.trim()) return null;
+  return plain(now).startsWith(plain(sent))
+    ? plain(stored) + later
+    : `${plain(stored).replace(/\n+$/, "")}\n${later.trim()}`;
 }
 
 /** What the save would refuse or what is surely a slip. */

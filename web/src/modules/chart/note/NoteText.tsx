@@ -23,7 +23,7 @@ import { type Live, useNow } from "../live";
 import { completedLines } from "./completed";
 import { type Draft, useDrafts } from "./drafts";
 import { MergePanel } from "./MergePanel";
-import { faultOf, plain, withAddition } from "./merge";
+import { cameLater, faultOf, isSame, plain, withAddition, withLater } from "./merge";
 import styles from "./Note.module.css";
 import { type NoteFacts, whyNotAppend, whyNotType } from "./rights";
 import { SignBox, useSigning } from "./Sign";
@@ -108,32 +108,60 @@ export function useNoteEdit({
     now && newest.ProcNoteNum !== now.begun.ProcNoteNum && newest.UserNum === User.UserNum && signers.length === 0
       ? withAddition(filled(now.begun.note), now.text, note)
       : null;
-  const added = withOwn(draft, { note: stored, ProcNoteNum, UserNum: window.UserNum ?? null, signers: facts.signers });
+  // While its save runs the note may be read anew already, with the words that were just sent; and after it the old one shows until it is read anew.
+  const isBehind = draft !== undefined && (draft.isSent || draft.replaced?.includes(ProcNoteNum) === true);
+  const added = withOwn(isBehind ? undefined : draft, {
+    note: stored,
+    ProcNoteNum,
+    UserNum: window.UserNum ?? null,
+    signers: facts.signers,
+  });
   useEffect(() => {
     if (added !== null) drafts.type({ PatNum, ProcNum, text: added, begun: { note: stored, ProcNoteNum } });
   }, [added, drafts, PatNum, ProcNum, stored, ProcNoteNum]);
 
-  /** What came of a save: the draft goes, or stays and says why, or two notes are to be made one. `kept`: what the note is then, if not the draft. */
-  const settle = (saved: NoteSaved, kept?: string): boolean => {
+  /** The text as it is sent, and the dictations in it. What comes in while the save runs isn't among them. */
+  const begin = () => {
+    drafts.sends(ProcNum, true);
+    /** For a save that broke off without any answer of its own. */
+    const fails = (error: unknown): never => {
+      drafts.sends(ProcNum, false);
+      throw error;
+    };
+    return { text: textNow(), inserts: dictation.inserted(), fails };
+  };
+  /**
+   * What came of a save: the draft goes, or stays and says why, or two notes are to be made one. What came in since it was sent stays as a draft
+   * in any case. `theirs`: what the note is then, if not the draft.
+   */
+  const settle = (saved: NoteSaved, sent: ReturnType<typeof begin>, theirs?: Partial<Theirs>): boolean => {
     const now = drafts.of(ProcNum);
     if (saved.kind === "saved") {
       // Words that were dictated and didn't come into the note wait on in Dictations.
-      dictation.saved(kept ?? now?.text ?? text);
-      drafts.drop(ProcNum);
-    }
+      dictation.saved(theirs?.note ?? sent.text, sent.inserts);
+      const note = theirs?.note ?? filled(sent.text);
+      const isSameText = !now || isSame(now.text, sent.text);
+      const later = isSameText ? null : theirs ? withLater(sent.text, now.text, note) : now.text;
+      const newest = saved.ProcNoteNum ?? theirs?.ProcNoteNum ?? now?.begun.ProcNoteNum ?? ProcNoteNum;
+      if (later === null || isSame(later, note)) drafts.drop(ProcNum);
+      else drafts.goesOn({ ProcNum, text: later, begun: { note, ProcNoteNum: newest } });
+    } else drafts.sends(ProcNum, false);
     if (saved.kind === "doubt" && now) drafts.doubt(ProcNum);
     if (saved.kind === "merge" && now) merge(saved.theirs);
     return saved.kind === "saved";
   };
   const save = async (merging?: Merging, theirs?: Theirs): Promise<boolean> => {
     const now = drafts.of(ProcNum);
-    if (!now || faultOf(now.text)) return false;
+    if (!now || now.isSent || faultOf(now.text)) return false;
     const kept = merging?.choice === "KeepTheirs" ? theirs?.note : merging?.merged;
-    const saved = await saveNote(ProcNum, filled(now.text), now.begun.ProcNoteNum, merging);
-    const own = saved.kind === "merge" ? withOwn(now, saved.theirs) : null;
-    if (saved.kind !== "merge" || own === null) return settle(saved, kept);
+    const sent = begin();
+    const saved = await saveNote(ProcNum, filled(now.text), now.begun.ProcNoteNum, merging).catch(sent.fails);
+    const own = saved.kind === "merge" ? withOwn(drafts.of(ProcNum), saved.theirs) : null;
+    if (saved.kind !== "merge" || own === null)
+      return settle(saved, sent, kept === undefined ? undefined : { ...theirs, note: kept });
     const { note, ProcNoteNum: newest } = saved.theirs;
     drafts.type({ PatNum, ProcNum, text: own, begun: { note, ProcNoteNum: newest } });
+    drafts.sends(ProcNum, false);
     return save();
   };
   const merge = (theirs: Theirs) => {
@@ -164,7 +192,7 @@ export function useNoteEdit({
     facts,
     isSaving,
     /** Somebody has saved it since one began. */
-    isOlder: draft !== undefined && added === null && draft.begun.ProcNoteNum !== ProcNoteNum,
+    isOlder: draft !== undefined && !isBehind && added === null && draft.begun.ProcNoteNum !== ProcNoteNum,
     why,
     whyNotAppend: blockedText(whyNotAppend(facts, isAudit, User.UserNum, rights)),
     type,
@@ -178,6 +206,7 @@ export function useNoteEdit({
     /** What a dictation says of this note: whose it is, and which. */
     about,
     drop: () => drafts.drop(ProcNum),
+    begin,
     settle,
     save,
     append: async (addition: string, signature?: NoteSignature) =>
@@ -303,9 +332,11 @@ export function useAddition(edit: NoteEdit) {
       signing.sign([]);
     },
     save: async (): Promise<boolean> => {
+      const inserts = dictation.inserted();
       if (!isThere || !(await edit.append(edit.filled(text), signing.signature))) return false;
-      dictation.saved(text);
-      setText("");
+      dictation.saved(text, inserts);
+      // What came in meanwhile is the next addition.
+      setText((now) => cameLater(text, now).trimStart());
       signing.used();
       return true;
     },

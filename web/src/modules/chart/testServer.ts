@@ -51,6 +51,16 @@ export class TestServer {
   answer(what: string, ...replies: Reply[]): void {
     this.replies.set(what, replies);
   }
+  /** What is asked so is noted at once and answered only after the function that comes back is called. */
+  holds(what: string): () => void {
+    let go = () => {};
+    this.#held.set(what, new Promise<void>((resolve) => (go = resolve)));
+    return () => {
+      this.#held.delete(what);
+      go();
+    };
+  }
+  readonly #held = new Map<string, Promise<void>>();
   refuse = (code: string, more: object = {}, status = 409): Reply => ({
     status,
     body: { type: "about:blank", title: "Refused", status, code, ...more },
@@ -73,6 +83,7 @@ export class TestServer {
         status: body === undefined && status === 200 ? 204 : status,
         headers: { "Content-Type": "application/json", ...(etag && { ETag: etag }) },
       });
+    await this.#held.get(`${method} ${path}`);
     const own = this.replies.get(`${method} ${path}`);
     const reply = own && own.length > 1 ? own.shift() : own?.[0];
     if (reply === "lost") throw new TypeError("no answer");

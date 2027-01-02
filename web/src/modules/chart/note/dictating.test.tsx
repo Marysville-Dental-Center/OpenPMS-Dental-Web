@@ -132,6 +132,100 @@ test("at a locked note they go into the addition, and its place is another one",
   expect((addition as HTMLTextAreaElement).value).toBe("Called. opened at the front");
 });
 
+const type = (place: HTMLElement, name: string, value: string) =>
+  fireEvent.change(within(place).getByRole("textbox", { name }), { target: { value } });
+/** Presses Save and holds the answer back: what follows happens while the save runs. */
+const beginSave = async (place: HTMLElement, name: string) => {
+  const answer = server.holds(saveNote);
+  press(name, place);
+  await waitFor(() => expect(sent(saveNote)).toHaveLength(1));
+  return answer;
+};
+/** The server has the note as it was sent, under a new number. */
+const hasNote = (Note: string, more = {}) => {
+  server.answer(saveNote, { body: { Saved: true, ProcNote: { ProcNoteNum: 502, Note } } });
+  server.answer(readNote, { body: groupWindow({ Note, ProcNoteNum: 502, ...more }) });
+};
+
+test("what is typed while a save runs stays in the note as unsaved, and goes with the next save", async () => {
+  const open = await openNote();
+  type(open, "Notes", "One visit. First.");
+  hasNote("One visit. First.");
+  const answer = await beginSave(open, "Save Notes");
+  type(open, "Notes", "One visit. First. Second.");
+  // The page hears of its own save before its answer comes, and reads the note again.
+  const reads = () => server.asked.filter(({ method, path }) => `${method} ${path}` === readNote).length;
+  const before = reads();
+  server.tells("procedure.updated");
+  await waitFor(() => expect(reads()).toBeGreaterThan(before));
+  await new Promise((go) => setTimeout(go, 50));
+  expect(field(open).value).toBe("One visit. First. Second.");
+  answer();
+  await screen.findByText("Note: saved.");
+  await new Promise((go) => setTimeout(go, 50));
+  expect(field(open).value).toBe("One visit. First. Second.");
+  expect(within(open).getByText("Unsaved")).toBeTruthy();
+  press("Save Notes", open);
+  await waitFor(() => expect(sent(saveNote)).toHaveLength(2));
+  expect(sent(saveNote)[1]?.body).toEqual({ Note: "One visit. First. Second.", ProcNoteNumSeen: 502 });
+});
+
+test("what was deleted before the save stays deleted, also until the page has read the note anew", async () => {
+  server.answer(readNote, { body: groupWindow({ Note: "One visit\r\nA line too many" }) });
+  const open = await openNote();
+  type(open, "Notes", "One visit");
+  const answer = await beginSave(open, "Save Notes");
+  type(open, "Notes", "One visit goes on");
+  const read = server.holds(readNote);
+  hasNote("One visit");
+  answer();
+  await screen.findByText("Note: saved.");
+  await new Promise((go) => setTimeout(go, 50));
+  const shows = () => [field(open).value, within(open).queryByText(/was saved by somebody since you began/) !== null];
+  expect(shows()).toEqual(["One visit goes on", false]);
+  read();
+  await new Promise((go) => setTimeout(go, 50));
+  expect(shows()).toEqual(["One visit goes on", false]);
+  press("Save Notes", open);
+  await waitFor(() => expect(sent(saveNote)).toHaveLength(2));
+  expect(sent(saveNote)[1]?.body).toEqual({ Note: "One visit goes on", ProcNoteNumSeen: 502 });
+});
+
+test("a dictation that is added while a save runs stays in the note as unsaved, and is done with the next save", async () => {
+  const open = await openNote();
+  type(open, "Notes", "One visit. First.");
+  hasNote("One visit. First.");
+  const answer = await beginSave(open, "Save Notes");
+  press("Dictate", open);
+  press("Add to Note", await panel("Dictation"));
+  answer();
+  await screen.findByText("Note: saved.");
+  await new Promise((go) => setTimeout(go, 50));
+  const again = await panel("Group Note");
+  expect(field(again).value).toBe("One visit. First. opened at the front");
+  expect(sent(accepted)).toEqual([]);
+  press("Save Notes", again);
+  await waitFor(() => expect(sent(accepted).map(({ body }) => body)).toEqual([{ DraftKind: null }]));
+  expect(sent(saveNote)[1]?.body).toMatchObject({ Note: "One visit. First. opened at the front" });
+});
+
+test("at a locked note too: what comes into the addition while it is saved stays there", async () => {
+  server.answer(readNote, { body: groupWindow({ IsLocked: true }) });
+  const open = await openNote();
+  type(open, "Appended Note", "Called.");
+  const answer = await beginSave(open, "Save");
+  type(open, "Appended Note", "Called. No answer.");
+  press("Dictate", open);
+  press("Add to Note", await panel("Dictation"));
+  hasNote("One visit, Called.", { IsLocked: true });
+  answer();
+  await screen.findByText("Addition: saved.");
+  const addition = within(await panel("Group Note")).getByRole("textbox", { name: "Appended Note" });
+  await waitFor(() => expect((addition as HTMLTextAreaElement).value).toBe("No answer. opened at the front"));
+  await new Promise((go) => setTimeout(go, 50));
+  expect(sent(accepted)).toEqual([]);
+});
+
 test("with a server that takes no recordings there is no button, and nothing is asked for it", async () => {
   takes(false);
   const open = await openNote();

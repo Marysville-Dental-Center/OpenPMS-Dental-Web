@@ -13,6 +13,10 @@ export interface Draft {
   begun: { note: string; ProcNoteNum: number };
   /** No answer came to its save. */
   isInDoubt: boolean;
+  /** Its save is under way, with the text as it was then. What is typed meanwhile goes on from there. */
+  isSent?: boolean;
+  /** The numbers that one's own saves have replaced since. Until the note is read anew it still shows one of them, which nobody has saved newer. */
+  replaced?: readonly number[];
 }
 
 export class Drafts {
@@ -31,10 +35,28 @@ export class Drafts {
 
   of = (ProcNum: number): Draft | undefined => this.#all.find((one) => one.ProcNum === ProcNum);
 
-  /** Typed back to what it was, it is no draft any more. */
-  type(draft: Omit<Draft, "isInDoubt">): void {
+  /** Typed back to what it was, it is no draft any more; but not while that is being replaced. */
+  type(draft: Omit<Draft, "isInDoubt" | "isSent" | "replaced">): void {
+    const { isSent = false, replaced } = this.of(draft.ProcNum) ?? {};
     const others = this.#all.filter((one) => one.ProcNum !== draft.ProcNum);
-    this.#set(isSame(draft.text, draft.begun.note) ? others : [...others, { ...draft, isInDoubt: false }]);
+    const next: Draft = { ...draft, isInDoubt: false, ...(isSent && { isSent }), ...(replaced && { replaced }) };
+    this.#set(isSame(draft.text, draft.begun.note) && !isSent ? others : [...others, next]);
+  }
+  #change(ProcNum: number, to: (one: Omit<Draft, "isSent">) => Draft): void {
+    const changed = ({ isSent: _, ...one }: Draft) => to(one);
+    this.#set(this.#all.map((one) => (one.ProcNum === ProcNum ? changed(one) : one)));
+  }
+  /** Its save is done, and these words came in meanwhile: they go on from the note as it is now. */
+  goesOn({ ProcNum, text, begun }: Pick<Draft, "ProcNum" | "text" | "begun">): void {
+    this.#change(ProcNum, (one) => {
+      const before = [...(one.replaced ?? []), one.begun.ProcNoteNum];
+      const replaced = before.filter((number) => number !== begun.ProcNoteNum);
+      return { ...one, text, begun, isInDoubt: false, replaced };
+    });
+  }
+  /** Its save begins, or has ended. */
+  sends(ProcNum: number, is: boolean): void {
+    this.#change(ProcNum, (one) => (is ? { ...one, isSent: true } : one));
   }
   doubt(ProcNum: number): void {
     this.#set(this.#all.map((one) => (one.ProcNum === ProcNum ? { ...one, isInDoubt: true } : one)));

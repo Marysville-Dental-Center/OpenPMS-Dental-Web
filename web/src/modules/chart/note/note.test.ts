@@ -4,7 +4,7 @@ import type { Rights } from "../../../app/rights";
 import type { Line } from "../rows";
 import { codes, linesOf, makeLists, procedure, today } from "../testing";
 import { Drafts, draftsText } from "./drafts";
-import { faultOf, isSame, mergedNote, withAddition } from "./merge";
+import { cameLater, faultOf, isSame, mergedNote, withAddition, withLater } from "./merge";
 import { factsOf, type NoteFacts, whyNotAppend, whyNotSecond, whyNotSign, whyNotType } from "./rights";
 import { signedText, toSign } from "./signing";
 import { changeOf, type GroupWindow, newDraft, whyNotAttach } from "./useGroupNotes";
@@ -164,7 +164,20 @@ test("what one's own work has added elsewhere goes to the end of the draft; anyt
   expect(withAddition("A\n", "A and more", "A\r\nDefault")).toBe("A and more\nDefault");
   expect(withAddition("", "Mine", "Default")).toBe("Mine\nDefault");
   expect(withAddition("A", "A more", "Another")).toBeNull();
+  // A save of these words without an answer was done after all: they don't come twice.
+  expect(withAddition("A", "A\nMine", "A\nMine")).toBe("A\nMine");
+  expect(withAddition("A", "A\nMine goes on", "A\r\nMine")).toBe("A\nMine goes on");
   expect(withAddition("A", "A more", "B")).toBeNull();
+});
+
+test("what came into a text after it was sent goes on behind what the note is now", () => {
+  expect(cameLater("A\r\nB", "A\nB, and C")).toBe(", and C");
+  expect(cameLater("A", "A")).toBe("");
+  expect(cameLater("One two", "One new two").trim()).toBe("new");
+  expect(withLater("Mine", "Mine goes on", "Theirs")).toBe("Theirs goes on");
+  expect(withLater("Mine is here", "Mine now is here", "Theirs\n")).toBe("Theirs\nnow");
+  // Less than was sent is nothing new.
+  expect([withLater("Mine", "Mine", "Theirs"), withLater("Mine is here", "Mine here", "Theirs")]).toEqual([null, null]);
 });
 
 test("line ends are no change, and fifty empty lines are a slip", () => {
@@ -193,6 +206,26 @@ test("a draft begins with the first letter, ends when it is typed back, and keep
   expect(drafts.get()).toEqual([]);
   drafts.drop(5);
   expect(told).toBe(4);
+});
+
+test("a save under way is one note's alone, and what goes on after it knows which notes it has replaced", () => {
+  const drafts = new Drafts();
+  const draft = { PatNum: 912, ProcNum: 5, text: "A more", begun: { note: "A", ProcNoteNum: 7 } };
+  drafts.type(draft);
+  drafts.type({ ...draft, ProcNum: 6 });
+  drafts.sends(5, true);
+  drafts.sends(6, true);
+  // Typed back while it is sent, it stays: the note is another one in a moment.
+  drafts.type({ ...draft, text: "A" });
+  expect(drafts.of(5)).toMatchObject({ text: "A", isSent: true });
+  const sent = { note: "A more", ProcNoteNum: 8 };
+  drafts.goesOn({ ProcNum: 5, text: "A", begun: sent });
+  expect(drafts.of(5)).toEqual({ ...draft, text: "A", begun: sent, isInDoubt: false, replaced: [7] });
+  expect(drafts.of(6)?.isSent).toBe(true);
+  drafts.type({ ...draft, text: "A more, B", begun: sent });
+  expect(drafts.of(5)?.replaced).toEqual([7]);
+  drafts.sends(6, false);
+  expect(drafts.of(6)?.isSent).toBeUndefined();
 });
 
 test("how many drafts there are, and for whom", () => {

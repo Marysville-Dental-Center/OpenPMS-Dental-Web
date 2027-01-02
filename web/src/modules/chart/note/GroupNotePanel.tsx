@@ -149,6 +149,8 @@ export function NewGroupNote({ live, PatNum, lines }: { live: Live; PatNum: numb
   const dictation = useDictation({
     ...{ PatNum, place: notePlace("GroupNote", null), isInPanel: true, text: draft.note },
     where: "New group note",
+    // With its save this panel closes, so nothing comes in any more.
+    ...(isSaving && { why: "The note is being saved." }),
     patient: patient ? nameOf(patient) : "",
     onInsert: (words) =>
       setDraft((now) => {
@@ -195,6 +197,7 @@ export function NewGroupNote({ live, PatNum, lines }: { live: Live; PatNum: numb
           rows={8}
           value={draft.note}
           onChange={(note) => setDraft({ ...draft, note })}
+          readOnly={isSaving}
           fault={fault}
           {...(!start.note && { hint: "Left empty, the practice's default note goes in." })}
         />
@@ -293,17 +296,20 @@ function Open(props: OfNote & { window: GroupWindow }) {
     const from = begun ?? window;
     const before = draft ? { ...from, Note: draft.begun.note, ProcNoteNum: draft.begun.ProcNoteNum } : from;
     const mayType = edit.why === undefined;
-    const result = await groups.save(
-      before,
-      // Of a colleague's newer day or procedures nothing goes along.
-      { ...draftOf(before), ...rest, note: draft ? edit.filled(whole.note) : before.Note },
-      { isLocked, mayType, ...boxes.signings },
-    );
+    const sent = edit.begin();
+    const result = await groups
+      .save(
+        before,
+        // Of a colleague's newer day or procedures nothing goes along.
+        { ...draftOf(before), ...rest, note: draft ? edit.filled(whole.note) : before.Note },
+        { isLocked, mayType, ...boxes.signings },
+      )
+      .catch(sent.fails);
     // Refused, and said so. The page reads it again, and the next save goes by what stands there then.
     if (result.kind === "not" || result.kind === "saved") setBegun(null);
-    const isSaved = edit.settle(result);
+    const isSaved = edit.settle(result, sent);
     if (isSaved) {
-      setRest(null);
+      setRest((now) => (now === rest ? null : now));
       boxes.used();
     }
     return isSaved;

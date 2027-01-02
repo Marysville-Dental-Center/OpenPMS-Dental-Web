@@ -144,7 +144,7 @@ export function useGroupNotes(PatNum: number) {
     }
     if (saved.ok) {
       done(isLocked ? "Group note: saved and locked." : "Group note: saved.");
-      return { kind: "saved" };
+      return { kind: "saved", ProcNoteNum: saved.data.ProcNoteNum ?? undefined };
     }
     if (questionOf(saved.error)?.code === "note_merge")
       try {

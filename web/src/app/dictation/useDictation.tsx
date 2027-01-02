@@ -24,7 +24,8 @@ export interface DictatedNote
 /**
  * `const dictation = useDictation({ PatNum, place: notePlace("GroupNote", ProcNum), where, patient, text, onInsert })`, then
  * `{dictation.isOffered && <Button {...dictation.button}>Dictate</Button>}`, and `dictation.saved(text)` after each save of the note: the dictations
- * whose words are in it are done then, and their text and recording are deleted. Who leaves the note without saving says nothing; they wait on.
+ * whose words are in it are done then, and their text and recording are deleted. What may come in while the save runs: `dictation.inserted()` as it is
+ * sent, and that goes along to `saved`, so that what came later waits for the next save. Who leaves the note without saving says nothing; they wait on.
  * In a panel (`isInPanel`) also `if (dictation.panel) return dictation.panel`, behind all hooks.
  */
 export function useDictation(note: DictatedNote): {
@@ -33,7 +34,9 @@ export function useDictation(note: DictatedNote): {
   button: Blocked & { onPress: () => void };
   /** In the place of the panel with the note, as long as one dictates. */
   panel: ReactNode;
-  saved: (text: string) => void;
+  saved: (text: string, sent?: readonly Insert[]) => void;
+  /** What is in the note by now and not saved. */
+  inserted: () => readonly Insert[];
 } {
   const { record: isOffered } = useDictationCan();
   const blocked = useWhyNotRecord();
@@ -67,9 +70,12 @@ export function useDictation(note: DictatedNote): {
       : // What is typed on the page stays as it is.
         void open(panelWith, { name: `dictation ${placeKey(PatNum, place)}`, keepsPage: true });
   const saved = useCallback(
-    (now: string) => {
-      const done = acceptedOf(inserts.current, before.current, now);
-      inserts.current = [];
+    (now: string, sent: readonly Insert[] = inserts.current) => {
+      const later = inserts.current.filter((one) => !sent.includes(one));
+      const isLater = ({ JobNum }: Insert) => later.some((one) => one.JobNum === JobNum);
+      const done = acceptedOf(sent, before.current, now).filter((one) => !isLater(one));
+      inserts.current = later;
+      before.current = now;
       // One that can't be told now stays with those that wait, where it can be thrown away.
       for (const { JobNum, DraftKind } of done) void accept(JobNum, DraftKind);
     },
@@ -80,5 +86,6 @@ export function useDictation(note: DictatedNote): {
     button: { ...(why === undefined ? blocked : { why }), onPress: show },
     panel: isInPanel && isOpen ? panelWith(() => setOpen(false)) : null,
     saved,
+    inserted: useCallback(() => inserts.current, []),
   };
 }

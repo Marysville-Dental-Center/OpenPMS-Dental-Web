@@ -28,7 +28,11 @@ export interface Merging {
 }
 
 export type NoteSaved =
-  { kind: "saved" } | { kind: "merge"; theirs: Theirs } | { kind: "doubt" } | { kind: "gone" } | { kind: "not" };
+  | { kind: "saved"; ProcNoteNum?: number | undefined }
+  | { kind: "merge"; theirs: Theirs }
+  | { kind: "doubt" }
+  | { kind: "gone" }
+  | { kind: "not" };
 
 /** As often as a note can be saved by others while one answers. */
 const most = 5;
@@ -58,7 +62,7 @@ export function useNoteSaves() {
         const saved = await save({ Path: { ProcNum }, Body: now }, { screens: withNote(ProcNum) });
         if (saved.ok) {
           done(saved.data.Saved || body.MergeChoice === undefined ? `${what}: saved.` : `${what}: their note stays.`);
-          return { kind: "saved" };
+          return { kind: "saved", ProcNoteNum: saved.data.ProcNote?.ProcNoteNum };
         }
         const code = questionOf(saved.error)?.code;
         if (code === "signature_cleared" && !now.ConfirmSignaturesCleared) {
