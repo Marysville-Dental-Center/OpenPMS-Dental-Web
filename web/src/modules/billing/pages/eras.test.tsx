@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
+import { currentSession, type Session, setSession } from "../../../api/client";
 import { newer, savesMeanwhile } from "../../../app/colleague";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import { era, eraClaim, matched, message, preview, previewRow } from "../eras/invented";
@@ -37,6 +38,22 @@ test("the list opens with what is still to do, and the audit trail has the openi
   fireEvent.click(screen.getByRole("radio", { name: "Finalized" }));
   await screen.findByText("Specimen, Finn");
   expect(of("GET /etrans835s/List").map(({ query }) => query.get("Opened"))).toEqual(["true", null]);
+});
+
+test("the audit trail has the closing of an ERA from the one who had it open", async () => {
+  const closed = (of: ReturnType<typeof open>["of"]) =>
+    of("POST /etranss/700/Note").filter(({ body }) => body?.EraWindowClosed);
+  const first = open(one, { has });
+  await claims();
+  cleanup();
+  await waitFor(() => expect(closed(first.of)).toHaveLength(1));
+  const second = open(one, { has });
+  await claims();
+  const mine = currentSession() as Session;
+  act(() => setSession({ ...mine, SessionId: "s9", User: { UserNum: 99, UserName: "B. Example" } }));
+  fireEvent.click(await screen.findByRole("button", { name: "Go on as B. Example" }));
+  await claims();
+  expect(closed(second.of)).toHaveLength(0);
 });
 
 test("several statuses and clinics together", async () => {

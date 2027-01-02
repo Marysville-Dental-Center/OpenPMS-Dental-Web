@@ -11,6 +11,7 @@ import { useSidePanel, useUnsaved } from "../../../app/panel";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { narrow, upright, useMedia } from "../../../app/useMedia";
+import { useIsAnothers } from "../../../app/whosePage";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { Card, Facts, PageHead } from "../../../ui/Card";
@@ -53,13 +54,15 @@ export function OneEra({ EtransNum, set, words }: { EtransNum: number; set: stri
   // The audit trail has that the ERA was left. There is nobody any more to tell when that doesn't work.
   const isDeleted = useRef(false);
   const isOpened = opening.isDone;
+  const isAnothers = useIsAnothers();
   useEffect(() => {
     if (!isOpened) return;
     return () => {
-      if (!isDeleted.current)
+      // It is said by the one who had it open.
+      if (!isDeleted.current && !isAnothers())
         ask("updateEtransNote", { Path: { EtransNum }, Body: { EraWindowClosed: true } }).catch(() => {});
     };
-  }, [isOpened, EtransNum]);
+  }, [isOpened, EtransNum, isAnothers]);
   if (error) return <Trouble error={error} onRetry={opening.error ? opening.retry : () => void answer.refetch()} />;
   if (!era) return <Loading>Loading the ERA</Loading>;
   if (!era.Message) return <Choose era={era} EtransNum={EtransNum} />;
