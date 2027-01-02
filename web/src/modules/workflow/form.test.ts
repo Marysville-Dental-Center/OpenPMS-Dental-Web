@@ -96,9 +96,28 @@ test("what is emptied becomes nothing, or goes away", () => {
     { required: ["C"] },
   );
   const value = { A: "a", B: "b", C: "c" };
-  const { value: now, faults } = build(fieldsOf(schema, value), value, { A: "", B: "", C: "" });
-  expect(now).toEqual({ A: null, C: "c" });
-  expect(faults).toEqual({ C: "It is required." });
+  const typed = { A: "", B: "", C: "" };
+  const built = build(fieldsOf(schema, value), value, typed);
+  // A text that may not be nothing is an empty one. It is sent: otherwise the old one would stay, and nobody would hear of it.
+  expect(built.value).toEqual({ A: null, B: "", C: "c" });
+  expect(built.faults).toEqual({ C: "It is required." });
+  expect(changesIn(built, typed)).toMatchObject({ A: null, B: "" });
+});
+
+test("what can't be empty says so, and what was never there is left out", () => {
+  const schema = object({
+    Day: { type: "string", format: "date" },
+    Number: { type: "integer" },
+    Words: { type: "string" },
+    Group: object({ Number: { type: "integer" }, Words: { type: "string" } }),
+  });
+  const value = { Day: "2027-01-05", Number: 4, Words: "w", Group: { Number: 5, Words: "g" } };
+  const typed = { Day: "", Number: "", "Group.Number": "", "Group.Words": "" };
+  const { faults, value: now } = build(fieldsOf(schema, value), value, typed);
+  expect(faults).toEqual({ Day: "It can't be empty.", Number: "It can't be empty." });
+  // A group is sent whole, so what is left out of it goes back to the server's own.
+  expect(now.Group).toEqual({});
+  expect(build(fieldsOf(schema, {}), {}, { Day: "", Words: "" })).toEqual({ value: {}, faults: {} });
 });
 
 test("what is required in a group counts only when the group is there", () => {

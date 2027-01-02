@@ -474,7 +474,11 @@ export function build(fields: readonly Field[], before: JsonObject, typed: Typed
       // A default that shows and wasn't changed is left to the server.
       if (isChanged || has(before, field.path)) value = put(value, field.path, now.value);
     } else if (field.isRequired) empty.push(field);
-    else if (isChanged) value = put(value, field.path, field.isNullable ? null : undefined);
+    else if (isChanged && !field.isNullable && field.path.length === 1 && has(before, field.path)) {
+      // A member of its own that is left out isn't sent, and the old one would stay without a word.
+      if (field.kind === "text" || field.kind === "lines") value = put(value, field.path, "");
+      else faults[key] = "It can't be empty.";
+    } else if (isChanged) value = put(value, field.path, field.isNullable ? null : undefined);
   }
   // What is required is so only where its object is there: a group that is left out asks for nothing.
   for (const { path } of empty)
