@@ -3,7 +3,8 @@
 From a server that has the OpenPMS API to the first browser. The commands are typed on the server, one line after the other. `openpms-web.corp.example.com`,
 `dc.corp.example.com`, `192.0.2.0/24` and `pat` are examples: put in your own.
 
-**Not for a practice's daily work yet.** What the web app can do and what is still being tried stands at the top of the [README](../README.md).
+**In beta. You can try it now, at your own risk.** Begin with [looking only](#looking-only) or with made-up patients, and keep a backup of the practice's database.
+What isn't built yet stands at the top of the [README](../README.md).
 
 ## What you need
 
@@ -18,7 +19,8 @@ It keeps no data of patients, and has no database. So there is nothing to back u
 
 ## 1. Install
 
-Check the package as its release says, then:
+**The package:** take the newest beta from the [releases](https://github.com/Marysville-Dental-Center/OpenPMS-Dental-Web/releases). Is there none yet, or would you rather build it yourself?
+[Building the package](#building-the-package). On the server, in the folder with the package:
 
 ```
 sudo apt install ./openpms-web_<version>_amd64.deb
@@ -149,6 +151,20 @@ samba-tool domain exportkeytab openpms-web.keytab --principal=HTTP/openpms-web.c
 3. In the domain's policies for Chrome and Edge, **AuthServerAllowlist**: the web app's name, without the port. Without it the browser shows nothing, and the form comes.
 
 **Not tried yet:** a Windows computer in a real domain, and a domain controller of Microsoft's.
+
+## Building the package
+
+On the same system as the server's, or an older one, as a user without rights on the server. It needs Rust 1.93 or later, Node.js 22.12 or later, and the packages
+`libkrb5-dev` and `libclang-dev`:
+
+```
+git clone https://github.com/Marysville-Dental-Center/OpenPMS-Dental-Web && cd OpenPMS-Dental-Web
+(cd web && npm ci --ignore-scripts && npm run build)
+cargo build --release --locked -p web-server --features kerberos
+packaging/build-deb.sh target/release/web-server "$(target/release/web-server --version)" out
+```
+
+The package is in `out`. A package built by hand can't update itself: for a new version, build and install again.
 
 ## Away with it
 

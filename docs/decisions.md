@@ -547,6 +547,12 @@ Of 2027-01-01:
 | May a received e-mail show its pictures from the web? | *"Yes, same button (Recommended)"* | By the button Show Images, as in the Windows app: only on the press, for this opening of this message, and only pictures. They come by https from public names, never from an address in the practice's own network, without the browser's cookies and without saying which page asked. They load in [a frame with a policy of its own](pages/email-compose.md#a-formatted-message); the page itself stays closed. Whoever sent the message can learn that it was opened, when, and from which internet address, and the page says so beside the button |
 | May the web app leave out two columns of a commlog's history, Hist Source and Cust. Phone Raw? | *"if those are obsolete, you can delete everywhere"* | They are left out. In the Windows app nobody sees them: the button that opens the history is always hidden (`butCommlogHist` in `FrmCommItem`), and nothing calls the function that would fill them. The earlier versions themselves, which the server keeps, are shown in the [web app](pages/commlog.md#what-it-shows) |
 
+Of 2027-01-02:
+
+| Question | Answer | What follows |
+|---|---|---|
+| May practices use the web app before it has passed all its tests? | *"don't say practice can't use it. Say anybody is welcome to try it at your own risks."*, *"Why not have GitHub build beta releases now"*, *"Just say the webapp is in beta. People can try it now"* | It is in beta: every version before 1.0 is published as a beta, built by GitHub for its tag (`.github/workflows/release.yml`) |
+
 ## Open questions for the owner
 
 None at the moment: all that stood here were answered on 2026-12-31.

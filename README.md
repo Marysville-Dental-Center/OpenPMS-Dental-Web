@@ -3,8 +3,7 @@
 The web app version of [Open PMS - Dental](https://github.com/Marysville-Dental-Center/OpenPMS-Dental): schedule, patients, accounts, treatment plans, charts, images,
 insurance, reports and setup, in a browser on any computer or tablet of the practice.
 
-**Status: built, and being tested now. Not released yet, so a practice can't use it yet.** It is tested save by save, against a real server with made-up patients, and that still
-finds faults. [How it will be set up](packaging/INSTALL.md) is being tested too. The [Central Manager](docs/pages/central.md) isn't built, and the few entries that are only
+**In beta. You can try it now, at your own risk.** Begin with made-up patients, and keep a backup. [The setup guide](packaging/INSTALL.md) says how. The [Central Manager](docs/pages/central.md) isn't built, and the few entries that are only
 in the Windows app yet are marked so in the menus.
 
 ![The appointment book of a full day: six operatories with their visits, and beside them the waiting room, the pinboard and the day in figures. All patients are invented.](docs/images/page-schedule.png)

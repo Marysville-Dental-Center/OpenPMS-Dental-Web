@@ -1,6 +1,6 @@
 # OpenPMS-Dental-Web: working notes for Claude
 
-The web app version of Open PMS - Dental: a Rust web server and a React page, over the OpenPMS API. **Status: built, being tested, not released** (the Central Manager and the entries marked "Windows app" aren't built). All pages are
+The web app version of Open PMS - Dental: a Rust web server and a React page, over the OpenPMS API. **Status: built, being tested, betas only; anybody may try it at their own risk (owner, 2027-01-02)** (the Central Manager and the entries marked "Windows app" aren't built). All pages are
 designed; the owner said yes to building them on 2027-01-01, those of every day first. Order: `docs/plan.md`.
 Who has which folder: `docs/plan.md`, "Who has which folder". Change only your own.
 
