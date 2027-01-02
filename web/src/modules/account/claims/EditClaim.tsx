@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { ApiError } from "../../../api/client";
 import { useLists } from "../../../app/lists";
+import { changedText } from "../../../app/ownSave";
 import { useUnsaved } from "../../../app/panel";
 import { isCancelled } from "../../../app/questions";
 import { isInDoubt } from "../../../app/saving";
@@ -111,7 +112,11 @@ function Form({
       onSaved?.();
     } else if (saved.error instanceof ApiError && saved.error.status === 412)
       tell(
-        "Someone else changed this claim meanwhile. What you typed is not saved; close the panel to see the claim as it is now.",
+        changedText(
+          saved.error,
+          "This claim",
+          "Someone else changed this claim meanwhile. What you typed is not saved; close the panel to see the claim as it is now.",
+        ),
       );
     else if (!isCancelled(saved.error)) tell(wordsOf(saved.error), isInDoubt(saved.error));
     return saved.ok;

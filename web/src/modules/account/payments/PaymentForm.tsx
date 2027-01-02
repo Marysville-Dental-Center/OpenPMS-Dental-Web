@@ -11,11 +11,12 @@ import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
 import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
+import { changedText, maybeOwnText } from "../../../app/ownSave";
 import { useSidePanel, useUnsaved } from "../../../app/panel";
 import { useOpenPanel } from "../../../app/panels";
 import { isCancelled } from "../../../app/questions";
 import { useRights } from "../../../app/rights";
-import { isInDoubt, useSave } from "../../../app/saving";
+import { isInDoubt, type OwnSave, ownSaveOf, useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { type Blocked, Button, blockedText } from "../../../ui/Button";
 import { Card, PageHead } from "../../../ui/Card";
@@ -200,7 +201,7 @@ export function PaymentForm({
   const [refunding, setRefunding] = useState<"payment" | "work" | null>(wantsRefund ? "payment" : null);
   const [message, setMessage] = useState<{ text: string; isDoubt: boolean } | null>(null);
   /** The answer to one's own save got lost: a newer payment is then probably one's own. */
-  const [isOwnChange, setOwnChange] = useState(false);
+  const [ownSave, setOwnSave] = useState<OwnSave>(null);
   const [busy, setBusy] = useState<"save" | "delete" | "leave" | "email" | "ach" | "careCredit" | null>(null);
   /** Saved or gone, and where one goes then. */
   const [end, setEnd] = useState<{ address: string | null } | null>(null);
@@ -385,13 +386,11 @@ export function PaymentForm({
     if (isCancelled(error)) return null;
     const isOld = error instanceof ApiError && error.status === 412;
     const text = isOld
-      ? isOwnChange
-        ? "The payment is another one by now, probably by your own save before. What you typed since then is not saved."
-        : "Someone else changed this payment meanwhile. What you typed is not saved."
+      ? changedText(error, "This payment", "Someone else changed this payment meanwhile. What you typed is not saved.")
       : isInDoubt(error)
         ? "No answer came, so the payment may be saved already. Press Save again: it is saved only once. Or look at the account first."
         : wordsOf(error);
-    setOwnChange(isInDoubt(error));
+    setOwnSave(ownSaveOf(error));
     return { text, isDoubt: isInDoubt(error) };
   };
   /** What a save sends, or why it can't. */
@@ -822,9 +821,11 @@ export function PaymentForm({
       </PageHead>
       {isNewer && (
         <Bar kind="warning" actions={<Button onPress={onShowNewer}>Show it as it is now</Button>}>
-          {isOwnChange
+          {ownSave === "lost"
             ? "The payment has changed since you saved it. That was probably your own save, whose answer got lost. Press Save once more to be sure: it is saved only once."
-            : "Someone else changed this payment meanwhile. What you typed can't be saved any more."}
+            : ownSave
+              ? maybeOwnText("This payment")
+              : "Someone else changed this payment meanwhile. What you typed can't be saved any more."}
         </Bar>
       )}
       {refunding && isOff(noRefund) && (

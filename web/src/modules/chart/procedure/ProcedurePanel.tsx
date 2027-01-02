@@ -7,11 +7,12 @@ import type { Schemas } from "../../../api/types";
 import { useApi } from "../../../app/data";
 import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
+import { maybeOwnText } from "../../../app/ownSave";
 import { useUnsaved } from "../../../app/panel";
 import { useOpenPanel } from "../../../app/panels";
 import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
-import { questionOf, textOf, useSave } from "../../../app/saving";
+import { type OwnSave, ownSaveOf, questionOf, textOf, useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { Button, blockedText } from "../../../ui/Button";
 import { DateField } from "../../../ui/DateField";
@@ -155,6 +156,8 @@ function Editor({
   const [begun, setBegun] = useState<Data | null>(null);
   /** After such a refusal: what both have changed. `null`: there was none. */
   const [clashes, setClashes] = useState<readonly string[] | null>(null);
+  /** No answer came to a save of one's own: a change may be that one. */
+  const [ownSave, setOwnSave] = useState<OwnSave>(null);
 
   const from = begun ?? data;
   const before = from.Procedure as Values;
@@ -168,6 +171,7 @@ function Editor({
     setBegun(null);
     setEdited({});
     setClashes(null);
+    setOwnSave(null);
   }
   useUnsaved(isUnsaved);
   const code = lists.code(values.CodeNum);
@@ -249,6 +253,7 @@ function Editor({
         saving.save({ Path: { ProcNum }, Body: { ...body, Answers } }, { etag, screens: screens() }),
       );
       if (!saved.ok) {
+        setOwnSave(ownSaveOf(saved.error));
         if (questionOf(saved.error)?.code === "auto_code" && answers.auto_code === "No")
           tell({
             kind: "warning",
@@ -390,9 +395,11 @@ function Editor({
         isUnsaved &&
         (isChangedMeanwhile || clashes) && (
           <Bar kind="warning">
-            Somebody else has changed this procedure meanwhile. What you see is the new state with your changes over it:
-            look at it before you save.
+            {ownSave
+              ? `${maybeOwnText("This procedure")} What you see is the new state with your changes over it.`
+              : "Somebody else has changed this procedure meanwhile. What you see is the new state with your changes over it: look at it before you save."}
             {both.length > 0 &&
+              !ownSave &&
               ` You both changed ${both.join(", ")}: yours stands here, and saved it takes the place of theirs.`}
           </Bar>
         )

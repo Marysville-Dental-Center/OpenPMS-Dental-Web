@@ -5,6 +5,7 @@ import { ApiError } from "../../../api/client";
 import { useClinics } from "../../../app/clinics";
 import { useApi } from "../../../app/data";
 import { defsOf, prefOf } from "../../../app/lists";
+import { isMaybeOwn, maybeOwnText } from "../../../app/ownSave";
 import { useUnsaved } from "../../../app/panel";
 import { nameOf, usePatients } from "../../../app/patient";
 import { troubleOf } from "../../../app/problems";
@@ -189,7 +190,7 @@ export function AdjustmentForm({
   const [wasTried, setTried] = useState(false);
   const shown = wasTried ? faults : {};
   const [message, setMessage] = useState<{ text: string; isDoubt: boolean } | null>(null);
-  const [wasChanged, setWasChanged] = useState(false);
+  const [wasChanged, setWasChanged] = useState<"theirs" | "maybeOwn" | null>(null);
 
   const isChanged = !isSame(draft, base) || Object.values(typedWrong).some(Boolean);
   useUnsaved(isChanged);
@@ -208,7 +209,7 @@ export function AdjustmentForm({
     }
     const { error } = saved;
     if (isCancelled(error)) return false;
-    if (error instanceof ApiError && error.status === 412) setWasChanged(true);
+    if (error instanceof ApiError && error.status === 412) setWasChanged(isMaybeOwn(error) ? "maybeOwn" : "theirs");
     else setMessage({ text: wordsOf(error), isDoubt: isInDoubt(error) });
     return false;
   };
@@ -323,8 +324,9 @@ export function AdjustmentForm({
         kind="warning"
         actions={onAnew && <Button onPress={() => void onAnew()}>Show the change</Button>}
       >
-        Someone else changed this adjustment meanwhile. What you typed is not saved; to go on, look at the change and
-        enter yours again.
+        {wasChanged === "maybeOwn"
+          ? maybeOwnText("This adjustment")
+          : "Someone else changed this adjustment meanwhile. What you typed is not saved; to go on, look at the change and enter yours again."}
       </Bar>
     ),
     message && (

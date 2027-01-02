@@ -13,6 +13,7 @@ import { expectNoAxeFaults } from "../ui/testing";
 import { Parts, pageParts, panelParts } from "./built";
 import { newMemory, takeChange, useApi } from "./data";
 import { useForm } from "./form";
+import { NoticeProvider } from "./notice";
 import { SidePanelProvider, useSidePanel, useUnsaved } from "./panel";
 import { useOpenPanel } from "./panels";
 import { placeOf } from "./places";
@@ -415,7 +416,9 @@ test("a record that changes while another panel is over its form: one comes back
   await start();
   extra = (
     <QueryClientProvider client={memory}>
-      <Source />
+      <NoticeProvider>
+        <Source />
+      </NoticeProvider>
     </QueryClientProvider>
   );
   press("extra");

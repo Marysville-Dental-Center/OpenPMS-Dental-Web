@@ -8,6 +8,7 @@ import type { Operations, Schemas } from "../api/types";
 import { useWrongFields } from "../ui/wrong";
 import { holdReads, isNewer, leave, readAgain, readUntold } from "./data";
 import { type DoubtWords, type Held, useHolding, wordsOf } from "./doubt";
+import { isMaybeOwn, markMaybeOwn } from "./ownSave";
 import { useOwnPanel } from "./panel";
 import { namedBeside } from "./recordNames";
 
@@ -149,6 +150,10 @@ const stopsHalfway = ["save_stopped", "database_unavailable", "settings_unavaila
 export const mayBeDone = (error: unknown): boolean =>
   isInDoubt(error) || (error instanceof ApiError && error.status >= 500 && !isSurelyNot(error));
 
+/** `lost`: nobody knows whether it was saved. `maybe`: a later save was refused, as the record has changed, and that may have been the lost one. */
+export type OwnSave = "lost" | "maybe" | null;
+export const ownSaveOf = (error: unknown): OwnSave => (isInDoubt(error) ? "lost" : isMaybeOwn(error) ? "maybe" : null);
+
 const isDeletion = (name: string): boolean => /^(delete|remove|discard)[A-Z]/.test(name);
 /** So long after a lost answer the page asks what became of a deletion, in milliseconds. */
 const pauses = [1000, 3000];
@@ -233,6 +238,8 @@ export function useSave<N extends Name>(
   const memory = useQueryClient();
   const [running, setRunning] = useState(0);
   const keys = useRef(new SaveKeys());
+  /** The versions with which a save went out that got no answer. */
+  const lost = useRef(new Set<string>());
   const isHere = useRef(true);
   const fields = useWrongFields();
   const hold = useHolding();
@@ -292,6 +299,7 @@ export function useSave<N extends Name>(
           ...(first && { screen: screenText(first) }),
         });
         keys.current.settled(all);
+        lost.current.clear();
         const result = (answer.data as { Screen?: ScreenResult } | undefined)?.Screen;
         // Before the screen that came with the answer, which is as new as can be.
         if (!isSmall(name)) readUntold(memory);
@@ -302,8 +310,13 @@ export function useSave<N extends Name>(
         isGoing(false);
         keys.current.failed(all, error);
         // Nobody knows whether it was saved: then the words for that, and not those for a read.
-        const isLost = error instanceof TypeError;
-        return { ok: false, error: isLost ? lostAnswer(error) : error };
+        const fault = error instanceof TypeError ? lostAnswer(error) : error;
+        if (etag) {
+          const version = textOf([(inputs as { Path?: object }).Path, etag]);
+          if (mayBeDone(fault)) lost.current.add(version);
+          else if (fault instanceof ApiError && fault.status === 412 && lost.current.has(version)) markMaybeOwn(fault);
+        }
+        return { ok: false, error: fault };
       } finally {
         goOn();
       }

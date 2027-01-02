@@ -7,6 +7,7 @@ import type { Schemas } from "../../../api/types";
 import { useApi } from "../../../app/data";
 import { useFile } from "../../../app/files";
 import { useTell } from "../../../app/notice";
+import { changedText } from "../../../app/ownSave";
 import { useUnsaved } from "../../../app/panel";
 import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
@@ -147,7 +148,13 @@ function Form({
       setBegun(null);
     }
     setMessage({
-      text: isOld ? "Someone else changed this statement meanwhile. Please look at it and save again." : wordsOf(error),
+      text: isOld
+        ? changedText(
+            error,
+            "This statement",
+            "Someone else changed this statement meanwhile. Please look at it and save again.",
+          )
+        : wordsOf(error),
       isDoubt: isInDoubt(error),
     });
     return false;

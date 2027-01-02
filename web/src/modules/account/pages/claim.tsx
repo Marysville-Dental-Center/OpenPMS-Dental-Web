@@ -11,6 +11,7 @@ import { useDocuments } from "../../../app/dictation/settings";
 import { Inside } from "../../../app/Inside";
 import { Link } from "../../../app/Link";
 import { useTell } from "../../../app/notice";
+import { changedText } from "../../../app/ownSave";
 import { useSidePanel } from "../../../app/panel";
 import { useOpenPanel } from "../../../app/panels";
 import { troubleOf } from "../../../app/problems";
@@ -210,7 +211,11 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
     if (isCancelled(error)) return;
     const isChanged = error instanceof ApiError && error.status === 412;
     const text = isChanged
-      ? "Someone else changed this claim meanwhile. Nothing was saved; look at it and try again."
+      ? changedText(
+          error,
+          "This claim",
+          "Someone else changed this claim meanwhile. Nothing was saved; look at it and try again.",
+        )
       : wordsOf(error);
     setMessage({ text, isDoubt: isInDoubt(error), waitsFor: waitsFor(error, ClaimNum) });
   };

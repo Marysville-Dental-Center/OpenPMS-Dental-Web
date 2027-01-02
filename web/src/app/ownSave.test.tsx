@@ -1,0 +1,172 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// A save that got no answer, and then the record has another version: it may be one's own, and only then is it said so.
+import { QueryClientProvider } from "@tanstack/react-query";
+import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { setSession } from "../api/client";
+import { AskProvider } from "../ui/Dialog";
+import { newMemory } from "./data";
+import { DoubtProvider } from "./doubt";
+import { useForm } from "./form";
+import { NoticeProvider } from "./notice";
+import { hadArrived, maybeOwnText } from "./ownSave";
+import { SidePanelProvider } from "./panel";
+import { troubleOf } from "./problems";
+import { useSave } from "./saving";
+
+const ServerDateTime = "2027-01-12T09:00:00-08:00";
+/** What is stored, and what becomes of the next saves. */
+let stored: { Notes: string; Fax: string };
+let version: number;
+let results: ("lost" | "lost and stored")[];
+
+beforeEach(() => {
+  stored = { Notes: "First", Fax: "(503)555-0101" };
+  version = 1;
+  results = [];
+  setSession({ SessionId: "s1", CsrfToken: "made up", User: { UserNum: 1, UserName: "Fran Dummy" } } as never);
+  vi.stubGlobal("fetch", async (_: string, { body, headers }: RequestInit) => {
+    const result = results.shift();
+    if (result === "lost") throw new TypeError("lost");
+    if (new Headers(headers).get("If-Match") !== `"${version}"`) {
+      const problem = { type: "about:blank", title: "Changed", status: 412, code: "precondition_failed" };
+      return Response.json(problem, { status: 412, headers: { "Content-Type": "application/problem+json" } });
+    }
+    store(JSON.parse(String(body)));
+    if (result) throw new TypeError("lost");
+    return Response.json({ ServerDateTime }, { headers: { ETag: `"${version}"` } });
+  });
+});
+afterEach(() => {
+  setSession(null);
+  vi.unstubAllGlobals();
+});
+const store = (change: Partial<typeof stored>) => {
+  stored = { ...stored, ...change };
+  version += 1;
+};
+const now = () => ({ fields: { ...stored }, etag: `"${version}"` });
+
+function Form() {
+  const [first] = useState(now);
+  const { save } = useSave("updateContact");
+  const form = useForm({
+    stored: first,
+    isNew: false,
+    check: () => ({}),
+    send: (_, changes, etag) => save({ Path: { ContactNum: 1 }, Body: changes as never }, { etag }),
+    readAgain: async () => now(),
+  });
+  const [is, setIs] = useState("");
+  return (
+    <>
+      <input aria-label="Notes" value={form.mine.Notes} onChange={({ target }) => form.set({ Notes: target.value })} />
+      <input aria-label="Fax" value={form.mine.Fax} onChange={({ target }) => form.set({ Fax: target.value })} />
+      <button type="button" onClick={() => void form.save().then((isSaved) => setIs(isSaved ? "saved" : "not saved"))}>
+        Save
+      </button>
+      <output>{is}</output>
+      <p data-testid="trouble">{form.trouble}</p>
+    </>
+  );
+}
+/** Two records with one and the same version, each saved by its own button. */
+function Two() {
+  const { save } = useSave("updateContact");
+  const [is, setIs] = useState("");
+  const send = async (ContactNum: number) => {
+    const saved = await save({ Path: { ContactNum }, Body: { Notes: "Typed" } as never }, { etag: '"1"' });
+    setIs(saved.ok ? "saved" : troubleOf(saved.error).title);
+  };
+  return (
+    <>
+      <button type="button" onClick={() => void send(1)}>
+        One
+      </button>
+      <button type="button" onClick={() => void send(2)}>
+        Other
+      </button>
+      <output>{is}</output>
+    </>
+  );
+}
+const open = async (what: React.ReactNode) => {
+  const component = () => (
+    <SidePanelProvider>
+      <DoubtProvider>{what}</DoubtProvider>
+    </SidePanelProvider>
+  );
+  const router = createRouter({
+    routeTree: createRootRoute({ component }),
+    history: createMemoryHistory({ initialEntries: ["/"] }),
+  });
+  await act(async () => {
+    render(
+      <QueryClientProvider client={newMemory()}>
+        <AskProvider>
+          <NoticeProvider>
+            <RouterProvider router={router as never} />
+          </NoticeProvider>
+        </AskProvider>
+      </QueryClientProvider>,
+    );
+  });
+};
+const type = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
+const press = (name: string) => act(async () => void fireEvent.click(screen.getByRole("button", { name })));
+const ends = (words: string) => waitFor(() => expect(document.querySelector("output")?.textContent).toBe(words));
+const trouble = () => screen.getByTestId("trouble").textContent;
+
+test("what was typed is what is stored: the save had arrived", async () => {
+  await open(<Form />);
+  type("Notes", "Typed");
+  results = ["lost"];
+  await press("Save");
+  await ends("not saved");
+  // It arrived all the same, later than the page asked, and so has another version.
+  store({ Notes: "Typed" });
+  await press("Save");
+  await ends("saved");
+  await screen.findByText(hadArrived);
+  expect(trouble()).toBe("");
+});
+
+test("something was typed since: it may be one's own, and nobody else is named", async () => {
+  await open(<Form />);
+  type("Notes", "Typed");
+  results = ["lost and stored"];
+  await press("Save");
+  await ends("not saved");
+  type("Fax", "(503)555-0102");
+  await press("Save");
+  await waitFor(() => expect(trouble()).toBe(maybeOwnText()));
+  expect((screen.getByLabelText("Fax") as HTMLInputElement).value).toBe("(503)555-0102");
+  // One has seen it: the next one goes by what is stored now.
+  await press("Save");
+  await ends("saved");
+  expect(stored).toEqual({ Notes: "Typed", Fax: "(503)555-0102" });
+});
+
+test("without a lost answer it was somebody else, also when they typed the same", async () => {
+  await open(<Form />);
+  type("Notes", "Typed");
+  store({ Notes: "Typed" });
+  await press("Save");
+  await ends("not saved");
+  expect(trouble()).toMatch(/^Someone else changed this just now/);
+  expect(screen.queryByText(hadArrived)).toBeNull();
+});
+
+test("a lost answer says nothing about another record", async () => {
+  await open(<Two />);
+  results = ["lost"];
+  await press("One");
+  await ends("It may have been saved");
+  version = 2;
+  await press("Other");
+  await ends("Someone else changed this just now");
+  await press("One");
+  await ends("This has changed since you opened it");
+});

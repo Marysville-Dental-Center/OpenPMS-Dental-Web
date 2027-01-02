@@ -3,6 +3,7 @@
 import { ApiError } from "../api/client";
 import { PartMissing } from "../api/tables";
 import { blockedText } from "../ui/Button";
+import { isMaybeOwn, maybeOwn } from "./ownSave";
 import { namedBeside } from "./recordNames";
 import { dateLimited, permissionName } from "./rights";
 
@@ -118,6 +119,8 @@ export function troubleOf(error: unknown): Trouble {
       : (blockedText({ needs: [needed, ...others].map(permissionName) }) ?? "");
     return { title: "You may not do this", text, request, isAway: false };
   }
+  if (isMaybeOwn(error))
+    return { title: "This has changed since you opened it", text: maybeOwn, request, isAway: false };
   if (error.status === 412) return { ...changed, request, isAway: false };
   if (error.code === "locked_out" && problem.Until) {
     const time = new Date(problem.Until).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });

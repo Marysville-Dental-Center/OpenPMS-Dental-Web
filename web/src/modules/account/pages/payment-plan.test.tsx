@@ -281,6 +281,29 @@ test("the answer to one's own save got lost: the newer plan is not called somebo
   expect(sent[1]).toEqual(sent[0]);
 });
 
+test("a lost save, and then a refusal: it may be one's own, nobody else is named, and the way to what is stored stands there", async () => {
+  window = storedPlan();
+  const memory = open();
+  await schedule();
+  press("Edit");
+  type("Payment Amount", "50");
+  // A question had been answered before the answer got lost, so the server takes the next one for another save.
+  refusals["POST /payplans/SaveDynamic"] = [
+    { status: 503, code: "save_in_doubt" },
+    { status: 412, code: "precondition_failed" },
+  ];
+  press("Save");
+  await waitFor(() => expect(sent).toHaveLength(1));
+  window = { ...storedPlan(), WholeETag: '"w2"' } as typeof window;
+  await act(() => memory.invalidateQueries({ queryKey: ["getPayPlanEdit"] }));
+  await screen.findByText(/^The plan has changed since you saved it/);
+  press("Save");
+  await screen.findByText(/^This plan has changed since you opened it\. It may be your own save from a moment ago/);
+  expect(screen.queryByText(/Someone else/)).toBe(null);
+  expect(isOff("Save")).toBe(true);
+  expect(screen.getByRole("button", { name: "Show it as it is now" })).toBeTruthy();
+});
+
 test("Close Plan asks first, and a closed plan is opened again", async () => {
   window = storedPlan();
   open();

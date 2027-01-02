@@ -6,6 +6,7 @@ import { ApiError } from "../../../api/client";
 import { useFile } from "../../../app/files";
 import { Inside } from "../../../app/Inside";
 import { NarrativeField } from "../../../app/Narrative";
+import { changedText } from "../../../app/ownSave";
 import { useUnsaved } from "../../../app/panel";
 import { isCancelled } from "../../../app/questions";
 import { isInDoubt, useSave } from "../../../app/saving";
@@ -173,7 +174,11 @@ function Form({ data: read, ClaimNum, narrative: toAttach, onClose }: { data: Da
     }
     if (saved.error instanceof ApiError && saved.error.status === 412)
       setMessage({
-        text: "Someone else changed this claim meanwhile. Nothing is saved; close the panel to see the claim as it is now.",
+        text: changedText(
+          saved.error,
+          "This claim",
+          "Someone else changed this claim meanwhile. Nothing is saved; close the panel to see the claim as it is now.",
+        ),
         isDoubt: false,
       });
     else if (!isCancelled(saved.error)) setMessage({ text: wordsOf(saved.error), isDoubt: isInDoubt(saved.error) });

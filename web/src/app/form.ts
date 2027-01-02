@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { ApiError } from "../api/client";
 import type { Operations } from "../api/types";
 import { fixFirst, useWrongFields } from "../ui/wrong";
+import { useTell } from "./notice";
+import { hadArrived, isMaybeOwn, maybeOwnText } from "./ownSave";
 import { useUnsaved } from "./panel";
 import { wordsFor } from "./problems";
 import { isInDoubt, type Saved } from "./saving";
@@ -93,6 +95,7 @@ export function useForm<F extends object>({
   const changes = changesOf(before, mine);
   const isUnsaved = changes !== null || Object.values(typed).some(Boolean);
   const fields = useWrongFields();
+  const tell = useTell();
   useUnsaved(isUnsaved, within === undefined ? {} : { within });
 
   const isOld = !isNew && !isUnsaved && !isSaving && stored.etag !== undefined && stored.etag !== (was ?? etag);
@@ -103,7 +106,8 @@ export function useForm<F extends object>({
     setMine(stored.fields);
   }, [isOld, stored.etag]);
 
-  const settle = async (saved: AnySaved | null): Promise<boolean> => {
+  /** `isForm`: what was sent is what was typed, and nothing else. */
+  const settle = async (saved: AnySaved | null, isForm: boolean): Promise<boolean> => {
     if (saved === null) return false;
     if (saved.ok) {
       setKnown({ fields: mine, etag: saved.etag ?? etag, was: etag });
@@ -123,6 +127,19 @@ export function useForm<F extends object>({
     const next = merged(before, mine, now.fields);
     setKnown(now);
     setMine(next.mine);
+    const isOwn = isMaybeOwn(error);
+    if (isOwn && isForm && changes !== null && changesOf(now.fields, mine) === null) {
+      tell({ kind: "done", text: hadArrived });
+      return true;
+    }
+    if (isOwn) {
+      const over =
+        next.clashes.length > 0
+          ? " Yours still stands here, and saved again it takes the place of what is stored."
+          : "";
+      say(`${maybeOwnText()}${over}`);
+      return false;
+    }
     say(
       next.clashes.length > 0
         ? "Someone else changed the same thing just now. Yours still stands here; saving again puts it in place of theirs."
@@ -130,11 +147,11 @@ export function useForm<F extends object>({
     );
     return false;
   };
-  const sending = async (run: () => Promise<AnySaved | null>) => {
+  const sending = async (run: () => Promise<AnySaved | null>, isForm: boolean) => {
     setSaving(true);
     say("");
     try {
-      return await settle(await run());
+      return await settle(await run(), isForm);
     } finally {
       setSaving(false);
     }
@@ -169,11 +186,11 @@ export function useForm<F extends object>({
     save: async () => {
       if (isSaving || !isRight()) return false;
       if (!isNew && !changes) return true;
-      return await sending(() => send(mine, changes ?? {}, etag));
+      return await sending(() => send(mine, changes ?? {}, etag), true);
     },
     sendWith: async (run, { isAnyway = false } = {}) => {
       if (isSaving || (!isAnyway && !isRight())) return false;
-      return await sending(() => run(changes ?? {}, etag));
+      return await sending(() => run(changes ?? {}, etag), false);
     },
   };
 }

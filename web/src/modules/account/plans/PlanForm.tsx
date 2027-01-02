@@ -9,10 +9,11 @@ import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
 import { later } from "../../../app/later";
 import { useTell } from "../../../app/notice";
+import { changedText, maybeOwnText } from "../../../app/ownSave";
 import { useSidePanel, useUnsaved } from "../../../app/panel";
 import { isCancelled } from "../../../app/questions";
 import { useRights } from "../../../app/rights";
-import { isInDoubt } from "../../../app/saving";
+import { isInDoubt, type OwnSave, ownSaveOf } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { type Blocked, Button, blockedText } from "../../../ui/Button";
 import { Card, PageHead } from "../../../ui/Card";
@@ -108,7 +109,7 @@ export function PlanForm({
   const [isChoosing, setChoosing] = useState(!stored);
   const [message, setMessage] = useState<{ texts: readonly string[]; isDoubt: boolean } | null>(null);
   /** The answer to one's own save got lost: a newer plan is then probably one's own. */
-  const [isOwn, setOwn] = useState(false);
+  const [ownSave, setOwnSave] = useState<OwnSave>(null);
   const [busy, setBusy] = useState<"save" | "other" | null>(null);
   const [end, setEnd] = useState<{ address: string | null } | null>(null);
 
@@ -166,7 +167,10 @@ export function PlanForm({
     edit,
     begun.IsUnfinished && { why: "A save of this plan isn't finished yet. It can be changed when it is." },
     !stored && begun.IsGuarantorInCollections && { why: inCollections },
-    isNewer && !isOwn && { why: "Someone else changed this plan meanwhile." },
+    isNewer &&
+      ownSave !== "lost" && {
+        why: ownSave ? "This plan has changed since you opened it." : "Someone else changed this plan meanwhile.",
+      },
   );
   const noChange = firstOf(noSave, isClosed && { why: "The plan is closed. Reopen it first." });
   const noProduction = firstOf(noChange, terms.isLocked && { why: "The plan is locked." });
@@ -189,14 +193,15 @@ export function PlanForm({
     if (isCancelled(error)) return setMessage(null);
     const isOld = error instanceof ApiError && error.status === 412;
     if (isOld) saves.reread();
-    setOwn(isInDoubt(error));
+    const mayBe = ownSaveOf(error);
+    setOwnSave(mayBe);
+    // The bar says it, with the way to what is stored.
+    if (mayBe === "maybe" && isNewer) return setMessage(null);
     setMessage({
       texts: [
-        !isOld
-          ? wordsOf(error)
-          : isOwn
-            ? "The plan is another one by now, probably by your own save before. What you typed since then is not saved."
-            : "Someone else changed this plan meanwhile. What you typed is not saved.",
+        isOld
+          ? changedText(error, "This plan", "Someone else changed this plan meanwhile. What you typed is not saved.")
+          : wordsOf(error),
       ],
       isDoubt: isInDoubt(error),
     });
@@ -429,9 +434,11 @@ export function PlanForm({
       </PageHead>
       {isNewer && (
         <Bar kind="warning" actions={<Button onPress={onShowNewer}>Show it as it is now</Button>}>
-          {isOwn
+          {ownSave === "lost"
             ? "The plan has changed since you saved it. That was probably your own save, whose answer got lost. Press Save once more to be sure: it is saved only once."
-            : "Someone else changed this plan meanwhile. What you typed can't be saved any more."}
+            : ownSave
+              ? maybeOwnText("This plan")
+              : "Someone else changed this plan meanwhile. What you typed can't be saved any more."}
         </Bar>
       )}
       {!stored && isOff(noSave) && <Bar kind="info">{blockedText(noSave) ?? ""}</Bar>}
