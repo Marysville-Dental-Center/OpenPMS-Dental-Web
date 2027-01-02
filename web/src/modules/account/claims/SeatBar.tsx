@@ -4,13 +4,15 @@ import { useState } from "react";
 import { ask as askApi } from "../../../api/client";
 import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
+import { useSidePanel } from "../../../app/panel";
+import type { Saved } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { type Blocked, Button } from "../../../ui/Button";
 import { useAsk, useChoose } from "../../../ui/Dialog";
 import type { Lists } from "../lists";
 import type { Data } from "./claim-rows";
 import type { useClaimSaves } from "./saves";
-import { noSeat, prepDateQuestion, seatChoices, seatText } from "./seat";
+import { noSeat, prepDateQuestion, seatChoices, seatText, splitText } from "./seat";
 
 type Saves = ReturnType<typeof useClaimSaves>;
 type What = "wait" | "prep" | "seat";
@@ -20,17 +22,21 @@ export function SeatBar({
   lists,
   blocked,
   saves,
+  onSplit,
   onFailed,
 }: {
   data: Data;
   lists: Lists;
   blocked: Blocked;
   saves: Pick<Saves, "waitForSeat" | "release">;
+  /** What was released went to claims of its own, `others`, as more waits here or was prepared for. */
+  onSplit: (text: string, others: readonly number[]) => void;
   onFailed: (error: unknown) => void;
 }) {
   const ask = useAsk();
   const choose = useChoose();
   const tell = useTell();
+  const { isUnsaved } = useSidePanel();
   const [busy, setBusy] = useState<What | null>(null);
   const { lists: users } = useLists("Userods");
   const says = seatText(data, lists, (one) => users?.Userods.find(({ UserNum }) => UserNum === one)?.UserName);
@@ -38,15 +44,22 @@ export function SeatBar({
   if (!says.isWaiting) return <Bar kind="info">{says.text}</Bar>;
   const run = async (
     what: What,
-    work: () => Promise<{ ok: true } | { ok: false; error: unknown } | null>,
+    work: () => Promise<Saved<"releaseClaimSeatHold"> | Awaited<ReturnType<Saves["waitForSeat"]>> | null>,
     done: string,
   ) => {
     if (busy) return;
+    // The claim is another one afterwards, and what was typed on this one would be refused.
+    if (isUnsaved())
+      return tell({ kind: "info", text: "Something that you typed isn't saved yet. Save it first, or cancel it." });
     setBusy(what);
     try {
       const saved = await work();
-      if (saved?.ok) tell({ kind: "done", text: done });
-      else if (saved) onFailed(saved.error);
+      if (!saved) return;
+      if (!saved.ok) return onFailed(saved.error);
+      const claims = "Claims" in saved.data ? saved.data.Claims.flatMap(({ ClaimNum }) => ClaimNum ?? []) : [];
+      const others = claims.filter((number) => number !== data.ClaimNum);
+      if (others.length === 0) tell({ kind: "done", text: done });
+      else onSplit(splitText(what === "seat", others.length, claims.includes(data.ClaimNum)), others);
     } catch (error) {
       onFailed(error);
     } finally {

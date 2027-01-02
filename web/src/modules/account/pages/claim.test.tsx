@@ -59,6 +59,8 @@ let holder: string | null;
 let holds: string[];
 /** What is read or asked besides, by its path. */
 let others: Record<string, unknown>;
+/** The claims that a release of the seat hold writes. */
+let released: number[];
 const saves = () => sent.map(({ name, body }) => [name, body]);
 
 async function serve(address: string, { method = "GET", body, headers }: RequestInit = {}) {
@@ -161,6 +163,12 @@ async function serve(address: string, { method = "GET", body, headers }: Request
   const refusal = refusals[name];
   if (refusal?.status === 0) throw new TypeError("Failed to fetch");
   if (refusal) return say(refusal.status, { type: "about:blank", title: "Refused", ...refusal });
+  if (method === "PUT" && path.startsWith("/claimprocs/")) {
+    const received = (one: Data["ClaimProcs"][number]) =>
+      path === `/claimprocs/${one.ClaimProcNum}` ? { ...one, Status: "Received" as const } : one;
+    claim = { ...claim, ClaimProcs: claim.ClaimProcs.map(received) };
+  }
+  if (path === "/claims/14/ReleaseSeatHold") return say(200, { Claims: released.map((ClaimNum) => ({ ClaimNum })) });
   if (path === "/eobattaches/Files") {
     claim = dataOf({ claim: { ClaimType: "PreAuth" }, HasPreAuthEob: true });
     return say(201, { EobAttachNum: 5, ClaimNumPreAuth: 14 });
@@ -196,6 +204,7 @@ beforeEach(() => {
   holder = null;
   holds = [];
   others = {};
+  released = [14];
   vi.stubGlobal("fetch", vi.fn(serve));
   vi.stubGlobal("EventSource", Stream);
   setSession(session as never);
@@ -1322,8 +1331,37 @@ test("a claim that was dated on its seat says it, and offers nothing more", asyn
   expect(screen.queryByRole("button", { name: "Keep Waiting" })).toBeNull();
 });
 
-test("Add Adjustment is for the one marked procedure, once it is completed", async () => {
+test("a part of the claim is seated: it is on a claim of its own, and the page leads there", async () => {
+  const seat = { ProcNum: 21, ProcDate: "2027-01-11", CodeNum: 2, ToothNum: "4", ToothRange: "", ProvNum: 91 };
+  claim = waiting({ SeatProcedures: [seat] });
+  released = [41];
+  open();
+  await screen.findByText(/^Waiting for the seat/);
+  press("Date on Seat...");
+  const dialog = within(await screen.findByRole("dialog"));
+  fireEvent.click(dialog.getByRole("button", { name: /^01\/11\/2027/ }));
+  await screen.findByText(
+    /^What was seated is on a claim of its own now, .* This claim goes on waiting for the rest\./,
+  );
+  expect(screen.getByRole("link", { name: "Open that claim" }).getAttribute("href")).toBe("/claims/41");
+});
+
+test("while a payment is typed the claim isn't released from its seat hold", async () => {
+  claim = dataOf({ claim: { SeatHold: hold } });
+  open("/claims/14?enter=payment");
+  await screen.findByRole("table", { name: "Payment by procedure" });
+  expect(screen.getByRole("button", { name: "Keep Waiting" }).getAttribute("aria-disabled")).toBe("true");
+});
+
+test("Add Adjustment is for the one marked procedure once it is completed, where the practice has it here", async () => {
   granted = [...all, "AdjustmentCreate"];
+  open();
+  await list();
+  press("More actions");
+  await screen.findByRole("menuitem", { name: /^Split Claim/ });
+  expect(screen.queryByRole("menuitem", { name: /^Add Adjustment/ })).toBeNull();
+  cleanup();
+  prefs = { ...prefs, AllowProcAdjFromClaim: "1" };
   open();
   await list();
   press("More actions");
@@ -1332,16 +1370,116 @@ test("Add Adjustment is for the one marked procedure, once it is completed", asy
   expect(entry.textContent).toContain("Select one procedure to add an adjustment.");
 });
 
-test("an ortho payment that belongs to the claim with the banding: received here with 0.00, and entered there", async () => {
-  prefs = { ...prefs, OrthoInsPayConsolidated: "1", OrthoAutoProcCodeNum: "1" };
-  claim = dataOf({ OrthoBanding: { ClaimNum: 40 } });
+const consolidated = { OrthoInsPayConsolidated: "1", OrthoAutoProcCodeNum: "1" };
+/** Auto Ortho's claim: only its own procedure stands on it. */
+const autoClaim = (more: Partial<Data> = {}) =>
+  dataOf({ ClaimProcs: [row(1, 11, { FeeBilled: 64.25, InsPayEst: 51.4 })], OrthoBanding: { ClaimNum: 40 }, ...more });
+const goThere = async () => {
+  const dialog = within(await screen.findByRole("dialog"));
+  fireEvent.click(dialog.getByRole("button", { name: "Go to that claim" }));
+};
+
+test("an ortho payment that belongs to the claim with the banding: received here with 0.00, this claim as well, and entered there", async () => {
+  prefs = { ...prefs, ...consolidated };
+  claim = autoClaim();
   const router = open();
   await list();
   press("Enter Payment");
-  const dialog = within(await screen.findByRole("dialog"));
-  fireEvent.click(dialog.getByRole("button", { name: "Go to that claim" }));
-  await waitFor(() => expect(router.history.location.href).toBe("/claims/40?enter=payment"));
-  expect(sent.map(({ name, body, etag }) => [name, body, etag])).toEqual([
-    ["PUT /claimprocs/1", { Status: "Received", InsPayAmt: 0 }, '"row 1"'],
+  await goThere();
+  await waitFor(() => expect(router.history.location.href).toBe("/claims/40?enter=banding"));
+  expect(sent.slice(0, 2).map(({ name, body }) => [name, body])).toEqual([
+    ["PUT /claimprocs/1", { Status: "Received", InsPayAmt: 0 }],
+    [
+      "POST /claims/14/Save",
+      expect.objectContaining({ Claim: { ClaimStatus: "R", DateReceived: expect.any(String) } }),
+    ],
   ]);
+});
+
+test("a claim of the next insurance that waits is named, as nobody is asked about it then", async () => {
+  prefs = { ...prefs, ...consolidated, PromptForSecondaryClaim: "1" };
+  claim = autoClaim({
+    PatPlans: [
+      { PatPlanNum: 1, InsSubNum: 71, Ordinal: 1 },
+      { PatPlanNum: 2, InsSubNum: 72, Ordinal: 2 },
+    ],
+    OtherClaimProcs: [row(9, 11, { ClaimNum: 15, InsSubNum: 72 })],
+  });
+  open();
+  await list();
+  press("Enter Payment");
+  await goThere();
+  await screen.findByText(/There is a claim of the next insurance for it: look at it in the account\./);
+});
+
+test("with another procedure still open this claim isn't received yet", async () => {
+  prefs = { ...prefs, ...consolidated };
+  claim = dataOf({ OrthoBanding: { ClaimNum: 40 } });
+  const router = open("/claims/14?enter=payment");
+  await goThere();
+  await waitFor(() => expect(router.history.location.href).toBe("/claims/40?enter=banding"));
+  expect(sent.map(({ name }) => name)).toEqual(["PUT /claimprocs/1"]);
+});
+
+test("a row that is refused doesn't hold up the others: it is said which, with the way to the other claim", async () => {
+  prefs = { ...prefs, ...consolidated };
+  const second = row(3, 11, { CodeSent: "EX001", FeeBilled: 64.25 });
+  claim = autoClaim({ ClaimProcs: [row(1, 11, { CodeSent: "EX001" }), { ...second, CodeSent: "EX009" }] });
+  refusals = { "PUT /claimprocs/1": { status: 412, code: "precondition_failed" } };
+  const router = open();
+  await list();
+  press("Enter Payment");
+  await goThere();
+  await screen.findByText(/^1 of 2 procedures is received with 0\.00\. EX001 is not received:/);
+  expect(screen.getByRole("link", { name: "Go to the claim with the banding" }).getAttribute("href")).toBe(
+    "/claims/40?enter=banding",
+  );
+  expect(router.history.location.href).toBe("/claims/14");
+  expect(sent.map(({ name }) => name)).toEqual(["PUT /claimprocs/1", "PUT /claimprocs/3"]);
+});
+
+test("received with 0.00 before: Enter Payment still leads to the claim with the banding", async () => {
+  prefs = { ...prefs, ...consolidated };
+  claim = autoClaim({
+    claim: undefined,
+    ClaimProcs: [row(1, 11, { Status: "Received", InsPayAmt: 0 })],
+  } as Partial<Data>);
+  const router = open();
+  await list();
+  press("Enter Payment");
+  await screen.findByText(/Here it is received with 0\.00 already\./);
+  await goThere();
+  await waitFor(() => expect(router.history.location.href).toBe("/claims/40?enter=banding"));
+});
+
+const bandingClaim = (more: Partial<Data["ClaimProcs"][number]> = {}) =>
+  dataOf({
+    claim: { ClaimStatus: "R", DateReceived: "2026-12-20", IsOrtho: true },
+    ClaimProcs: [
+      row(1, 11, { Status: "Received", InsPayAmt: 40, ClaimPaymentNum: 9, ...more }),
+      // Another one that is still open: the payment isn't for it.
+      row(2, 12, { FeeBilled: 95, InsPayEst: 76, CodeSent: "EX002" }),
+    ],
+  });
+test("at the claim with the banding the payment begins as a supplemental one, on its banding procedure", async () => {
+  prefs = { ...prefs, ...consolidated, OrthoAutoProcCodeNum: "7", OrthoPlacementProcsList: "1" };
+  claim = bandingClaim();
+  open("/claims/14?enter=banding");
+  await screen.findByText("Enter Payment \u00b7 Supplemental");
+  const fields = screen.getAllByRole("textbox", { name: /^Ins Pay,/ });
+  expect(fields).toHaveLength(1);
+  type(fields[0] as HTMLElement, "25");
+  press("Save Payment");
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(saves()[0]).toEqual([
+    "POST /claims/14/ReceivePayment",
+    expect.objectContaining({ Mode: "Supplemental", Procedures: [expect.objectContaining({ InsPayAmt: 25 })] }),
+  ]);
+});
+
+test("where no payment can begin at the claim with the banding, it is said why", async () => {
+  prefs = { ...prefs, ...consolidated, OrthoAutoProcCodeNum: "7", OrthoPlacementProcsList: "5" };
+  claim = bandingClaim();
+  open("/claims/14?enter=banding");
+  await screen.findByText(/^This is only for additional payments on procedures already marked received/);
 });

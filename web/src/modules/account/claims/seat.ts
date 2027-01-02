@@ -68,6 +68,14 @@ export function seatText(
 
 export const prepDateQuestion =
   "Send this claim dated on the preparation day? The payer may deny it until the work is delivered.";
+/** Only a part of what waits was released: it is on `count` claims of its own now. `isHereToo`: this claim was released as well. */
+export const splitText = (isOnSeat: boolean, count: number, isHereToo: boolean): string => {
+  const how = isOnSeat ? "dated on the seat" : "dated on the preparation day";
+  const own = count === 1 ? "a claim of its own" : `${count} claims of their own`;
+  return isHereToo
+    ? `The claim is ${how}, and waits to be sent. A part of it is on ${own} now, ${how} as well.`
+    : `What was seated is on ${own} now, ${how}, and waits to be sent. This claim goes on waiting for the rest.`;
+};
 export const statusLocked =
   "It waits for the seat: the status stays as it is until the claim is released. Use Send on Prep Date to send it now.";
 export const noSeat = (data: Data): string =>

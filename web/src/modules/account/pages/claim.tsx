@@ -37,7 +37,7 @@ import { ClaimHead, MoreOfClaim, Payments, Procedures, StatusHistory } from "../
 import { ClaimProcedure } from "../claims/ClaimProcedurePanel";
 import { beginPayment, type Mode, type Payment, stillOpen } from "../claims/claim-payment";
 import { type ClaimProc, claimRows, type Data } from "../claims/claim-rows";
-import { resendChoices } from "../claims/claim-save";
+import { resendChoices, saveBody, saveFault } from "../claims/claim-save";
 import { claimBlocks, deleteQuestion, mainAction, splitProcedures, typeText } from "../claims/claim-state";
 import { type About, EditClaim } from "../claims/EditClaim";
 import { EnterPayment, modeNames } from "../claims/EnterPayment";
@@ -55,7 +55,17 @@ import {
 } from "../claims/narrative";
 import { useClaim } from "../claims/OfClaim";
 import { Overpaid } from "../claims/OverpaidPanel";
-import { goToBanding, noBanding, paidOnBanding } from "../claims/ortho-banding";
+import {
+  bandingAddress,
+  bandingRows,
+  goToBanding,
+  hasNextClaim,
+  type Left,
+  leftText,
+  noBanding,
+  notHere,
+  paidOnBanding,
+} from "../claims/ortho-banding";
 import { SeatBar } from "../claims/SeatBar";
 import { makingWith, useClaimSaves } from "../claims/saves";
 import { TotalPayment } from "../claims/TotalPaymentPanel";
@@ -131,6 +141,7 @@ const payFault = (error: unknown): string => {
     return "This claim was changed meanwhile, perhaps by this payment itself. Press Cancel, look at the procedures, and enter the payment again if it isn't there.";
   return wordsOf(error);
 };
+const notSavedYet = "A payment is typed that is not saved yet. Save Payment first, or cancel it.";
 const isOff = ({ needs, why }: Blocked) => Boolean(needs || why);
 
 type Outcome = { ok: true } | { ok: false; error: unknown };
@@ -160,9 +171,12 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
   const [selected, setSelected] = useState<ReadonlySet<Key>>(new Set());
   const chosen = rows.filter((row) => selected.has(row.key)).map(({ of }) => of);
   const [busy, setBusy] = useState<string | null>(null);
-  const [message, setMessage] = useState<{ text: string; isDoubt: boolean; waitsFor?: readonly Waiting[] } | null>(
-    null,
-  );
+  const [message, setMessage] = useState<{
+    text: string;
+    isDoubt: boolean;
+    isDone?: boolean;
+    waitsFor?: readonly Waiting[];
+  } | null>(null);
   const blocks = claimBlocks(data, lists, rights, { today, isNew: isNewNow, heldBy });
   const isPreAuth = Claim.ClaimType === "PreAuth";
   // By procedure, as the amounts of most EOBs are; as a total where that is the only way.
@@ -171,10 +185,17 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
   const [{ enter }, setAddress] = useAddress();
   // With the claim as it was when one began: a payment is never entered on a claim that is another one by now, and the same payment sent
   // again after a lost answer is the same save, so that it is entered once.
+  const isToEnter = enter === "payment" || enter === "banding";
+  // To the claim with the banding one comes from another claim of the same treatment: for a further payment of its banding procedures.
+  const comesFor: { mode: Mode; chosen: readonly ClaimProc[] } =
+    enter === "banding" ? { mode: "Supplemental", chosen: bandingRows(data, lists) } : { mode: usual, chosen: [] };
   const [payment, setPayment] = useState<{ first: Payment; data: Data } | null>(() => {
-    if (enter !== "payment" || isOff(blocks[modeOf[usual]])) return null;
-    const begun = beginPayment(usual, data, lists);
-    return "payment" in begun ? { first: begun.payment, data } : null;
+    const { mode, chosen } = comesFor;
+    if (!isToEnter || isOff(blocks[modeOf[mode]])) return null;
+    const begun = beginPayment(mode, data, lists, { chosen });
+    if (!("payment" in begun)) return null;
+    const taken = begun.payment.lines.flatMap(({ of }) => of.ClaimProcNum ?? []);
+    return paidOnBanding(mode, data, lists, taken) ? null : { first: begun.payment, data };
   });
   const paying = useClaimSaves({ ClaimNum, ETag: payment?.data.Claim.ETag ?? Claim.ETag });
   const endPayment = () => {
@@ -210,12 +231,12 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
 
   const transfers = useTransferSaves();
   /** What the patient paid too much on a received claim goes to what is still owed on it, where the practice wants that. Who may not hears nothing. */
-  const moveRest = async () => {
+  const moveRest = async (done = "The payment is saved.") => {
     const moved = await transfers.afterClaim(PatNum, ClaimNum);
     if (moved.ok || (moved.error instanceof ApiError && moved.error.status === 403)) return;
     const text = isInDoubt(moved.error)
-      ? "The payment is saved. It isn't known whether the money that it left over was moved. Look at the account in a minute."
-      : `The payment is saved. The money that it left over was not moved: ${wordsOf(moved.error)}`;
+      ? `${done} It isn't known whether the money that it left over was moved. Look at the account in a minute.`
+      : `${done} The money that it left over was not moved: ${wordsOf(moved.error)}`;
     tell({ kind: "warning", text });
   };
   /** By Procedure can leave rows open on a claim that counts as received by then. */
@@ -229,37 +250,84 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
     const said = isInDoubt(failed.error) ? "No answer came." : wordsOf(failed.error);
     tell({ kind: "warning", text: `The payment is saved. Not all procedures were marked received: ${said}` });
   };
+  /** As after a payment: once no row is open the claim is received, and what the patient paid too much on it is moved. Why it isn't, or nothing. */
+  const receiveClaim = async (): Promise<string | undefined> => {
+    const { data: fresh } = await askApi("getClaimEdit", { Path: { ClaimNum } });
+    const isOpen = fresh.ClaimProcs.some((one) => one.Status === "NotReceived" && !one.IsOverpay);
+    if (isOpen || fresh.Claim.ClaimStatus === "R") return undefined;
+    const received = { ClaimStatus: "R" };
+    const fault = saveFault(fresh, received, lists);
+    const body = saveBody(fresh, received, { today });
+    if (fault || !body) return fault;
+    const saved = await saves.save(body, fresh.Claim.ETag);
+    if (!saved.ok) return isInDoubt(saved.error) ? "No answer came, so look at its status." : wordsOf(saved.error);
+    await moveRest("The claim is received.");
+    return undefined;
+  };
   /** The payment of an ortho treatment goes to the claim with its banding, where the practice or the carrier wants them together. */
   const payOnBanding = async (rows: readonly ClaimProc[]) => {
-    if (!(await ask(goToBanding))) return;
-    await run(
-      "banding",
-      async () => {
-        const Query = { Parts: ["OrthoBanding" as const] };
-        const found = await askApi("getClaimEdit", { Path: { ClaimNum }, Query }).catch((error: unknown) => ({
-          error,
-        }));
-        if ("error" in found) return { ok: false, error: found.error };
-        const failed = await saves.receiveWithNothing(rows.flatMap((one) => one.ClaimProcNum ?? []));
-        if (failed) return { ok: false, error: failed.error };
-        const banding = found.data.OrthoBanding?.ClaimNum;
-        if (banding) router.history.push(`/claims/${banding}?enter=payment`);
-        else tell({ kind: "warning", text: noBanding });
-        return { ok: true };
-      },
-      "Received here with 0.00.",
-    );
+    if (busy || !(await ask(goToBanding(rows.length === 0)))) return;
+    setMessage(null);
+    setBusy("banding");
+    try {
+      const Query = { Parts: ["OrthoBanding" as const] };
+      const { data: found } = await askApi("getClaimEdit", { Path: { ClaimNum }, Query });
+      const banding = found.OrthoBanding?.ClaimNum ?? null;
+      // One that is refused doesn't hold up the others.
+      const left: Left[] = [];
+      for (const { ClaimProcNum = 0 } of rows) {
+        const saved = await saves.receiveWithNothing(ClaimProcNum);
+        if (!saved.ok) left.push({ ClaimProcNum, why: wordsOf(saved.error), isDoubt: isInDoubt(saved.error) });
+      }
+      const nameOf = (number: number) =>
+        data.ClaimProcs.find((one) => one.ClaimProcNum === number)?.CodeSent || "A procedure";
+      const open = left.length === 0 ? await receiveClaim().catch((error: unknown) => wordsOf(error)) : undefined;
+      const wrong = [
+        left.length > 0 && leftText(rows.length, left, nameOf),
+        open && `The procedures are received with 0.00, but the claim is not marked as received: ${open}`,
+        !banding && noBanding,
+      ].filter(Boolean);
+      if (wrong.length > 0) {
+        const there = banding ? [{ text: "Go to the claim with the banding", address: bandingAddress(banding) }] : [];
+        setMessage({ text: wrong.join(" "), isDoubt: left.some((one) => one.isDoubt), waitsFor: there });
+      } else if (banding) {
+        const isNext = lists.isOn("PromptForSecondaryClaim") && rights.may("ClaimSend") && hasNextClaim(data);
+        const next = isNext ? " There is a claim of the next insurance for it: look at it in the account." : "";
+        if (rows.length > 0)
+          tell({ kind: next ? "warning" : "done", text: `Received there with 0.00. Enter the payment here.${next}` });
+        router.history.push(bandingAddress(banding));
+      }
+    } catch (error) {
+      failed(error);
+    } finally {
+      setBusy(null);
+    }
   };
-  const pay = (mode: Mode) => {
-    const begun = beginPayment(mode, data, lists, { chosen });
-    const taken = "payment" in begun ? begun.payment.lines.flatMap(({ of }) => of.ClaimProcNum ?? []) : [];
-    const elsewhere = paidOnBanding(mode, data, lists, taken);
+  const elsewhereFor = (mode: Mode, begun: ReturnType<typeof beginPayment>) =>
+    paidOnBanding(
+      mode,
+      data,
+      lists,
+      "payment" in begun ? begun.payment.lines.flatMap(({ of }) => of.ClaimProcNum ?? []) : [],
+    );
+  const pay = (mode: Mode, rows = chosen) => {
+    const begun = beginPayment(mode, data, lists, { chosen: rows });
+    const elsewhere = elsewhereFor(mode, begun);
     if (elsewhere && "rows" in elsewhere) return void payOnBanding(elsewhere.rows);
     if (elsewhere) return tell({ kind: "info", text: elsewhere.refusal });
     if ("refusal" in begun) return tell({ kind: "info", text: begun.refusal });
     setMessage(null);
     setPayment({ first: begun.payment, data });
   };
+  // One came here to enter a payment, and none is open: it is said why, or asked where it goes.
+  const entering = useRef(() => {});
+  entering.current = () => {
+    if (payment || !isToEnter) return;
+    const why = blockedText(blocks[modeOf[comesFor.mode]]);
+    if (why) tell({ kind: "info", text: why });
+    else pay(comesFor.mode, [...comesFor.chosen]);
+  };
+  useEffect(() => entering.current(), []);
   const finalize = (isAfterEntry: boolean) =>
     void open(<FinalizePayment ClaimNum={ClaimNum} isAfterEntry={isAfterEntry} onClose={close} />, {
       name: `finalize ${ClaimNum}`,
@@ -446,7 +514,7 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
       onSelect: () => void split(),
       ...blocks.split,
       // What is typed would be gone with the row, without a word.
-      ...(payment && { why: "A payment is typed that is not saved yet. Save Payment first, or cancel it." }),
+      ...(payment && { why: notSavedYet }),
     },
     {
       text: "Ins Overpaid or Underpaid",
@@ -455,14 +523,19 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
       ...(fresh.isNew && { why: "Save the new claim first." }),
     },
     { text: "Finalize Payment", onSelect: () => finalize(false), ...blocks.finalize },
-    {
-      text: "Add Adjustment",
-      onSelect: addAdjustment,
-      ...rights.missingAny(["AdjustmentCreate", "AdjustmentEditZero"]),
-      ...(!marked
-        ? { why: "Select one procedure to add an adjustment." }
-        : !isCompleted && { why: "Adjustments may only be added to completed procedures." }),
-    },
+    ...(lists.isOn("AllowProcAdjFromClaim")
+      ? [
+          {
+            text: "Add Adjustment",
+            onSelect: addAdjustment,
+            ...rights.missingAny(["AdjustmentCreate", "AdjustmentEditZero"]),
+            ...(!marked
+              ? { why: "Select one procedure to add an adjustment." }
+              : !isCompleted && { why: "Adjustments may only be added to completed procedures." }),
+            ...(heldBy && { why: heldBy }),
+          },
+        ]
+      : []),
     "line",
     {
       text: "View ERA",
@@ -544,7 +617,7 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
         </Bar>
       )}
       {message && (
-        <Bar kind={message.isDoubt ? "warning" : "danger"} onClose={() => setMessage(null)}>
+        <Bar kind={message.isDone ? "info" : message.isDoubt ? "warning" : "danger"} onClose={() => setMessage(null)}>
           {message.text}
           {message.waitsFor?.map(({ text, address }) => (
             <span key={address}>
@@ -561,9 +634,23 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
         data={data}
         lists={lists}
         blocked={
-          fresh.isNew ? { why: "Save the new claim first." } : heldBy ? { why: heldBy } : rights.missing("ClaimSend")
+          fresh.isNew
+            ? { why: "Save the new claim first." }
+            : heldBy
+              ? { why: heldBy }
+              : payment
+                ? { why: notSavedYet }
+                : rights.missing("ClaimSend")
         }
         saves={saves}
+        onSplit={(text, others) =>
+          setMessage({
+            text,
+            isDoubt: false,
+            isDone: true,
+            waitsFor: others.map((number) => ({ text: "Open that claim", address: `/claims/${number}` })),
+          })
+        }
         onFailed={failed}
       />
       {untold && (
@@ -587,6 +674,10 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
             InPlace: blocks.correct,
           }}
           chosen={chosen}
+          notHere={(mode, begun) => {
+            const found = elsewhereFor(mode, begun);
+            return found ? notHere(found) : undefined;
+          }}
           onClose={endPayment}
           onSave={async (body) => {
             const saved = await paying.receive(body);

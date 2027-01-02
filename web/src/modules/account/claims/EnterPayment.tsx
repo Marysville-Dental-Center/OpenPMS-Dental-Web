@@ -54,6 +54,7 @@ export function EnterPayment({
   first,
   blocks,
   chosen,
+  notHere,
   onSave,
   onClose,
 }: {
@@ -64,6 +65,8 @@ export function EnterPayment({
   blocks: Readonly<Record<Mode, Blocked>>;
   /** What was selected in the list, for a change to another way. */
   chosen: readonly ClaimProc[];
+  /** Why such a payment belongs to another claim. */
+  notHere: (mode: Mode, begun: ReturnType<typeof beginPayment>) => string | undefined;
   onSave: (body: ReturnType<typeof paymentBody>) => Promise<{ saved: Saved<"receiveClaimPayment">; text?: string }>;
   onClose: () => void;
 }) {
@@ -155,6 +158,8 @@ export function EnterPayment({
   const start = (mode: Mode) => {
     const why = blockedText(blocks[mode]);
     const next = why ? { refusal: why } : beginPayment(mode, data, lists, { chosen });
+    const elsewhere = why ? undefined : notHere(mode, next);
+    if (elsewhere) return setMessage(elsewhere);
     if ("refusal" in next) return setMessage(next.refusal);
     void replace(() => {
       setPayment(next.payment);
