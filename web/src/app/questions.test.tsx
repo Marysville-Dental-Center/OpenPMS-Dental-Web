@@ -80,6 +80,7 @@ const again = [
   "era_claim_already_entered",
   "era_same_payment_other_era",
   "era_supplemental",
+  "rx_allergy",
   "era_eob_totals",
   "same_amount_today",
   "page_may_be_paid",

@@ -243,7 +243,7 @@ export function joined(was: Shares, { Shares: now, Comparisons: made }: SharesSa
 
 function take(memory: QueryClient, patNum: number, saved: SharesSaved, items: readonly Item[]): void {
   const key = ["getImagesModule", sharesOf(patNum)];
-  memory.setQueryData<Answer<Schemas["ImagesModule"] & Shares>>(
+  memory.setQueryData<Answer<Omit<Schemas["ImagesModule"], keyof Shares> & Shares>>(
     key,
     (old) => old && { ...old, etag: null, data: { ...old.data, ...joined(old.data, saved, items) } },
   );

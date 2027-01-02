@@ -4,7 +4,7 @@ import { createElement, Fragment, type ReactNode, useCallback } from "react";
 import { ApiError } from "../api/client";
 import type { Operations } from "../api/types";
 import { useAsk, useChoose } from "../ui/Dialog";
-import { givenBefore, isInDoubt, questionOf, rememberGiven, type Saved } from "./saving";
+import { givenBefore, isInDoubt, type Question, questionOf, rememberGiven, type Saved } from "./saving";
 
 /** By the code of the question, the value of the choice. Most know only Yes and No; some have more, such as "WaitingToSend" or "Print". */
 export type Answers<Value extends string = "Yes" | "No"> = Record<string, Value>;
@@ -24,6 +24,8 @@ const careful: ReadonlySet<string> = new Set([
   // comes later these are the only warnings before the same money is entered again: that it is a supplemental payment, and that the sums differ.
   "era_supplemental",
   "era_eob_totals",
+  // A drug is prescribed or printed that the patient is allergic to.
+  "rx_allergy",
   // A card is charged.
   "same_amount_today",
   "page_may_be_paid",
@@ -46,7 +48,7 @@ const isYesOrNo = (values: readonly string[]) => values.every((value) => value =
  * `const { saved, answers } = await saveAsking((Answers) => save({ Path, Body: { ...body, Answers } }, options))`. Who answered "No" to
  * something that the save depends on gets a refusal with the code `cancelled`: nothing was saved, and there is nothing to say about it. So
  * it is for a question with more choices (`saveAsking<"sendClaims", "Send" | "Print" | ...>`) that somebody closed without one.
- * `above`: what the page knows to the question of this code. It is read before the server's words.
+ * `above`: what the page knows to the question, or shows of its amounts. It is read before the server's words.
  *
  * Without an answer at the end, it remembers what was said: exactly the same save once more, with the same version, goes with the same answers, and
  * nobody is asked a second time about what may be done already.
@@ -57,7 +59,7 @@ export function useSaveAsking() {
   return useCallback(
     async <N extends keyof Operations, Value extends string = "Yes" | "No">(
       send: (answers: Answers<Value>) => Promise<Saved<N>>,
-      above?: (code: string) => string | null,
+      above?: (question: Question) => ReactNode,
     ): Promise<{ saved: Saved<N>; answers: Answers<Value> }> => {
       const answers: Answers<Value> = {};
       /** The answer to the first try: by that the save is known again. */
@@ -77,7 +79,7 @@ export function useSaveAsking() {
         const question = saved.ok ? undefined : questionOf(saved.error);
         if (!question || question.code in answers || count >= most) return { saved, answers };
         const { code, choices } = question;
-        const text = withAbove(above?.(code), question.text);
+        const text = withAbove(above?.(question), question.text);
         const title = "One question";
         if (isYesOrNo(choices.map((one) => one.value))) {
           const label = (value: string) => choices.find((one) => one.value === value)?.label ?? value;
@@ -85,7 +87,13 @@ export function useSaveAsking() {
           answers[code] = (isYes ? "Yes" : "No") as Value;
           continue;
         }
-        const chosen = await choose({ title, text, choices });
+        const chosen = await choose({
+          title,
+          text,
+          // The dialog has a Cancel of its own, and where one has to be careful "No" is the same: nothing is done.
+          choices: choices.filter(({ value, label }) => label !== "Cancel" && !(value === "No" && careful.has(code))),
+          isCareful: careful.has(code),
+        });
         // Nothing was written before the question, so leaving it leaves all as it was.
         if (chosen === null) return { saved: { ok: false, error: cancelled() }, answers };
         answers[code] = chosen as Value;
@@ -95,8 +103,15 @@ export function useSaveAsking() {
   );
 }
 
-const withAbove = (above: string | null | undefined, text: string): ReactNode =>
-  above ? createElement(Fragment, null, createElement("p", null, above), createElement("p", null, text)) : text;
+const withAbove = (above: ReactNode, text: string): ReactNode =>
+  above
+    ? createElement(
+        Fragment,
+        null,
+        createElement(typeof above === "string" ? "p" : "div", null, above),
+        createElement("p", null, text),
+      )
+    : text;
 
 const cancelled = () => new ApiError({ type: "", title: "Canceled", status: 409, code: "cancelled" }, null);
 export const isCancelled = (error: unknown): boolean => error instanceof ApiError && error.code === "cancelled";

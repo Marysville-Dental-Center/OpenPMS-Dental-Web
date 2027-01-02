@@ -149,7 +149,8 @@ export function useEraSteps({
         return answered;
       },
       // Each of its questions is whether the money is on the claim already.
-      (code) => (paidBefore.has(code) ? alreadyText(already, says, says, isOfThis || code === enteredFromThis) : null),
+      ({ code }) =>
+        paidBefore.has(code) ? alreadyText(already, says, says, isOfThis || code === enteredFromThis) : null,
     );
     if (!saved.ok) throw saved.error;
     const after = nextOf(claims, ClpSegmentIndex);

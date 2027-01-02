@@ -107,6 +107,13 @@ test("where Open leads: the action first, then the code, what it is about, the r
   expect(to({ Action: "OpenClaim", ActionKeys: { PatNum: 7 }, Resource })).toBe("/supplies?supply=40");
   expect(to({ Action: "OpenTask", ActionKeys: { TaskNum: 8 }, TaskNum: 9 })).toBe("/tasks/8");
   expect(to({ Action: "OpenSetup", ActionKeys: { SetupWindow: "Providers" } })).toBe("/lists/providers");
+  expect(to({ Action: "OpenSetup", ActionKeys: { SetupWindow: "WindowsAccounts" } })).toBe(
+    "/setup/security?view=accounts",
+  );
+  // What has no page here goes by what the alert is about.
+  expect(to({ Action: "OpenSetup", ActionKeys: { SetupWindow: "ClearinghouseConnectors" }, Resource })).toBe(
+    "/supplies?supply=40",
+  );
   expect(to({ Code: "charges_stopped.5", Resource: "/workflow/runs/6" })).toBe("/billing/charges?run=5");
   expect(to({ Resource: "/api/v1/workflow/runs/6" })).toBe("/workflow?run=6");
   expect(to({ Resource: "/carecredit/responses" })).toBe("/billing/card-transactions?view=carecredit");

@@ -1123,6 +1123,7 @@ POST	/carecredit/responses/{CareCreditWebResponseNum}/Pullback	pullbackCareCredi
 POST	/clockevents/Punch	punchClockEvent	save
 POST	/comm/inbox	putCommContactInInbox	save
 PUT	/procedurelogs/{ProcNum}/Attachments	putProcedureAttachments	save
+POST	/speech/phrases/ReadPerio	readPerioPhrase	read
 POST	/workflow/frequencychecks/{AptNum}/Read	readWorkflowFrequencyCheck	save
 POST	/claimforms/{ClaimFormNum}/Reassign	reassignClaimForm	save		1800
 POST	/patients/ReassignPrimaryProviders	reassignPrimaryProviders	save		1800
@@ -1408,6 +1409,7 @@ POST	/programs/PdmpSetupTest	testPdmpSetup	save
 POST	/programs/AddressCheckTest	testPostalAddressCheck	save
 POST	/postcards/Test	testPostcardAccount	save
 POST	/programlinks/{ProgramNum}/Test	testSystemProgramLink	save
+POST	/speech/phrases	transcribeSpeechPhrase	save
 POST	/claimprocs/TransferPayAsTotal	transferClaimsPayAsTotal	save
 POST	/emailaddresses/Trust	trustEmailCorrespondent	save
 POST	/tasklists/{TaskListNum}/Unarchive	unarchiveTaskList	save

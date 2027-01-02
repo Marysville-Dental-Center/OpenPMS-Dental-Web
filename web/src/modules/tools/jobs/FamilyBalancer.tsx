@@ -105,7 +105,7 @@ function Balancer({ lists }: { lists: Lists<"Defs" | "Prefs"> }) {
     try {
       if (!(await mayBegin(Tool))) return;
       const saved = await save({ Body: requestOf(Tool, draft, PatNum) });
-      if (saved.ok) setAddress({ run: String(saved.data.RunNum) }, { replace: true });
+      if (saved.ok) "RunNum" in saved.data && setAddress({ run: String(saved.data.RunNum) }, { replace: true });
       else
         setEnding(
           endingOf(

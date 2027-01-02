@@ -83,7 +83,7 @@ function ChartPaperPanel({ live, first }: { live: Live; first: Wanted }) {
         refused={(error) => {
           if (!(error instanceof ApiError)) return undefined;
           if (error.code === "chart_changed")
-            return <Changed problem={error.problem as Changes} names={names} onAgain={() => again(wanted)} />;
+            return <Changed problem={error.problem as object as Changes} names={names} onAgain={() => again(wanted)} />;
           if (error.code === "paper_picture" && wanted.kind === "HospitalDayReport" && !wanted.isWithoutPicture)
             return (
               <Section title="The patient's picture can't be drawn">

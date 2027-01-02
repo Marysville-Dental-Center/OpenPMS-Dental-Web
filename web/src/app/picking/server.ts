@@ -44,7 +44,7 @@ export interface Lacking {
   Member: "ToothNum" | "Surf" | "ToothRange";
   Kind: "Tooth" | "Surfaces" | "Quadrant" | "Arch" | "Sextant" | "ToothRange";
   /** Null for any tooth. */
-  Choices: readonly string[] | null;
+  Choices: string[] | null;
   Suggested: string | null;
 }
 

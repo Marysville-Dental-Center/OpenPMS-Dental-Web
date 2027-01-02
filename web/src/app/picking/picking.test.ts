@@ -199,7 +199,7 @@ test("all that lacks is asked at once, and what is suggested is filled in", () =
 test("the questions about codes come after that, and what was answered stays beside them", () => {
   const before = filled(incomplete() as NonNullable<ReturnType<typeof askingOf>>, 0, "Surf", "MO");
   const question = refused("question", {
-    Entries: before.entries,
+    Entries: [...before.entries],
     Entry: 1,
     CodeNum: 3,
     question: { code: "auto_code", text: "Change procedure code and fee?", choices: [] },

@@ -22,9 +22,7 @@ test("what fits is taken", () => {
 test("a member that is missing, unknown or of the wrong kind", () => {
   expect(sent("POST", "/medications/Merge", { IntoNum: 1 })).toEqual(["FromNum: is missing"]);
   // Null is a value like another one: a server refuses a member that it doesn't know, whatever stands in it.
-  expect(sent("POST", "/medications/Merge", { IntoNum: 1, FromNum: 2, ETags: null })).toEqual([
-    "ETags: is not a member",
-  ]);
+  expect(sent("POST", "/medications/Merge", { IntoNum: 1, FromNum: 2, Tag: null })).toEqual(["Tag: is not a member"]);
   expect(sent("POST", "/medications/Merge", { IntoNum: 1, FromNum: "2" })).toEqual(["FromNum: integer, not string"]);
   expect(sent("POST", "/medications/Merge", { IntoNum: 1, FromNum: 0 })).toEqual(["FromNum: 1 or more"]);
   expect(sent("POST", "/insplans/3/Merge", { PlanNums: [] })).toEqual(["PlanNums: at least 1 of them"]);

@@ -107,7 +107,8 @@ export function useChargeRun(): ChargeRun {
       alone(async () => {
         const saved = await steps();
         if (!saved) return null;
-        if (saved.ok) return follow(saved.data);
+        // Without `PreviewOnly` it is always a run.
+        if (saved.ok) return "RunNum" in saved.data ? follow(saved.data) : null;
         if (isCancelled(saved.error)) return null;
         // What stands there is of an earlier one.
         setRun(null);

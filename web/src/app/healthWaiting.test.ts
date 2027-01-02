@@ -6,7 +6,7 @@ const waiting = (...Allergies: Answer[]): HealthWaiting => ({
   Allergies: Allergies.length,
   Problems: 0,
   Medications: 0,
-  Forms: [{ EFormNum: 1, Description: "Made-up form", Allergies, Problems: [], Medications: [] }],
+  Forms: [{ EFormNum: 1, Description: "Made-up form", DateTimeShown: null, Allergies, Problems: [], Medications: [] }],
 });
 const has =
   (...numbers: number[]) =>

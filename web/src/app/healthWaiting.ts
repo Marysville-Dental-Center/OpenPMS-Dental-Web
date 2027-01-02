@@ -7,21 +7,9 @@ import { hasFeature } from "./picking/server";
 import { addressFor } from "./places";
 import { useRights } from "./rights";
 
-/** The specification that our types are made from doesn't have these yet, so they stand here, and nowhere else. */
-export interface Answer {
-  Reason: string;
-  /** Left out for an answer that names none. */
-  Name?: string;
-  /** The entry of the chart that it is about. */
-  AllergyNum?: number;
-  DiseaseNum?: number;
-  MedicationPatNum?: number;
-}
+export type Answer = Schemas["HealthWaitingAnswer"];
 export type Kind = "Allergies" | "Problems" | "Medications";
-export type HealthWaiting = Record<Kind, number> & {
-  /** Left out where only the counts are told. */
-  Forms?: readonly ({ EFormNum: number; Description: string } & Record<Kind, readonly Answer[]>)[];
-};
+export type HealthWaiting = Schemas["HealthWaiting"];
 const feature = ["/eforms", "HealthWaiting"] as const;
 /** `undefined`: an answer without it, as from a server that doesn't know it. `null`: nothing waits. */
 export const waitingIn = (answer: object | undefined): HealthWaiting | null | undefined =>

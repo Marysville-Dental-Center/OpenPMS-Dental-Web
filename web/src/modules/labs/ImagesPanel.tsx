@@ -80,8 +80,8 @@ export function ImagesPanel({
       return false;
     }
     const Body = { IsWaiting: next.isWaiting, DocNums: next.DocNums };
-    // What was read a moment ago, for the server after 1.0.0 to compare. These members go into the types when the specification has them.
-    const old = isOlder.current ? {} : { DocNumsOld: stored, IsWaitingOld: waited };
+    // What was read a moment ago, for the server after 1.0.0 to compare.
+    const old = isOlder.current ? {} : { DocNumsOld: [...stored], IsWaitingOld: waited };
     const saved = await save({ Path: { EhrLabNum }, Body: { ...Body, ...old } });
     if (saved.ok) {
       void answer.refetch({ cancelRefetch: false });

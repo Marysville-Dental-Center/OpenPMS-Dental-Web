@@ -1123,6 +1123,7 @@ pullbackCareCreditResponse
 punchClockEvent
 putCommContactInInbox
 putProcedureAttachments
+readPerioPhrase
 readWorkflowFrequencyCheck
 reassignClaimForm
 reassignPrimaryProviders
@@ -1408,6 +1409,7 @@ testPdmpSetup
 testPostalAddressCheck
 testPostcardAccount
 testSystemProgramLink
+transcribeSpeechPhrase
 transferClaimsPayAsTotal
 trustEmailCorrespondent
 unarchiveTaskList

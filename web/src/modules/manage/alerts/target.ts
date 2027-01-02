@@ -29,7 +29,8 @@ const lab = (number: number, PatNum?: number | null) =>
   to("patients", "Medical Lab", PatNum ? `/patients/${PatNum}/labs?lab=${number}` : "/where/labs");
 
 type Window = NonNullable<NonNullable<Workflow["ActionKeys"]>["SetupWindow"]>;
-const windows: Readonly<Record<Window, readonly [name: string, address: string]>> = {
+/** null: there is no page for it here, so the alert goes by what it is about. */
+const windows: Readonly<Record<Window, readonly [name: string, address: string] | null>> = {
   Clearinghouses: ["Clearinghouses", "/setup/insurance/clearinghouses"],
   Clearinghouse: ["Clearinghouses", "/setup/insurance/clearinghouses"],
   ClearinghousePayers: ["Payer IDs", "/setup/insurance/payer-ids"],
@@ -48,6 +49,9 @@ const windows: Readonly<Record<Window, readonly [name: string, address: string]>
   FrontDeskDevices: ["Front Desk Devices", "/setup/devices"],
   EmailAddress: ["E-mail Addresses", "/setup/manage/e-mail"],
   TimeSynchronization: ["Time Synchronization", "/where/setup-ehr"],
+  ClearinghouseConnectors: null,
+  Hl7Defs: ["HL7 definitions", "/setup/hl7"],
+  WindowsAccounts: ["Windows accounts", "/setup/security?view=accounts"],
 };
 
 /** By what settles it. Without an action, or without the number that it needs, the alert goes by what it is about. */
