@@ -42,12 +42,38 @@ const typeNames = {
 } as const;
 const amounts: ReadonlySet<Column> = new Set(["AmtOrig", "AmtEnd", "This payment"]);
 
-/** An amount in the list, whose end is told: what is typed in it goes with it. */
-function Amount({ onEnd, ...field }: Omit<MoneyFieldProps, "labelHidden"> & { onEnd: () => void }) {
-  const end = useRef(onEnd);
-  end.current = onEnd;
-  useEffect(() => () => end.current(), []);
-  return <MoneyField {...field} labelHidden />;
+/**
+ * An amount in the list. It shows what is typed until that is laid, and then what the payment has there, which can be less. Its end is told, as
+ * what is typed in it goes with it.
+ */
+function Amount({
+  here,
+  typed,
+  isWrong,
+  onReplaced,
+  onEnd,
+  ...field
+}: Omit<MoneyFieldProps, "labelHidden" | "value"> & {
+  here: Cents;
+  /** `undefined`: nothing is being typed. */
+  typed: Cents | null | undefined;
+  isWrong: boolean;
+  /** Something else has changed the amount while it was typed wrong. */
+  onReplaced: () => void;
+  onEnd: () => void;
+}) {
+  const now = useRef({ onEnd, onReplaced, isWrong });
+  now.current = { onEnd, onReplaced, isWrong };
+  useEffect(() => () => now.current.onEnd(), []);
+  const before = useRef(here);
+  useEffect(() => {
+    if (before.current === here) return;
+    before.current = here;
+    if (now.current.isWrong) now.current.onReplaced();
+  }, [here]);
+  const value = typed === undefined ? here || null : typed;
+  // Nothing that is typed wrong is an amount; another value here would take its text away.
+  return <MoneyField {...field} labelHidden value={isWrong ? null : value} />;
 }
 
 export function SplitList({
@@ -70,7 +96,8 @@ export function SplitList({
   onType,
   onDone,
   onLeaveField,
-  round,
+  typing,
+  wrong,
   onEdit,
   onDelete,
 }: {
@@ -95,12 +122,14 @@ export function SplitList({
   onSuper: ((is: boolean) => void) | undefined;
   onPay: (rows: readonly ChargeRow[], isPaid: boolean) => void;
   /** The amount of a charge or a group: at each key, and when the field is left. */
-  onType: (key: string, rows: readonly ChargeRow[], amount: Cents, fault: string | null) => void;
+  onType: (key: string, rows: readonly ChargeRow[], amount: Cents | null, fault: string | null) => void;
   onDone: () => void;
   /** The amount of a charge or a group isn't on the screen any more. */
   onLeaveField: (key: string) => void;
-  /** With another one the amounts of the charges begin anew. */
-  round: number;
+  /** The amount that isn't laid yet, and the field it stands in. */
+  typing: { key: string; amount: Cents | null } | null;
+  /** The fields in which something is typed wrong. */
+  wrong: ReadonlySet<string>;
   onEdit: (split: Split) => void;
   onDelete: (split: Split) => void;
 }) {
@@ -151,7 +180,40 @@ export function SplitList({
       </MenuButton>
     ) : null;
 
-  const row = (one: ChargeRow) => {
+  /** How often the field of a charge or a group has begun anew. */
+  const [begun, setBegun] = useState<ReadonlyMap<string, number>>(new Map());
+  /** What is typed wrong in these fields goes, as something else takes its place. */
+  const renew = (...keys: readonly string[]) => {
+    const own = keys.filter((key) => wrong.has(key));
+    if (own.length > 0)
+      setBegun((now) => new Map([...now, ...own.map((key) => [key, (now.get(key) ?? 0) + 1] as const)]));
+  };
+  /** `beside`: the fields whose text an amount here takes the place of. */
+  const amountField = (
+    key: string,
+    name: string,
+    here: Cents,
+    own: readonly ChargeRow[],
+    beside: readonly string[],
+  ) => (
+    <Amount
+      key={begun.get(key) ?? 0}
+      label={`This payment, ${name}`}
+      here={here}
+      typed={typing?.key === key ? typing.amount : undefined}
+      isWrong={wrong.has(key)}
+      readOnly={isLocked}
+      onChange={(amount, fault) => {
+        onType(key, own, amount, fault);
+        if (fault === null) renew(...beside);
+      }}
+      onDone={onDone}
+      onReplaced={() => renew(key)}
+      onEnd={() => onLeaveField(key)}
+    />
+  );
+
+  const row = (one: ChargeRow, group: string) => {
     const name = [one.code, one.tooth && `tooth ${one.tooth}`, one.date].filter(Boolean).join(" ");
     const isPaid = one.here !== 0;
     return (
@@ -162,7 +224,10 @@ export function SplitList({
             labelHidden
             checked={isPaid}
             readOnly={isLocked}
-            onChange={(is) => onPay([one], is)}
+            onChange={(is) => {
+              renew(one.key, group);
+              onPay([one], is);
+            }}
           />
         </td>
         <td>{one.date || "None"}</td>
@@ -178,17 +243,7 @@ export function SplitList({
           </>
         )}
         <td className={styles.amount}>{showMoney(one.open)}</td>
-        <td className={styles.field}>
-          <Amount
-            key={round}
-            label={`This payment, ${name}`}
-            value={one.here === 0 ? null : one.here}
-            onEnd={() => onLeaveField(one.key)}
-            readOnly={isLocked}
-            onChange={(amount, fault) => onType(one.key, [one], amount ?? 0, fault)}
-            onDone={onDone}
-          />
-        </td>
+        <td className={styles.field}>{amountField(one.key, name, one.here, [one], [group])}</td>
         <td className={styles.more}>
           {more(
             splits.filter((split) => isOn(split, one.charge)),
@@ -206,7 +261,10 @@ export function SplitList({
           labelHidden
           checked={own.every((one) => one.here !== 0)}
           readOnly={isLocked}
-          onChange={(is) => onPay(own, is)}
+          onChange={(is) => {
+            renew(`group ${key}`, ...own.map((one) => one.key));
+            onPay(own, is);
+          }}
         />
       </td>
       <th scope="rowgroup" colSpan={columns - 4}>
@@ -214,14 +272,13 @@ export function SplitList({
       </th>
       <td className={styles.amount}>{showMoney(open)}</td>
       <td className={styles.field}>
-        <Amount
-          label={`This payment, ${name}`}
-          value={here === 0 ? null : here}
-          readOnly={isLocked}
-          onChange={(amount, fault) => onType(`group ${key}`, own, amount ?? 0, fault)}
-          onDone={onDone}
-          onEnd={() => onLeaveField(`group ${key}`)}
-        />
+        {amountField(
+          `group ${key}`,
+          name,
+          here,
+          own,
+          own.map((one) => one.key),
+        )}
       </td>
       <td />
     </tr>
@@ -409,7 +466,7 @@ export function SplitList({
             {groups.map((group) => (
               <Fragment key={group.key}>
                 {by !== "None" && heading(group)}
-                {group.shown.map(row)}
+                {group.shown.map((one) => row(one, `group ${group.key}`))}
               </Fragment>
             ))}
             {hidden.length > 0 && (

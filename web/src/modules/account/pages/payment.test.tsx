@@ -532,6 +532,56 @@ test("an amount that is emptied and left takes the splits of the charge away", a
   await waitFor(() => expect(values()).toEqual(["50.00", "50.00"]));
 });
 
+test.each([
+  { at: "the group", by: "an amount beside a charge" },
+  { at: "the group", by: "the mark of a charge" },
+  { at: "the group", by: "the mark of the group" },
+  { at: "a charge", by: "the mark of a charge" },
+  { at: "a charge", by: "the mark of the group" },
+])("a fault in $at goes when $by takes its place, and no other does", async ({ at, by }) => {
+  const { fields, key, values } = await paidGroup({ isOwn: false });
+  const field = (which: number) => fields()[which] as HTMLInputElement;
+  const mark = (which: number) =>
+    fireEvent.click(screen.getAllByRole("checkbox", { name: /^Pay / })[which] as HTMLElement);
+  // The last charge has nothing yet.
+  mark(3);
+  await waitFor(() => expect(values()).toEqual(["80.00", "50.00", "30.00", ""]));
+  const wrong = at === "the group" ? 0 : 3;
+  field(wrong).focus();
+  key("4x", field(wrong));
+  fireEvent.blur(field(wrong));
+  expect(field(wrong).value).toBe("4x");
+  if (at === "a charge") {
+    // An amount beside another charge changes nothing of it.
+    key("30", field(2));
+    fireEvent.blur(field(2));
+    expect(field(3).value).toBe("4x");
+  }
+  if (by === "an amount beside a charge") {
+    key("10", field(3));
+    fireEvent.blur(field(3));
+  } else mark(by === "the mark of the group" ? 0 : 3);
+  await waitFor(() => expect(values()).toEqual(["90.00", "50.00", "30.00", "10.00"]));
+  press("Save");
+  await waitFor(() => expect(sent).toHaveLength(1));
+});
+
+test("a fault beside a charge goes with its text when the amount of the payment pays the charge, and stays else", async () => {
+  open();
+  const sum = await amount();
+  fireEvent.change(part(filling), { target: { value: "4x" } });
+  fireEvent.change(part(adjustment), { target: { value: "5x" } });
+  type(sum, "20");
+  await waitFor(() => expect(part(filling).value).toBe("20.00"));
+  expect(part(adjustment).value).toBe("5x");
+  press("Save");
+  await screen.findByText(/^Please fix data entry errors first/);
+  type(sum, "53.15");
+  await waitFor(() => expect(part(adjustment).value).toBe("14.35"));
+  press("Save");
+  await waitFor(() => expect(sent).toHaveLength(1));
+});
+
 test("what is typed wrong goes with its field, and a good amount for the group takes the place of a wrong one in it", async () => {
   const first = await paidGroup();
   first.key("4x");
@@ -726,7 +776,8 @@ test("a payment by card: its amount stays, and nothing here gives it back", asyn
   expect(sent).toEqual([]);
 });
 
-test("Allocate Unearned: what one checks gets the money that was paid ahead, on a payment of nothing", async () => {
+/** 25.00 is paid ahead, and more than that is owed. */
+const paidAhead = () => {
   const given = windowOf();
   window = {
     ...given,
@@ -740,6 +791,9 @@ test("Allocate Unearned: what one checks gets the money that was paid ahead, on 
       Unearned: [{ UnearnedType: 41, IsHidden: false, Amount: 25 }],
     },
   };
+};
+test("Allocate Unearned: what one checks gets the money that was paid ahead, on a payment of nothing", async () => {
+  paidAhead();
   const history = open("/payments/new?patient=1&allocate=1", ["adjustment 12"]);
   await waitFor(() => expect(part(adjustment).value).toBe("14.35"));
   expect(asked[0]).toContain("IsTransfer=true");
@@ -753,6 +807,59 @@ test("Allocate Unearned: what one checks gets the money that was paid ahead, on 
     [11, 25],
   ]);
   await waitFor(() => expect(history.location.pathname).toBe("/patients/1/account"));
+});
+
+test.each(["blur", "Enter", "Ctrl+S"])(
+  "Allocate Unearned: an amount above what was paid ahead shows as what it gets, after %s",
+  async (way) => {
+    paidAhead();
+    open("/payments/new?patient=1&allocate=1");
+    const field = await screen.findByLabelText<HTMLInputElement>(filling);
+    type(field, "60");
+    await waitFor(() => expect(field.value).toBe("25.00"));
+    // Once more, when it has all of it already.
+    field.focus();
+    fireEvent.change(field, { target: { value: "60" } });
+    expect(field.value).toBe("60");
+    // Nothing is sent, so the page stays.
+    if (way === "Ctrl+S") refusals["POST /payments/Save"] = [{ status: 409, code: "refused" }];
+    if (way === "blur") fireEvent.blur(field);
+    else fireEvent.keyDown(field, way === "Enter" ? { key: "Enter" } : { key: "s", ctrlKey: true });
+    await waitFor(() => expect(document.body.textContent).toContain("allocated 25.00"));
+    await waitFor(() => expect(part(filling).value).toBe("25.00"));
+    // The keyboard stays where it is.
+    expect(document.activeElement).toBe(part(filling));
+    // Nothing is left for another charge.
+    if (way === "blur") {
+      type(part(adjustment), "10");
+      await waitFor(() => expect(part(adjustment).value).toBe(""));
+    }
+    if (way !== "Ctrl+S") press("Save");
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(splitsOf()).toEqual([
+      ["unearned 41", -25],
+      [11, 25],
+    ]);
+  },
+);
+
+test("Allocate Unearned: an amount above what was paid ahead for a group shows as what it gets", async () => {
+  paidAhead();
+  open("/payments/new?patient=1&allocate=1");
+  await screen.findByLabelText(filling);
+  press(/^Group By/);
+  fireEvent.click(await screen.findByRole("menuitemradio", { name: "Provider" }));
+  const [group] = screen.getAllByRole("textbox", { name: /^This payment, .* \u00b7 / }) as [HTMLInputElement];
+  group.focus();
+  // Each key stands as it is typed, also a 0 before a point.
+  for (const text of ["4", "0", "0.", "0.5", "60"]) {
+    fireEvent.change(group, { target: { value: text } });
+    expect(group.value).toBe(text);
+  }
+  fireEvent.blur(group);
+  await waitFor(() => expect([group.value, part(filling).value]).toEqual(["25.00", "25.00"]));
+  type(group, "70");
+  await waitFor(() => expect([group.value, part(filling).value]).toEqual(["25.00", "25.00"]));
 });
 
 test("after a new claim: the claims of the other plans are made when one leaves, also without allocating", async () => {

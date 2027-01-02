@@ -199,9 +199,7 @@ export function PaymentForm({
   const [source, setSource] = useState<"Family" | "Agency" | null>(null);
   const [wrong, setWrong] = useState<ReadonlySet<string>>(new Set());
   /** The amount that is being typed for a charge or a group, and the keys of the charges as they stood then. */
-  const [typing, setTyping] = useState<{ key: string; which: readonly string[]; amount: Cents } | null>(null);
-  /** Another one begins the amounts beside the charges anew. */
-  const [round, setRound] = useState(0);
+  const [typing, setTyping] = useState<{ key: string; which: readonly string[]; amount: Cents | null } | null>(null);
   const [editing, setEditing] = useState<{ split: Split; isNew: boolean } | null>(null);
   const [refunding, setRefunding] = useState<"payment" | "work" | null>(wantsRefund ? "payment" : null);
   const [message, setMessage] = useState<{ text: string; isDoubt: boolean } | null>(null);
@@ -316,18 +314,16 @@ export function PaymentForm({
    * The amount of a charge or of a whole group. It is only kept while somebody types: each key would take splits away, with the provider and
    * the clinic that somebody gave them, and the list would change.
    */
-  const typeAmount = (key: string, which: readonly ChargeRow[], amount: Cents, fault: string | null) => {
+  const typeAmount = (key: string, which: readonly ChargeRow[], amount: Cents | null, fault: string | null) => {
     note(key, fault);
     setTyping(fault === null ? { key, which: which.map((row) => row.key), amount } : null);
-    // What was typed wrong beside one of a group's charges goes with the field it stands in.
-    if (fault === null && which.some((row) => row.key !== key && wrong.has(row.key))) setRound(round + 1);
   };
   /** The splits with what is typed: when its field is left, with Enter, and before a save. The API asks whether a charge gets too much. */
   const settled = (): readonly Split[] => {
     if (!typing) return splits;
     setTyping(null);
     const which = typing.which.flatMap((key) => rows.find((row) => row.key === key) ?? []);
-    const parts = [...partsOf(which, typing.amount)];
+    const parts = [...partsOf(which, typing.amount ?? 0)];
     if (isAllocating) {
       const next = new Map([...chosen, ...parts.map(([row, part]) => [row.key, part] as const)]);
       setChosen(next);
@@ -1116,7 +1112,8 @@ export function PaymentForm({
           onType={typeAmount}
           onDone={() => void settled()}
           onLeaveField={leaveField}
-          round={round}
+          typing={typing}
+          wrong={wrong}
           onEdit={(split) => setEditing({ split, isNew: false })}
           onDelete={drop}
           foot={
