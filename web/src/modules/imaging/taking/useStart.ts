@@ -6,7 +6,7 @@ import { beginSeries, readBeside, type SeriesOf } from "../../../api/helper";
 import { troubleOf } from "../../../app/problems";
 import { useSave } from "../../../app/saving";
 import { imageAt, seen } from "../changes/mounts";
-import { refusalOf } from "./refusals";
+import { refusalForLog, refusalOf } from "./refusals";
 import { emptyOf } from "./slots";
 import { useTakeBackMount } from "./useEmptyMount";
 import type { Retake } from "./useWanted";
@@ -107,7 +107,7 @@ export function useStart(patNum: number, onBegun: (begun: Begun) => void) {
       } catch (error) {
         if (error instanceof ApiError && error.status < 500 && error.status > 0) {
           // None has begun, so the mount that was made for it goes again. The next press makes another, or takes this one if it is still there.
-          if (into.is === "layout" && MountNum !== null && (await takeBack(MountNum, refusalOf(error))))
+          if (into.is === "layout" && MountNum !== null && (await takeBack(MountNum, refusalForLog(error))))
             keys.current.delete(into.number);
           throw error;
         }

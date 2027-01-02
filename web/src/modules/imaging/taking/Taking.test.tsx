@@ -314,6 +314,25 @@ test("a refusal says what to do, and the mount that was made for it goes again",
   expect(sent("/Discard")).toHaveLength(1);
 });
 
+test("what the API says of a refusal doesn't go into the security log, as a name may stand in it", async () => {
+  const problem = {
+    title: "Mary Sample can't be used",
+    detail: "Mary Sample, born 1980",
+    status: 409,
+    code: "never_heard_of",
+  };
+  instead = [["POST /app/helper/series", () => json(409, problem)]];
+  open();
+  await choose(/Bitewings, 4/);
+  await choose(/Sensor in Room 2/);
+  await press(START);
+  await waitFor(() => expect(sent("/Discard")).toHaveLength(1));
+  expect(sent("/Discard")[0]?.body).toEqual({
+    Reason: "SessionRefused",
+    Text: "The series was refused (never_heard_of).",
+  });
+});
+
 test("a refusal, and the mount can't be taken back: a second press makes no second one", async () => {
   instead = [
     ["POST /app/helper/series", no(422, "not_tested")],

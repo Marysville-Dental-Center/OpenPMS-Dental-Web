@@ -34,6 +34,16 @@ export function refusalOf(error: unknown): string {
   return [title, text].filter(Boolean).join(". ").replace("..", ".");
 }
 
+/**
+ * The same for the security log: only words that stand here. What the API or the sensor's software said may have a name in it, so of a code
+ * that isn't known here only the code goes along.
+ */
+export function refusalForLog(error: unknown): string {
+  const code = error instanceof ApiError ? error.code : "";
+  const safe = /^[a-z][a-z0-9_]{0,59}$/.test(code) ? code : "unknown";
+  return words[code] ?? `The series was refused (${safe}).`;
+}
+
 /** An order that didn't come to the helper, in words. */
 export function notToldOf(error: unknown): string {
   const code = error instanceof ApiError ? error.code : "";
