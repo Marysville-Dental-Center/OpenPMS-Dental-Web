@@ -16,6 +16,7 @@ The windows are `FormClinics` and `FormClinicEdit`, read at [OpenPMS-Dental](htt
 | Own settings | The billing type, benefits always to the patient, and claims without assignment of benefits: each the practice's, or the clinic's own | `FormClinicEdit` |
 | Is Medical | Not where eClinicalWorks is on in tight or full mode; what the clinic has stays | `FormClinicEdit:94` |
 | Hidden | Not while the clinic has patients, or is the only one of a user who is limited to clinics. The server says so, with the number or the names | `saveClinic` |
+| Headquarters | First in the list for whoever may change clinics: the patients who have no clinic. They can be moved into one, and back. It isn't opened and keeps its place | `FormClinics.DoIncludeHQInList` |
 | Move Patients | Every patient of the marked clinics, whatever their status. The question says how many | `FormClinics` |
 
 **Permission:** Clinic Edit, to change, order and move.

@@ -131,6 +131,19 @@ test("all patients of a clinic are moved after a question that counts each of th
   expect(await screen.findByText("3 patients are in MAIN now.")).toBeTruthy();
 });
 
+test("patients without a clinic stand as Headquarters, and can be given one", async () => {
+  const { last } = openAt("/lists/clinics", own);
+  fireEvent.click(await screen.findByLabelText("Select HQ"));
+  expect(await screen.findByText("25")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /HQ/ })).toBeNull();
+  expect(screen.getByText("2 clinics")).toBeTruthy();
+  fireEvent.click(screen.getByLabelText("To Clinic"));
+  fireEvent.click(await screen.findByRole("option", { name: /MAIN/ }));
+  press("Move Patients");
+  press("Move them", await screen.findByRole("dialog"));
+  await waitFor(() => expect(last("POST /api/v1/patients/MoveToClinic")?.body).toEqual({ From: [0], To: 1 }));
+});
+
 test("the order is sent with the hidden ones in their places", async () => {
   const { last } = openAt("/lists/clinics", own);
   const grip = await screen.findByRole("button", { name: /^Move NORTH/ });

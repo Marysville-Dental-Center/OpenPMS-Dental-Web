@@ -22,7 +22,7 @@ import { countText, has } from "../lists/rules";
 import { Opened } from "../Opened";
 import { orderIn } from "../order";
 import { ClinicPanel } from "./ClinicPanel";
-import { type Clinic, inTurn, patientsOf } from "./clinic";
+import { type Clinic, headquarters, inTurn, patientsOf } from "./clinic";
 
 export function Clinics() {
   const { lists, error, refetch } = useLists(
@@ -61,9 +61,13 @@ export function Clinics() {
   const isMine = ({ ClinicNum }: Clinic) => !session?.IsRestricted || session.ClinicNums.includes(ClinicNum);
   // every clinic: `isMine` leaves out those that aren't one's own.
   const all = inTurn((lists?.Clinics ?? []).filter(isMine), isAlphabetical);
-  const shown = all.filter((one) => (withHidden || !one.IsHidden) && has([one.Abbr, one.Description, one.City], typed));
+  // First in the list for whoever may move patients, as in the window.
+  const rows = may ? [headquarters, ...all] : all;
+  const shown = rows.filter(
+    (one) => (withHidden || !one.IsHidden) && has([one.Abbr, one.Description, one.City], typed),
+  );
   const some = shown.filter(({ ClinicNum }) => marked.has(ClinicNum));
-  const target = all.find(({ ClinicNum }) => ClinicNum === to);
+  const target = rows.find(({ ClinicNum }) => ClinicNum === to);
   const patients = counts.data?.data.Items ?? [];
   const specialties = (row: Clinic) => {
     const its = new Set(
@@ -112,7 +116,7 @@ export function Clinics() {
     const ClinicNums = [
       ...orderIn(
         all.map(({ ClinicNum }) => ClinicNum),
-        keys,
+        keys.filter((key) => key !== headquarters.ClinicNum),
       ),
     ];
     say(await reorder.save({ Body: { ClinicNums } }));
@@ -223,7 +227,7 @@ export function Clinics() {
             onChange={(is) => void alphabetical(is)}
           />
           <span role="status" className={styles.count}>
-            {countText(shown.length, "clinic")}
+            {countText(shown.filter((one) => one !== headquarters).length, "clinic")}
           </span>
         </div>
         {shown.length === 0 ? (
@@ -237,6 +241,7 @@ export function Clinics() {
             nameOf={(row) => row.Abbr}
             nameAt={may ? 1 : 0}
             isQuiet={(row) => row.IsHidden}
+            isFixed={(row) => row === headquarters}
             onOpen={may ? edit : undefined}
             onOrder={may && !isAlphabetical && !typed.trim() ? (keys) => void order(keys) : undefined}
           />
@@ -249,7 +254,7 @@ export function Clinics() {
             labelHidden
             none="To Clinic: none"
             value={to}
-            choices={all
+            choices={rows
               .filter((one) => !one.IsHidden && !marked.has(one.ClinicNum))
               .map((one) => ({ value: one.ClinicNum, text: `To Clinic: ${one.Abbr}`, about: one.Description }))}
             onChange={setTo}

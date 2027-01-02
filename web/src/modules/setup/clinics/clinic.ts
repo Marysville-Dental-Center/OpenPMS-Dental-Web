@@ -144,6 +144,15 @@ export function requestOf(draft: Draft, first: Draft, ClinicNum: number | undefi
 }
 
 const byText = new Intl.Collator("en", { sensitivity: "base", numeric: true });
+/** Not a clinic: its patients are those who have none. */
+export const headquarters = {
+  ClinicNum: 0,
+  Abbr: "HQ",
+  Description: "Headquarters: patients without a clinic",
+  City: "",
+  IsHidden: false,
+} as Clinic;
+
 /** In the practice's own order, or by their abbreviations. */
 export const inTurn = (all: readonly Clinic[], isAlphabetical: boolean): readonly Clinic[] =>
   all.toSorted(

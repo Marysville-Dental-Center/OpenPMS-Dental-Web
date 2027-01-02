@@ -50,6 +50,8 @@ interface Props<Row> {
   /** The row whose panel is open. */
   now?: number | null | undefined;
   isQuiet?: (row: Row) => boolean;
+  /** Stands among the others, but isn't opened and keeps its place. */
+  isFixed?: (row: Row) => boolean;
   /** What stands over the rows that have it in common. They come together. */
   headOf?: ((row: Row) => string) | undefined;
   /** Which column has the name that opens the row, where a box to tick stands before it. */
@@ -75,6 +77,7 @@ export function EditList<Row>({
   onOrder,
   now,
   isQuiet,
+  isFixed,
   headOf,
   nameAt = 0,
 }: Props<Row>) {
@@ -177,14 +180,16 @@ export function EditList<Row>({
               >
                 {onOrder && (
                   <td className={styles.grip}>
-                    <button
-                      type="button"
-                      className={styles.handle}
-                      aria-label={`Move ${nameOf(row)}: Alt and the arrow keys, or drag`}
-                      {...grip(at)}
-                    >
-                      <span aria-hidden="true">⠿</span>
-                    </button>
+                    {!isFixed?.(row) && (
+                      <button
+                        type="button"
+                        className={styles.handle}
+                        aria-label={`Move ${nameOf(row)}: Alt and the arrow keys, or drag`}
+                        {...grip(at)}
+                      >
+                        <span aria-hidden="true">⠿</span>
+                      </button>
+                    )}
                   </td>
                 )}
                 {columns.map((column, place) => (
@@ -203,7 +208,7 @@ export function EditList<Row>({
                         why={column.why?.(row)}
                         onChange={(isOn) => column.onChange(row, isOn)}
                       />
-                    ) : place === nameAt && onOpen ? (
+                    ) : place === nameAt && onOpen && !isFixed?.(row) ? (
                       <>
                         <button type="button" className={styles.name} onClick={() => onOpen(row)}>
                           {shownIn(row, column.show(row))}

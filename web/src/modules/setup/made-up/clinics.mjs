@@ -65,6 +65,7 @@ export function makeClinics({ refuse, check, touch }, ofProviders) {
       if (given.By !== "Clinic") return ofProviders["GET /api/v1/patients/Counts"](user, given, ...more);
       return {
         Items: [
+          count(0, "Patient", 25),
           count(1, "Patient", 1200),
           count(1, "Inactive", 4),
           count(1, "Archived", 30),
