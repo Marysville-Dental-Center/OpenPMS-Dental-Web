@@ -15,6 +15,8 @@ in the Windows app yet are marked so in the menus.
 | ![The account of a patient: the balances with their aging, the entries, and the family beside them](docs/images/page-account.png) | ![An ERA with its eight claims; two that don't fit are named above the list](docs/images/page-era.png) |
 | ![A new prescription beside the list, with the warning that the patient is allergic to the drug](docs/images/page-prescriptions.png) | ![One invented X-ray, large, with the sliders for brightness and contrast beside it](docs/images/page-xray.png) |
 
+**[All screenshots](docs/screenshots.md)**, with a word on each page.
+
 ## In short
 
 - **Everything the Windows app can do,** in the way of the web, and easy for somebody who knows Open Dental: the same modules, words and colors.
