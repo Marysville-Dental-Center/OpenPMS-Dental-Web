@@ -79,7 +79,9 @@
   font-weight: normal;
 }
 
+/* After Cancel, which the panel puts behind its buttons */
 .says {
+  order: 1;
   align-self: center;
   color: var(--text-secondary);
 }

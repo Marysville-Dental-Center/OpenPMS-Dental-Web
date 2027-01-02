@@ -79,18 +79,16 @@ export function ChangePanel({
       isUnsaved={isUnsaved}
       isSaving={isSaving}
       onClose={onClose}
+      hasCancel
       buttons={
-        <>
-          <Button
-            kind="primary"
-            busy={isSaving}
-            why={isUnsaved ? undefined : "Nothing is changed."}
-            onPress={() => void save().then((isSaved) => isSaved && onClose())}
-          >
-            Save
-          </Button>
-          <Button onPress={onClose}>Cancel</Button>
-        </>
+        <Button
+          kind="primary"
+          busy={isSaving}
+          why={isUnsaved ? undefined : "Nothing is changed."}
+          onPress={() => void save().then((isSaved) => isSaved && onClose())}
+        >
+          Save
+        </Button>
       }
     >
       <PickField

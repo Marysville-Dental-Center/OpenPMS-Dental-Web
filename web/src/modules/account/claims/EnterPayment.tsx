@@ -91,7 +91,7 @@ export function EnterPayment({
   useUnsaved(isChanged);
 
   // A row's form goes with the rows: when they are others, or this is closed, nobody waits for it.
-  const { open } = useSidePanel();
+  const { open, mayLeave } = useSidePanel();
   const closeRow = useRef<(() => void) | undefined>(undefined);
   const isRowOpen = useRef(false);
   /** Something came back from a row's form, which rows that begin anew don't have. */
@@ -500,7 +500,7 @@ export function EnterPayment({
           </Button>
           <p className={styles.quiet}>Deductible: on the marked procedure. Write-off: all unpaid amounts.</p>
           <div className={styles.end}>
-            <Button onPress={onClose}>Cancel</Button>
+            <Button onPress={() => void mayLeave().then((isFree) => isFree && onClose())}>Cancel</Button>
             <Button kind="primary" busy={isSaving} onPress={() => void save()}>
               {isPreAuth ? "Save Estimates" : isCorrection ? "Save Correction" : "Save Payment"}
             </Button>

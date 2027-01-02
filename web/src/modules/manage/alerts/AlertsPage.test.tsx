@@ -87,6 +87,9 @@ test("the details: names as links, and the alert is acknowledged with a note", a
   const settle = await panel("Acknowledge");
   fireEvent.change(settle.getByRole("textbox", { name: "Note" }), { target: { value: "Sent again" } });
   await expectNoAxeFaults(document.body);
+  fireEvent.click(settle.getByRole("button", { name: "Cancel" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Stay" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   fireEvent.click(settle.getByRole("button", { name: "Acknowledge" }));
   await screen.findByText("The alert is acknowledged.");
   expect(of("POST /workflow/alerts/7/Acknowledge").map(({ body }) => body)).toEqual([{ Note: "Sent again" }]);

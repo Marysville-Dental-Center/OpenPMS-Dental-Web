@@ -99,6 +99,7 @@ export function NewClaimsPanel({
     <Panel
       title="New Claims"
       onClose={onClose}
+      hasCancel={!isOver && !isRunning}
       buttons={
         isOver ? (
           <Button kind="primary" onPress={onClose}>
@@ -113,12 +114,9 @@ export function NewClaimsPanel({
             Stop
           </Button>
         ) : (
-          <>
-            <Button kind="primary" onPress={() => void run()}>
-              Create Claims
-            </Button>
-            <Button onPress={onClose}>Cancel</Button>
-          </>
+          <Button kind="primary" onPress={() => void run()}>
+            Create Claims
+          </Button>
         )
       }
     >

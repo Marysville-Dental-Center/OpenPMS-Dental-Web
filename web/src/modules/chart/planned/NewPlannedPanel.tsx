@@ -43,18 +43,16 @@ export function NewPlannedPanel({
       about="The next visit, before it has a time"
       onClose={close}
       isUnsaved={note.trim() !== ""}
+      hasCancel
       buttons={
-        <>
-          <Button
-            kind="primary"
-            busy={isSaving}
-            onPress={() => void make()}
-            {...(chosen.length === 0 && { why: "Tick what is to be done then." })}
-          >
-            {chosen.length > 0 ? `Plan ${counted(chosen.length, "procedure")}` : "Plan"}
-          </Button>
-          <Button onPress={close}>Cancel</Button>
-        </>
+        <Button
+          kind="primary"
+          busy={isSaving}
+          onPress={() => void make()}
+          {...(chosen.length === 0 && { why: "Tick what is to be done then." })}
+        >
+          {chosen.length > 0 ? `Plan ${counted(chosen.length, "procedure")}` : "Plan"}
+        </Button>
       }
     >
       <Section title="Procedures">

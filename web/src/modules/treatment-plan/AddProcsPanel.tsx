@@ -102,6 +102,7 @@ export function AddProcsPanel({
       isUnsaved={rows.length > 0}
       onClose={onClose}
       message={trouble ? <Trouble of={trouble} /> : undefined}
+      hasCancel
       buttons={
         <>
           <Button
@@ -112,7 +113,6 @@ export function AddProcsPanel({
           >
             Add to Plan
           </Button>
-          <Button onPress={onClose}>Cancel</Button>
           <span className={styles.says} role="status">
             {says}
           </span>

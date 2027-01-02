@@ -570,7 +570,15 @@ test("as a total that is spread over the procedures", async () => {
   type(screen.getByLabelText("Please enter an amount"), "120");
   const paid = (name: RegExp) => (screen.getByRole("textbox", { name }) as HTMLInputElement).value;
   await waitFor(() => expect([paid(/^Ins Pay, EX001/), paid(/^Ins Pay, EX002/)]).toEqual(["51.40", "68.60"]));
+  // Cancel asks first, as an amount was typed.
   press("Cancel");
+  await screen.findByRole("dialog", { name: "Leave without saving?" });
+  press("Stay");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect([paid(/^Ins Pay, EX001/), paid(/^Ins Pay, EX002/)]).toEqual(["51.40", "68.60"]);
+  press("Cancel");
+  await screen.findByRole("dialog", { name: "Leave without saving?" });
+  press("Leave without saving");
   expect(await list()).toBeTruthy();
   expect(sent).toEqual([]);
 });

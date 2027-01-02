@@ -155,6 +155,9 @@ test("status and note of one row: only what was changed is sent", async () => {
   expect(change.getByRole("button", { name: "Save" }).getAttribute("aria-disabled")).toBe("true");
   choose(change, "Status", "Ready to check");
   await expectNoAxeFaults();
+  press("Cancel", change);
+  fireEvent.click(await screen.findByRole("button", { name: "Stay" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   press("Save", change);
   await screen.findByText("Saved");
   expect(of(assign).map(({ body }) => body)).toEqual([{ InsVerifyNums: [302], DefNum: 7403 }]);

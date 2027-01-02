@@ -8,7 +8,7 @@ import { Button } from "../../ui/Button";
 import { ChoiceField } from "../../ui/Field";
 import { Panel, Section } from "../../ui/Panel";
 import { useTell } from "../notice";
-import { useUnsaved } from "../panel";
+import { useSidePanel, useUnsaved } from "../panel";
 import { troubleOf } from "../problems";
 import { useSave } from "../saving";
 import type { Filled } from "../sheets/drawing";
@@ -57,6 +57,7 @@ export function PostPanel({
   const { put, paper } = usePrintSheets();
   const { save } = useSave("logPrinting");
   const tell = useTell();
+  const { mayLeave } = useSidePanel();
   // What is printed and not written down yet would be sent a second time.
   useUnsaved(isAsked, {
     question: {
@@ -99,6 +100,7 @@ export function PostPanel({
     <Panel
       title={isLabels ? "Labels" : "Postcards"}
       onClose={onClose}
+      hasCancel={!isAsked}
       message={
         (trouble || isAsked) && (
           <>
@@ -132,7 +134,7 @@ export function PostPanel({
           >
             {isAsked ? "Print again" : "Print"}
           </Button>
-          <Button onPress={onClose}>{isAsked ? "Close" : "Cancel"}</Button>
+          {isAsked && <Button onPress={() => void mayLeave().then((isFree) => isFree && onClose())}>Close</Button>}
         </>
       }
     >

@@ -59,18 +59,16 @@ export function SettlePanel({
       about={lines.length === 1 ? lines[0]?.title : `${lines.length} workflow alerts`}
       message={trouble && <Bar kind="danger">{trouble}</Bar>}
       isUnsaved={note.trim() !== "" && left.length > 0}
+      hasCancel
       buttons={
-        <>
-          <Button
-            kind="primary"
-            busy={isSaving}
-            why={left.length === 0 ? "It is done already." : isTooLong ? "The note is too long." : undefined}
-            onPress={() => void save().then((isDone) => isDone && onClose())}
-          >
-            {title}
-          </Button>
-          <Button onPress={onClose}>Cancel</Button>
-        </>
+        <Button
+          kind="primary"
+          busy={isSaving}
+          why={left.length === 0 ? "It is done already." : isTooLong ? "The note is too long." : undefined}
+          onPress={() => void save().then((isDone) => isDone && onClose())}
+        >
+          {title}
+        </Button>
       }
       onClose={onClose}
     >

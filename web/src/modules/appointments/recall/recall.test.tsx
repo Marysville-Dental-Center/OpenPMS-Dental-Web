@@ -438,6 +438,15 @@ test("postcards: nothing is written down before somebody says that they came out
   press("Print");
   await within(panel).findByText(/^Did all the postcards finish printing correctly\?/);
   expect(print).toHaveBeenCalledTimes(1);
+  // The X and the Close below both ask, as they would be sent a second time.
+  const closes = within(panel).getAllByRole("button", { name: "Close" });
+  expect(closes).toHaveLength(2);
+  for (const close of closes) {
+    fireEvent.click(close);
+    const question = await screen.findByRole("dialog", { name: "Leave without an answer?" });
+    fireEvent.click(within(question).getByRole("button", { name: "Stay" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  }
   expect(practice.saves("/audit/trail/Printing")[0]?.body).toEqual({ Kind: "RecallPostcards", Action: "Previewed" });
   expect(practice.saves("/commlogs/Batch")).toHaveLength(0);
   expect(practice.saves("/recalls/SetStatus")).toHaveLength(0);

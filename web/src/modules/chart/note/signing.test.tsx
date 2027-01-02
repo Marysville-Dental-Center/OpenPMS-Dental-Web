@@ -97,6 +97,9 @@ test("the marked notes that can be signed are signed at once, and only these", a
   expect(server.saves).toEqual([]);
   draw(/^Sign 1 note as: Front Desk/);
   await expectNoAxeFaults(sign);
+  press("Cancel", sign);
+  fireEvent.click(await screen.findByRole("button", { name: "Stay" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   press("Sign 1 Note", sign);
   await screen.findByText("Signed: 1 note.");
   expect(server.saves.map(({ body }) => body)).toEqual([{ ProcNums: [14], Signature: signature }]);

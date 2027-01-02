@@ -178,6 +178,7 @@ function ManyPanel({ people, kind, onDone, onClose }: LettersForMany & { onClose
       about={count(people.length, "patient")}
       isUnsaved={step === "asking" || step === "saving"}
       isSaving={step === "saving"}
+      hasCancel={step !== "kept"}
       message={
         (trouble || step === "asking" || step === "saving" || (step === "kept" && notKept.length > 0)) && (
           <>
@@ -235,7 +236,7 @@ function ManyPanel({ people, kind, onDone, onClose }: LettersForMany & { onClose
               {step === "filled" || step === "printing" ? `Print ${count(ready.length, "letter")}` : "Print again"}
             </Button>
           )}
-          <Button onPress={onClose}>{step === "kept" ? "Close" : "Cancel"}</Button>
+          {step === "kept" && <Button onPress={onClose}>Close</Button>}
         </>
       }
       onClose={onClose}

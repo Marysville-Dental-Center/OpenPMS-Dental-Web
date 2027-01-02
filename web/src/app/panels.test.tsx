@@ -493,7 +493,7 @@ test("after a save that worked nothing is asked, also in the moment before it cl
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
-test("no panel gets around the one question: only ui/Panel makes one, and no onClose asks by itself unless it says so", () => {
+test("no panel gets around the one question: only ui/Panel makes one, and no onClose or Cancel goes its own way unless it is named here", () => {
   const files = import.meta.glob(["../{app,modules,ui}/**/*.tsx", "!../**/*.test.tsx"], {
     query: "?raw",
     import: "default",
@@ -512,6 +512,19 @@ test("no panel gets around the one question: only ui/Panel makes one, and no onC
   expect(faults).toEqual([]);
   // While a card is charged its X stops the waiting.
   expect(own).toEqual(["../modules/account/cards/CardEntry.tsx"]);
+  const cancels = Object.entries(files)
+    .filter(([, text]) => text.includes("<Panel") && /useUnsaved|isUnsaved/.test(text))
+    .filter(([, text]) => /onPress=\{(onClose|close)\}>\s*Cancel\s*</.test(text))
+    .map(([path]) => path);
+  expect(cancels.sort()).toEqual([
+    // Before anything is charged.
+    "../modules/account/cards/CardEntry.tsx",
+    // While its lists are still on their way.
+    "../modules/imaging/GroupIntoMount.tsx",
+    // Each asks for a decision in its own words.
+    "../modules/imaging/captures/Discard.tsx",
+    "../modules/imaging/captures/Reassign.tsx",
+  ]);
 });
 
 test("one that closes after an answer closes itself, and not the one that was opened over it meanwhile", async () => {

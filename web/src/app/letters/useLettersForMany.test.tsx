@@ -182,6 +182,12 @@ test("No keeps none", async () => {
   await start();
   await press("Fill the letters");
   await press("Print 3 letters");
+  await screen.findByRole("button", { name: "No" });
+  // Printed and not kept yet: Cancel asks as the X does.
+  await press("Cancel");
+  await screen.findByRole("dialog");
+  await press("Stay");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   await press("No");
   expect(saves()).toEqual([]);
 });

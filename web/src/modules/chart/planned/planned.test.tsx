@@ -116,6 +116,9 @@ describe("the tab", () => {
     expect(boxes.map((one) => one.checked)).toEqual([false, true]);
     fireEvent.click(boxes[0] as HTMLElement);
     fireEvent.change(within(panel).getByLabelText("Note"), { target: { value: "Both at once" } });
+    press("Cancel", panel);
+    press("Stay", await screen.findByRole("dialog"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     press("Plan 2 procedures", panel);
     await waitFor(() => expect(saved()).toHaveLength(1));
     expect(saved()[0]).toEqual({

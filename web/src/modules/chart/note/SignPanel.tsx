@@ -68,18 +68,16 @@ export function SignPanel({ live, keys, isAudit }: { live: Live; keys: readonly 
       onClose={close}
       isUnsaved={signing.isSigned}
       isWide
+      hasCancel
       buttons={
-        <>
-          <Button
-            kind="primary"
-            busy={isSaving}
-            onPress={() => void save()}
-            {...(count === 0 ? { why: none } : !signing.isSigned && { why: "Please sign in the box first." })}
-          >
-            {`Sign ${counted(count, "Note")}`}
-          </Button>
-          <Button onPress={close}>Cancel</Button>
-        </>
+        <Button
+          kind="primary"
+          busy={isSaving}
+          onPress={() => void save()}
+          {...(count === 0 ? { why: none } : !signing.isSigned && { why: "Please sign in the box first." })}
+        >
+          {`Sign ${counted(count, "Note")}`}
+        </Button>
       }
     >
       <div className={styles.list}>

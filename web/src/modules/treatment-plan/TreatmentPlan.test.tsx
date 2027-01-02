@@ -567,6 +567,9 @@ test("Add Procs: a code that one types and a quick button go onto the active pla
   fireEvent.click(panel().getByRole("button", { name: /Cap quick/ }));
   fireEvent.change(panel().getByRole("textbox", { name: "Tooth of EX002, row 2" }), { target: { value: "12" } });
   expect(panel().getByText("2 rows, 3 procedures.")).toBeTruthy();
+  fireEvent.click(panel().getByRole("button", { name: "Cancel" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Stay" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   const priority = panel().getByRole("combobox", { name: "Priority" }) as HTMLSelectElement;
   fireEvent.change(priority, { target: { value: priority.options[2]?.value } });
   await expectNoAxeFaults();
