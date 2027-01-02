@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Beside the Billing List: how a send goes and what it did, the print batches that wait, and changing several statements.
+import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ask as askApi } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
@@ -18,7 +19,7 @@ import styles from "../Billing.module.css";
 import type { Words } from "../lists";
 import { Trouble, wordsFor } from "../parts";
 import tables from "../Tables.module.css";
-import { type Mode, modeText, nameText, partsOf, type Row } from "./list";
+import { Limit, type Mode, modeText, nameText, partsOf, type Row } from "./list";
 import { PrintBatch } from "./PrintBatch";
 import * as rules from "./run";
 import { goesOn, useRun } from "./useRun";
@@ -240,6 +241,16 @@ const checks = [
   ["IsServiceDateView", "Service Date View"],
 ] as const satisfies readonly (readonly [keyof Changes, string])[];
 
+/** These statements with what stands on them, read in parts of as many as the API gives at once. */
+export async function withOptions(nums: readonly number[]): Promise<Row[]> {
+  const all: Row[] = [];
+  for (const StatementNums of partsOf(nums, Limit)) {
+    const Query = { StatementNums, Parts: ["Options" as const], Limit };
+    all.push(...(await askApi("getBillingList", { Query })).data.Items);
+  }
+  return all;
+}
+
 /** What all of them have alike; undefined where they differ. */
 function common<T>(rows: readonly Row[], of: (row: Row, options: Options) => T): T | undefined {
   const values = new Set(rows.flatMap((row) => (row.Options ? [of(row, row.Options)] : [])));
@@ -250,25 +261,40 @@ function common<T>(rows: readonly Row[], of: (row: Row, options: Options) => T):
 export function EditStatements({ nums, onSaved }: { nums: readonly number[]; onSaved: () => void }) {
   const { close } = useSidePanel();
   const tell = useTell();
-  const answer = useApi("getBillingList", { Query: { StatementNums: [...nums], Parts: ["Options"] } });
+  const answer = useQuery({
+    queryKey: ["getBillingList", { edits: nums }],
+    queryFn: () => withOptions(nums),
+    gcTime: 0,
+  });
   const { save, isSaving } = useSave("updateStatements");
   const [changes, setChanges] = useState<Changes>({});
   const [wrong, setWrong] = useState<string | null>(null);
   const isChanged = Object.keys(changes).length > 0;
   useUnsaved(isChanged);
-  const rows = answer.data?.data.Items;
+  const rows = answer.data;
+  /** How far a save of many came: when a part is refused, the next one goes on with it. */
+  const done = useRef({ for: "", parts: 0, updated: 0, not: 0 });
   const keep = async () => {
-    const saved = await save({ Body: { StatementNums: [...nums], Changes: changes } });
-    if (!saved.ok) {
-      setWrong(wordsFor(saved.error));
-      return false;
+    const what = JSON.stringify(changes);
+    if (done.current.for !== what) done.current = { for: what, parts: 0, updated: 0, not: 0 };
+    const now = done.current;
+    for (const StatementNums of partsOf(nums, Limit).slice(now.parts)) {
+      const saved = await save({ Body: { StatementNums, Changes: changes } });
+      if (!saved.ok) {
+        setWrong(
+          [now.updated > 0 && `${now.updated} changed already.`, wordsFor(saved.error)].filter(Boolean).join(" "),
+        );
+        return false;
+      }
+      now.parts += 1;
+      now.updated += saved.data.Updated.length;
+      now.not += saved.data.NotUpdated.length;
     }
-    const { Updated, NotUpdated } = saved.data;
-    const left = NotUpdated.length > 0 ? ` ${NotUpdated.length} could not be changed.` : "";
+    const left = now.not > 0 ? ` ${now.not} could not be changed.` : "";
     setChanges({});
     close();
     onSaved();
-    tell({ kind: left ? "warning" : "done", text: `${Updated.length} changed.${left}` });
+    tell({ kind: left ? "warning" : "done", text: `${now.updated} changed.${left}` });
     return true;
   };
   const set = (more: Changes) => setChanges({ ...changes, ...more });

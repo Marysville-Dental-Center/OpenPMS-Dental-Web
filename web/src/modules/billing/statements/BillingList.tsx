@@ -29,7 +29,7 @@ import type { Words } from "../lists";
 import { Foot, Trouble, useGo, useGoToAccount, wordsFor } from "../parts";
 import { Defaults } from "./Defaults";
 import * as list from "./list";
-import { Batches, EditStatements, Sending } from "./Panels";
+import { Batches, EditStatements, Sending, withOptions } from "./Panels";
 import * as runs from "./run";
 import { useStatementPaper } from "./useStatementPaper";
 
@@ -95,12 +95,7 @@ export function BillingList({
       const electronic = some.filter(({ Mode_ }) => Mode_ === "Electronic").map(rowKey);
       if (electronic.length > 0) {
         try {
-          const all: list.Row[] = [];
-          for (const StatementNums of list.partsOf(electronic, list.Limit)) {
-            const Query = { StatementNums, Parts: ["Options" as const], Limit: list.Limit };
-            all.push(...(await askApi("getBillingList", { Query })).data.Items);
-          }
-          if (list.beginsWithAccount(all)) {
+          if (list.beginsWithAccount(await withOptions(electronic))) {
             const goes = await ask({ title: "All of each account?", text: list.wholeHistoryQuestion, yes: "Continue" });
             if (!goes) return;
           }
@@ -134,12 +129,21 @@ export function BillingList({
       isDanger: true,
     });
     if (!isSure) return;
-    const saved = await remove({ Body: { StatementNums: nums, From: "BillingList", UnsentOnly: true } });
+    let [deleted, still] = [0, 0];
+    for (const StatementNums of list.partsOf(nums, list.Limit)) {
+      const saved = await remove({ Body: { StatementNums, From: "BillingList", UnsentOnly: true } });
+      if (!saved.ok) {
+        reread();
+        return setWrong(
+          [deleted > 0 && `${deleted} deleted already.`, wordsFor(saved.error)].filter(Boolean).join(" "),
+        );
+      }
+      deleted += saved.data.Deleted.length;
+      still += saved.data.NotDeleted.length;
+    }
     reread();
-    if (!saved.ok) return setWrong(wordsFor(saved.error));
-    const { Deleted, NotDeleted } = saved.data;
-    const left = NotDeleted.length > 0 ? ` ${NotDeleted.length} are still there.` : "";
-    tell({ kind: "done", text: `Unsent statements deleted: ${Deleted.length}.${left}` });
+    const left = still > 0 ? ` ${still} are still there.` : "";
+    tell({ kind: "done", text: `Unsent statements deleted: ${deleted}.${left}` });
   };
 
   const grid = useRef<GridHandle>(null);

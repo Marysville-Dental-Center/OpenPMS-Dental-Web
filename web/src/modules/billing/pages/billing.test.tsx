@@ -153,6 +153,81 @@ test("all unsent ones are deleted only after a question", async () => {
   expect(of("POST /statements/Delete")[0]?.body).toMatchObject({ From: "BillingList", UnsentOnly: true });
 });
 
+/** 1,200 statements that wait, at a server that takes a thousand at once as the API does. `stopsAt`: the save that is refused. */
+function many({ stopsAt = 0 } = {}) {
+  let waiting = Array.from({ length: 1200 }, (_, at) => ({
+    ...{
+      StatementNum: 2001 + at,
+      ETag: '"1"',
+      PatNum: 9001 + at,
+      LName: "Example",
+      FName: `Nr ${at + 1}`,
+      MiddleI: "",
+    },
+    ...{ Preferred: "", ClinicNum: null, BillingType: 631, IsSent: false, DateSent: "2027-01-01", Mode_: "Mail" },
+    ...{ StatementType: "NotSet", LimitedCustomFamily: "None", SuperFamily: null, DateLastStatement: null },
+    ...{ BalTotal: 50, InsEst: 0, PayPlanDue: 0 },
+  }));
+  const taken = (nums: readonly number[]) => {
+    if (nums.length > 1000) throw new Refusal(422, "validation", "At most 1000 statements.");
+    return new Set(nums);
+  };
+  let saves = 0;
+  return open("/billing/statements", {
+    has,
+    instead: ({ name, query, body }) => {
+      if (name === "GET /statements/BillingList") {
+        const nums = query.getAll("StatementNums").flatMap((one) => one.split(",").map(Number));
+        const asked = nums.length > 0 ? taken(nums) : null;
+        const Items = waiting.filter(({ StatementNum }) => !asked || asked.has(StatementNum));
+        const Options = {
+          HidePayment: false,
+          SinglePatient: false,
+          Intermingled: false,
+          IsServiceDateView: false,
+          Note: "",
+        };
+        const shown = Items.slice(0, Number(query.get("Limit") ?? 100));
+        return { Items: asked ? shown.map((one) => ({ ...one, Options })) : Items, Next: null, Count: Items.length };
+      }
+      if (name !== "POST /statements/UpdateMany" && name !== "POST /statements/Delete") return undefined;
+      const nums = [...taken(body?.StatementNums)];
+      saves += 1;
+      if (saves === stopsAt) throw new Refusal(409, "another_at_work", "Somebody else is at work on them.");
+      if (name.endsWith("UpdateMany"))
+        return { Updated: nums.map((StatementNum) => ({ StatementNum })), NotUpdated: [] };
+      waiting = waiting.filter(({ StatementNum }) => !nums.includes(StatementNum));
+      return { Deleted: nums, NotDeleted: [] };
+    },
+  });
+}
+
+test("more statements than the server takes at once are changed in parts, and a part that is refused is the only one that goes again", async () => {
+  const { of } = many({ stopsAt: 2 });
+  const grid = await list();
+  await within(grid).findByText("Example, Nr 1");
+  fireEvent.click(within(grid).getByRole("checkbox", { name: "Select all" }));
+  press("Edit Selected");
+  const panel = await screen.findByRole("complementary", { name: "1200 statements" });
+  fireEvent.change(await within(panel).findByLabelText("Status"), { target: { value: "1" } });
+  press("Save", panel);
+  await within(panel).findByText(/1000 changed already\. .*Somebody else is at work on them/);
+  press("Save", panel);
+  await screen.findByText("1200 changed.");
+  const sent = of("POST /statements/UpdateMany").map(({ body }) => body.StatementNums.length);
+  expect(sent).toEqual([1000, 200, 200]);
+});
+
+test("more than a thousand unsent ones are deleted in parts", async () => {
+  const { of } = many();
+  await within(await list()).findByText("Example, Nr 1");
+  press("More for Billing");
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Delete all unsent" }));
+  press("Delete", await dialog());
+  await screen.findByText("Unsent statements deleted: 1200.");
+  expect(of("POST /statements/Delete").map(({ body }) => body.StatementNums.length)).toEqual([1000, 200]);
+});
+
 test("a list is made with the practice's defaults, and the new email statements are offered", async () => {
   const { of } = open("/billing/statements?view=options", { has, prefs: { StatementAutoSendEmail: "1" } });
   await screen.findByRole("heading", { name: "Billing Options" });
