@@ -71,6 +71,7 @@ import {
   useVitals,
 } from "./saves";
 import { AddAssessment, AddIntervention, AssessmentPanel, InterventionPanel } from "./Tobacco";
+import { useTakeAway } from "./useTakeAway";
 
 export function Medical({ number }: PageProps) {
   // Nothing of one patient is left for the next.
@@ -141,6 +142,7 @@ function Page({ medical }: { medical: Ready }) {
   const ask = useAsk();
   const tell = useTell();
   const { open } = useSidePanel();
+  const { mayTake, mayStop, told } = useTakeAway(PatNum);
   // Read beforehand, so that no panel waits for it.
   useDecisions(PatNum);
   const info = useInfo(medical);
@@ -194,6 +196,28 @@ function Page({ medical }: { medical: Ready }) {
         async (isYes) => isYes && say(await send()),
       ),
   });
+  /** The same for what warns of something: by its name, and it says what went. */
+  const takeAway = (
+    word: "Delete" | "Remove",
+    what: string,
+    blocked: Blocked,
+    send: () => Promise<AnySaved>,
+  ): MenuEntry => ({
+    text: word,
+    icon: "delete",
+    isDanger: true,
+    ...blocked,
+    onSelect: () =>
+      void mayTake(what, { isErased: true }).then(
+        async (isYes) => isYes && say(await send()) && told(`${what.replace(/^the \w+ /, "")}: taken away.`),
+      ),
+  });
+  const stopToday = async (key: number, name: string, before: string | null, etag: string | undefined) => {
+    if (!(await mayStop(name))) return;
+    const saved = await medications.change(key, { DateStop: today }, etag);
+    if (say(saved) && saved.ok)
+      told(`${name}: stopped today.`, () => medications.change(key, { DateStop: before }, saved.etag ?? undefined));
+  };
   const edit = (onSelect: () => void): MenuEntry => ({ text: "Edit", icon: "edit", onSelect });
 
   // ---- What can be added ----
@@ -307,9 +331,13 @@ function Page({ medical }: { medical: Ready }) {
       });
   };
   const changePremed = async (Premed: boolean) => {
+    if (!Premed && !(await mayTake("the premedication alert"))) return;
     setPremed(Premed);
-    say(await info.save({ Premed }));
+    const isSaved = say(await info.save({ Premed }));
     setPremed(null);
+    if (!isSaved) return;
+    if (Premed) tell({ kind: "done", text: "Premedication alert set." });
+    else told("Premedication alert taken away.", () => info.save({ Premed: true }));
   };
 
   const tobacco = tobaccoRows(history, (moment) => inPractice(moment).day);
@@ -418,7 +446,7 @@ function Page({ medical }: { medical: Ready }) {
                   ...(isOther(one.Description)
                     ? [{ text: "Convert", ...mayAllergy, onSelect: () => openAllergy(key) }]
                     : []),
-                  erase("Delete", "Delete this allergy?", mayAllergy, send),
+                  takeAway("Delete", `the allergy ${allergyName(one)}`, mayAllergy, send),
                 ],
               };
             }}
@@ -451,13 +479,13 @@ function Page({ medical }: { medical: Ready }) {
                           text: "Stop Today",
                           ...mayMedication,
                           ...(one.DateStop === today && { why: "It ends today already." }),
-                          onSelect: () => void medications.change(key, { DateStop: today }, etag).then(say),
+                          onSelect: () => void stopToday(key, medicationName(one, names), one.DateStop ?? null, etag),
                         },
                       ]
                     : []),
-                  erase(
+                  takeAway(
                     "Remove",
-                    "Remove this medication from this patient? Patient notes will be lost.",
+                    `the medication ${medicationName(one, names)} with its patient notes`,
                     mayMedication,
                     () => medications.remove(key, etag),
                   ),
@@ -501,7 +529,7 @@ function Page({ medical }: { medical: Ready }) {
                 menu: [
                   edit(onOpen),
                   ...(isOther(name) ? [{ text: "Convert", ...mayProblem, onSelect: onOpen }] : []),
-                  erase("Delete", "Delete this problem?", mayProblem, () =>
+                  takeAway("Delete", `the problem ${name || "MISSING PROBLEM"}`, mayProblem, () =>
                     problems.remove(key, etagOf(history, "diseases", key)),
                   ),
                 ],

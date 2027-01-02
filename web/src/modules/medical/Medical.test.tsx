@@ -43,6 +43,12 @@ const pick = async (inside: ReturnType<typeof within>, field: RegExp, option: Re
   await click(inside.getByRole("combobox", { name: field }));
   await click(await screen.findByRole("option", { name: option }));
 };
+/** The question before something that warns is taken away: its words, and the answer. */
+const answer = async (words: RegExp, button: string) => {
+  const question = await screen.findByRole("dialog");
+  expect(question.textContent).toMatch(words);
+  await press(button, within(question));
+};
 const sent = () => saves().map(({ method, address, body }) => [method, address.replace("/api/v1/", ""), body]);
 const read = (begins: string) => asked.filter(({ address }) => address.startsWith(`/api/v1/${begins}`));
 
@@ -142,7 +148,7 @@ test("Delete goes with the version about which one was asked", async () => {
   known.history = structuredClone(known.history);
   const mark = known.history.ETags.find((one) => one.Key === 31);
   if (mark) mark.ETag = '"31.9"';
-  await press("Delete", question);
+  await press("Take away", question);
   await edit.findByText(/Someone else/);
   expect(saves().map(({ method, headers }) => [method, headers.get("If-Match")])).toEqual([["DELETE", '"31.1"']]);
 });
@@ -222,13 +228,49 @@ test("when the rules can't be asked, a person decides", async () => {
   expect(sent()[0]).toEqual(["PUT", "diseases/21", { DateStop: expect.any(String) }]);
 });
 
+test("an allergy or a problem set inactive, a medication stopped and the urgent note emptied are asked about first", async () => {
+  await open();
+  const save = async (edit: ReturnType<typeof within>, words: RegExp, yes = "Take away") => {
+    const before = saves().length;
+    await press("Save", edit);
+    await answer(words, "Cancel");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 20))));
+    expect(saves()).toHaveLength(before);
+    await press("Save", edit);
+    await answer(words, yes);
+    await waitFor(() => expect(saves()).toHaveLength(before + 1));
+    await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+  };
+  await press("Made-up pills");
+  const allergy = await panel("Allergy Edit");
+  await click(allergy.getByLabelText("Is Active"));
+  await save(allergy, /Take away the allergy Made-up pills.*under Inactive/);
+  expect(sent().at(-1)).toEqual(["PUT", "allergies/31", { StatusIsActive: false }]);
+  await press("Undo");
+  await waitFor(() => expect(sent().at(-1)).toEqual(["PUT", "allergies/31", { StatusIsActive: true }]));
+  await press("High blood pressure");
+  const problems = await panel("Edit Problem");
+  type(problems.getByLabelText("Status"), problems.getByRole<HTMLOptionElement>("option", { name: "Inactive" }).value);
+  await save(problems, /Take away the problem High blood pressure/);
+  await press("Sample tablets (Samplium)");
+  const medication = await panel("Medication for Patient");
+  await press("Stop Today", medication);
+  await save(medication, /Stop Sample tablets/, "Stop Today");
+  await press("Edit", within(screen.getByRole("region", { name: "Medical Info" })));
+  const info = await panel("Medical Info");
+  type(info.getByLabelText("Med Urgent"), " ");
+  await save(info, /Take away the urgent note "Made-up alert"/);
+});
+
 test("Stop Today and Remove from the menu of a medication", async () => {
   await open();
   await choose("More for Sample tablets (Samplium)", /Stop Today/);
+  await answer(/Stop Sample tablets.* today\?.*for everybody, on every screen/, "Stop Today");
   await waitFor(() => expect(saves()).toHaveLength(1));
   expect(sent()[0]).toEqual(["PUT", "medicationpats/11", { DateStop: expect.stringMatching(/^\d{4}-\d\d-\d\d$/) }]);
   await choose("More for Sample tablets (Samplium)", /Remove/);
-  await press("Remove", within(await screen.findByRole("dialog")));
+  await answer(/Take away the medication Sample tablets.* with its patient notes/, "Take away");
   await waitFor(() => expect(saves()).toHaveLength(2));
   expect(sent()[1]?.slice(0, 2)).toEqual(["DELETE", "medicationpats/11"]);
 });
@@ -425,8 +467,20 @@ test("without its line in the audit trail nothing is printed", async () => {
 
 test("Premedicate, documenting the medications, and the notes", async () => {
   await open();
-  await click(screen.getByLabelText("Premedicate (PAC or other)"));
+  const premedicate = () => screen.getByLabelText<HTMLInputElement>("Premedicate (PAC or other)");
+  await click(premedicate());
+  // The keyboard begins at the harmless button.
+  expect((await screen.findByRole("button", { name: "Cancel" })) === document.activeElement).toBe(true);
+  await answer(/Take away the premedication alert.*for everybody, on every screen/, "Cancel");
+  expect(premedicate().checked).toBe(true);
+  expect(sent()).toEqual([]);
+  await click(premedicate());
+  await answer(/premedication alert/, "Take away");
   await waitFor(() => expect(sent()).toEqual([["POST", "chartmodules/912/MedicalHistory", { Premed: false }]]));
+  expect(await screen.findByText("Premedication alert taken away.")).toBeTruthy();
+  await press("Undo");
+  await waitFor(() => expect(sent()[1]).toEqual(["POST", "chartmodules/912/MedicalHistory", { Premed: true }]));
+  expect(await screen.findByText("It is there again.")).toBeTruthy();
   await click(screen.getByRole("radio", { name: "Yes" }));
   expect(await screen.findByText(/Current medications documented was not recorded/)).toBeTruthy();
   await press("Edit", within(screen.getByRole("region", { name: "Medical Info" })));

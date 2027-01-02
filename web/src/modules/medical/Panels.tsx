@@ -45,6 +45,7 @@ import {
   etagOf,
   type History,
   isOther,
+  isTaken,
   type Medication,
   medicationName,
   sourceOf,
@@ -53,6 +54,7 @@ import {
 import { AddToList, FindRxNorm, FindSnomed } from "./Lookups";
 import styles from "./Medical.module.css";
 import {
+  type AnySaved,
   isChangedElsewhere,
   useAllergies,
   useInfo,
@@ -61,6 +63,7 @@ import {
   useRelatives,
   useVitals,
 } from "./saves";
+import { useTakeAway } from "./useTakeAway";
 
 /** A record of the patient, or a new one. */
 export interface EntryProps {
@@ -120,6 +123,7 @@ function OfMedication({
   const today = useToday();
   const saves = useMedications(medical);
   const mayGoOn = useDecisions(PatNum);
+  const { mayTake, mayStop, told, taken } = useTakeAway(PatNum);
   const { isLocked, why } = useMayChange("PatMedicationListEdit");
   const [isFinding, setFinding] = useState(false);
   const find = (now: History) => now.Medications.find((one) => one.MedicationPatNum === number);
@@ -136,6 +140,16 @@ function OfMedication({
     check: (mine) => (isNew ? { MedicationNum: mine.MedicationNum ? null : "Choose a medication." } : nothing()),
     send: async (mine, changes, etag) => {
       const { MedicationNum, RxCui } = mine;
+      // That it ended, or ends today: others don't see it any more.
+      const isStopped = Boolean(row && isTaken(row, today) && changes.DateStop && changes.DateStop <= today);
+      if (isStopped && row) {
+        const name = medicationName(row, names);
+        const isMeant =
+          changes.DateStop === today
+            ? await mayStop(name)
+            : await mayTake(`the medication ${name}`, { under: "Discontinued" });
+        if (!isMeant) return null;
+      }
       const entered = MedicationNum
         ? ({ Kind: "Medication", MedicationNum, IsNew: isNew } as const)
         : RxCui > 0
@@ -144,6 +158,10 @@ function OfMedication({
       if (entered && !(await mayGoOn([entered], isNew ? "Add" : "Save"))) return null;
       const saved = isNew ? await saves.add({ PatNum, ...mine }) : await saves.change(number, changes, etag);
       if (saved.ok) onSaved?.(mine.DateStart);
+      if (saved.ok && isStopped && row)
+        told(`${medicationName(row, names)}: stopped.`, () =>
+          saves.change(number ?? 0, { DateStop: row.DateStop ?? null }, saved.etag ?? undefined),
+        );
       return saved;
     },
     readAgain,
@@ -178,8 +196,9 @@ function OfMedication({
         row && number !== undefined
           ? {
               word: "Remove",
-              question: "Remove this medication from this patient? Patient notes will be lost.",
-              send: (etag) => saves.remove(number, etag),
+              question: () =>
+                mayTake(`the medication ${medicationName(row, names)} with its patient notes`, { isErased: true }),
+              send: (etag) => taken(row ? medicationName(row, names) : "", saves.remove(number, etag)),
             }
           : undefined
       }
@@ -489,14 +508,25 @@ function OfAllergy({ PatNum, number, medical, title }: EntryProps & { medical: R
   const find = (now: History) => now.Allergies.find((one) => one.AllergyNum === number);
   const [row] = useState(() => find(history));
   const isNew = number === undefined;
+  const { mayTake, told, taken } = useTakeAway(PatNum);
+  const name = row ? allergyName(row) : "";
+  const isTakenAway = (changes: { StatusIsActive?: boolean }) =>
+    Boolean(row?.StatusIsActive) && changes.StatusIsActive === false;
+  const mayChange = async (changes: { StatusIsActive?: boolean }) =>
+    !isTakenAway(changes) || (await mayTake(`the allergy ${name}`, { under: "Inactive" }));
   const form = useForm({
     stored: { fields: allergyFields(row), etag: etagOf(history, "allergies", number) },
     isNew,
     check: allergyFaults,
     send: async (mine, changes, etag) => {
       const AllergyDefNum = mine.AllergyDefNum ?? 0;
+      if (!(await mayChange(changes))) return null;
       if (!(await mayGoOn([{ Kind: "Allergy", AllergyDefNum, IsNew: isNew }], isNew ? "Add" : "Save"))) return null;
-      return isNew ? await saves.add({ PatNum, ...mine }) : await saves.change(number, changes, etag);
+      if (isNew) return await saves.add({ PatNum, ...mine });
+      const saved = await saves.change(number, changes, etag);
+      if (saved.ok && isTakenAway(changes))
+        told(`${name}: set inactive.`, () => saves.change(number, { StatusIsActive: true }, saved.etag ?? undefined));
+      return saved;
     },
     readAgain,
     pick: (now) => {
@@ -524,8 +554,9 @@ function OfAllergy({ PatNum, number, medical, title }: EntryProps & { medical: R
     const Merge = mine.StatusIsActive && same ? await merge("allergy", allergyName(same)) : false;
     if (Merge === null || number === undefined) return;
     await closeWhen(
-      form.sendWith((changes, etag) => {
+      form.sendWith(async (changes, etag) => {
         const { AllergyDefNum: _, Reaction, ...others } = changes;
+        if (!(await mayChange(changes))) return null;
         return saves.convert(
           number,
           { ...others, ...(KeepText && Reaction !== undefined && { Reaction }), AllergyDefNum, KeepText, Merge },
@@ -542,7 +573,11 @@ function OfAllergy({ PatNum, number, medical, title }: EntryProps & { medical: R
       why={why}
       remove={
         number !== undefined
-          ? { word: "Delete", question: "Delete this allergy?", send: (etag) => saves.remove(number, etag) }
+          ? {
+              word: "Delete",
+              question: () => mayTake(`the allergy ${name}`, { isErased: true }),
+              send: (etag) => taken(name, saves.remove(number, etag)),
+            }
           : undefined
       }
     >
@@ -663,12 +698,25 @@ function OfProblem({ PatNum, number, medical }: { PatNum: number; number: number
   const [row] = useState(() => find(history));
   const DiseaseDefNum = row?.DiseaseDefNum ?? 0;
   const definition = lists.DiseaseDefs.find((one) => one.DiseaseDefNum === DiseaseDefNum);
+  const { mayTake, told, taken } = useTakeAway(PatNum);
+  const name = names.problem(DiseaseDefNum);
+  const isTakenAway = (changes: { ProbStatus?: string | null }) =>
+    row !== undefined && row.ProbStatus !== "Inactive" && changes.ProbStatus === "Inactive";
+  const mayChange = async (changes: { ProbStatus?: string | null }) =>
+    !isTakenAway(changes) || (await mayTake(`the problem ${name}`, { under: "Inactive" }));
   const form = useForm({
     stored: { fields: problemFields(row), etag: etagOf(history, "diseases", number) },
     isNew: false,
     check: nothing,
-    send: async (_, changes, etag) =>
-      (await mayGoOn([{ Kind: "Problem", DiseaseDefNum }], "Save")) ? await saves.change(number, changes, etag) : null,
+    send: async (_, changes, etag) => {
+      if (!(await mayChange(changes))) return null;
+      if (!(await mayGoOn([{ Kind: "Problem", DiseaseDefNum }], "Save"))) return null;
+      const saved = await saves.change(number, changes, etag);
+      const before = row?.ProbStatus;
+      if (saved.ok && isTakenAway(changes) && before)
+        told(`${name}: set inactive.`, () => saves.change(number, { ProbStatus: before }, saved.etag ?? undefined));
+      return saved;
+    },
     readAgain,
     pick: (now) => {
       const own = find(now);
@@ -683,13 +731,14 @@ function OfProblem({ PatNum, number, medical }: { PatNum: number; number: number
     const Merge = mine.ProbStatus === "Active" && same ? await merge("problem", names.problem(to)) : false;
     if (Merge === null) return;
     await closeWhen(
-      form.sendWith(({ PatNote, ...others }, etag) =>
-        saves.convert(
+      form.sendWith(async ({ PatNote, ...others }, etag) => {
+        if (!(await mayChange(others))) return null;
+        return await saves.convert(
           number,
           { ...others, ...(KeepText && PatNote !== undefined && { PatNote }), DiseaseDefNum: to, KeepText, Merge },
           etag,
-        ),
-      ),
+        );
+      }),
     );
   };
   const codes = definition
@@ -705,7 +754,11 @@ function OfProblem({ PatNum, number, medical }: { PatNum: number; number: number
       about={[definition?.DiseaseName, ...codes].filter(Boolean).join(" · ")}
       form={form}
       why={why}
-      remove={{ word: "Delete", question: "Delete this problem?", send: (etag) => saves.remove(number, etag) }}
+      remove={{
+        word: "Delete",
+        question: () => mayTake(`the problem ${name}`, { isErased: true }),
+        send: (etag) => taken(name, saves.remove(number, etag)),
+      }}
       buttons={<Button onPress={() => set({ DateStop: today })}>Stop Today</Button>}
     >
       <Fields>
@@ -1089,14 +1142,22 @@ export function InfoPanel({ PatNum }: { PatNum: number }) {
 function OfInfo({ medical }: { medical: Ready }) {
   const { history, readAgain } = medical;
   const info = useInfo(medical);
+  const { mayTake, told } = useTakeAway(medical.PatNum);
   const [seen, setSeen] = useState(() => infoFields(history));
   const form = useForm({
     stored: { fields: seen, etag: undefined },
     isNew: false,
     check: nothing,
     send: async (_, changes) => {
+      const before = seen.MedUrgNote;
+      const isEmptied = before.trim() !== "" && changes.MedUrgNote !== undefined && changes.MedUrgNote.trim() === "";
+      if (isEmptied && !(await mayTake(`the urgent note "${before.trim()}"`))) return null;
+      const said = (saved: AnySaved) => {
+        if (saved.ok && isEmptied) told("Urgent note taken away.", () => info.save({ MedUrgNote: before }));
+        return saved;
+      };
       const sent = await info.saveOver(changes, seen);
-      if (sent && (sent.ok || !isChangedElsewhere(sent.error))) return sent;
+      if (sent && (sent.ok || !isChangedElsewhere(sent.error))) return said(sent);
       const now = infoFields((await readAgain()) ?? medical.history);
       // A server of before knows no version here. So what somebody else has saved meanwhile is looked for before one's own goes out.
       const isClash =
@@ -1105,7 +1166,7 @@ function OfInfo({ medical }: { medical: Ready }) {
           (field) => now[field] !== seen[field] && now[field] !== changes[field],
         );
       setSeen(now);
-      if (!isClash) return await info.save(changes);
+      if (!isClash) return said(await info.save(changes));
       form.say(
         "Someone else changed the same note just now; it stands in the card beside. Saving again puts yours in place of theirs.",
       );

@@ -47,7 +47,7 @@ Read from the Windows app at 6db79b093, and compared with version 1.0.4. Files: 
 | Convert, for what a patient typed as "Other" | In the panel, and in the row's menu. What fits the typed words is chosen already, if only one does. With an active entry of the same name it asks: Merge, or keep both |
 | Edit this medication for all patients | **Edit** at Medication Notes: the notes. The rest of a medication is in Setup |
 | Add in the three pickers | **Add one to the list**: by its name. Everything else about it is in Setup |
-| The notes, the check box Premedicate, Current Meds Documented | The notes in a panel; the other two save at once |
+| The notes, the check box Premedicate, Current Meds Documented | The notes in a panel; the other two save at once. What warns of something never goes by one press: Premedicate, the urgent note emptied, an allergy or problem set inactive or deleted, a medication stopped. Each is asked about by its name, beginning at Cancel; afterwards the page says it, with **Undo** but for what was deleted |
 | Smoking status, Assessed, the filters, all SNOMED CT codes | One panel, **Assessment** |
 | Intervention, Patient Declined | **Cessation Intervention** |
 | The patient's answer on recording visits, and Record a New Answer | Below the title, where the practice records visits |

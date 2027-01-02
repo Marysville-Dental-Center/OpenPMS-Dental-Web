@@ -69,8 +69,14 @@ export function Entry<F extends object>({
   form: Form<F>;
   /** Why nothing can be changed here. */
   why?: string | undefined;
-  /** For a record that is there: the word of the button, the question, and what is sent. */
-  remove?: { word: string; question: string; send: (etag: string | undefined) => Promise<AnySaved> } | undefined;
+  /** For a record that is there: the word of the button, the question or how else it is asked, and what is sent. */
+  remove?:
+    | {
+        word: string;
+        question: string | (() => Promise<boolean>);
+        send: (etag: string | undefined) => Promise<AnySaved>;
+      }
+    | undefined;
   buttons?: ReactNode;
   /** After Save, where another panel comes in place of this one. */
   staysOpen?: () => boolean;
@@ -81,12 +87,11 @@ export function Entry<F extends object>({
   const isLocked = why !== undefined;
   const erase = async () => {
     if (!remove) return;
-    const isYes = await ask({
-      title: remove.question,
-      text: "Nothing brings it back.",
-      yes: remove.word,
-      isDanger: true,
-    });
+    const { word, question } = remove;
+    const isYes =
+      typeof question === "function"
+        ? await question()
+        : await ask({ title: question, text: "Nothing brings it back.", yes: word, isDanger: true });
     if (isYes && (await form.sendWith((_, etag) => remove.send(etag), { isAnyway: true }))) close();
   };
   return (
