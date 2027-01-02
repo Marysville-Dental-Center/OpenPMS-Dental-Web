@@ -7,6 +7,8 @@ import { useRights } from "./rights";
 /** As `getChartHealthHistory` has it; any one of them is enough. */
 const readers = ["ChartModule", "MedicalInfoViewed"] as const;
 export const alertsNotShown = "Alerts aren't shown to you";
+/** Where the practice's own fields say some of them to everybody: an allergy can be on file beside these. */
+export const othersNotShown = "Other alerts aren't shown to you";
 
 /** `null` while it isn't known yet: then neither the alerts nor the words above are shown. */
 export type MaySeeAlerts = boolean | null;

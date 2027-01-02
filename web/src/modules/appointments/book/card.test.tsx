@@ -61,6 +61,12 @@ test("alerts stand first whatever the practice has chosen, by name only for who 
   const others = cardOf([], { ...about({}, their), maySeeAlerts: false }).lines;
   const danger = (text: string) => expect.objectContaining({ text, tone: "danger" });
   expect(others).toEqual([danger("Medical alert"), danger("Alerts aren't shown to you")]);
+  // Where the practice's own fields say them to everybody, it isn't said that they aren't shown; but an allergy may be there beside them.
+  const said = cardOf(["Med Note"], { ...about({}, their), maySeeAlerts: false }).lines;
+  expect(said.map((line) => line.kind === "text" && line.text)).toEqual([
+    "Other alerts aren't shown to you",
+    "Made-up note",
+  ]);
   // Before the rights are known nobody is told that they lack one.
   expect(cardOf([], { ...about({}, their), maySeeAlerts: null }).lines).toEqual([danger("Medical alert")]);
   const onFile = { Premed: false, MedUrgNote: " ", HasMedicalAlert: true };
