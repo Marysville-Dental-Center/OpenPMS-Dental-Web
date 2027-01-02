@@ -365,6 +365,16 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       ImagingCapture/UI/ImageCategoryRule.cs (GetWarning) and
       OpenPmsDental/Main Modules/ControlImages.cs (FillCameraMenu,
       StartCameraSession), the fork's own part, AGPL-3.0-or-later
+  web/src/modules/imaging/useSheetZoom.ts
+    a whole mount larger than the view, and moved in it, written anew
+      from OpenPmsDental/User Controls/ControlImageDisplay.cs
+      (panelMain_MouseWheel, panelMain_MouseMove, SetZoomSliderToFit)
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
+  web/src/modules/imaging/original.ts
+    an image of a mount as it was taken, written anew
+      from OpenPmsDental/User Controls/ControlImageDisplay.cs
+      (SetShowingOriginal, ShowOriginalPicture), the fork's own part,
+      AGPL-3.0-or-later
   web/src/modules/imaging/FindTasks.tsx
     the tasks that have a document attached, written anew
       from OpenPmsDental/User Controls/ControlImageDisplay.cs
