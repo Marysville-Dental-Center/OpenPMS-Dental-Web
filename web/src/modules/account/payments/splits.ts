@@ -254,17 +254,21 @@ export function payRows(rows: readonly ChargeRow[], amount: Cents, splits: reado
   return [...splits, ...more];
 }
 
-/** Typed beside a charge: its splits become one of this amount, and none for nothing. Two stored ones stay two, and the last one takes the change. */
+/**
+ * Typed beside a charge: its splits become one of this amount, and none for nothing. Two stored ones stay two, and the last one takes the
+ * change; one that would fall below nothing by it goes, and the one before takes the rest.
+ */
 export function payCharge(charge: Charge, amount: Cents, splits: readonly Split[], lists: Lists): readonly Split[] {
-  const before = splits.filter((one) => isOn(one, charge));
-  const rest = splits.filter((one) => !before.includes(one));
-  const last = before.at(-1);
+  const own = splits.filter((one) => isOn(one, charge));
+  const rest = splits.filter((one) => !own.includes(one));
   if (amount === 0) return rest;
-  if (!last) return [...splits, splitOn(charge, amount, lists)];
-  const others = totalOf(before) - last.amount;
+  if (own.length === 0) return [...splits, splitOn(charge, amount, lists)];
+  const ofLast = () => amount - totalOf(own.slice(0, -1));
+  while (own.length > 1 && ofLast() * (own.at(-1)?.amount ?? 0) <= 0) own.pop();
+  const last = own.at(-1);
   return splits.flatMap((one) => {
-    if (one !== last) return [one];
-    return amount === others ? [] : [{ ...one, amount: amount - others }];
+    if (one === last) return [{ ...one, amount: ofLast() }];
+    return own.includes(one) || rest.includes(one) ? [one] : [];
   });
 }
 

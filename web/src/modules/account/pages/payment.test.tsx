@@ -392,6 +392,101 @@ test("an amount for a whole group goes over its charges, and the marked ones hav
   await waitFor(() => expect(within(table).queryByRole("rowheader", { name: /^Marked/ })).toBe(null));
 });
 
+/** Three charges of one provider, all paid, in their group, and only what the payment is on shows. */
+const paidGroup = async () => {
+  const charges = [work(11, 50), work(12, 30), work(13, 20)];
+  const AccountCharges = { ...windowOf().AccountCharges, Charges: charges };
+  const of = (ProcNum: number, SplitAmt: number, ProvNum = 91) => ({
+    SplitNum: 60 + ProcNum,
+    ProcNum,
+    SplitAmt,
+    PatNum: 1,
+    ProvNum,
+  });
+  const { Payment } = stored();
+  // The provider of the last one was changed in Edit Payment Split.
+  window = stored({
+    Payment: { ...Payment, PayAmt: 90 } as typeof Payment,
+    Splits: [of(11, 50), of(12, 30), of(13, 20, 92)] as Window["Splits"],
+    AccountCharges,
+  });
+  open("/payments/7");
+  const table = await list();
+  press(/^Group By/);
+  fireEvent.click(await screen.findByRole("menuitemradio", { name: "Provider" }));
+  press("Filter");
+  fireEvent.click(screen.getByLabelText("Only what this payment is on"));
+  const fields = () =>
+    within(table).getAllByRole("textbox", { name: /^This payment, / }) as [HTMLInputElement, ...HTMLInputElement[]];
+  const key = (value: string, field = fields()[0]) => fireEvent.change(field, { target: { value } });
+  fields()[0].focus();
+  return { fields, key, values: () => fields().map(({ value }) => value) };
+};
+const sentSplits = () =>
+  ((sent[0]?.body ?? {}) as { Splits: { SplitNum?: number; SplitAmt: number; ProvNum: number }[] }).Splits.map(
+    (one) => [one.SplitNum, one.SplitAmt, one.ProvNum],
+  );
+const kept = [
+  [71, 50, 91],
+  [72, 30, 91],
+  [73, 10, 92],
+];
+
+test.each(["Ctrl+S", "the button", "Enter"])(
+  "an amount for a group is laid when it is typed, and not at each key; saved by %s it keeps the stored splits",
+  async (way) => {
+    const { fields, key, values } = await paidGroup();
+    expect(screen.queryByRole("button", { name: "Save" })).toBe(null);
+    key("9");
+    expect(values()).toEqual(["9", "50.00", "30.00", "20.00"]);
+    // It isn't laid yet, and counts as unsaved already.
+    expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
+    key("");
+    expect(values()).toHaveLength(4);
+    key("90");
+    if (way === "Enter") {
+      fireEvent.keyDown(fields()[0], { key: "Enter" });
+      await waitFor(() => expect(values()).toEqual(["90.00", "50.00", "30.00", "10.00"]));
+    }
+    if (way === "the button") press("Save");
+    else fireEvent.keyDown(fields()[0], { key: "s", ctrlKey: true });
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sentSplits()).toEqual(kept);
+  },
+);
+
+test("leaving the field of a group lays its amount once", async () => {
+  const { fields, key, values } = await paidGroup();
+  key("9");
+  key("90");
+  fireEvent.blur(fields()[0]);
+  await waitFor(() => expect(values()).toEqual(["90.00", "50.00", "30.00", "10.00"]));
+  fireEvent.blur(fields()[0]);
+  press("Save");
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sentSplits()).toEqual(kept);
+});
+
+test("what is typed wrong goes with its field, and a good amount for the group takes the place of a wrong one in it", async () => {
+  const first = await paidGroup();
+  first.key("4x");
+  fireEvent.keyDown(first.fields()[0], { key: "s", ctrlKey: true });
+  await screen.findByText(/^Please fix data entry errors first/);
+  expect(sent).toEqual([]);
+  press(/^Group By/);
+  fireEvent.click(await screen.findByRole("menuitemradio", { name: "None" }));
+  expect(first.values()).toEqual(["50.00", "30.00", "20.00"]);
+  press(/^Group By/);
+  fireEvent.click(await screen.findByRole("menuitemradio", { name: "Provider" }));
+  first.key("4x", first.fields()[2]);
+  fireEvent.blur(first.fields()[2] as HTMLInputElement);
+  first.fields()[0].focus();
+  first.key("90");
+  fireEvent.keyDown(first.fields()[0], { key: "s", ctrlKey: true });
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sentSplits()).toEqual(kept);
+});
+
 test("Edit Payment Split: what is left on the procedure, another amount, and off the procedure", async () => {
   open();
   type(await amount(), "38.80");

@@ -146,6 +146,9 @@ test("two stored splits on a charge stay two: the last one takes the change", ()
     [2, 800],
   ]);
   expect(amounts(1000)).toEqual([[1, 1000]]);
+  // Less than the first one has: from the last one down to nothing, and then from the one before.
+  expect(amounts(700)).toEqual([[1, 700]]);
+  expect(amounts(0)).toEqual([]);
 });
 
 test("a split has what its charge has: planned work its own type, a plan's charge who pays the plan", () => {

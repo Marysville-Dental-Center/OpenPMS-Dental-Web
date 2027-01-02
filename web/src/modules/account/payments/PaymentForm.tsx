@@ -198,6 +198,10 @@ export function PaymentForm({
   const [attachedOnly, setAttachedOnly] = useState(false);
   const [source, setSource] = useState<"Family" | "Agency" | null>(null);
   const [wrong, setWrong] = useState<ReadonlySet<string>>(new Set());
+  /** The amount that is being typed for a group, and the keys of its charges as they stood then. */
+  const [typing, setTyping] = useState<{ key: string; which: readonly string[]; amount: Cents } | null>(null);
+  /** Another one begins the amounts beside the charges anew. */
+  const [round, setRound] = useState(0);
   const [editing, setEditing] = useState<{ split: Split; isNew: boolean } | null>(null);
   const [refunding, setRefunding] = useState<"payment" | "work" | null>(wantsRefund ? "payment" : null);
   const [message, setMessage] = useState<{ text: string; isDoubt: boolean } | null>(null);
@@ -238,9 +242,13 @@ export function PaymentForm({
 
   const isChanged =
     end === null &&
-    (fields !== begunFields || splits !== begunSplits || payerNum !== (stored?.PatNum ?? PatNum) || wrong.size > 0) &&
+    (fields !== begunFields ||
+      splits !== begunSplits ||
+      payerNum !== (stored?.PatNum ?? PatNum) ||
+      wrong.size > 0 ||
+      typing !== null) &&
     // A new one that begins empty has nothing yet.
-    (stored !== null || splits.length > 0 || fields !== begunFields || wrong.size > 0);
+    (stored !== null || splits.length > 0 || fields !== begunFields || wrong.size > 0 || typing !== null);
   useUnsaved(isChanged);
   const say = useRef(onChanged);
   say.current = onChanged;
@@ -326,14 +334,32 @@ export function PaymentForm({
     if (isAllocating) setChosen((before) => new Map(before).set(row.key, amount));
     else setSplits(payCharge(row.charge, amount, splits, lists));
   };
-  /** One amount for a whole group. Whether a charge gets too much is asked by the API. */
-  const payGroup = (group: string, which: readonly ChargeRow[], amount: Cents, fault: string | null) => {
-    note(group, fault);
-    if (fault !== null) return;
-    const parts = [...partsOf(which, amount)];
-    if (isAllocating)
-      setChosen((before) => new Map([...before, ...parts.map(([row, part]) => [row.key, part] as const)]));
-    else setSplits(parts.reduce((all, [row, part]) => payCharge(row.charge, part, all, lists), splits));
+  /** One amount for a whole group. It is only kept while somebody types, as each key would take splits away and the list would change. */
+  const typeGroup = (key: string, which: readonly ChargeRow[], amount: Cents, fault: string | null) => {
+    note(key, fault);
+    setTyping(fault === null ? { key, which: which.map((row) => row.key), amount } : null);
+    // What was typed wrong beside one of its charges goes with the field it stands in.
+    if (fault === null && which.some((row) => wrong.has(row.key))) setRound(round + 1);
+  };
+  /** The splits with what is typed for a group: when its field is left, with Enter, and before a save. The API asks whether a charge gets too much. */
+  const settled = (): readonly Split[] => {
+    if (!typing) return splits;
+    setTyping(null);
+    const which = typing.which.flatMap((key) => rows.find((row) => row.key === key) ?? []);
+    const parts = [...partsOf(which, typing.amount)];
+    if (isAllocating) {
+      const next = new Map([...chosen, ...parts.map(([row, part]) => [row.key, part] as const)]);
+      setChosen(next);
+      return allocate(Charges, next, unearned, lists);
+    }
+    const next = parts.reduce((all, [row, part]) => payCharge(row.charge, part, all, lists), splits);
+    setSplits(next);
+    return next;
+  };
+  /** A field isn't there any more, by another grouping or filter: nobody could put right what is typed in it. */
+  const leaveField = (key: string) => {
+    note(key, null);
+    setTyping((now) => (now?.key === key ? null : now));
   };
   const drop = (split: Split) => {
     setSplits(splits.filter((one) => one.key !== split.key));
@@ -415,8 +441,8 @@ export function PaymentForm({
     return paymentBody({ PatNum: payerNum, Payment: stored }, fields, all, { isFromCollections: source === "Agency" });
   };
   /** Splits by hand, and there are none: whom and what the payment is for. `null`: somebody goes back to it. */
-  const splitsByHand = async (): Promise<readonly Split[] | null> => {
-    if (!isByHand(lists) || isTransfer || fields.amount <= 0 || splits.length > 0) return splits;
+  const splitsByHand = async (own: readonly Split[]): Promise<readonly Split[] | null> => {
+    if (!isByHand(lists) || isTransfer || fields.amount <= 0 || own.length > 0) return own;
     const family = window.Patients.filter((one) => one.IsInFamily);
     if (family.length > 1) {
       const query = { Path: { PatNum }, Query: { IsFamily: true, Entries: false } } as const;
@@ -459,14 +485,16 @@ export function PaymentForm({
   };
   const save = async (given?: readonly Split[]) => {
     if (busy || isOff(blocks.save)) return;
+    // Ctrl+S comes while the field of a group still has the keyboard.
+    const own = settled();
     let all = given;
     try {
-      all ??= (await splitsByHand()) ?? undefined;
+      all ??= (await splitsByHand(own)) ?? undefined;
     } catch (error) {
       return setMessage(failed(error));
     }
     if (!all) return;
-    if (all !== splits) setSplits(all);
+    if (all !== own) setSplits(all);
     const body = ready(all);
     if (typeof body === "string") return setMessage({ text: body, isDoubt: false });
     setMessage(null);
@@ -1070,7 +1098,10 @@ export function PaymentForm({
           onSuper={window.HasSuperFamily ? onSuper : undefined}
           onPay={pay}
           onAmount={payPart}
-          onGroupAmount={payGroup}
+          onGroupType={typeGroup}
+          onGroupDone={() => void settled()}
+          onLeaveField={leaveField}
+          round={round}
           onEdit={(split) => setEditing({ split, isNew: false })}
           onDelete={drop}
           foot={

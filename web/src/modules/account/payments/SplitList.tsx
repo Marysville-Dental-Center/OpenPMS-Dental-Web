@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Splits: what is owed, and beside each charge what this payment takes of it. A check mark pays it, an amount pays a part. Below stand the splits
 // that are on no charge.
-import { Fragment, type ReactNode, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import type { Schemas } from "../../../api/types";
 import { narrow, useMedia } from "../../../app/useMedia";
 import { Button } from "../../../ui/Button";
@@ -10,7 +10,7 @@ import { DateField } from "../../../ui/DateField";
 import { CheckField, Fields, TextField } from "../../../ui/Field";
 import { Icon } from "../../../ui/Icon";
 import { MenuButton, type MenuEntries } from "../../../ui/Menu";
-import { MoneyField } from "../../../ui/MoneyField";
+import { MoneyField, type MoneyFieldProps } from "../../../ui/MoneyField";
 import { type Cents, showMoney } from "../../../ui/money";
 import { PickField, PickManyField } from "../../../ui/PickField";
 import { Segments } from "../../../ui/Segments";
@@ -42,6 +42,14 @@ const typeNames = {
 } as const;
 const amounts: ReadonlySet<Column> = new Set(["AmtOrig", "AmtEnd", "This payment"]);
 
+/** An amount in the list, whose end is told: what is typed in it goes with it. */
+function Amount({ onEnd, ...field }: Omit<MoneyFieldProps, "labelHidden"> & { onEnd: () => void }) {
+  const end = useRef(onEnd);
+  end.current = onEnd;
+  useEffect(() => () => end.current(), []);
+  return <MoneyField {...field} labelHidden />;
+}
+
 export function SplitList({
   rows,
   free,
@@ -60,7 +68,10 @@ export function SplitList({
   onSuper,
   onPay,
   onAmount,
-  onGroupAmount,
+  onGroupType,
+  onGroupDone,
+  onLeaveField,
+  round,
   onEdit,
   onDelete,
 }: {
@@ -85,7 +96,13 @@ export function SplitList({
   onSuper: ((is: boolean) => void) | undefined;
   onPay: (rows: readonly ChargeRow[], isPaid: boolean) => void;
   onAmount: (row: ChargeRow, amount: Cents, fault: string | null) => void;
-  onGroupAmount: (group: string, rows: readonly ChargeRow[], amount: Cents, fault: string | null) => void;
+  /** At each key, and when the field is left. */
+  onGroupType: (key: string, rows: readonly ChargeRow[], amount: Cents, fault: string | null) => void;
+  onGroupDone: () => void;
+  /** The amount of a charge or a group isn't on the screen any more. */
+  onLeaveField: (key: string) => void;
+  /** With another one the amounts of the charges begin anew. */
+  round: number;
   onEdit: (split: Split) => void;
   onDelete: (split: Split) => void;
 }) {
@@ -164,10 +181,11 @@ export function SplitList({
         )}
         <td className={styles.amount}>{showMoney(one.open)}</td>
         <td className={styles.field}>
-          <MoneyField
+          <Amount
+            key={round}
             label={`This payment, ${name}`}
-            labelHidden
             value={one.here === 0 ? null : one.here}
+            onEnd={() => onLeaveField(one.key)}
             readOnly={isLocked}
             onChange={(amount, fault) => onAmount(one, amount ?? 0, fault)}
           />
@@ -197,12 +215,13 @@ export function SplitList({
       </th>
       <td className={styles.amount}>{showMoney(open)}</td>
       <td className={styles.field}>
-        <MoneyField
+        <Amount
           label={`This payment, ${name}`}
-          labelHidden
           value={here === 0 ? null : here}
           readOnly={isLocked}
-          onChange={(amount, fault) => onGroupAmount(`group ${key}`, own, amount ?? 0, fault)}
+          onChange={(amount, fault) => onGroupType(`group ${key}`, own, amount ?? 0, fault)}
+          onDone={onGroupDone}
+          onEnd={() => onLeaveField(`group ${key}`)}
         />
       </td>
       <td />
