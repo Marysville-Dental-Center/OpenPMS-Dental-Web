@@ -36,8 +36,14 @@ const shown = () => screen.getByRole("status").textContent;
 const family = ["getFamilyModule", { Path: { PatNum: 912 } }];
 const day = ["getAppointmentPeriod", { Query: { DateFrom: "2027-05-04" } }];
 const person = (Premed: boolean, MedUrgNote: string) => ({ PatNum: 912, Premed, MedUrgNote });
+/** What is done to the memory, until the words have heard of it: they are told a moment later. */
+const does = (change: () => void) =>
+  act(async () => {
+    change();
+    await new Promise((done) => setTimeout(done, 5));
+  });
 const comes = (key: unknown[], data: object, updatedAt: number) =>
-  act(async () => void memory.setQueryData(key, { data, etag: null, asOf: null }, { updatedAt }));
+  does(() => void memory.setQueryData(key, { data, etag: null, asOf: null }, { updatedAt }));
 
 test("nothing is held, nothing is said, and without leave nothing is asked for", async () => {
   start();
@@ -52,7 +58,7 @@ test("the newest answer counts; once something has changed, one that nobody show
   expect(shown()).toBe(":Premedicate|Med Urgent:Old note");
   await comes(family, { Family: { Members: [{ PatNum: 1, Premed: true }, person(false, "New note")] } }, 2000);
   expect(shown()).toBe("Med Urgent:New note");
-  await act(async () => void memory.invalidateQueries({ refetchType: "none" }));
+  await does(() => void memory.invalidateQueries({ refetchType: "none" }));
   expect(shown()).toBe("unknown");
 });
 
