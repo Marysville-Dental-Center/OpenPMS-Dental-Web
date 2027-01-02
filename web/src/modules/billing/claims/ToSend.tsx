@@ -7,6 +7,7 @@ import { Link } from "../../../app/Link";
 import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
 import { useOpenPaper } from "../../../app/paper";
+import { isCancelled, useSaveAsking } from "../../../app/questions";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
@@ -325,6 +326,7 @@ function useRowSaves(setWrong: (wrong: string | null) => void) {
   const tell = useTell();
   const { save: deleteClaim } = useSave("deleteClaimWithProcedures");
   const { save: settleSend } = useSave("settleLegacyClaimSend");
+  const saveAsking = useSaveAsking();
   const finish = (answer: { ok: true } | { ok: false; error: unknown }, text: string) => {
     if (answer.ok) tell({ kind: "done", text });
     else setWrong(wordsFor(answer.error));
@@ -353,10 +355,18 @@ function useRowSaves(setWrong: (wrong: string | null) => void) {
       }));
     if (!isSure) return;
     const Body = { Outcome, ClaimNums: [claim.ClaimNum] };
-    finish(
-      await settleSend({ Path: { LegacySendNum }, Body }, { screens }),
-      Outcome === "Sent" ? "The claim is marked as sent." : "The claim can be sent again.",
+    // A claim that went may be received at once, and then it is asked what becomes of those of the next insurance.
+    const { saved, answers } = await saveAsking<"settleLegacyClaimSend", string>((Answers) =>
+      settleSend(
+        { Path: { LegacySendNum }, Body: { ...Body, ...(Object.keys(Answers).length > 0 && { Answers }) } },
+        { screens },
+      ),
     );
+    if (!saved.ok && isCancelled(saved.error)) return;
+    // The server sends and prints none of them here: they wait in this list, and somebody has to go on with them.
+    const toDo = { Send: "sent", Print: "printed" }[answers.next_insurance_claims ?? ""];
+    const next = toDo ? ` The claims of the next insurance wait here to be ${toDo}.` : "";
+    finish(saved, Outcome === "Sent" ? `The claim is marked as sent.${next}` : "The claim can be sent again.");
   };
   return { remove, settle };
 }

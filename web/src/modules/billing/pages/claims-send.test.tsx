@@ -301,9 +301,22 @@ test("a claim of the Windows app whose sending broke off: somebody says whether 
   });
   const { of } = open(address, {
     has,
-    instead: ({ name }) => {
+    instead: ({ name, body }) => {
       if (name === "GET /claims/ToSend")
-        return { Items: [claim(48901, "Demo, Ines", 61), claim(48902, "Demo, Leo", 62)], Covers: { PatNums: [912] } };
+        return {
+          Items: [claim(48901, "Demo, Ines", 61), claim(48902, "Demo, Leo", 62), claim(48903, "Model, Carla", 63)],
+          Covers: { PatNums: [912] },
+        };
+      if (name === "POST /claims/LegacySends/63/Settle" && !body.Answers) {
+        const text = "There is at least one unsent claim for the next insurance on the received procedures.";
+        const choices = ["WaitingToSend", "Send", "Print", "DoNothing"].map((value) => ({
+          value,
+          label: `Made-up ${value}`,
+        }));
+        throw new Refusal(409, "question", "A question", {
+          question: { code: "next_insurance_claims", text, choices },
+        });
+      }
       return name.endsWith("/Settle") ? {} : undefined;
     },
   });
@@ -321,4 +334,30 @@ test("a claim of the Windows app whose sending broke off: somebody says whether 
   fireEvent.click(within(question).getByRole("button", { name: "It did not go out" }));
   await screen.findByText("The claim can be sent again.");
   expect(of("POST /claims/LegacySends/62/Settle")[0]?.body).toEqual({ Outcome: "NotSent", ClaimNums: [48902] });
+  // A claim of the next insurance waits for this one by now: what becomes of it is asked, and nothing is settled without an answer.
+  const settled = () => of("POST /claims/LegacySends/63/Settle").map(({ body }) => body);
+  await say("Model, Carla", "It went out");
+  const next = await screen.findByRole("dialog", { name: "One question" });
+  within(next).getByText(/unsent claim for the next insurance/);
+  fireEvent.click(within(next).getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(settled()).toEqual([{ Outcome: "Sent", ClaimNums: [48903] }]);
+  expect(screen.queryByRole("alert")).toBeNull();
+  // Chosen to be sent or printed, they wait in the list, and the page says so.
+  for (const [value, wait] of [
+    ["Print", " The claims of the next insurance wait here to be printed."],
+    ["Send", " The claims of the next insurance wait here to be sent."],
+    ["WaitingToSend", ""],
+  ]) {
+    const count = settled().length;
+    await say("Model, Carla", "It went out");
+    fireEvent.click(await screen.findByRole("button", { name: `Made-up ${value}` }));
+    await waitFor(() => expect(settled()).toHaveLength(count + 2));
+    expect(settled().at(-1)).toEqual({
+      Outcome: "Sent",
+      ClaimNums: [48903],
+      Answers: { next_insurance_claims: value },
+    });
+    await screen.findAllByText(`The claim is marked as sent.${wait}`);
+  }
 });
