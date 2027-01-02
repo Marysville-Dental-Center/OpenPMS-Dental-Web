@@ -187,6 +187,38 @@ test("the order, and patients who get another provider", async () => {
   await screen.findByText("1 patients have another primary provider.");
 });
 
+test("many patients are reassigned in parts of a thousand, and if one fails it says how many are done", async () => {
+  const { routes, asked } = openAt("/lists/providers", { has });
+  const all = Array.from({ length: 2300 }, (_, at) => ({ PatNum: at + 1, PriProv: 1, SeenMost: 2 }));
+  const way = "POST /api/v1/patients/ReassignPrimaryProviders";
+  type Given = { Run?: boolean; Patients?: readonly object[] };
+  let stopsAt = 2;
+  let count = 0;
+  const answers = routes as Record<string, (user: number, given: Given) => object>;
+  answers[way] = (_user, { Run = false, Patients = all }) => {
+    if (Run) count += 1;
+    if (Run && count === stopsAt) throw Object.assign(new Error("Not now"), { status: 409, code: "conflict" });
+    return { Run, Patients };
+  };
+  const sent = () => asked.filter(({ name, body }) => name === way && body.Run).map(({ body }) => body.Patients.length);
+  await screen.findByRole("table", { name: "Providers" });
+  fireEvent.click(screen.getByLabelText("Select GRAY"));
+  const reassigns = async () => {
+    press("Reassign");
+    await answer("Look");
+    await answer("Reassign them");
+  };
+  await reassigns();
+  await screen.findByText(
+    /^1,000 of 2,300 patients have another primary provider, and then it stopped\. Press Reassign again/,
+  );
+  expect(sent()).toEqual([1000, 1000]);
+  stopsAt = 0;
+  await reassigns();
+  await screen.findByText("2,300 patients have another primary provider.");
+  expect(sent().slice(2)).toEqual([1000, 1000, 300]);
+});
+
 test("a new one takes the place of the first that is marked", async () => {
   const { last } = openAt("/lists/providers", { has });
   await screen.findByRole("table", { name: "Providers" });

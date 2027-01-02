@@ -26,6 +26,9 @@ import { allOf, countOf, orderOf, providersShown, rightFor, type Sieve } from ".
 
 const start: Sieve = { typed: "", withHidden: true, withDeleted: false };
 
+/** So many patients the API reassigns with one request. */
+const atOnce = 1000;
+
 export function Providers() {
   const { lists, error, refetch } = useLists(
     "Providers",
@@ -133,8 +136,17 @@ export function Providers() {
     if (Patients.length === 0) return tell({ kind: "done", text: "No patients to reassign." });
     const text = `You are about to reassign ${Patients.length} patients to the provider they saw most. Continue?`;
     if (!(await ask({ title: "Reassign?", text, yes: "Reassign them", isCareful: true }))) return;
-    const saved = await reassign.save({ Body: { From, Run: true, Patients } });
-    say(saved, saved.ok ? `${saved.data.Patients.length} patients have another primary provider.` : "");
+    let done = 0;
+    for (let at = 0; at < Patients.length; at += atOnce) {
+      const saved = await reassign.save({ Body: { From, Run: true, Patients: Patients.slice(at, at + atOnce) } });
+      if (!saved.ok) {
+        void counts.refetch();
+        const before = `${done.toLocaleString("en-US")} of ${Patients.length.toLocaleString("en-US")} patients have another primary provider, and then it stopped. Press Reassign again for the others. `;
+        return tell({ kind: "danger", text: `${done > 0 ? before : ""}${faultText(saved.error)}` });
+      }
+      done += saved.data.Patients.length;
+    }
+    tell({ kind: "done", text: `${done.toLocaleString("en-US")} patients have another primary provider.` });
     void counts.refetch();
   };
   const users = () => {
