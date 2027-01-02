@@ -271,3 +271,17 @@ test("the last place says so once it has its number, and the numbers before the 
   expect(numbersBefore(inside)).toEqual([4, 5, 6]);
   expect(isAtEnd(clicked(inside, at("Probing", 3, "B")))).toBe(false);
 });
+
+test("an exam that was left halfway goes on after its last number, and a full one begins at the first place", () => {
+  const begun = press(fresh([1]), "3", "2", "4", "3", "2");
+  const again = opened(begun.chart, [1], usualOptions, true);
+  expect(again.cells).toEqual([at("Probing", 3, "MB")]);
+  expect(numbersBefore(again)).toEqual([4, 3, 2]);
+  // Over to the other side: also the direction is the one of there.
+  const over = press(clicked(press(fresh(), "3"), at("Probing", 16, "ML")), "5");
+  const back = opened(over.chart, [], usualOptions, true);
+  expect(back.cells).toEqual(over.cells);
+  expect(back.direction).toBe("Right");
+  const full = press(clicked(press(fresh(), "3"), at("Probing", 32, "DL")), "5");
+  expect(opened(full.chart, [], usualOptions, true).cells).toEqual([at("Probing", 1, "DB")]);
+});

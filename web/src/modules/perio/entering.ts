@@ -77,7 +77,7 @@ const wayOf = ({ options, direction, chosen, skipped }: Entering): Way => ({
 
 const firstCell: Cell = { section: 0, kind: "Probing", col: 1 };
 
-/** An exam that is opened: the cursor stands at the first tooth that isn't skipped, and entry goes to the left. */
+/** An exam that is opened: the cursor stands at the first tooth that isn't skipped, and entry goes to the left. One that was begun goes on. */
 export function opened(chart: Chart, skipped: readonly number[], options: Options, canEdit: boolean): Entering {
   let now: Entering = {
     chart,
@@ -96,7 +96,20 @@ export function opened(chart: Chart, skipped: readonly number[], options: Option
   // Three places are one side of a tooth; there are 64 sides.
   for (let side = 0; side < 64 && now.cells.some((cell) => skipped.includes(toothOf(cell))); side++)
     now = moved(moved(moved(now)));
-  return now;
+  return afterLast(now);
+}
+
+/** An exam that was left halfway goes on after its last number: from the first tooth on, the next ones would take the place of those that are there. */
+function afterLast(first: Entering): Entering {
+  const hasNumber = ({ chart, cells: [cell] }: Entering) => cell !== undefined && numberAt(chart, cell) !== null;
+  if (!hasNumber(first)) return first;
+  let [last, now] = [first, first];
+  // So many places there are.
+  for (let place = 1; place < 192; place++) {
+    now = moved(now);
+    if (hasNumber(now)) last = now;
+  }
+  return isAtEnd(last) ? first : moved(last);
 }
 
 /** The same exam with what somebody else has saved in it, while nothing of one's own waits. The cursor stays. */
