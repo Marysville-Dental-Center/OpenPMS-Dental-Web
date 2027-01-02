@@ -52,6 +52,23 @@ const key = (name: string, more = {}) => fireEvent.keyDown(grid(), { key: name, 
 const mouse = (name: string, more = {}) =>
   fireEvent.pointerDown(screen.getByRole("gridcell", { name }), { pointerType: "mouse", button: 0, ...more });
 
+test("a hand that isn't quite still drags nothing, also where the rows move while the button is down", () => {
+  const chosen: unknown[] = [];
+  render(<List onSelect={(next) => chosen.push([...next])} selected={new Set()} />);
+  const sized = vi
+    .spyOn(Element.prototype, "getBoundingClientRect")
+    .mockImplementation(() => ({ top: 0, left: 0, bottom: 400, right: 400, width: 400, height: 400 }) as DOMRect);
+  const move = (clientY: number) =>
+    act(() => void window.dispatchEvent(new MouseEvent("pointermove", { clientX: 41, clientY, buttons: 1 })));
+  mouse("Sample", { clientX: 40, clientY: 100 });
+  // What lies at this spot now is another row.
+  move(101);
+  expect(chosen).toEqual([[100]]);
+  move(140);
+  expect(chosen.length).toBe(2);
+  sized.mockRestore();
+});
+
 test("has names, numbers and sums for those who hear the page", async () => {
   render(<List />);
   expect(grid().getAttribute("aria-rowcount")).toBe("7");

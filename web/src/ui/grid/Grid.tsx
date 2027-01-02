@@ -302,7 +302,14 @@ export function Grid<Row>(props: GridProps<Row>) {
   const isControl = (event: MouseEvent | PointerEvent | KeyboardEvent) => event.ctrlKey || event.metaKey;
   // The mouse is down. What a move does then changes with each drawing, so the listener asks here.
   const onDrag = useRef((_: globalThis.PointerEvent) => {});
-  const press = useRef<{ from: number; before: ReadonlySet<Key>; isControl: boolean } | null>(null);
+  const press = useRef<{
+    from: number;
+    before: ReadonlySet<Key>;
+    isControl: boolean;
+    isDrag?: boolean;
+    x: number;
+    y: number;
+  } | null>(null);
 
   /** The buttons of a row, and what stands below an open one, aren't the row: a click there is their own. */
   const isMore = (target: EventTarget) =>
@@ -315,7 +322,13 @@ export function Grid<Row>(props: GridProps<Row>) {
     if (at < 0 || keys[at] === null || isMore(event.target)) return;
     const withControl = isControl(event) || isCheck(event.target);
     if (selection === "many") {
-      press.current = { from: at, before: now.selected, isControl: withControl };
+      press.current = {
+        from: at,
+        before: now.selected,
+        isControl: withControl,
+        x: event.clientX,
+        y: event.clientY,
+      };
       // On the window, because a drag may leave the list, and ends wherever the button is released.
       const ending = new AbortController();
       const { signal } = ending;
@@ -329,6 +342,10 @@ export function Grid<Row>(props: GridProps<Row>) {
     const pressed = press.current;
     const box = scroller.current?.getBoundingClientRect();
     if (!pressed || !box) return;
+    // A hand isn't quite still, and the rows may move while the button is down: that is no drag yet.
+    const isStill = Math.abs(event.clientX - pressed.x) < 5 && Math.abs(event.clientY - pressed.y) < 5;
+    if (isStill && !pressed.isDrag) return;
+    pressed.isDrag = true;
     const top = box.top + edges.head;
     const bottom = box.bottom - edges.foot;
     const y = Math.max(top + 1, Math.min(event.clientY, bottom - 1));
