@@ -141,12 +141,22 @@ test("disabling it", async () => {
   await card(/Ines/);
   press("Disable for");
   fireEvent.click(await screen.findByRole("menuitem", { name: /^For good/ }));
+  await screen.findByText(/^End the popup of .*Ines.* for good\?$/);
+  press("Cancel");
+  await card(/Ines/);
+  expect(other.last("PUT /api/v1/popups/{}")).toBeUndefined();
+  press("Disable for");
+  fireEvent.click(await screen.findByRole("menuitem", { name: /^For good/ }));
+  await screen.findByText(/for good\?$/);
+  press("End it");
   await card(/family of Jon/);
   expect(other.last("PUT /api/v1/popups/{}")).toEqual({
     name: "PUT /api/v1/popups/{}",
     body: { DateTimeDisabled: expect.stringMatching(/^\d{4}-.*-0[78]:00$/) },
     ifMatch: expect.stringMatching(/^"/),
   });
+  press("Undo");
+  await waitFor(() => expect(other.last("PUT /api/v1/popups/{}")?.body).toEqual({ DateTimeDisabled: null }));
 });
 
 test("the panel: the family's, a new one, the audit trail", async () => {
@@ -196,6 +206,8 @@ test("changing and deleting one", async () => {
   press("Open the popup for Demo, Leo");
   await screen.findByLabelText("Text");
   press("Delete");
+  const question = (await screen.findByText(/^Delete the popup of .*Leo/)).closest("dialog") as HTMLElement;
+  fireEvent.click(within(question).getByRole("button", { name: "Delete" }));
   await waitFor(() => expect(last("PUT /api/v1/popups/{}")?.body).toEqual({ IsArchived: true }));
   await waitFor(() => expect(screen.queryByText(/Afraid of the chair/)).toBeNull());
   fireEvent.click(screen.getByLabelText("Show Deleted"));

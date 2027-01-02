@@ -14,6 +14,7 @@ import { type Screen, useSave } from "../../app/saving";
 import { useSession } from "../../app/session";
 import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
+import { useAsk } from "../../ui/Dialog";
 import { dayWords, timeText, useToday } from "../../ui/dates";
 import { CheckField, ChoiceField, Fields, NoteField } from "../../ui/Field";
 import { Mark } from "../../ui/Mark";
@@ -241,6 +242,7 @@ function Form({
   const { UserNum } = useSession().session.User;
   const { missing } = useRights();
   const tell = useTell();
+  const ask = useAsk();
   const create = useSave("createPopup");
   const update = useSave("updatePopup");
   const superFamily = useApi("getPatient", { Path: { PatNum: row?.PatNum ?? PatNum } }).data?.data.SuperFamily;
@@ -275,8 +277,20 @@ function Form({
     if (Object.keys(Body).length === 0) return onEnd();
     end(await update.save({ Path, Body }, { etag: (began.from ?? row).ETag, screens }));
   };
-  // Nothing is lost by it: with "Show Deleted" it is in the list, so nobody is asked.
-  const remove = async () => end(await update.save({ Path, Body: { IsArchived: true } }, { etag: row?.ETag, screens }));
+  // It warns of something, so it never goes by one press. The API doesn't take it back; to read it stays in the list, with "Show Deleted".
+  const remove = async () => {
+    if (!row) return;
+    const isMeant = await ask({
+      title: `Delete the popup of ${nameOf(row)}?`,
+      text: "It comes up for nobody any more. It can still be read with Show Deleted.",
+      yes: "Delete",
+      isDanger: true,
+    });
+    if (!isMeant) return;
+    const saved = await update.save({ Path, Body: { IsArchived: true } }, { etag: row.ETag, screens });
+    end(saved);
+    if (saved.ok) tell({ kind: "done", text: "Popup deleted." });
+  };
   return (
     <div className={styles.form}>
       <h3>{row ? `Popup for ${nameOf(row)}` : "New popup"}</h3>

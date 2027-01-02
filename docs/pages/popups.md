@@ -22,10 +22,10 @@ Read from the Windows app at 87620d5e0 (release 1.0.4).
 | To do | Rule |
 |---|---|
 | OK | It doesn't come again for 10 minutes in this window |
-| Disable for | 10 minutes, an hour, or up to a day, in this window. Nothing of it is stored: who loads the page again sees it again. For good: on all computers, for who wrote it or with `PopupEdit` |
+| Disable for | 10 minutes, an hour, or up to a day, in this window. Nothing of it is stored: who loads the page again sees it again. For good: on all computers, for who wrote it or with `PopupEdit`; that is asked first, and has **Undo** |
 | New popup, Edit | Text, for whom, until when. A page may open the panel with a new one begun (`Text`), as after an ended plan was dropped; it is stored only with Save. What is typed goes only after a question: when the panel closes, and when another popup is opened in its place. A new one ends after the time that the practice has set (`PopupsDisableTimeSpan`). Another text keeps the old one in the audit trail |
 | Audit Trail | Every text that the popup had, each with who wrote it, the time of the change, the level and the end. The newest stands first; the window has the oldest first |
-| Delete | It can be seen with **Show Deleted**, so nobody is asked |
+| Delete | Asked first, as it warns of something. It can be read with **Show Deleted** |
 | A task: Open, Done, Later | Done has **Undo**. Later only takes the card away |
 
 **Popups of automations** (`PopUp`, `PopUpThenDisable10Min`) show where the automation runs, from `app/automations`. What one of the second kind has said to somebody of the family stands in the panel for the ten minutes in which it isn't said again, as `Auto:` with what started it, after the popups that come up and before the disabled ones. Nothing of it is stored: it is what this window has said. The panel goes along while it is open; the window shows the state at opening. It is changed in Setup, so nothing can be changed here.

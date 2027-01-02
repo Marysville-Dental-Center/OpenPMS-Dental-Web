@@ -5,12 +5,13 @@ import { useApi } from "../../../app/data";
 import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
-import { usePatient } from "../../../app/patient";
+import { nameOf, usePatient } from "../../../app/patient";
 import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { useSession } from "../../../app/session";
 import { Button } from "../../../ui/Button";
+import { useAsk } from "../../../ui/Dialog";
 import { TextField } from "../../../ui/Field";
 import { MenuButton } from "../../../ui/Menu";
 import { useEnd, useMoment } from "../End";
@@ -68,6 +69,7 @@ function Card({
   const endAfter = useEnd();
   const at = useMoment();
   const tell = useTell();
+  const ask = useAsk();
   const [minutes, setMinutes] = useState<string | null>(null);
   const [fault, setFault] = useState<string | null>(null);
   // Read out when it comes up: what stands in such a place from the beginning is not.
@@ -80,15 +82,37 @@ function Card({
   const title = titleOf(row);
   const author = lists?.Userods.find((one) => one.UserNum === row.UserNum)?.UserName ?? "";
   const changed = older && lastEdit(older);
-  const forGood = async () => {
+  const store = async (DateTimeDisabled: string | null, etag: string | null | undefined) => {
     const saved = await save(
-      { Path: { PopupNum }, Body: { DateTimeDisabled: endAfter(0) } },
+      { Path: { PopupNum }, Body: { DateTimeDisabled } },
       // newest: nothing is typed for it, the row is what one sees
-      { etag: row.ETag, screens: [{ name: "listFamilyPopups", inputs: { Query: { PatNum } } }] },
+      { ...(etag && { etag }), screens: [{ name: "listFamilyPopups", inputs: { Query: { PatNum } } }] },
     );
-    if (saved.ok) return onEnd(1);
+    if (saved.ok) return saved;
     const { title: what, text } = troubleOf(saved.error);
     tell({ kind: "danger", text: `${what}. ${text}` });
+    return null;
+  };
+  // It warns of something, so it never goes by one press.
+  const forGood = async () => {
+    const isMeant = await ask({
+      title: `End the popup of ${nameOf(row)} for good?`,
+      text: "It comes up for nobody any more, on no computer.",
+      yes: "End it",
+      isDanger: true,
+    });
+    if (!isMeant) return;
+    const saved = await store(endAfter(0), row.ETag);
+    if (!saved) return;
+    onEnd(1);
+    tell({
+      kind: "done",
+      text: "Popup ended.",
+      undo: () =>
+        void store(row.DateTimeDisabled ?? null, saved.etag).then(
+          (isBack) => isBack && tell({ kind: "done", text: "The popup is there again." }),
+        ),
+    });
   };
   const another = () => {
     const wrong = silenceFault(minutes?.trim() ? Number(minutes) : null);
