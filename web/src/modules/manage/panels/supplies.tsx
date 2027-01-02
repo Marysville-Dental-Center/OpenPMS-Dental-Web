@@ -65,11 +65,12 @@ function Seen({ materials, why, onClose }: { materials: Used; why: string; onClo
   const { lists } = useLists("Prefs");
   const { Procs, Supplies, Lots } = materials;
   const [proc] = Procs;
-  const rows = rowsAtFirst(materials);
+  // What is written down, and not what the code expects.
+  const rows = rowsAtFirst({ Lots, Procs: Procs.map((one) => ({ ...one, Defaults: [] })) });
   const numbering = numberingOf(lists?.Prefs);
   const lotOf = (number: number) => {
     const lot = Lots.find((one) => one.SupplyLotNum === number);
-    return lot ? lotText(lot) : "";
+    return lot ? lotText(lot, proc?.ProcDate ?? null) : "";
   };
   return (
     <Panel
@@ -79,7 +80,7 @@ function Seen({ materials, why, onClose }: { materials: Used; why: string; onClo
       message={<Bar kind="info">{why}</Bar>}
     >
       {rows.length === 0 ? (
-        <Nothing>No materials.</Nothing>
+        <Nothing>{proc?.IsAwaiting ? "Nobody has confirmed its materials yet." : "No materials."}</Nothing>
       ) : (
         <table className={styles.table}>
           <thead>
@@ -99,7 +100,7 @@ function Seen({ materials, why, onClose }: { materials: Used; why: string; onClo
                   {isImplant(Supplies, SupplyNum) && " (implant)"}
                 </th>
                 <td className={styles.number}>{qtyText(quantity)}</td>
-                <td>{typeof lot === "object" && "number" in lot ? lotOf(lot.number) : ""}</td>
+                <td>{typeof lot === "object" && "number" in lot ? lotOf(lot.number) : "no lot"}</td>
               </tr>
             ))}
           </tbody>

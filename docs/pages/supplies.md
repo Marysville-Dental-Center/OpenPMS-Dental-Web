@@ -52,9 +52,11 @@ Completed procedures whose materials nobody has confirmed: nothing was deducted 
 | Part | Rule | Code |
 |---|---|---|
 | Materials | For one or several procedures: what the code expects, or what is held already where that is more. Quantities are changed, items scanned or added for the procedure of the marked row, rows removed | `MaterialsPanel.tsx`, `materials.ts` |
-| The lot | The one that expires first, chosen by the API when it is confirmed; or one that is named, or a number from the package, which makes a lot with the confirmation and not before | `materials.ts` |
+| The lot | **Each row names its lot and the day on it.** The page plans them itself from the lots that the answer has: the one that expires first and isn't expired on the day of the procedure, then those without a day, a row for each lot where one doesn't have enough. An expired one is never taken by itself; when only such ones are left the row stands without a lot and says so. Another lot can be chosen, also an expired one, or a number entered from the package, which makes a lot with the confirmation and not before. **Every line goes with its lot**, never with `Auto`, by which the API would choose, the expired ones too | `materials.ts` |
+| Asked before it is written down | An expired lot, with its day and that of the procedure; and a supply that is tracked by lot, or whose stock is all in lots, without one. One question for all, beginning at No. Only what is new is asked about, and not what the procedure holds already. The Windows app plans the soonest-expiring lot, the expired one too, and says nothing | `lotQuestions` |
+| Afterwards | What was written down, by the API's answer: each supply with its quantity, lot and day, what was given back, and where it isn't the lot that was shown | `writtenText` |
 | Implants | Their lot is recorded with the procedure. Without one a reason is needed, which the audit trail keeps | `materials.ts` |
-| From the procedure | **Materials** on a completed procedure: what it holds, or what its code expects while nobody has confirmed it. Changing what was confirmed needs `ProcCompleteEditMisc` by its day; without it, or where stock isn't tracked any more, one reads it, with the lots of the implants | `panels/supplies.tsx` |
+| From the procedure | **Materials** on a completed procedure: what it holds, or what its code expects while nobody has confirmed it. Changing what was confirmed needs `ProcCompleteEditMisc` by its day; without it, or where stock isn't tracked any more, one reads what was written down, with its lots | `panels/supplies.tsx` |
 | No Materials | After a question; nothing is deducted | `AwaitingTab.tsx` |
 
 ## Suppliers

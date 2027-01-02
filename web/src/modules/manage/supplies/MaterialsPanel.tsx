@@ -13,24 +13,30 @@ import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { DateField } from "../../../ui/DateField";
 import { useAsk } from "../../../ui/Dialog";
-import { shortDate } from "../../../ui/dates";
+import { type Day, shortDate } from "../../../ui/dates";
 import { TextField } from "../../../ui/Field";
+import { Mark } from "../../../ui/Mark";
 import { Panel, Section } from "../../../ui/Panel";
 import { PickField } from "../../../ui/PickField";
 import { Failed, Loading, Nothing } from "../../../ui/States";
 import {
+  expiredOn,
   implantsWithoutLot,
+  isExpired,
   isImplant,
   isLotTracked,
+  lacksLot,
   linesOf,
+  lotOf,
+  lotQuestions,
   lotsFor,
   lotText,
   type Materials,
-  type OfLot,
   procText,
   rowsAtFirst,
   type Used,
-  withMore,
+  withOne,
+  writtenText,
 } from "./materials";
 import { ScanField } from "./ScanField";
 import styles from "./Supplies.module.css";
@@ -117,10 +123,7 @@ function Confirm({
       }
       const now = last.current;
       const ProcNum = now.rows.find((one) => one.key === now.marked)?.ProcNum ?? now.known.Procs[0]?.ProcNum ?? 0;
-      // The lot of an implant is chosen by who has the package in hand; the first of the lots stands there at first.
-      const lot = now.known.Lots.find((one) => one.SupplyNum === SupplyNum && (one.QtyOnHand ?? 0) > 0)?.SupplyLotNum;
-      const of: OfLot = isImplant(now.known.Supplies, SupplyNum) ? (lot ? { number: lot } : "none") : "auto";
-      const next = withMore(now.rows, { ProcNum, SupplyNum, quantity: 1, lot: of });
+      const next = withOne(now.rows, now.known, ProcNum, SupplyNum);
       last.current.rows = next;
       setRows(next);
       setTrouble(null);
@@ -154,6 +157,27 @@ function Confirm({
       );
       return false;
     }
+    const questions = lotQuestions(rows, known, nameOf);
+    const isMeant =
+      questions.length === 0 ||
+      (await ask({
+        title: "Look at the lots",
+        text: (
+          <>
+            {questions.map((text) => (
+              <p key={text}>{text}</p>
+            ))}
+            <p>
+              The record has to name what was really used. Another lot can be chosen, or entered from the package. Write
+              it down as it is?
+            </p>
+          </>
+        ),
+        yes: "Write it down as it is",
+        no: "No",
+        isCareful: true,
+      }));
+    if (!isMeant) return false;
     const { saved } = await saveAsking<"confirmSupplyMaterials">((Answers) =>
       save({
         Body: {
@@ -172,13 +196,18 @@ function Confirm({
       return false;
     }
     const skipped = saved.data.ProcNumsSkipped ?? [];
+    const moved = (saved.data.Items ?? []).filter((one) => !skipped.includes(one.ProcNum ?? 0));
+    const written = writtenText(moved, rows, known, nameOf, Procs.length > 1 ? textOf : undefined);
     tell(
       skipped.length > 0
         ? {
             kind: "warning",
-            text: `Not deducted, because the procedure is no longer complete: ${skipped.map(textOf).join(", ")}`,
+            text: `Not written down, because the procedure is no longer complete: ${skipped.map(textOf).join(", ")}. ${moved.length > 0 ? written : ""}`.trim(),
           }
-        : { kind: "done", text: "The materials are deducted." },
+        : {
+            kind: "done",
+            text: rows.some((one) => one.quantity > 0) || moved.length > 0 ? written : "No materials were used.",
+          },
     );
     onDone();
     onClose();
@@ -207,7 +236,8 @@ function Confirm({
     >
       <div className={styles.form}>
         <p className={styles.quiet}>
-          Confirm the materials used: change a quantity, scan or add items, remove a row. OK deducts them.
+          Confirm the materials used: change a quantity or a lot, scan or add items, remove a row. OK writes them to the
+          procedure and takes them from the stock.
         </p>
         <div className={styles.filters}>
           <ScanField onScan={onScan} hint="Each scan adds one, for the procedure of the marked row" />
@@ -236,8 +266,11 @@ function Confirm({
                 {rows.map((row) => {
                   const name = nameOf(row.SupplyNum);
                   const implant = isImplant(Supplies, row.SupplyNum);
-                  const own = lotsFor(row, Lots);
-                  const shown = supplyOf(row, own, implant);
+                  const day = Procs.find((one) => one.ProcNum === row.ProcNum)?.ProcDate ?? null;
+                  const own = lotsFor(row, Lots, day);
+                  const shown = supplyOf(row, own, implant, day);
+                  const expired = expiredOn(row, known);
+                  const hasOnlyExpired = own.length > 0 && own.every((one) => isExpired(one.DateExpiry, day));
                   return (
                     <tr
                       key={row.key}
@@ -261,11 +294,18 @@ function Confirm({
                           value={shown.value}
                           choices={shown.choices}
                           onChange={(value) => {
-                            if (value === "auto" || value === "none") set(row.key, { lot: value });
+                            if (value === "none") set(row.key, { lot: value });
                             else if (value?.startsWith("lot "))
                               set(row.key, { lot: { number: Number(value.slice(4)) } });
                           }}
                         />
+                        {row.lot !== "none" && <p className={styles.lot}>{lotOf(row, Lots)}</p>}
+                        {expired && <Mark kind="danger">{`Expired ${shortDate(expired)}`}</Mark>}
+                        {lacksLot(row, known) && (
+                          <Mark kind="attention">
+                            {hasOnlyExpired ? "Only expired lots are left" : "No lot number"}
+                          </Mark>
+                        )}
                         {isLotTracked(Supplies, row.SupplyNum) && (
                           <Button kind="link" onPress={() => setTyping(row.key)}>
                             Lot Number...
@@ -321,15 +361,14 @@ function Confirm({
 }
 
 /** What the field of a row's lot offers, and what stands in it. */
-function supplyOf(row: Used, lots: ReturnType<typeof lotsFor>, implant: boolean) {
+function supplyOf(row: Used, lots: ReturnType<typeof lotsFor>, implant: boolean, day: Day | null) {
   const { lot } = row;
   const hasStock = lots.some((one) => (one.QtyOnHand ?? 0) > 0);
   const typed = typeof lot === "object" && "typed" in lot ? lot : null;
   const choices = [
-    ...(implant ? [] : [{ value: "auto", text: "(soonest-expiring first)" }]),
     // The lot of an implant is recorded with the procedure, so it is left out only where there is none.
     ...(!implant || lot === "none" || !hasStock ? [{ value: "none", text: "(no lot)" }] : []),
-    ...lots.map((one) => ({ value: `lot ${one.SupplyLotNum}`, text: lotText(one) })),
+    ...lots.map((one) => ({ value: `lot ${one.SupplyLotNum}`, text: lotText(one, day) })),
     ...(typed
       ? [{ value: "typed", text: `${typed.typed}${typed.expires ? `, exp ${shortDate(typed.expires)}` : ""} (new)` }]
       : []),

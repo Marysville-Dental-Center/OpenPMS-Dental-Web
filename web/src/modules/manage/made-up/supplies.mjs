@@ -381,6 +381,7 @@ export function makeSupplies({ now, refuse, change = () => {}, isTracking = true
       return lot && lot.QtyOnHand < Quantity;
     });
     if (short) answered(Answers, "lot_short", "These lots hold less than is taken from them. Deduct anyway?");
+    const from = ledger.length;
     for (const { ProcNum, SupplyNum, SupplyLotNum, LotNumber, DateExpiry, Lot, Quantity } of Lines) {
       const first = Lot === "Auto" ? lots.find((one) => one.SupplyNum === SupplyNum && one.QtyOnHand > 0) : null;
       const of = SupplyLotNum ?? first?.SupplyLotNum ?? lotOf(SupplyNum, LotNumber, DateExpiry);
@@ -394,7 +395,7 @@ export function makeSupplies({ now, refuse, change = () => {}, isTracking = true
     for (const ProcNum of ProcNums) take(pending, found(pending, "ProcNum", ProcNum));
     tell("supplyprocpending.deleted");
     tell("supply.updated");
-    return { ...list([]), ProcNumsSkipped: [] };
+    return { ...list(ledger.slice(from)), ProcNumsSkipped: [] };
   }
 
   return {

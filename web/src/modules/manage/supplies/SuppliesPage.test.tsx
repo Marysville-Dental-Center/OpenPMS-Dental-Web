@@ -252,20 +252,87 @@ test("the count is posted with a reason, and only by who may adjust", async () =
   expect(post.getAttribute("aria-disabled")).toBe("true");
 });
 
-test("materials: the expected ones stand there, and OK deducts them", async () => {
-  const { of } = openAt("/supplies?tab=awaiting", { has });
+/** What the made-up office answers for one procedure, with these lots of its supply. */
+const withLots =
+  (Lots: object[]) =>
+  ({ name }: { name: string }) =>
+    name === "GET /supplyprocpendings/Materials"
+      ? {
+          Procs: [
+            {
+              ...{ ProcNum: 4001, PatNum: 440, ProcDate: "2026-12-31", ProcStatus: "C", ToothNum: "30", CodeNum: 1 },
+              ...{ ProcCode: "EX001", AbbrDesc: "Filling", IsAwaiting: true, Held: [] },
+              Defaults: [{ SupplyNum: 31, SupplyLotNum: null, Lot: "Auto", Quantity: 1 }],
+            },
+          ],
+          Supplies: [
+            {
+              ...{ SupplyNum: 31, Descript: "Composite A2, 10 capsules", LevelOnHand: 6 },
+              Settings: { SupplyNum: 31, IsLotTracked: true, IsImplant: false, ReorderLevel: 0 },
+            },
+          ],
+          Lots,
+          Covers: { PatNums: [440] },
+        }
+      : undefined;
+const old = { SupplyLotNum: 1, SupplyNum: 31, LotNumber: "OLD", DateExpiry: "2026-06-30", QtyOnHand: 3 };
+const good = { SupplyLotNum: 2, SupplyNum: 31, LotNumber: "GOOD", DateExpiry: "2028-06-30", QtyOnHand: 3 };
+const confirmed = "POST /supplyprocpendings/Confirm";
+const chooseLot = async (used: ReturnType<typeof within>, name: RegExp) => {
+  fireEvent.click(used.getByRole("combobox", { name: /^Lot, Composite/ }));
+  fireEvent.click(await screen.findByRole("option", { name }));
+};
+
+test("materials: each row names its lot with its day, and afterwards it says what is written down", async () => {
+  const { of } = openAt("/supplies?tab=awaiting", { has, instead: withLots([old, good]) });
   await openRow("Model, Carla", "Awaiting Materials");
   const used = await panel("Materials Used", "OK");
+  // The server would have taken the one that expires first, though it is expired.
+  expect(used.getByRole("combobox", { name: /^Lot, Composite/ }).textContent).toBe("GOOD, exp 06/30/2028 (3)");
+  used.getByText("GOOD, expires 06/30/2028");
   await expectNoAxeFaults(document.body);
-  const quantity = field(used, "Qty, Composite A2, 10 capsules");
-  fireEvent.change(quantity, { target: { value: "2" } });
+  fireEvent.change(field(used, "Qty, Composite A2, 10 capsules"), { target: { value: "2" } });
   fireEvent.click(used.getByRole("button", { name: "OK" }));
-  await screen.findByText("The materials are deducted.");
-  expect(of("POST /supplyprocpendings/Confirm")[0]?.body).toEqual({
+  await screen.findByText(/^Written down: Composite A2, 10 capsules, 2, lot /);
+  expect(of(confirmed)[0]?.body).toEqual({
     ProcNums: [4001],
-    Lines: [{ ProcNum: 4001, SupplyNum: 31, Quantity: 2, Lot: "Auto" }],
+    Lines: [{ ProcNum: 4001, SupplyNum: 31, Quantity: 2, SupplyLotNum: 2 }],
   });
   await waitFor(() => expect(screen.queryByText("Model, Carla")).toBeNull());
+});
+
+test("materials: an expired lot is marked and asked about, beginning at No, and another one can be chosen", async () => {
+  const { of } = openAt("/supplies?tab=awaiting", { has, instead: withLots([old, good]) });
+  await openRow("Model, Carla", "Awaiting Materials");
+  const used = await panel("Materials Used", "OK");
+  await chooseLot(used, /^OLD, exp 06\/30\/2026, expired/);
+  used.getByText("Expired 06/30/2026");
+  fireEvent.click(used.getByRole("button", { name: "OK" }));
+  const question = within(await screen.findByRole("dialog", { name: "Look at the lots" }));
+  question.getByText("Composite A2, 10 capsules: lot OLD expired on 06/30/2026, before this procedure of 12/31/2026.");
+  const no = question.getByRole("button", { name: "No" });
+  expect(document.activeElement).toBe(no);
+  fireEvent.click(no);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(of(confirmed)).toHaveLength(0);
+  await chooseLot(used, /^GOOD/);
+  expect(used.queryByText("Expired 06/30/2026")).toBeNull();
+  fireEvent.click(used.getByRole("button", { name: "OK" }));
+  await waitFor(() => expect(of(confirmed)).toHaveLength(1));
+  expect(of(confirmed)[0]?.body.Lines[0].SupplyLotNum).toBe(2);
+});
+
+test("materials: with only expired lots none is taken by itself, and without a lot it is asked about", async () => {
+  const { of } = openAt("/supplies?tab=awaiting", { has, instead: withLots([old]) });
+  await openRow("Model, Carla", "Awaiting Materials");
+  const used = await panel("Materials Used", "OK");
+  used.getByText("Only expired lots are left");
+  fireEvent.click(used.getByRole("button", { name: "OK" }));
+  const question = within(await screen.findByRole("dialog", { name: "Look at the lots" }));
+  question.getByText(/no lot is chosen, so the patient's record will have no lot number\.$/);
+  fireEvent.click(question.getByRole("button", { name: "Write it down as it is" }));
+  await waitFor(() => expect(of(confirmed)).toHaveLength(1));
+  expect(of(confirmed)[0]?.body.Lines).toEqual([{ ProcNum: 4001, SupplyNum: 31, Quantity: 1, Lot: "None" }]);
 });
 
 test("No Materials only after a question", async () => {

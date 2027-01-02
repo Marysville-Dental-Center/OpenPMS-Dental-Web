@@ -2,7 +2,16 @@
 // The rules of Supply Inventory that the pages know: quantities, moving, orders, arrivals, the count, materials.
 import { expect, test } from "vitest";
 import { differenceOf, type Open, rowLike, rowScanned, rowsOf } from "./count";
-import { implantsWithoutLot, type Materials, rowsAtFirst, linesOf as usedLines, withMore } from "./materials";
+import {
+  implantsWithoutLot,
+  lotQuestions,
+  type Materials,
+  rowsAtFirst,
+  linesOf as usedLines,
+  withMore,
+  withOne,
+  writtenText,
+} from "./materials";
 import { arrivalsOf, inOrder, linesOf, bodyOf as orderBody, fieldsOf as orderFields, scanned, withLot } from "./order";
 import { bodyOf, faultsOf, fieldsOf, newFields, wayOf } from "./supply";
 import { isLow, levelText, type Order, type OrderLine, qtyText, readQty, type Supply } from "./words";
@@ -205,40 +214,130 @@ test("which row a scan counts", () => {
   expect(rowLike(rows, counted && { ...counted, key: "another" })?.lot).toBe("A101");
 });
 
-const materials = (Held: object[], Defaults: object[]): Materials =>
+const day = "2027-01-01";
+const old = { SupplyLotNum: 1, SupplyNum: 31, LotNumber: "OLD", DateExpiry: "2026-06-30", QtyOnHand: 3 };
+const good = { SupplyLotNum: 2, SupplyNum: 31, LotNumber: "GOOD", DateExpiry: "2028-06-30", QtyOnHand: 3 };
+const expects = (SupplyNum: number, Quantity: number, SupplyLotNum: number | null = null) => ({
+  ...{ SupplyNum, SupplyLotNum, Quantity },
+  Lot: SupplyLotNum ? null : "Auto",
+});
+/** 31 is tracked by lot, 41 is an implant, and 51 is neither. */
+const materials = (Held: object[], Defaults: object[], Lots: object[] = []): Materials =>
   ({
-    Procs: [{ ProcNum: 1, PatNum: 9, ProcDate: null, ToothNum: "", ProcCode: "EX001", AbbrDesc: "", Held, Defaults }],
-    Supplies: [supply(31, 1, settings({ IsLotTracked: true })), supply(41, 1, settings({ IsImplant: true }))],
-    Lots: [],
+    Procs: [{ ProcNum: 1, PatNum: 9, ProcDate: day, ToothNum: "", ProcCode: "EX001", AbbrDesc: "", Held, Defaults }],
+    Supplies: [
+      supply(31, 1, settings({ IsLotTracked: true })),
+      supply(41, 1, settings({ IsImplant: true })),
+      supply(51, 1, settings({})),
+    ],
+    Lots,
   }) as unknown as Materials;
+const nameOf = (number: number) => `Supply ${number}`;
+const plannedIn = (of: Materials) => rowsAtFirst(of).map((one) => [one.SupplyNum, one.quantity, one.lot]);
+const questions = (of: Materials, rows = rowsAtFirst(of)) => lotQuestions(rows, of, nameOf);
 
-test("materials: the larger of what is held and what the code expects", () => {
+test("materials: the lot that expires first and isn't expired on the day of the procedure", () => {
+  const both = materials([], [expects(31, 1)], [old, good]);
+  expect(plannedIn(both)).toEqual([[31, 1, { number: 2 }]]);
+  expect(questions(both)).toEqual([]);
+  // A lot may be used through the day that stands on it, and one without a day comes last.
+  const today = { ...old, DateExpiry: day };
+  expect(plannedIn(materials([], [expects(31, 1)], [{ ...good, DateExpiry: null }, today]))).toEqual([
+    [31, 1, { number: 1 }],
+  ]);
+  // More than it has is taken from the next, and a row stands for each.
+  expect(plannedIn(materials([], [expects(31, 4)], [{ ...old, DateExpiry: "2027-06-30" }, good]))).toEqual([
+    [31, 3, { number: 1 }],
+    [31, 1, { number: 2 }],
+  ]);
+});
+
+test("materials: all lots are expired, or none is there: none is taken by itself, and somebody is asked", () => {
+  const without = "Supply 31: no lot is chosen, so the patient's record will have no lot number.";
+  for (const Lots of [[old], []]) {
+    const of = materials([], [expects(31, 1)], Lots);
+    expect(plannedIn(of)).toEqual([[31, 1, "none"]]);
+    expect(questions(of)).toEqual([without]);
+  }
+  // Who chooses the expired one all the same reads its day.
+  const of = materials([], [], [old]);
+  const chosen = withMore([], { ProcNum: 1, SupplyNum: 31, quantity: 1, lot: { number: 1 } });
+  const expired = "Supply 31: lot OLD expired on 06/30/2026, before this procedure of 01/01/2027.";
+  expect(questions(of, chosen)).toEqual([expired]);
+  const typed = withMore([], { ProcNum: 1, SupplyNum: 31, quantity: 1, lot: { typed: "OLD", expires: "2026-06-30" } });
+  expect(questions(of, typed)).toEqual([expired]);
+  // What isn't tracked by lot and has none needs none.
+  expect(questions(materials([], [expects(51, 2)]))).toEqual([]);
+});
+
+test("materials: an implant gets no expired lot either, and a reason is asked for in place of the question", () => {
+  const ofImplant = (one: object) => ({ ...one, SupplyNum: 41 });
+  const both = materials([], [expects(41, 1, 1)], [ofImplant(old), ofImplant(good)]);
+  expect(plannedIn(both)).toEqual([[41, 1, { number: 2 }]]);
+  const none = materials([], [expects(41, 1, 1)], [ofImplant(old)]);
+  expect(plannedIn(none)).toEqual([[41, 1, "none"]]);
+  expect(implantsWithoutLot(rowsAtFirst(none), none)).toHaveLength(1);
+  expect(questions(none)).toEqual([]);
+});
+
+test("materials: the larger of what is held and what the code expects; what is held keeps its lots, and isn't asked about", () => {
   const held = [
     { SupplyNum: 31, SupplyLotNum: 1, Quantity: 1 },
     { SupplyNum: 31, SupplyLotNum: 2, Quantity: 0.5 },
   ];
-  const auto = (Quantity: number) => [{ SupplyNum: 31, SupplyLotNum: null, Lot: "Auto", Quantity }];
-  const quantities = (of: Materials) => rowsAtFirst(of).map((one) => [one.SupplyNum, one.quantity, one.lot]);
-  expect(quantities(materials([], auto(2)))).toEqual([[31, 2, "auto"]]);
-  expect(quantities(materials(held, auto(2)))).toEqual([[31, 2, "auto"]]);
-  expect(quantities(materials(held, auto(1)))).toEqual([[31, 1.5, "auto"]]);
-  // An implant keeps its lot.
-  expect(quantities(materials([{ SupplyNum: 41, SupplyLotNum: 3, Quantity: 1 }], []))).toEqual([
-    [41, 1, { number: 3 }],
+  const now = (expected: number) => materials(held, [expects(31, expected)], [old, good]);
+  expect(plannedIn(now(1))).toEqual([
+    [31, 1, { number: 1 }],
+    [31, 0.5, { number: 2 }],
   ]);
+  expect(plannedIn(now(2))).toEqual([
+    [31, 1, { number: 1 }],
+    [31, 1, { number: 2 }],
+  ]);
+  expect(questions(now(2))).toEqual([]);
+  // One more of the expired one is new.
+  const more = rowsAtFirst(now(1)).map((one) => ({ ...one, quantity: one.quantity + 1 }));
+  expect(questions(now(1), more)).toHaveLength(1);
+});
+
+test("materials: one more takes the next lot when the first has nothing left", () => {
+  const of = materials(
+    [],
+    [],
+    [{ ...good, QtyOnHand: 1 }, { ...good, SupplyLotNum: 3, DateExpiry: "2029-06-30" }, old],
+  );
+  let rows: ReturnType<typeof rowsAtFirst> = [];
+  for (let count = 0; count < 2; count++) rows = withOne(rows, of, 1, 31);
+  expect(rows.map((one) => one.lot)).toEqual([{ number: 2 }, { number: 3 }]);
 });
 
 test("materials: what goes out, and an implant without its lot", () => {
   const of = materials([], []);
   const plain = { ProcNum: 1, quantity: 1 };
-  let rows = withMore([], { ...plain, SupplyNum: 31, lot: "auto" });
-  rows = withMore(rows, { ...plain, SupplyNum: 31, lot: "auto" });
+  let rows = withMore([], { ...plain, SupplyNum: 31, lot: { number: 2 } });
+  rows = withMore(rows, { ...plain, SupplyNum: 31, lot: { number: 2 } });
   rows = withMore(rows, { ...plain, SupplyNum: 41, lot: "none" });
   expect(implantsWithoutLot(rows, of)).toHaveLength(1);
   rows = withMore(rows, { ...plain, SupplyNum: 41, lot: { typed: "IMP-9", expires: null } });
+  // Never that the server may choose: it would take an expired one.
   expect(usedLines(rows)).toEqual([
-    { ProcNum: 1, SupplyNum: 31, Quantity: 2, Lot: "Auto" },
+    { ProcNum: 1, SupplyNum: 31, Quantity: 2, SupplyLotNum: 2 },
     { ProcNum: 1, SupplyNum: 41, Quantity: 1, Lot: "None" },
     { ProcNum: 1, SupplyNum: 41, Quantity: 1, LotNumber: "IMP-9", DateExpiry: null },
   ]);
+});
+
+test("materials: afterwards it says what the server has written down, and where that isn't what was shown", () => {
+  const rows = withMore([], { ProcNum: 1, SupplyNum: 31, quantity: 1, lot: { number: 2 } });
+  const Lots = [old, good] as Materials["Lots"];
+  const moved = (SupplyLotNum: number | null, LedgerType: "Use" | "Restore" = "Use") => [
+    { ProcNum: 1, SupplyNum: 31, SupplyLotNum, LedgerType, Quantity: LedgerType === "Use" ? -1 : 1 },
+  ];
+  const said = (of: ReturnType<typeof moved>, now = rows) => writtenText(of, now, { Lots }, nameOf);
+  expect(said(moved(2))).toBe("Written down: Supply 31, 1, lot GOOD, exp 06/30/2028.");
+  expect(said(moved(1))).toBe("Written down: Supply 31, 1, lot OLD, exp 06/30/2026 (not the one that was shown here).");
+  const typed = withMore([], { ProcNum: 1, SupplyNum: 31, quantity: 1, lot: { typed: "NEW", expires: "2029-01-31" } });
+  expect(said(moved(9), typed)).toBe("Written down: Supply 31, 1, lot NEW, exp 01/31/2029.");
+  expect(said(moved(2, "Restore"), [])).toBe("Given back to the stock: Supply 31, 1, lot GOOD, exp 06/30/2028.");
+  expect(said([])).toBe("Nothing new was written down: it was all there already.");
 });
