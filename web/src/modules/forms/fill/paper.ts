@@ -309,20 +309,28 @@ export function nameOf(field: Field, fields: readonly Field[]): string {
   return group && group !== name ? `${group}: ${name}` : name;
 }
 
-/** A box for a signature is called by the words above it. */
+/** What stands at a line for a signature, and not any short text that happens to be near it. */
+const ofSignature = /sign|patient|parent|guardian|escort|witness|doctor|dentist/i;
+/** A box for a signature is called by the words at it: most papers have them below the line, others above. */
 export function boxNameOf(box: Field, fields: readonly Field[]): string {
-  const above = fields
-    .filter(
-      ({ FieldType, FieldValue, XPos, YPos, Width, Height }) =>
-        FieldType === "StaticText" &&
-        FieldValue.trim() &&
-        XPos < box.XPos + box.Width &&
-        XPos + Width > box.XPos &&
-        YPos <= box.YPos &&
-        box.YPos - YPos - Height < 30,
-    )
-    .sort((one, other) => other.YPos - one.YPos || one.XPos - other.XPos)[0]
-    ?.FieldValue.trim();
-  const isShort = above !== undefined && above.length <= 60;
-  return box.UiLabelMobile || (isShort ? above : "") || "Signature";
+  const texts = fields.filter(
+    ({ FieldType, FieldValue, XPos, Width }) =>
+      FieldType === "StaticText" && FieldValue.trim() && XPos < box.XPos + box.Width && XPos + Width > box.XPos,
+  );
+  const nearest = (found: readonly Field[], distance: (one: Field) => number) => {
+    const words = [...found]
+      .sort((one, other) => distance(one) - distance(other) || one.XPos - other.XPos)[0]
+      ?.FieldValue.trim();
+    return words !== undefined && words.length <= 60 ? words : "";
+  };
+  const above = nearest(
+    texts.filter(({ YPos, Height }) => YPos <= box.YPos && box.YPos - YPos - Height < 30),
+    ({ YPos }) => -YPos,
+  );
+  const end = box.YPos + box.Height;
+  const below = nearest(
+    texts.filter(({ YPos }) => YPos > box.YPos && YPos >= end - 12 && YPos < end + 25),
+    ({ YPos }) => YPos,
+  );
+  return box.UiLabelMobile || (ofSignature.test(below) && !ofSignature.test(above) && below) || above || "Signature";
 }

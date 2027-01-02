@@ -490,3 +490,65 @@ test("a form of nobody: whose it is is said and saved with its version, and then
   expect(sent?.body.Fields).toBeUndefined();
   await screen.findByLabelText("I have read this *");
 });
+
+// ---- Unsigned -------------------------------------------------------------------------------------------------------------------------------
+
+/** The same form as a practice may have it: a consent in which nothing is required. */
+const asConsent = () => {
+  const before = answer;
+  answer = (question) => {
+    const isSave = question.path === "/eforms/Save";
+    const made = before(
+      isSave ? { ...question, given: { ...(question.given as object), RequiredSkipped: true } } : question,
+    );
+    const given = made?.body as { EForm?: object; Fields?: { ValueLabel?: string }[] } | undefined;
+    if (!given?.EForm || !given.Fields) return made;
+    const body = {
+      ...given,
+      EForm: { ...given.EForm, FormType: "Consent" },
+      Fields: given.Fields.map((one) => ({
+        ...one,
+        IsRequired: false,
+        ...(/Last Name/.test(one.ValueLabel ?? "") && { ValueString: "" }),
+      })),
+    };
+    return { ...made, body } as typeof made;
+  };
+};
+test("a patient who presses Done without signing is asked, and the staff reads that it isn't signed", async () => {
+  asConsent();
+  await open(stored);
+  screen.getByText("Not signed by the patient");
+  await press("Hand to patient");
+  // What a consent leaves open is named, and nobody gets it before somebody has said so.
+  const empty = within(screen.getByRole("dialog", { name: "Empty in this consent" }));
+  empty.getByText(/Last Name.*: nothing is entered there\. Hand over anyway\?$/);
+  await press("Go back", empty);
+  expect(wasAsked("/app/hand")).toBe(0);
+  await press("Hand to patient");
+  await press("Hand over anyway");
+  await screen.findByRole("button", { name: "Give back" });
+  const frame = handed();
+  await press("Next page", frame);
+  await press("Next page", frame);
+  await press("Done", frame);
+  const question = within(await screen.findByRole("dialog", { name: "You haven't signed yet" }));
+  expect(document.activeElement).toBe(question.getByRole("button", { name: "Sign" }));
+  await press("Sign", question);
+  // The box is on this page, and there the patient is.
+  expect(document.activeElement?.closest("[id^=handed-eform]")).toBeTruthy();
+  expect(saves()).toHaveLength(0);
+  expect(wasAsked("/app/signout")).toBe(0);
+  await press("Done", frame);
+  await press("Give it back unsigned");
+  await waitFor(() => expect(wasAsked("/app/signout")).toBe(1));
+  expect(saves()).toHaveLength(1);
+  act(() => {
+    backWithStaff();
+    setSession({ ...session, CanHandOver: true });
+  });
+  await screen.findByText(
+    /^The patient hasn't signed it, and gave it back so\. What they filled in is saved\. Empty: /,
+  );
+  screen.getByText("Not signed by the patient");
+});

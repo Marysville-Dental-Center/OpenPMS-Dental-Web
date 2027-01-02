@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What an eForm shows and asks for: its pages, what depends on an answer, and what is missing. After EFormFields.SetIsHiddenConditFlags,
 // EForms.ValidateRequired and Validate, EFormMinorRules and EFormInsPick of the Windows app.
+
 import type { Schemas } from "../../../api/types";
 import { type Day, parts, readDate } from "../../../ui/dates";
+import type { SignatureBox } from "../fill/whose";
 import { textOfLabel } from "./rich";
 
 /** `key`: its number, or its place in a form that has none yet. */
@@ -322,6 +324,27 @@ export function faultsIn(
   }
   return faults;
 }
+
+/** The boxes for a signature that show, with the page of each. */
+export function signatureBoxesIn(
+  fields: readonly Field[],
+  { hidden, isSigned }: { hidden: ReadonlySet<string>; isSigned: (key: string) => boolean },
+): readonly (SignatureBox & { page: number })[] {
+  let page = 1;
+  return fields.flatMap((field) => {
+    const { key, FieldType } = field;
+    if (FieldType === "PageBreak") page += 1;
+    return FieldType === "SigBox" && !hidden.has(key)
+      ? { key, page, label: nameOf(field), isSigned: isSigned(key), isOfPractice: false }
+      : [];
+  });
+}
+/** The questions of a consent that are to be written in, show, and have no answer, by their names. */
+export const openIn = (fields: readonly Field[], answers: Answers, hidden: ReadonlySet<string>): readonly string[] =>
+  fields
+    .filter(({ key, FieldType }) => (FieldType === "TextField" || FieldType === "DateField") && !hidden.has(key))
+    .filter(({ key }) => !answers.get(key)?.trim())
+    .map((one) => nameOf(one).replace(/\s*:$/, "") || "A field without a name");
 
 /** Answers whose questions don't show any more. The form keeps them. What is imported by itself leaves them out; the import window names them. */
 export const unseenIn = (fields: readonly Field[], answers: Answers, hidden: ReadonlySet<string>): readonly Field[] =>

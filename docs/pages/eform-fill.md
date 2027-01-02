@@ -71,6 +71,10 @@ It needs a web server that holds the browser to this one form, and an API that k
 **Save** of the staff, also when nothing else has changed. Whoever made the form may finish it for some hours without `EFormEdit`, as with the sheets, but not take signatures away. The API knows
 whose it is and for how long, so the page lets one try.
 
+**Without a signature.** As with [sheets](form-fill.md#in-a-patients-hands): Done without one asks "You haven't signed yet", beginning at **Sign**, where there is a box for a signature. Whose box it
+is goes by its label here too. Given back unsigned all the same, the staff reads that, and the form keeps the mark **Not signed by the patient**, with the boxes that are signed and empty by their labels. A consent (`FormType`) that leaves a text or a date open is asked about before it is handed over,
+and when it is saved with a new signature.
+
 ## Operations
 
 | Operation | For | Permission |

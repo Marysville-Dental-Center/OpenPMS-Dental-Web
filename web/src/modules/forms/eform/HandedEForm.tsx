@@ -6,6 +6,7 @@ import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import type { Message } from "../fill/saves";
 import { notForPatient } from "../fill/seen";
+import { AskToSign } from "../fill/Unsigned";
 import styles from "./EForm.module.css";
 import { Faults } from "./Faults";
 import { FormFields } from "./FormFields";
@@ -36,6 +37,7 @@ export function HandedEForm({
   onNoMedication,
   onAnswer,
   onDone,
+  unsigned,
 }: {
   pages: readonly Page[];
   widths: ReadonlyMap<string, Width>;
@@ -53,9 +55,12 @@ export function HandedEForm({
   onNoMedication: (isNone: boolean) => void;
   onAnswer: (key: string, answer: string) => void;
   onDone: () => void;
+  /** Where the patient may sign, when nobody has signed in any of the boxes. */
+  unsigned: Fault | null;
 }) {
   const paging = usePaging(pages, prefix);
   const [isTold, setTold] = useState(false);
+  const [isAsked, setAsked] = useState(false);
   const [wrong, setWrong] = useState<ReadonlySet<string>>(new Set());
   const isOver = message?.is === "refused" || message?.is === "look";
   const told = isTold ? faults : [];
@@ -63,7 +68,10 @@ export function HandedEForm({
     const [first] = faults;
     setTold(faults.length > 0);
     if (first) paging.lead(first);
-    else if (wrong.size === 0) onDone();
+    else if (wrong.size > 0) return;
+    // While nobody knows whether it was saved, the very same goes again, and nothing is asked.
+    else if (unsigned && message?.is !== "open") setAsked(true);
+    else onDone();
   };
   if (isUnseen)
     return (
@@ -120,6 +128,18 @@ export function HandedEForm({
           </Button>
         )}
       </div>
+      {isAsked && unsigned && (
+        <AskToSign
+          onSign={() => {
+            setAsked(false);
+            paging.lead(unsigned);
+          }}
+          onGiveBack={() => {
+            setAsked(false);
+            onDone();
+          }}
+        />
+      )}
     </div>
   );
 }

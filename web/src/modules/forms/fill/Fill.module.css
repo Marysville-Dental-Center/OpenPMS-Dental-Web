@@ -462,3 +462,10 @@ textarea.input:focus {
 .foot > [role="status"] {
   width: 100%;
 }
+
+/* Which boxes for a signature are signed, and which are empty. */
+.boxes {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}

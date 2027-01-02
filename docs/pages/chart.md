@@ -276,7 +276,7 @@ there, and it is what is copied, found by typing and printed. The Windows app ha
 | E-mail | "Email - ", "(unsent)", subject | The text; raw HTML: only that it is | 6 |
 | Lab case | "LabCase - ", laboratory, phone, due, state | Instructions | 7 |
 | Prescription | "Rx - ", drug, number, pharmacy. A look into a monitoring program: "PDMP Access" | Notes | 5, black |
-| Sheet, eForm | Its name; of a clone with the first name; "(deleted)" | | black |
+| Sheet, eForm | Its name; of a clone with the first name; "(deleted)"; in the web app "(not signed)" at a consent sheet in which no box is signed, "(partly signed)" where some are | | black |
 | Questionnaire | "Questionnaire" | | 6 |
 | Chart letter | Its name and state | | black |
 

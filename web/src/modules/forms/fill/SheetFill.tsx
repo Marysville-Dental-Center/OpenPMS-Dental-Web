@@ -41,13 +41,13 @@ import {
   isOfPatient,
   isOfPractice,
   isSigned,
-  isUnsigned,
   missingIn,
   type Opened,
   openedOf,
   openInConsent,
   type Saving,
   type Signing,
+  signatureBoxes,
   withFields,
   wrongState,
 } from "./draft";
@@ -64,8 +64,10 @@ import { type Stored, useSheetSaves } from "./saves";
 import { groupAddress, nextAddress, type ScreeningOf, useScreening } from "./screening";
 import { tickedSince } from "./sealants";
 import { notShown, SeenProvider, useSeen } from "./seen";
+import { givenBack, openQuestion, Signatures } from "./Unsigned";
 import { useCopies } from "./useCopies";
 import { type Output, useOutput } from "./useOutput";
+import { boxWords, patientsEmptyBox } from "./whose";
 
 /** So many pictures a patient's page may read (`InHand`). */
 const mostPictures = 20;
@@ -401,18 +403,9 @@ export function SheetFill({
     if (due.length === 0) setLeaving(true);
     else leaveWith(now, due);
   };
-  /** A consent that leaves open what it is for, as the tooth, isn't worth much. Some lines may be for somebody else, so it is a question. */
   const mayLeaveOpen = async (does: string): Promise<boolean> => {
-    const names = openInConsent(opened, draft);
-    if (names.length === 0) return true;
-    const text = `${names.join(", ")}: nothing is entered there. ${does} anyway?`;
-    return await question({
-      title: "Empty in this consent",
-      text,
-      yes: `${does} anyway`,
-      no: "Go back",
-      isCareful: true,
-    });
+    const open = openQuestion(openInConsent(opened, draft), does);
+    return open === null || (await question(open));
   };
   const save = async () => {
     // Nobody is asked while it is still being prepared, but as it is signed.
@@ -437,15 +430,18 @@ export function SheetFill({
   };
   // ---- In the patient's hands ----
 
-  /** The patient gave it back, and it isn't signed. */
-  const givenUnsigned = useRef(false);
+  const boxes = signatureBoxes(opened, draft);
+  /** Where the patient is to sign, and nobody has for them. */
+  const emptyBox = patientsEmptyBox(boxes);
+  const givenAs = useRef(givenBack(null, ""));
   /** The patient has pressed Done without signing. */
   const [isAskedToSign, setAskedToSign] = useState(false);
   const goOnToSign = () => {
     setAskedToSign(false);
-    const key = fields.find(isOfPatient)?.key;
     // Once the question is gone.
-    requestAnimationFrame(() => document.getElementById(`${handedPrefix}-${key}`)?.querySelector("button")?.focus());
+    requestAnimationFrame(() =>
+      document.getElementById(`${handedPrefix}-${emptyBox}`)?.querySelector("button")?.focus(),
+    );
   };
   const handNow = () => {
     saves.say(null);
@@ -492,8 +488,8 @@ export function SheetFill({
     } else {
       if (!check({ InKiosk: true })) return;
       // Nobody of the staff is there to see it, and "Thank you" would sound as if it were signed.
-      if (isUnsigned(opened, draft) && !isMeant) return setAskedToSign(true);
-      givenUnsigned.current = isUnsigned(opened, draft);
+      if (emptyBox !== null && !isMeant) return setAskedToSign(true);
+      givenAs.current = givenBack(emptyBox, boxWords(boxes));
       // What is still missing then is what the practice signs.
       // When the answer comes only to the staff's Retry.
       after.current = (late) => {
@@ -512,12 +508,7 @@ export function SheetFill({
   const wasGiven = hand === "given";
   const onBack = useCallback(() => {
     setHand(null);
-    if (wasGiven && givenUnsigned.current)
-      tell({
-        kind: "warning",
-        text: "It isn't signed: the patient gave it back without a signature. What they filled in is saved.",
-      });
-    else if (wasGiven) tell({ kind: "done", text: "The patient has filled it in, and it is saved." });
+    if (wasGiven) tell(givenAs.current);
     else setHalfDone(isLeft.current);
   }, [wasGiven, tell]);
 
@@ -723,6 +714,9 @@ export function SheetFill({
           </>
         }
       >
+        {!isNew && (sheet.SheetType === "Consent" || opened.head.DateTimeSubmitted) && (
+          <Signatures empty={emptyBox} boxes={boxWords(boxes)} />
+        )}
         {back && (
           <Link to={back} className={styles.back}>
             {`‹ ${listName}`}

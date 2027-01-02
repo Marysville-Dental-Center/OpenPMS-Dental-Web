@@ -173,6 +173,9 @@ test("each field has a name for those who hear the page", () => {
   expect(nameOf(field("c", { FieldType: "CheckBox", XPos: 200, RadioButtonGroup: "Care" }), all)).toBe("Care: Yes");
   expect(nameOf(field("n", { YPos: 400, FieldName: "City" }), all)).toBe("City");
   expect([boxNameOf(box, all), boxNameOf({ ...box, YPos: 500 }, all)]).toEqual(["Parent", "Signature"]);
+  // Below the line, as most papers have it. What only happens to be near it isn't its name.
+  const below = (text: string) => boxNameOf(box, [...all.slice(0, 2), words("4", 0, 181, text), box]);
+  expect([below("Escort's signature"), below("Page 1")]).toEqual(["Escort's signature", "Signature"]);
 });
 
 test("a text without room gets smaller letters, on every sheet, and the very ones that are printed", () => {

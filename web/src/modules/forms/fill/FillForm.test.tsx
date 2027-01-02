@@ -492,12 +492,34 @@ test("in a patient's hands there is the paper and nothing of the staff, and Done
   expect(saves()[0]?.body.Fields[1]).toEqual({ SheetFieldNum: 2, FieldValue: "Bend" });
   await screen.findByText("Thank you. Please give this back to our staff.");
   await staffIsBack();
-  await screen.findByText(/^It isn't signed: the patient gave it back without a signature\./);
+  await screen.findByText(/^The patient hasn't signed it, and gave it back so\..* Empty: Patient\.$/);
+});
+
+test("an escort's box that stays empty is told and not asked for: the patient is led to their own", async () => {
+  stored.more = [
+    words(300, "Escort's signature"),
+    field("SigBox", 320, { FieldName: "", XPos: 50, Width: 362, Height: 79 }),
+  ];
+  await open();
+  await handOver();
+  const city = handed().getByRole("textbox", { name: "City" });
+  await act(async () => void fireEvent.change(city, { target: { value: "Bend" } }));
+  await act(async () => void fireEvent.click(handed().getByRole("button", { name: "Done" })));
+  const question = within(await screen.findByRole("dialog", { name: "You haven't signed yet" }));
+  await act(async () => void fireEvent.click(question.getByRole("button", { name: "Sign" })));
+  await waitFor(() =>
+    expect(document.activeElement).toBe(handed().getByRole("button", { name: "Patient: Sign here" })),
+  );
+  await act(async () => void fireEvent.click(handed().getByRole("button", { name: "Done" })));
+  await press("Give it back unsigned");
+  await staffIsBack();
+  await screen.findByText(/ Empty: Patient, Escort's signature\.$/);
 });
 
 test("a consent that leaves something open is asked about before the patient gets it, and as it is signed here", async () => {
   stored.sheet = sheet({ SheetType: "Consent", Description: "Made-up consent" });
   await open();
+  screen.getByText("Not signed by the patient");
   await press("Hand to patient");
   const question = within(await screen.findByRole("dialog", { name: "Empty in this consent" }));
   question.getByText("City: nothing is entered there. Hand over anyway?");

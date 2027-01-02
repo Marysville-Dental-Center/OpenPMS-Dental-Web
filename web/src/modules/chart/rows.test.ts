@@ -192,6 +192,16 @@ test("tasks with their answers, e-mails, lab cases, prescriptions, forms and let
     Sheet: { SheetType: "Consent", Description: "Consent", IsDeleted: true },
   });
   expect(only(sheet)).toMatchObject({ description: "Consent (deleted)", signed: "Partial", ink: "#000000" });
+  // An unsigned consent says so. Of another form nobody knows here whether it has a place for a signature.
+  const form = (SheetType: "Consent" | "PatientForm", more = {}) =>
+    only(other("Sheet", { Sheet: { SheetType, Description: "Made-up form" }, ...more })).description;
+  const partly = { Signed: "Partly" };
+  expect([
+    form("Consent"),
+    form("Consent", partly),
+    form("Consent", { Signed: "Yes" }),
+    form("PatientForm", partly),
+  ]).toEqual(["Made-up form (not signed)", "Made-up form (partly signed)", "Made-up form", "Made-up form"]);
   expect(
     only(other("ChartLetter", { ChartLetter: { ChartLetterStatus: "Superseded", Description: "To you" } })).description,
   ).toBe("Chart Letter - To you (old version)");

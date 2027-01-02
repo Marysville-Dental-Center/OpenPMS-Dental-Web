@@ -138,8 +138,13 @@ the paper and nothing else of Open PMS ([design.md](../design.md#3-sign-in-and-s
   patient, any other address and a second save are refused, in every tab. Of the sheet itself it takes the answers of the patient's own fields and what they draw in their own box, and nothing else. A new sheet is saved first, as only its number says which one it is.
 - The patient fills the fields and signs by hand, with **Done** at the end. It saves with `InKiosk`, so the API takes no signature by a button and clears none. The session ends
   with it, and somebody of the staff signs in.
-- **Done without a signature is asked about**, where there is a box that the patient may sign: "You haven't signed yet", beginning at **Sign**. Who gives it back unsigned may do so, as not
-  every layout requires it, and the staff then reads "It isn't signed: the patient gave it back without a signature." One signed box of several is enough, as the other may be for a guardian.
+- **Done without the patient's signature is asked about:** "You haven't signed yet", beginning at **Sign**, which leads to their box. Who gives it back unsigned may do so, as not every layout
+  requires it, and the staff then reads "The patient hasn't signed it, and gave it back so."
+- **Whose box it is** (`whose.ts`). The API knows the practice's boxes and nothing else, so it goes by the label at the box: the words for the mobile layout, else the short text below the line or above it. An escort, a driver, a
+  witness or an interpreter never signs for the patient; a parent or guardian does; a box for another visit, such as a try-in, isn't asked for. Boxes that name the patient count before those whose label says nothing, and of
+  several that say nothing one is enough. A layout whose label doesn't say whose box it is can't be told apart, so the page never says "signed" alone: as long as a box is empty it says which are signed and which are empty,
+  by their labels: "Signed: Patient's signature. Empty: Escort's signature." A stored consent, and any form that was given in, has that beside its name, and **Not signed by the patient** where theirs is missing. The Chart's row of a
+  consent says "(not signed)" when no box is signed and "(partly signed)" when some are, as its answer doesn't say which. The list Forms can't say it: its answer knows signatures of documents only.
 - **What a consent leaves open** is asked about before it is handed over, before it goes to the kiosk, and when it is saved with a new signature: "Tooth number(s): nothing is entered there. Hand
   over anyway?", beginning at **Go back**. A question and no wall, as a line may be for somebody else. Other forms are for the patient to fill in, so nothing is asked there.
 - What is signed already can't be changed there; an empty box can still be signed. Boxes for the practice and for providers say "Our staff signs here", and nobody asks the

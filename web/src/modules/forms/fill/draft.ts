@@ -5,7 +5,19 @@ import type { Signer } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
 import { type Stroke, signatureOf } from "../../../ui/SignatureBox";
 import { newField } from "../layouts";
-import { autoNoteOf, type Field, fieldOf, isBox, isChecked, isOneOfSeveral, isText, nameOf, type Sheet } from "./paper";
+import {
+  autoNoteOf,
+  boxNameOf,
+  type Field,
+  fieldOf,
+  isBox,
+  isChecked,
+  isOneOfSeveral,
+  isText,
+  nameOf,
+  type Sheet,
+} from "./paper";
+import type { SignatureBox } from "./whose";
 
 type Whole = Schemas["SheetWhole"];
 type Save = Schemas["SheetSave"];
@@ -269,11 +281,13 @@ export const isOfPractice = ({ FieldType, IsSigProvRestricted }: Field): boolean
   FieldType === "SigBoxPractice" || IsSigProvRestricted === true;
 
 export const isOfPatient = (field: Field): boolean => field.FieldType === "SigBox" && !isOfPractice(field);
-/** There is a place for the patient to sign, and nobody has signed in any of them. A guardian may have one beside it, so one is enough. */
-export function isUnsigned(opened: Opened, draft: Draft): boolean {
-  const boxes = draft.fields.filter(isOfPatient).map(({ key }) => boxOf(opened, draft, key).is);
-  return boxes.length > 0 && !boxes.some((is) => is === "new" || is === "stored");
-}
+export const signatureBoxes = (opened: Opened, draft: Draft): readonly SignatureBox[] =>
+  draft.fields.filter(isBox).map((field) => ({
+    key: field.key,
+    label: boxNameOf(field, draft.fields),
+    isSigned: ["new", "stored"].includes(boxOf(opened, draft, field.key).is),
+    isOfPractice: isOfPractice(field),
+  }));
 /** What a consent leaves open, by the names of its fields: the tooth that is to be taken out. On other forms it is the patient who fills in. */
 export const openInConsent = ({ sheet }: Opened, { fields }: Draft): readonly string[] =>
   sheet.SheetType !== "Consent"

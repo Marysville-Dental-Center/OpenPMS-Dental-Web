@@ -23,6 +23,8 @@ import { useToday } from "../../../ui/dates";
 import { MenuButton } from "../../../ui/Menu";
 import type { Stroke } from "../../../ui/SignatureBox";
 import { notShown } from "../fill/seen";
+import { givenBack, openQuestion, Signatures } from "../fill/Unsigned";
+import { boxWords, patientsEmptyBox } from "../fill/whose";
 import { listOf } from "../reading";
 import { AddPerson } from "./AddPerson";
 import { ByItself } from "./ByItself";
@@ -50,7 +52,7 @@ import { whyNoPaper } from "./later";
 import { MoveDialog } from "./MoveDialog";
 import { usePaging } from "./paging";
 import { hasMore } from "./rich";
-import { type Field, faultsIn, hiddenIn, pagesOf, unseenIn, widthsOf } from "./rules";
+import { type Field, faultsIn, hiddenIn, openIn, pagesOf, signatureBoxesIn, unseenIn, widthsOf } from "./rules";
 import { SignBox } from "./SignBox";
 import { type Stored, useEFormSaves } from "./saves";
 import { Unseen } from "./Unseen";
@@ -125,11 +127,21 @@ export function EFormFill({
   const isUnseen = pages.some(({ rows }) =>
     rows.some((row) => row.some(({ FieldType, ValueLabel }) => FieldType === "Label" && hasMore(ValueLabel))),
   );
+  const isSignedIn = (key: string) => ["new", "stored"].includes(boxOf(opened, draft, key));
   const faults = faultsIn(fields, answers, {
     hidden,
-    isSigned: (key) => ["new", "stored"].includes(boxOf(opened, draft, key)),
+    isSigned: isSignedIn,
     hasNoMedication: draft.hasNoMedication,
   });
+  const boxes = signatureBoxesIn(fields, { hidden, isSigned: isSignedIn });
+  /** Where the patient is to sign, and nobody has for them. */
+  const emptyBox = patientsEmptyBox(boxes);
+  const unsigned = boxes.find(({ key }) => key === emptyBox);
+  const isConsent = opened.form.FormType === "Consent";
+  const mayLeaveOpen = async (does: string): Promise<boolean> => {
+    const open = openQuestion(isConsent ? openIn(fields, answers, hidden) : [], does);
+    return open === null || (await question(open));
+  };
   const told = isTold ? faults : [];
   const paging = usePaging(pages, prefix);
 
@@ -211,6 +223,8 @@ export function EFormFill({
     setTold(faults.length > 0);
     const [first] = faults;
     if (first) return paging.lead(first);
+    // Nobody is asked while it is still being prepared, but as it is signed.
+    if ([...draft.signing.values()].some((strokes) => strokes.length > 0) && !(await mayLeaveOpen("Save"))) return;
     const stored = await saves.save(opened, draft);
     if (stored) close(stored);
   };
@@ -237,6 +251,7 @@ export function EFormFill({
     saves.say(null);
     setHalfDone(false);
     if (wrong.size > 0) return saves.say("Please fix data entry errors first.");
+    if (!(await mayLeaveOpen("Hand over"))) return;
     if (isNew || unsaved) {
       const stored = await saves.save(opened, draft, { isRequiredSkipped: true });
       if (!stored) return;
@@ -254,8 +269,10 @@ export function EFormFill({
     }
     setHand("here");
   };
+  const givenAs = useRef(givenBack(null, ""));
   const giveIn = async () => {
     if (isBusy || EFormNum === null) return;
+    givenAs.current = givenBack(emptyBox, boxWords(boxes));
     const stored = saves.isOpen
       ? await saves.retry()
       : await saves.giveIn({ ...opened, EFormNum }, draft, timeAt(now.day, now.minutes));
@@ -268,7 +285,7 @@ export function EFormFill({
   const wasGiven = hand === "given";
   const onBack = useCallback(() => {
     setHand(null);
-    if (wasGiven) tell({ kind: "done", text: "The patient has filled it in, and it is saved." });
+    if (wasGiven) tell(givenAs.current);
     else setHalfDone(isLeft.current);
   }, [wasGiven, tell]);
 
@@ -315,6 +332,9 @@ export function EFormFill({
           </>
         }
       >
+        {!isNew && (isConsent || opened.head.DateTimeSubmitted) && (
+          <Signatures empty={emptyBox} boxes={boxWords(boxes)} />
+        )}
         <Link to={list} className={styles.back}>
           ‹ Forms
         </Link>
@@ -472,6 +492,7 @@ export function EFormFill({
             onNoMedication={noMedication}
             onAnswer={answer}
             onDone={() => void giveIn()}
+            unsigned={unsigned ? { key: unsigned.key, page: unsigned.page, text: "" } : null}
           />
         </InHand>
       )}

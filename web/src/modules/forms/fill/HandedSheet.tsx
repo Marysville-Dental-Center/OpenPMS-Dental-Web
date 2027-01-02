@@ -3,13 +3,13 @@
 import type { ReactNode } from "react";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
-import { Dialog } from "../../../ui/Dialog";
 import type { Opened } from "./draft";
 import styles from "./Fill.module.css";
 import type { Field, Paper } from "./paper";
 import { SheetPaper } from "./SheetPaper";
 import type { Message } from "./saves";
 import { notForPatient, SeenProvider, useSeen } from "./seen";
+import { AskToSign } from "./Unsigned";
 
 /** Before the names of its fields, as the staff's page below has the same ones. */
 export const handedPrefix = "handed";
@@ -81,22 +81,7 @@ export function HandedSheet({
             Done
           </Button>
         </div>
-        {unsigned && (
-          <Dialog
-            title="You haven't signed yet"
-            onClose={unsigned.onSign}
-            buttons={
-              <>
-                <Button onPress={unsigned.onGiveBack}>Give it back unsigned</Button>
-                <Button isFirst onPress={unsigned.onSign}>
-                  Sign
-                </Button>
-              </>
-            }
-          >
-            Please sign in the box. If you don't want to sign, you can give it back as it is.
-          </Dialog>
-        )}
+        {unsigned && <AskToSign {...unsigned} />}
       </div>
     </SeenProvider>
   );

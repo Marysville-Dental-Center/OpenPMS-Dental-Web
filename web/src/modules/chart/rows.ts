@@ -296,7 +296,11 @@ export function lineOf(row: Row, context: Context): Line {
     line.description = `Chart Letter${Description?.trim() ? ` - ${Description}` : ""}${state}`;
   } else {
     const form = row.Sheet ?? row.EForm;
-    line.description = `${whose}${form?.Description ?? ""}${row.Sheet?.IsDeleted ? " (deleted)" : ""}`;
+    // Of a consent the answer says by leaving the signature out that no box is signed, and not whose boxes are when it is some of them: the form itself
+    // tells that. Other forms may have no place for a signature, which the answer doesn't tell.
+    const signed = { Yes: "", Partly: " (partly signed)", None: " (not signed)" }[row.Signed ?? "None"];
+    const state = row.Sheet?.IsDeleted ? " (deleted)" : row.Sheet?.SheetType === "Consent" ? signed : "";
+    line.description = `${whose}${form?.Description ?? ""}${state}`;
   }
   if (row.ObjectType === "Sheet" || row.ObjectType === "EForm" || row.ObjectType === "ChartLetter") {
     line.dateTP = shortDate(row.Date);
