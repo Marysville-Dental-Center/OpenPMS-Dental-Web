@@ -369,6 +369,14 @@ const overrides: readonly { value: Schemas["YN"]; text: string }[] = [
   { value: "No", text: "No" },
 ];
 
+// What each choice does, in the words that the Windows app shows over the field.
+const exclusionsHelp =
+  "Practice Default follows the exclusions setting in Preferences, Family Insurance. Do Nothing applies the plan's normal fee and write-off. Use Standard Provider Fee bills the full standard fee with no write-off.";
+const annualMaxHelp =
+  "Yes bills the full standard provider fee with no write-off once the annual max is reached. No keeps the normal fee and write-off. Default follows the annual max setting in Preferences, Family Insurance.";
+const limitHelp =
+  "Yes bills the full standard provider fee with no write-off once an age or frequency limit is reached. No keeps the normal fee and write-off. Default follows the age and frequency setting in Preferences, Family Insurance.";
+
 export function OtherInfoCard({ form }: { form: PlanForm }) {
   const { lists } = form;
   const { Plan, set, readOnly, check } = useFieldsOf(form);
@@ -382,7 +390,10 @@ export function OtherInfoCard({ form }: { form: PlanForm }) {
           check("UseAltCode", "Use Alternate Code (for some Medicaid plans)")}
         {check("CodeSubstNone", "Don't Substitute Codes (e.g. posterior composites)")}
         {Plan.PlanType === "p" && check("HasPpoSubstWriteoffs", "PPO substitution calculate writeoffs")}
-        {check("ClaimsUseUCR", "Claims show standard fee, not billed fee (does not affect billed amt)")}
+        <div>
+          {check("ClaimsUseUCR", "Claims show standard fee, not billed fee (does not affect billed amt)")}
+          <p className={styles.quiet}>Claims for this plan show the standard provider fee instead of the billed fee.</p>
+        </div>
         {check("ShowBaseUnits", "Claims show base units")}
         {check("IsHidden", "Hidden")}
       </div>
@@ -439,6 +450,7 @@ export function OtherInfoCard({ form }: { form: PlanForm }) {
         />
         <ChoiceField
           label="Exclusions"
+          hint={exclusionsHelp}
           readOnly={readOnly}
           value={Plan.ExclusionFeeRule}
           choices={exclusions}
@@ -449,6 +461,7 @@ export function OtherInfoCard({ form }: { form: PlanForm }) {
       <Fields>
         <ChoiceField
           label="Annual Max"
+          hint={annualMaxHelp}
           readOnly={readOnly}
           value={Plan.InsPlansZeroWriteOffsOnAnnualMaxOverride}
           choices={overrides}
@@ -456,6 +469,7 @@ export function OtherInfoCard({ form }: { form: PlanForm }) {
         />
         <ChoiceField
           label="Age or Frequency Limit"
+          hint={limitHelp}
           readOnly={readOnly}
           value={Plan.InsPlansZeroWriteOffsOnFreqOrAgingOverride}
           choices={overrides}

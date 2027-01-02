@@ -25,7 +25,7 @@ At the left the sections, in the middle the chosen one, at the right the patient
 | Plan | The plan's ID, employer, type, group, note, and the Trojan ID where the practice uses Trojan; the carrier with its electronic ID and address |
 | Benefits | See below; they take the place of the patient's cards too |
 | Fee schedules | The plan's own, co-pays or fixed benefits, out of network or Blue Book, amounts per visit |
-| Other Ins Info | How claims are made: form, COB rule, filing code, exclusions, write-offs |
+| Other Ins Info | How claims are made: form, COB rule, filing code, exclusions, write-offs; what each choice does stands below |
 | Ortho | Only when the practice uses it (`OrthoEnabled`) |
 | Subst Codes | The codes that are paid as a cheaper one. What the practice has for every plan stands there too; a change of it is this plan's own from then on |
 | Subscribers | Who else is on the plan |
@@ -69,7 +69,7 @@ benefit from the list and writes into it, and an emptied box takes it away.
 | Categories | The percentage of each, and the months to wait. **Quick %** sets one percentage for several |
 | Amounts | Yearly maximum and deductibles, for one person and the family; orthodontics |
 | Frequencies, Age Limits | A line for each code group that the practice shows there, and for each that is entered. A line without a number is none |
-| Other Benefits | What has no box, as rows. A double click or Enter opens one beside the list with everything it can say; it goes into the plan with OK, and is stored with Save |
+| Other Benefits | What has no box, as rows. A double click or Enter opens one beside the list with everything it can say; it goes into the plan with OK, and is stored with Save. Below the fields one line says in words what is typed (`benefit-line.ts`). **Delete all**, under `...`, asks and takes away what the list shows; it is gone with Save |
 
 The benefit notes that an import leaves stand below. Without one, a note of another subscriber can be looked up and read.
 
@@ -112,6 +112,7 @@ Without "Insurance Plan Edit" the plan can be read, and the patient's part and t
 | --- | --- |
 | Trojan and IAP import | They read files and programs of the computer, which a browser can't |
 | The fields for Canada | With the Canadian claims, phase 7 |
+| What the estimate does today with a limit whose yearly maximum is not decided ("Today it counts toward the yearly maximum.") | The API doesn't say it, and the page doesn't work it out itself, as the estimate has its rules in one place |
 | A starting month of the benefit year together with yearly benefits of both kinds | The save puts all yearly benefits into the plan's year, so the mixture can't come up |
 
 ## Where it does something else

@@ -994,6 +994,9 @@ test("a new limit on a part of the work is stored as counting toward the yearly 
   fireEvent.click(await screen.findByRole("option", { name: /^Crowns/ }));
   const choice = (await field("Yearly maximum")) as unknown as HTMLSelectElement;
   expect(choice.selectedOptions[0]?.textContent).toBe("Counts toward the yearly maximum");
+  expect(
+    screen.getByText(/^Limitation: \$900\.00, .*Category: Crowns, counts toward the yearly maximum$/),
+  ).toBeTruthy();
   await press("OK");
   fireEvent.doubleClick(await screen.findByText("$700.00"));
   await type("Amount", "750");
@@ -1002,6 +1005,26 @@ test("a new limit on a part of the work is stored as counting toward the yearly 
   const { Benefits } = (await saved()).body as { Benefits: { MonetaryAmt: number; YearlyMaximum?: string }[] };
   expect(Benefits.find((one) => one.MonetaryAmt === 900)?.YearlyMaximum).toBe("Counts");
   expect(Benefits.find((one) => one.MonetaryAmt === 750)?.YearlyMaximum).toBe("Undecided");
+});
+
+test("Delete all asks, and takes what the list shows; what stands in the boxes stays, and only Save stores it", async () => {
+  await openBenefits([max, crowns, exclusion, { ...exclusion, BenefitNum: 4, CovCatNum: 11 }]);
+  await more(/^More for Other Benefits/, "Delete all");
+  const dialog = within(await screen.findByRole("dialog"));
+  expect(dialog.getByText("Delete all benefits in list?")).toBeTruthy();
+  expect(dialog.getByRole("button", { name: "Cancel" }).hasAttribute("data-first")).toBe(true);
+  await answer("Cancel");
+  expect(screen.getAllByText("Exclusions")).toHaveLength(2);
+  await more(/^More for Other Benefits/, "Delete all");
+  await answer("Delete all");
+  expect(await screen.findByText("No other benefits.")).toBeTruthy();
+  expect(sent("POST /insplans/Save")).toEqual([]);
+  await press("More for Other Benefits");
+  const entry = await screen.findByRole("menuitem", { name: /^Delete all/ });
+  expect(entry.getAttribute("aria-disabled")).toBe("true");
+  await press("Save");
+  const { Benefits } = (await saved()).body as { Benefits: { BenefitNum: number }[] };
+  expect(Benefits.map((one) => one.BenefitNum)).toEqual([1, 2]);
 });
 
 test("the carrier has no version in the plan's: a colleague's phone number stays when one types another address", async () => {

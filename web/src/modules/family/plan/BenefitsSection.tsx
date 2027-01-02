@@ -10,6 +10,7 @@ import { useAsk } from "../../../ui/Dialog";
 import { CheckField, ChoiceField, TextField } from "../../../ui/Field";
 import type { Column } from "../../../ui/grid/arrange";
 import { Grid } from "../../../ui/grid/Grid";
+import { MenuButton } from "../../../ui/Menu";
 import { MoneyField } from "../../../ui/MoneyField";
 import { toDollars } from "../../../ui/money";
 import { PickField } from "../../../ui/PickField";
@@ -103,6 +104,17 @@ export function BenefitsSection({ form, readOnly }: Given) {
     changeBenefits((all) => put(all, placeOf(one, all), null));
     close();
   };
+  /** All that the list shows. What stands in the boxes, and what it doesn't show, stays. */
+  const deleteAll = async () => {
+    const question = {
+      title: "Delete all benefits in list?",
+      text: "They are gone for good once the plan is saved.",
+      yes: "Delete all",
+    };
+    if (!(await ask({ ...question, isDanger: true }))) return;
+    changeBenefits((all) => rows.reduce((left, { benefit }) => put(left, placeOf(benefit, left), null), all));
+    close();
+  };
   /** Beside the list. `null`: a new one. */
   const openBenefit = (one: Benefit | null) =>
     void open(
@@ -180,9 +192,25 @@ export function BenefitsSection({ form, readOnly }: Given) {
         isFlush
         actions={
           !readOnly && (
-            <Button icon="add" onPress={() => openBenefit(null)}>
-              Add
-            </Button>
+            <>
+              <Button icon="add" onPress={() => openBenefit(null)}>
+                Add
+              </Button>
+              <MenuButton
+                icon="more"
+                iconOnly
+                entries={[
+                  {
+                    text: "Delete all",
+                    isDanger: true,
+                    ...(rows.length === 0 && { why: "No benefits in the list." }),
+                    onSelect: () => void deleteAll(),
+                  },
+                ]}
+              >
+                {`More for ${isAll ? "Benefits" : "Other Benefits"}`}
+              </MenuButton>
+            </>
           )
         }
       >

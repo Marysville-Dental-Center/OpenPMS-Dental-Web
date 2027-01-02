@@ -14,9 +14,11 @@ import { toCents, toDollars } from "../../../ui/money";
 import { Panel } from "../../../ui/Panel";
 import { PickField } from "../../../ui/PickField";
 import type { Numbering } from "../../../ui/tooth-chart/teeth";
+import { benefitLine } from "./benefit-line";
 import { benefitFault, canHaveTeeth, finished, isLimitOfItsOwn, readTeeth, yearlyOfNew } from "./benefits";
 import type { Benefit } from "./draft";
 import { NumberField } from "./NumberField";
+import styles from "./Plan.module.css";
 import type { PlanLists } from "./usePlan";
 
 const plain = <T extends string>(...values: readonly T[]) =>
@@ -128,6 +130,17 @@ export function EditBenefit({
     };
     if (!isUnsaved || (await ask(question))) onCancel();
   };
+  // What can't be read isn't said. The mark is there only where it will be kept.
+  const said = finished(
+    {
+      ...now,
+      ...(wrong.has("Percent") && { Percent: null }),
+      ...(wrong.has("Amount") && { MonetaryAmt: null }),
+      ...(wrong.has("Quantity") && { Quantity: 0 }),
+      YearlyMaximum: yearly,
+    },
+    lists,
+  );
   // Of the three only one can be chosen: the other two go.
   const subject = { CovCatNum: null, CodeNum: null, CodeGroupNum: null };
   return (
@@ -269,12 +282,16 @@ export function EditBenefit({
         />
       )}
       {patient !== undefined && (
-        <CheckField
-          label={`Patient Override, for ${patient} alone`}
-          checked={now.IsPatientOwn ?? false}
-          onChange={(IsPatientOwn) => set({ IsPatientOwn })}
-        />
+        <div>
+          <CheckField
+            label={`Patient Override, for ${patient} alone`}
+            checked={now.IsPatientOwn ?? false}
+            onChange={(IsPatientOwn) => set({ IsPatientOwn })}
+          />
+          <p className={styles.quiet}>Rare. Usually if percentages are different for family members</p>
+        </div>
       )}
+      <p>{benefitLine(said, teeth, lists)}</p>
     </Panel>
   );
 }
