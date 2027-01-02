@@ -46,8 +46,8 @@ import { useDraft, useJob, useJobEnds, useTranscriber } from "./use";
 /** `children` gets what stands below it at the left: the buttons of the panel. */
 export interface WordsProps {
   JobNum: number;
-  /** Puts it into the note. Null: that note isn't open here. */
-  onInsert: ((insert: Insert) => void) | null;
+  /** Puts it into the note. Null: that note isn't open here. False: it was closed just now, and the text stays here. */
+  onInsert: ((insert: Insert) => boolean) | null;
   onClose: () => void;
   onAgain?: (() => void) | undefined;
   /** Of a list: what shows once it is written out. */
@@ -177,8 +177,7 @@ function Ready({
       }));
     if (!isSure) return;
     const DraftKind = show === "said" ? null : show === "summary" ? "Summary" : "Template";
-    onInsert({ JobNum: job.JobNum, DraftKind, text });
-    onClose();
+    if (onInsert({ JobNum: job.JobNum, DraftKind, text })) onClose();
   };
   const copy = async () => {
     await navigator.clipboard.writeText(text);

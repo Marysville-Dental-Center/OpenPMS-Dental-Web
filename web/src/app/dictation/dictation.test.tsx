@@ -182,10 +182,14 @@ function NoteInPanel() {
 const appointment = { AptNum: 801, PatNum: 912, AppointmentTypeNum: 3, AptStatus: "Scheduled", isToday: true };
 function Page() {
   const { panel, open, close } = useSidePanel();
+  const [isOpen, setOpen] = useState(true);
   return (
     <main>
       <h1>A page</h1>
-      <Note />
+      {isOpen && <Note />}
+      <button type="button" onClick={() => setOpen(!isOpen)}>
+        {isOpen ? "Close the note" : "Open it again"}
+      </button>
       <button type="button" onClick={() => void open(<DictationsPanel onClose={close} />)}>
         Dictations
       </button>
@@ -272,6 +276,57 @@ test("one speaks, reads the text, adds it, and when the note is saved the dictat
   expect(sent("/speech/jobs/77/Accept")).toEqual([]);
   press("Save the note");
   await waitFor(() => expect(sent("/speech/jobs/77/Accept")[0]?.body).toEqual({ DraftKind: null }));
+});
+
+/** Nothing of it went anywhere: it is in the panel, which says why, and can be copied. */
+const isStillThere = async (text: string) => {
+  await screen.findByText(/isn't open on this page/);
+  expect((screen.getByLabelText("Text") as HTMLTextAreaElement).value).toBe(text);
+  expect(screen.getByRole("button", { name: /^Add to Note/ }).getAttribute("aria-disabled")).toBe("true");
+  expect(screen.getByRole("button", { name: "Copy Text" })).toBeTruthy();
+};
+
+test("a note that was closed while one dictated: the text stays in the panel, and goes into the note once it is open again", async () => {
+  await start();
+  await isReady();
+  press("Dictate");
+  await waitFor(() => expect(microphone.isOn).toBe(true));
+  speak();
+  replies["GET /speech/jobs/77"] = jobOf();
+  press("Stop and Send");
+  fireEvent.change(await screen.findByLabelText("Text"), { target: { value: "Filling 3 has opened." } });
+  press("Close the note");
+  await isStillThere("Filling 3 has opened.");
+  press("Open it again");
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: /^Add to Note/ }).getAttribute("aria-disabled")).toBe(null),
+  );
+  press("Add to Note");
+  await screen.findByText("The note: Exam. Filling 3 has opened.");
+  press("Save the note");
+  await waitFor(() => expect(sent("/speech/jobs/77/Accept")[0]?.body).toEqual({ DraftKind: null }));
+});
+
+test("a note that closes during the question about marked places: after Yes the text is still in the panel", async () => {
+  replies["GET /speech/jobs"] = { Items: [jobOf()] };
+  replies["GET /speech/jobs/77"] = jobOf();
+  replies["POST /speech/jobs/77/Drafts"] = {
+    Kind: "Summary",
+    Content: { Note: "", Questions: [], Sentences: [{ Text: "No pain.", Verified: false }] },
+  };
+  await start();
+  await isReady();
+  press("Dictations");
+  fireEvent.click(await screen.findByRole("button", { name: "Open" }));
+  fireEvent.click(await screen.findByRole("radio", { name: "Summary" }));
+  await waitFor(() => expect((screen.getByLabelText("Text") as HTMLTextAreaElement).value).toBe("No pain."));
+  press("Add to Note");
+  const question = within(await screen.findByRole("dialog"));
+  // As when a live change takes its row away.
+  fireEvent.click(screen.getByText("Close the note"));
+  fireEvent.click(question.getByRole("button", { name: "Add to Note" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBe(null));
+  await isStillThere("No pain.");
 });
 
 test("a note in a panel gives its place to the dictation, and is there again with all that was typed", async () => {

@@ -9,8 +9,8 @@ import { Panel } from "../../ui/Panel";
 import { useLists } from "../lists";
 import { useUnsaved } from "../panel";
 import styles from "./Dictation.module.css";
-import type { Insert, ListKind, Place } from "./jobs";
-import type { Review } from "./places";
+import { type Insert, type ListKind, type Place, placeKey } from "./jobs";
+import { type Review, useNoteAt } from "./places";
 import { Recorder } from "./Recorder";
 import { type Recording, recording as usual } from "./recording";
 import { useRecording } from "./Sign";
@@ -30,6 +30,7 @@ export interface DictationProps {
   patient: string;
   /** What stands in the note already. */
   note: string;
+  /** Of the note that asked. Where that is closed by then, the words go into the one that is open again, or stay here. */
   onInsert: (insert: Insert) => void;
   /** A list and no note: its kind, and the panel in which its lines are read. */
   list?: { kind: ListKind; review: Review } | undefined;
@@ -41,6 +42,7 @@ export function DictationPanel(props: DictationProps) {
   const { recording = usual, onClose } = props;
   const state = useRecording(recording);
   const [JobNum, setJobNum] = useState<number | null>(null);
+  const into = useNoteAt(placeKey(props.PatNum, props.place), props.onInsert);
   const isRunning = ["starting", "on", "paused", "ending"].includes(state.phase);
   // One that runs is thrown away when this closes, so it asks as for anything that isn't saved.
   useUnsaved(isRunning);
@@ -81,7 +83,13 @@ export function DictationPanel(props: DictationProps) {
     );
   if (JobNum !== null)
     return (
-      <Words JobNum={JobNum} onInsert={props.onInsert} onClose={onClose} onAgain={begin} review={props.list?.review}>
+      <Words
+        JobNum={JobNum}
+        onInsert={into?.insert ?? null}
+        onClose={onClose}
+        onAgain={begin}
+        review={props.list?.review}
+      >
         {({ body, buttons }) => (
           <Panel title={title} about={`${props.patient}, ${props.where}`} onClose={onClose} buttons={buttons}>
             {body}

@@ -134,8 +134,7 @@ function Ready({
   const why = sections ? (whyNotAdd(sections) ?? undefined) : "There is no note yet.";
   const add = () => {
     if (!text || !note) return;
-    note.insert({ JobNum: job.JobNum, DraftKind: "AmbientNote", text });
-    onClose();
+    if (note.insert({ JobNum: job.JobNum, DraftKind: "AmbientNote", text })) onClose();
   };
   const copy = async () => {
     await navigator.clipboard.writeText(text ?? "");
