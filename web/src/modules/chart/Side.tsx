@@ -16,7 +16,6 @@ import styles from "./Chart.module.css";
 import { type Fact, placeOfField, type Summary, summaryOf } from "./info";
 import { type Live, useNow } from "./live";
 import { useTreatmentNote } from "./note/TreatmentNotePanel";
-import { useRoom } from "./useRoom";
 import { WholeText } from "./WholeText";
 
 const EditNote = ({ live }: { live: Live }) => (
@@ -33,32 +32,10 @@ const useOpenInfo = (live: Live) => {
   return () => void open(<InfoPanel live={live} />, { name: "patient info" });
 };
 
-/**
- * What warns somebody is never cut off: it stands there whole, or a red button says how many there are and opens them. `fits`: whether it has
- * room, as `useRoom` has measured it.
- */
-function Alerts({ alerts, fits, onOpen }: { alerts: Summary["alerts"]; fits: boolean; onOpen: () => void }) {
-  if (!fits)
-    return (
-      <Button kind="danger" icon="warning" onPress={onOpen}>
-        {alerts.length === 1 ? "1 alert" : `${alerts.length} alerts`}
-      </Button>
-    );
-  return alerts.map(({ name, text }) => (
-    <p key={`${name} ${text}`} data-alert="">
-      {name && <span className={styles.quiet}>{name}</span>}
-      <strong className={styles.alert}>{text}</strong>
-    </p>
-  ));
-}
-
-/** Beside the teeth. The treatment note gives way to what warns. */
+/** Beside the teeth. What warns stands above it, in the patient's header. */
 export function Side({ note, facts, live }: { note: string; facts: readonly Fact[] | null; live: Live }) {
   const summary = useMemo(() => summaryOf(facts ?? []), [facts]);
   const openInfo = useOpenInfo(live);
-  const isAny = summary.alerts.length > 0;
-  /** 1: without what only counts. 2: the alerts as a number. */
-  const { step, box } = useRoom(isAny ? 2 : 0, JSON.stringify(summary));
   return (
     <div className={styles.side}>
       <Card title="Treatment Note" actions={<EditNote live={live} />}>
@@ -70,10 +47,9 @@ export function Side({ note, facts, live }: { note: string; facts: readonly Fact
       </Card>
       {facts && (
         <Card title="Patient Info" actions={<Button onPress={openInfo}>Show all</Button>}>
-          <div ref={box} className={styles.summary}>
-            {isAny && <Alerts alerts={summary.alerts} fits={step < 2} onOpen={openInfo} />}
-            {step !== 1 && summary.rest.length > 0 && <p className={styles.quiet}>{restOf(summary)}</p>}
-            {!isAny && summary.rest.length === 0 && <p className={styles.quiet}>Nothing special.</p>}
+          <div className={styles.summary}>
+            {summary.rest.length > 0 && <p className={styles.quiet}>{restOf(summary)}</p>}
+            {!summary.isWarning && summary.rest.length === 0 && <p className={styles.quiet}>Nothing special.</p>}
           </div>
         </Card>
       )}
@@ -81,7 +57,7 @@ export function Side({ note, facts, live }: { note: string; facts: readonly Fact
   );
 }
 
-/** In the head of the page, where the cards beside the teeth have no room: what warns, in as many lines as it takes, and two buttons. */
+/** In the head of the page, where the cards beside the teeth have no room: their two buttons. */
 export function SideLine({
   facts,
   live,
@@ -92,19 +68,14 @@ export function SideLine({
   /** The list has the whole page, and the cards are away at any width. */
   isAlone: boolean;
 }) {
-  const { alerts } = useMemo(() => summaryOf(facts ?? []), [facts]);
   const openInfo = useOpenInfo(live);
   const editNote = useTreatmentNote(live);
-  /** 0: beside the title. 1: below it, over the whole width. 2: as a number. */
-  const { step, box } = useRoom(2, JSON.stringify(alerts));
   return (
     <section
       className={`${styles.sideLine} ${isAlone ? styles.alone : ""}`}
       aria-label="Treatment Note and Patient Info"
     >
-      <div ref={box} className={`${styles.alerts} ${step === 1 ? styles.below : ""}`}>
-        {alerts.length > 0 && <Alerts alerts={alerts} fits={step < 2} onOpen={openInfo} />}
-      </div>
+      <span className={styles.space} />
       <Button onPress={editNote}>Treatment Note</Button>
       {facts && <Button onPress={openInfo}>Patient Info</Button>}
     </section>

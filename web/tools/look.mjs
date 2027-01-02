@@ -382,14 +382,14 @@ async function check(page, name) {
 }
 
 /**
- * The header of a patient on a phone, for two with long alerts: a warning has the room to be read, or a red button says how many there are.
+ * The header of a patient on a phone, for two with long alerts: a warning has the room to be read.
  * The pages themselves are made for a tablet and more.
  */
 async function onPhone(page) {
   await page.size(390, 844);
   for (const number of [904, 905, 912]) {
     await page.send("Page.navigate", { url: `${site}/patients/${number}/account` });
-    await page.until(`document.querySelector("[data-alert], section[aria-label=Patient] button[class*=danger]")`);
+    await page.until(`document.querySelector("[data-alert]")`);
     await sleep(500);
     const name = `patient ${number} on a phone`;
     for (const words of await page.run(cutAlerts)) faults.push(`${name}: an alert is cut off: ${words}`);
@@ -411,7 +411,7 @@ async function onPhone(page) {
 
 /**
  * The header of a patient with many alerts on each of their pages, at every width, and with letters twice as large: each alert stands there, and
- * whole. The Chart itself has them beside the teeth.
+ * whole.
  */
 async function inHeaders(page) {
   const pages = new Set(
@@ -420,7 +420,6 @@ async function inHeaders(page) {
   const inHeader = `[...document.querySelectorAll("section[aria-label=Patient] [data-alert]")].map((one) => one.textContent).join()`;
   let all = "";
   for (const address of ["/patients/905/account", ...pages]) {
-    if (address.endsWith("/chart")) continue;
     await page.size(1280, 900);
     await page.send("Page.navigate", { url: site + address });
     if (!(await page.until(`location.pathname === "${address}" && ${inHeader}`))) continue;

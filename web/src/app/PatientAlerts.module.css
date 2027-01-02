@@ -39,6 +39,13 @@
   overflow-y: auto;
 }
 
+/* A phone: whole up to where a few lines of the page are left, which is enough to scroll it. Then the first line of each stays. */
+@media (max-width: 34rem) {
+  .alerts:not([data-place="beside"]) .box {
+    max-height: max(40dvh, 100dvh - 24rem);
+  }
+}
+
 .box p {
   max-width: 100%;
   overflow-wrap: anywhere;
@@ -71,4 +78,21 @@
   .alerts:not(.small) .box {
     flex-basis: 100%;
   }
+}
+
+/* While the page is scrolled: a line for each, and beside them the button that shows them whole */
+.alerts.folded:is(.small, :not(.small)) {
+  flex-wrap: nowrap;
+}
+
+.alerts.folded:is(.small, :not(.small)) .box {
+  flex: 1 1 0;
+  flex-direction: column;
+  flex-wrap: nowrap;
+}
+
+.alerts.folded .box p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

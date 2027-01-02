@@ -271,10 +271,10 @@ export function placeOfField(field: string): InfoPlace | null {
   return field === "Broken Appts" ? null : "patient";
 }
 
-/** What stands in the Chart without asking: what one must not overlook, and in a few words what else there is. */
+/** What stands in the Chart without asking, in a few words. */
 export interface Summary {
-  /** In red. */
-  alerts: readonly { name: string; text: string }[];
+  /** There is something that one must not overlook. It stands in the patient's header. */
+  isWarning: boolean;
   rest: readonly string[];
 }
 
@@ -285,14 +285,7 @@ export function summaryOf(facts: readonly Fact[]): Summary {
   const fields = [...new Set(facts.map(({ field }) => field))].map(
     (field) => [field, facts.filter((fact) => fact.field === field)] as const,
   );
-  const alerts = fields.flatMap(([field, all]) => {
-    if (field === "Allergies") {
-      // As in the patient's header: what was typed stands with it, and is all there is to read of one that is called "Other".
-      const names = all.slice(1).map(({ name, value }) => (value.trim() ? `${name} (${value.trim()})` : name));
-      return names.length > 0 ? [{ name: "", text: `${all[0]?.name ?? field}: ${names.join(", ")}` }] : [];
-    }
-    return all.filter(({ isAlert, value }) => isAlert && value).map(({ name, value }) => ({ name, text: value }));
-  });
+  const isWarning = facts.some(({ isAlert, isAlertName, value }) => isAlertName || (isAlert && value));
   const rest = fields.flatMap(([field, all]) => {
     const [{ name, value } = { name: "", value: "" }] = all;
     if (lists.has(field)) return all.length > 1 ? [`${name} ${all.length - 1}`] : [];
@@ -301,7 +294,7 @@ export function summaryOf(facts: readonly Fact[]): Summary {
     // Long texts: that they are there.
     return ["Medical Summary", "Service Notes", "Pat Restrictions"].includes(field) ? [name] : [];
   });
-  return { alerts, rest };
+  return { isWarning, rest };
 }
 
 function medicationOf(

@@ -283,7 +283,7 @@ test("columns to choose from: those for clinics only where there are clinics", (
   expect(offered("1")).toContain("Attachment");
 });
 
-test("in short: what one must not overlook, then how much else there is; never more than is there", () => {
+test("in short: whether something warns, and how much else there is; never more than is there", () => {
   const facts = (field: string, ...all: Partial<Fact>[]): Fact[] =>
     all.map((one, at) => ({ key: `${field} ${at}`, field, name: field, value: "", ...one }));
   expect(
@@ -299,17 +299,11 @@ test("in short: what one must not overlook, then how much else there is; never m
       ...facts("Allergies", {}, { name: "Pollen", isAlertName: true }, { name: "Pills", isAlertName: true }),
     ]),
   ).toEqual({
-    alerts: [
-      { name: "", text: "Premedicate" },
-      { name: "Med Urgent", text: "Sits up slowly" },
-      { name: "", text: "Allergies: Pollen, Pills" },
-    ],
+    isWarning: true,
     rest: ["Insurance Sample PPO", "Problems 1", "Service Notes"],
   });
-  expect(summaryOf(facts("Med Urgent", { value: "", isAlert: true }))).toEqual({ alerts: [], rest: [] });
-  // "Other" alone would say nothing.
-  const own = facts("Allergies", {}, { name: "Other", value: " Kiwi, the green one " }, { name: "Pollen", value: " " });
-  expect(summaryOf(own).alerts).toEqual([{ name: "", text: "Allergies: Other (Kiwi, the green one), Pollen" }]);
+  expect(summaryOf(facts("Med Urgent", { value: "", isAlert: true }))).toEqual({ isWarning: false, rest: [] });
+  expect(summaryOf(facts("Allergies", {}, { name: "Pollen", isAlertName: true })).isWarning).toBe(true);
 });
 
 test("a priority goes to each plan with its own procedures, and a lab fee is marked with its procedure", () => {

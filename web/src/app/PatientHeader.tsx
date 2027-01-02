@@ -92,8 +92,7 @@ export function PatientHeader({
           </p>
           {!isShort && <PatientAlerts PatNum={PatNum} isSmall={false} />}
         </div>
-        {/* The Chart has them beside the teeth. */}
-        {isSmall && !isPhone && place?.id !== "chart" && <PatientAlerts PatNum={PatNum} isSmall />}
+        {isSmall && !isPhone && <PatientAlerts PatNum={PatNum} isSmall />}
         <div className={styles.actions}>
           {!follows && (
             <Button kind="subtle" icon="pinOff" onPress={() => setFollows(true)}>
@@ -165,7 +164,7 @@ export function PatientHeader({
         </div>
       </div>
       {/* In a line of their own: beside the name there is no room for a warning. */}
-      {isPhone && place?.id !== "chart" && <PatientAlerts PatNum={PatNum} isSmall={false} />}
+      {isPhone && <PatientAlerts PatNum={PatNum} isSmall={false} />}
       <Tabs
         label="Patient's pages"
         tabs={patientTabs.map(({ name, place: id, icon }) => ({

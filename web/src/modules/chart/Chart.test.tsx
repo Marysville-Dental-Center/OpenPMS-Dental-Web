@@ -48,9 +48,12 @@ type Answers = (
   number: number,
 ) => Chart | { status: number; code: string; Permissions?: string[] };
 let chart: Answers;
+let health: object | undefined;
 let stream: EventTarget | undefined;
 const asked: { method: string; path: string; query: URLSearchParams; isBackground: boolean }[] = [];
-const charts = () => asked.filter(({ path }) => path.startsWith("/api/v1/chartmodules/"));
+// The header reads the alerts by themselves.
+const charts = () =>
+  asked.filter(({ path }) => path.startsWith("/api/v1/chartmodules/") && !path.endsWith("/HealthHistory"));
 
 async function serve(address: string, { method = "GET", headers }: { method?: string; headers: Headers }) {
   const { pathname: path, searchParams: query } = new URL(address, "http://localhost");
@@ -64,7 +67,9 @@ async function serve(address: string, { method = "GET", headers }: { method?: st
   if (path === "/api/v1/referencedata") return say(200, makeReference({ ChartViews }));
   if (path === "/api/v1/patients/Search") return say(200, { Items: [], HasMore: false, ServerDateTime: "" });
   if (path === "/api/v1/capabilities") return say(200, { TimeZone: "America/Los_Angeles" });
-  if (path === "/api/v1/auth/me") return say(200, { UserNum: 1, UserName: "Front Desk", Permissions: [] });
+  if (path === "/api/v1/auth/me")
+    return say(200, { UserNum: 1, UserName: "Front Desk", Permissions: [{ PermType: "ChartModule" }] });
+  if (path.endsWith("/HealthHistory")) return health ? say(200, health) : say(204);
   const number = /chartmodules\/(\d+)/.exec(path)?.[1];
   if (!number) return say(204);
   const answer = chart(query, Number(number));
@@ -75,6 +80,7 @@ async function serve(address: string, { method = "GET", headers }: { method?: st
 
 beforeEach(() => {
   asked.length = 0;
+  health = undefined;
   chart = () => makeChart({ ProgressNotes: [done, planned, group, call] });
   vi.stubGlobal("fetch", serve);
   vi.stubGlobal(
@@ -276,20 +282,25 @@ test("who leaves the Chart and comes back opens it again; the older rows and ano
   expect(openings()).toHaveLength(2);
 });
 
-test("alerts stand there whole; where they have no room, a red button says how many and opens them", async () => {
+test("on the Chart each alert's words stand in the patient's header, and never a number in their place", async () => {
   const MedUrgNote = "Made-up alert that must not be overlooked";
-  const answer = makeChart({ ProgressNotes: [done] });
-  const Members = answer.Family.Members.map((one) => ({ ...one, MedUrgNote, Premed: true }));
-  chart = () => ({ ...answer, Family: { ...answer.Family, Members } });
+  const Allergies = [
+    { Allergy: { AllergyNum: 1, Reaction: "Swelling", StatusIsActive: true }, AllergyDef: { Description: "Pollen" } },
+    { Allergy: { AllergyNum: 2, Reaction: "", StatusIsActive: true }, AllergyDef: { Description: "Kiwi" } },
+  ];
+  health = { PatNum, Premed: true, MedUrgNote, Medical: "", Allergies, Problems: [], Medications: [] };
+  const words = () =>
+    [...document.querySelectorAll("section[aria-label=Patient] [data-alert] strong")].map((one) => one.textContent);
+  const all = ["Premedicate", MedUrgNote, "Pollen (Swelling), Kiwi"];
   await start();
-  const alerts = () => [...document.querySelectorAll("[data-alert] strong")].map((one) => one.textContent);
-  expect(alerts()).toContain(MedUrgNote);
+  await waitFor(() => expect(words()).toEqual(all));
   cleanup();
   // A box in which nothing has room.
   const height = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(10_000);
+  const width = vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(10_000);
   await start();
-  expect(alerts()).toEqual([]);
-  fireEvent.click(screen.getAllByRole("button", { name: "2 alerts" })[0] as HTMLElement);
-  expect((await screen.findByRole("complementary", { name: "Patient Info" })).textContent).toContain(MedUrgNote);
+  await waitFor(() => expect(words()).toEqual(all));
+  expect(screen.queryByRole("button", { name: /^\d+ alerts?$/ })).toBeNull();
   height.mockRestore();
+  width.mockRestore();
 });

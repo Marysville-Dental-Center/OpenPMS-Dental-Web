@@ -626,7 +626,7 @@ Address `/patients/{PatNum}/chart`. **Large** makes the teeth large within this 
 |                          | [ 12 do fil                     ] [Enter]  | .................  |
 |                          | Tooth 12, DO: Sample filling, TreatPlan    +--------------------+
 |  <---- date slider --->  | TreatPlan | Complete | ExstCurProv | ...   | PATIENT INFO       |
-|  text below              | M O D B L B5 L5   Date      [Dx, priority] | alerts in red,     |
+|  text below              | M O D B L B5 L5   Date      [Dx, priority] | what else there is |
 |                          | categories | their buttons [Procedure List]| the rest in short  |
 +--------------------------+--------------------------------------------+--------------------+
 | Progress Notes | Treatment Plans    F1 Everything | F2 ...   [dates v] [boxes v] [search]  |
@@ -641,10 +641,10 @@ Address `/patients/{PatNum}/chart`. **Large** makes the teeth large within this 
 - **Teeth above, notes below, both in view.** The upper row has one height (at most 330 pixels at 1280 and more), whatever stands in it: the buttons scroll by
   themselves, and diagnosis, prognosis and priority stand behind a button until one of them is chosen. The list has the rest and scrolls, not the page. A button above
   it gives it the whole page. `npm run look` holds the height and that the list begins in view.
-- **Patient Info in short:** what warns in red, then how much else there is. **Show all** has every field that the practice has chosen, and the whole treatment note, in a
-  panel, with the way to Medical. Where there is less width, the alerts stand in the head of the page and two buttons open the rest.
-- **An alert is never cut off:** premedication, the urgent medical note and allergies stand there whole, in as many lines as it takes. The treatment note gives way first;
-  where even that isn't enough, a red button says how many alerts there are and opens them. `npm run look` measures it at every size, also beside a panel.
+- **What warns stands in the patient's header,** as on every page of a patient, whole and never as a number ([ui.md](../ui.md#the-frame)): premedication, the urgent medical note and allergies. The header
+  doesn't scroll away, so one has them in view at the teeth and at the notes. It costs the Chart their lines of height, and only for patients who have alerts.
+- **Patient Info in short:** in a few words what else there is. **Show all** has every field that the practice has chosen, and the whole treatment note, in a panel, with the way to Medical. Where there
+  is less width, two buttons in the head of the page open them.
 - **Filters stand above the list** and no longer in a tab: the views with their keys, dates and boxes as menus, the search. **Several at once...** in the menu of the
   boxes opens all of it in a panel, also the dates from and to. The chosen view and dates are in the address (numbers only), the search is not.
 - **Treatment Plans** is a switch above the list, in place of a box in Enter Treatment. Where "Is TP View" is off for a view it isn't shown.
@@ -689,7 +689,7 @@ A comma with a space goes on to the next tooth, so that each can have its own su
 - Top: tooth chart over the whole width, tabs below it as a bar. Then the list with its most important columns (Date, Th, Surf, Description, Stat); the rest opens
   per row. Patient Info and treatment note are one line beside the title.
 - **The upper row keeps its height for a finger too.** What doesn't fit in the tabs scrolls by itself, so the teeth stay beside what one presses for them and the notes begin in view. Held across, the cards at the
-  side give their room to the tabs, and the alerts stand beside the title. They stay in view when one scrolls.
+  side give their room to the tabs.
 - **What was entered or set complete is said with its teeth, surfaces and name**, as the row itself can lie below: "Entered: #14 MOD White filling, three surfaces."
 - **A tooth is tapped and grows**; its surfaces are large fields around it. Buttons of 44 pixels. Marked rows with boxes.
 - Panels come from below. Signing takes the whole width.

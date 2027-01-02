@@ -191,6 +191,19 @@
   grid-area: panel;
 }
 
+/* A panel that lies over the page begins below what warns about the patient (useLongAlerts.ts) */
+@media (min-width: 52.01rem) and (max-width: 68.75rem) {
+  .shell > aside {
+    top: max(3.625rem, var(--alerts-end, 0px));
+  }
+}
+
+@media (max-width: 52rem) {
+  .shell > aside {
+    max-height: min(80vh, 100dvh - var(--alerts-end, 0px) - 0.25rem);
+  }
+}
+
 .keys {
   display: grid;
   gap: var(--space-1);

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { expectNoAxeFaults, giveSizes } from "../ui/testing";
 import { Frame } from "./Frame";
@@ -25,7 +25,11 @@ test("premedication, the urgent note and the allergies that still are", () => {
   expect(alertsOf(history)).toEqual([
     { name: "", text: "Premedicate" },
     { name: "Med Urgent", text: note },
-    { name: "Allergies", text: "Made-up pills (Rash), an allergy whose name is gone" },
+    {
+      name: "Allergies",
+      text: "Made-up pills (Rash), an allergy whose name is gone",
+      short: "Made-up pills, an allergy whose name is gone",
+    },
   ]);
   expect(alertsOf({ ...history, Premed: false, MedUrgNote: " ", Allergies: [] })).toEqual([]);
 });
@@ -95,6 +99,36 @@ test("they stand whole in the patient's header, with the popups; without room be
   await waitFor(() => expect(shown()).toHaveLength(3));
   await waitFor(() => expect(document.querySelector("[data-place]")?.getAttribute("data-place")).toBe("below"));
   expect(shown()).toHaveLength(3);
+});
+
+test("so long that the page has no room: once it is scrolled each keeps its first line, and a press or its top shows them whole", async () => {
+  const sizes = [
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(function (this: HTMLElement) {
+      return this.tagName === "MAIN" ? 5000 : 600;
+    }),
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(600),
+  ];
+  start();
+  await waitFor(() => expect(shown()).toHaveLength(3));
+  const main = screen.getByRole("main");
+  await waitFor(() => expect(main.querySelector("h1")).toBeTruthy());
+  const scrolled = (to: number) => {
+    main.scrollTop = to;
+    fireEvent.scroll(main);
+  };
+  const whole = () => screen.queryByRole("button", { name: "Show the alerts whole" });
+  expect(whole()).toBeNull();
+  scrolled(300);
+  expect(whole()).toBeTruthy();
+  // Each is still there, and no allergy lies behind the words about another one.
+  expect(shown()).toEqual(["Premedicate", note, "Made-up pills, an allergy whose name is gone"]);
+  fireEvent.click(whole() as HTMLElement);
+  expect(whole()).toBeNull();
+  scrolled(400);
+  expect(whole()).toBeTruthy();
+  scrolled(0);
+  expect(whole()).toBeNull();
+  for (const one of sizes) one.mockRestore();
 });
 
 test("what can't be read is said, and who may not see them is not asked", async () => {

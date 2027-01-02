@@ -87,7 +87,9 @@ The family and today's patients in Select Patient; saved lists; "In the Windows 
 - **Popups, restrictions and alerts** show as a bar under the patient, and as a question before the first thing one does where the practice
   set it so.
 - **A medical alert is never cut off,** at any size: premedication, the urgent medical note, allergies and problems that are marked so stand there whole. They take the lines that
-  they need and the header grows, with any letters and on any screen; the patient's age, phone number and the buttons give way first. Never "…" at the end of one, and no number in their place.
+  they need and the header grows, with any letters and on any screen; the patient's age, phone number and the buttons give way first. Never "…" at the end of one as a page opens, and no number in their place. The Chart
+  has them there too. On a phone they can need more than a third of the height: once the page below is scrolled, each keeps its first line, the allergies all their names, and a button or the top of the page shows them whole again. A panel that lies
+  over the page begins below them.
 - **Directions of a drug, a dose, a limit and an allergy's reaction are never cut off either,** in no list: the row gets a second line.
 
 ## Finding things

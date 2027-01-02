@@ -1,16 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What nobody may miss about a patient, on each of their pages: premedication, the urgent medical note, allergies, and the popups. It stands
-// there whole, at any width and size of letters: it takes the lines that it needs, and the header grows (docs/ui.md). It is never cut off.
+// there whole, at any width and size of letters: it takes the lines that it needs, and the header grows (docs/ui.md). It is never cut off, and never
+// a number. Where it is so long that a phone has no room for the page below, each keeps its first line while that page is scrolled.
 import { Button } from "../ui/Button";
 import { useApi } from "./data";
 import styles from "./PatientAlerts.module.css";
 import { useOpenPanel } from "./panels";
 import { useRights } from "./rights";
+import { useLongAlerts } from "./useLongAlerts";
 import { useRoom } from "./useRoom";
 
 export interface Alert {
   name: string;
   text: string;
+  /** For its one line while the page is scrolled: each allergy by its name, or the second one would be out of sight. */
+  short?: string;
 }
 
 type History = NonNullable<ReturnType<typeof useHistory>["data"]>["data"];
@@ -20,13 +24,14 @@ export function alertsOf({ Premed, MedUrgNote, Allergies }: History): readonly A
   const allergies = Allergies.filter(({ Allergy }) => Allergy.StatusIsActive !== false).map(
     ({ Allergy, AllergyDef }) => {
       const name = AllergyDef?.Description || "an allergy whose name is gone";
-      return Allergy.Reaction ? `${name} (${Allergy.Reaction})` : name;
+      return { name, whole: Allergy.Reaction ? `${name} (${Allergy.Reaction})` : name };
     },
   );
+  const joined = (part: "name" | "whole") => allergies.map((one) => one[part]).join(", ");
   return [
     ...(Premed ? [{ name: "", text: "Premedicate" }] : []),
     ...(MedUrgNote?.trim() ? [{ name: "Med Urgent", text: MedUrgNote.trim() }] : []),
-    ...(allergies.length > 0 ? [{ name: "Allergies", text: allergies.join(", ") }] : []),
+    ...(allergies.length > 0 ? [{ name: "Allergies", text: joined("whole"), short: joined("name") }] : []),
   ];
 }
 
@@ -50,9 +55,13 @@ export function PatientAlerts({ PatNum, isSmall }: { PatNum: number; isSmall: bo
   const alerts = read ? alertsOf(read) : [];
   // 1: there is no room beside the name for all of them in one line, so they have lines of their own below it.
   const { step, box } = useRoom(1, `${isSmall} ${JSON.stringify(alerts)}`);
+  const { isFolded, unfold } = useLongAlerts(box, alerts.length > 0);
   const place = !isSmall || alerts.length === 0 ? undefined : step === 0 ? "beside" : "below";
   return (
-    <div className={`${styles.alerts} ${isSmall ? styles.small : ""}`} data-place={place}>
+    <div
+      className={`${styles.alerts} ${isSmall ? styles.small : ""} ${isFolded ? styles.folded : ""}`}
+      data-place={place}
+    >
       <div ref={box} className={styles.box}>
         {isAllowed && !read && (error || !isPending) ? (
           <Button kind="danger" icon="warning" onPress={() => void refetch()}>
@@ -61,13 +70,18 @@ export function PatientAlerts({ PatNum, isSmall }: { PatNum: number; isSmall: bo
         ) : (
           isAllowed && !read && <span className={styles.quiet}>Reading the alerts</span>
         )}
-        {alerts.map(({ name, text }) => (
+        {alerts.map(({ name, text, short }) => (
           <p key={name} data-alert="">
             {name && <span className={styles.quiet}>{name}</span>}
-            <strong>{text}</strong>
+            <strong>{isFolded && short ? short : text}</strong>
           </p>
         ))}
       </div>
+      {isFolded && (
+        <Button kind="subtle" icon="down" iconOnly onPress={unfold}>
+          Show the alerts whole
+        </Button>
+      )}
       {count > 0 && (
         <Button kind="subtle" icon="popup" onPress={() => void openPanel("popups", { PatNum })}>
           {count === 1 ? "1 popup" : `${count} popups`}

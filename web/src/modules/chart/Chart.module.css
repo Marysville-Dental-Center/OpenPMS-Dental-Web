@@ -26,12 +26,6 @@
   padding: var(--space-1) 0 0;
 }
 
-/* Beside them the alerts give way, and not the buttons: these would need a second line, and the notes below would lose it. */
-.page > header:not(:has(.below)) > :last-child {
-  flex: none;
-  max-width: 100%;
-}
-
 /* Much has to be in view at once here, all day: a little smaller than elsewhere, but for a finger. */
 :global(:root:not([data-density="touch"])) :is(.page > header, .top, .listHead, .pictures) {
   --control: 1.9375rem;
@@ -50,21 +44,14 @@
   gap: 0.625rem;
 }
 
-/* For a finger there is more in it than fits, and it scrolls by itself: so the teeth stay beside what one presses for them, and the notes below are in view. */
+/* For a finger there is more in it than fits, and it scrolls by itself: so the teeth stay beside what one presses for them, and the notes below are in
+   view. Several lines of alerts in the patient's header (useLongAlerts.ts) take their height from it, and not from the notes. */
 :global(:root[data-density="touch"]) .top {
-  grid-template-rows: 24rem;
+  grid-template-rows: calc(24rem - clamp(0rem, var(--alerts-end, 0px) - 6.75rem, 4.5rem));
 }
 
 :global(:root[data-density="touch"]) .top > .work {
   overflow-y: auto;
-}
-
-/* What warns stays in view when the page is scrolled to the notes. */
-:global(:root[data-density="touch"]) .page > header:has(.alerts > *) {
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  background: var(--surface);
 }
 
 .top > section,
@@ -96,14 +83,14 @@
   min-height: 0;
 }
 
-/* What warns has the room it needs; the note gets what is left. */
-.side > :last-child {
+/* The note has the room that the few words leave. */
+.side > :first-child {
   flex: 1 1 auto;
+  min-height: 4.75rem;
 }
 
-.side > :first-child:not(:last-child) {
-  flex: 0 1000 auto;
-  min-height: 4.75rem;
+.side > :last-child:not(:first-child) {
+  flex: 0 0 auto;
 }
 
 /* A text that stands here whole, or not at all: then a button opens it. */
@@ -132,15 +119,10 @@
   overflow: hidden;
 }
 
-.summary p,
-.alerts p {
+.summary p {
   max-width: 100%;
   margin: 0;
   overflow-wrap: anywhere;
-}
-
-.summary p > * {
-  display: block;
 }
 
 /* In place of the cards at the side, where there is no room for them */
@@ -151,34 +133,6 @@
 /* Its parts stand in the head like the others. */
 .alone {
   display: contents;
-}
-
-/* Two lines beside the title, or five below it. What is longer becomes a number. */
-.alerts {
-  display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.125rem 0.875rem;
-  min-width: 0;
-  max-height: 2.75rem;
-  overflow: hidden;
-  line-height: 1.3;
-}
-
-.page > header:has(.below) {
-  flex-wrap: wrap;
-  padding-bottom: 0;
-}
-
-.alerts.below {
-  flex: 1 0 100%;
-  order: 1;
-  max-height: 6.75rem;
-}
-
-.alerts p > span {
-  margin-right: 0.3125rem;
 }
 
 /* As wide as the drawing may be for the height of the row */
