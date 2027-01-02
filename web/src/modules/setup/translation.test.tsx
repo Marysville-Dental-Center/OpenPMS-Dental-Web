@@ -62,6 +62,19 @@ test("a translation is typed in the list, and is gone when it is blank", async (
   expect(asked.some(({ name }) => name.startsWith("DELETE"))).toBe(false);
 });
 
+test("a translation that is made blank is deleted after a question", async () => {
+  const { asked } = openAt("/setup/translation?category=sheetDefs", { has: ["Setup"] });
+  await screen.findByRole("button", { name: /^Spanish \(United States\) of Signature: Firma/ });
+  const deletes = () => asked.filter(({ name }) => name.startsWith("DELETE"));
+  typeIn("Signature", "");
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Cancel" }));
+  await screen.findByText("It isn't deleted.");
+  expect(deletes()).toHaveLength(0);
+  fireEvent.blur(screen.getByRole("textbox", { name: /of Signature$/ }));
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete" }));
+  await waitFor(() => expect(deletes()).toHaveLength(1));
+});
+
 test("what nobody has translated is deleted after a question", async () => {
   const { last } = openAt("/setup/translation?category=Statements", { has: ["Setup"] });
   fireEvent.click(await screen.findByRole("button", { name: "Delete Unused" }));

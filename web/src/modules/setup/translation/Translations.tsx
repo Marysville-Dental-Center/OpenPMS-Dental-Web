@@ -66,6 +66,16 @@ export function Translations() {
   ): Promise<string | null> => {
     const next = { Translation: own?.Translation ?? "", Comments: own?.Comments ?? "", ...change };
     const isBlank = !next.Translation.trim() && !next.Comments.trim();
+    if (own && isBlank) {
+      const text = `"${word.English}" then has no translation in ${nameOf(culture)}.`;
+      const isSure = await ask({
+        title: "Delete this translation? It is blank.",
+        text,
+        yes: "Delete",
+        isCareful: true,
+      });
+      if (!isSure) return "It isn't deleted.";
+    }
     const fault = isBlank
       ? own
         ? await remove(own)
