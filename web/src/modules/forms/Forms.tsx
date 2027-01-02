@@ -11,7 +11,7 @@ import { useSidePanel } from "../../app/panel";
 import { troubleOf } from "../../app/problems";
 import { useRights } from "../../app/rights";
 import { useSave } from "../../app/saving";
-import { phone, useMedia } from "../../app/useMedia";
+import { phone, upright, useMedia } from "../../app/useMedia";
 import { Button } from "../../ui/Button";
 import { PageHead } from "../../ui/Card";
 import { shortDate } from "../../ui/dates";
@@ -128,6 +128,7 @@ function OfPatient({ PatNum }: { PatNum: number }) {
 
   const go = (to: string) => history.push(to);
   const isPhone = useMedia(phone);
+  const isSmall = useMedia(upright) || isPhone;
   const columns = useMemo((): readonly Column<FormRow>[] => {
     const categories = new Map(
       defsOf(lists?.Defs ?? [], "ImageCats", { withHidden: true }).map((def) => [def.DefNum, def.ItemName]),
@@ -203,10 +204,10 @@ function OfPatient({ PatNum }: { PatNum: number }) {
         sortBy: ({ DateTEdited }) => DateTEdited,
       },
     ];
-    if (!isPhone) return all;
+    if (!isSmall) return all;
     // Which form it is and what is to be done with it, without going sideways.
     const first = new Map([
-      ["description", 96],
+      ["description", isPhone ? 96 : 180],
       ["import", 72],
       ["status", 100],
     ]);
@@ -216,7 +217,7 @@ function OfPatient({ PatNum }: { PatNum: number }) {
       ),
       ...all.filter(({ id }) => !first.has(id)),
     ];
-  }, [lists, importOf, isPhone]);
+  }, [lists, importOf, isSmall, isPhone]);
 
   const menu = ([row]: readonly FormRow[]): MenuEntries => {
     if (!row) return [];

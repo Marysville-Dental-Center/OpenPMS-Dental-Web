@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setSession } from "../../api/client";
 import { Frame } from "../../app/Frame";
-import { phone } from "../../app/useMedia";
+import { phone, upright } from "../../app/useMedia";
 import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
 
 giveSizes();
@@ -303,18 +303,22 @@ test("an eForm opens on its page", async () => {
   await waitFor(() => expect(location.search).toBe("?Is=eForm&PatNum=912&EFormDefNum=81"));
 });
 
-test("on a phone the name of a form, Import and its status come first", async () => {
-  const wide = window.matchMedia.bind(window);
-  const heads = async () => (await screen.findAllByRole("columnheader")).map(({ textContent }) => textContent?.trim());
-  await open();
-  expect((await heads()).slice(0, 5)).toEqual(["Type", "Date/Time", "Description", "Status", "Import"]);
-  cleanup();
-  const media = vi.spyOn(window, "matchMedia").mockImplementation((query) => {
-    const list = wide(query);
-    if (query === phone) Object.defineProperty(list, "matches", { value: true });
-    return list;
-  });
-  await open();
-  expect((await heads()).slice(0, 4)).toEqual(["Description", "Import", "Status", "Type"]);
-  media.mockRestore();
-});
+test.each([phone, upright])(
+  "where the screen is narrow the name of a form, Import and its status come first: %s",
+  async (wanted) => {
+    const wide = window.matchMedia.bind(window);
+    const heads = async () =>
+      (await screen.findAllByRole("columnheader")).map(({ textContent }) => textContent?.trim());
+    await open();
+    expect((await heads()).slice(0, 5)).toEqual(["Type", "Date/Time", "Description", "Status", "Import"]);
+    cleanup();
+    const media = vi.spyOn(window, "matchMedia").mockImplementation((query) => {
+      const list = wide(query);
+      if (query === wanted) Object.defineProperty(list, "matches", { value: true });
+      return list;
+    });
+    await open();
+    expect((await heads()).slice(0, 4)).toEqual(["Description", "Import", "Status", "Type"]);
+    media.mockRestore();
+  },
+);
