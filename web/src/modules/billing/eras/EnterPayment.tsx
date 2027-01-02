@@ -19,12 +19,14 @@ import { Status } from "../../../ui/Mark";
 import { MenuButton } from "../../../ui/Menu";
 import { showMoney, toCents } from "../../../ui/money";
 import { Panel } from "../../../ui/Panel";
+import { Empty } from "../../../ui/States";
 import styles from "../Billing.module.css";
 import type { Words } from "../lists";
 import { wordsFor } from "../parts";
 import tables from "../Tables.module.css";
 import { type Already, alreadyText, enteredFromThis } from "./already";
 import { amountText, sumOf } from "./amounts";
+import { takesSame } from "./before";
 import { EraClaimDetails, Table } from "./EraClaimDetails";
 import * as entry from "./entry";
 import { codeText, type EraClaim, type EraProcedure } from "./era";
@@ -51,6 +53,11 @@ export interface Entering {
   already: Already | null;
   /** What was answered before the rows came. The same question isn't asked twice. */
   given: Given;
+  /** Whether the server may offer "same payment": as it was told before the rows came. */
+  mayBeSame: boolean;
+  /** Why no procedure can go on a claim of its own: when the rows came, and as the claim is now. */
+  noSplit: string | null;
+  whyNoSplitNow: () => Promise<string | null>;
   words: Words;
   /** Who comes next, in a word at the foot. */
   next: string | undefined;
@@ -60,7 +67,7 @@ export interface Entering {
 }
 
 export function EnterPayment(props: Entering) {
-  const { EtransNum, claim, claims, ClaimNum, preview, words, next } = props;
+  const { EtransNum, claim, claims, ClaimNum, preview, words, next, mayBeSame } = props;
   const { open, close } = useSidePanel();
   const ask = useAsk();
   const tell = useTell();
@@ -71,6 +78,8 @@ export function EnterPayment(props: Entering) {
   const [withWriteOffs, setWithWriteOffs] = useState(() => entry.writeOffsAtFirst(preview));
   const [focused, setFocused] = useState<string | null>(null);
   const [isSplitting, setSplitting] = useState(false);
+  const [noSplit, setNoSplit] = useState(props.noSplit);
+  const [isLooking, setLooking] = useState(false);
   const [extras, setExtras] = useState<readonly Extra[]>([]);
   const [hasDetails, setDetails] = useState(false);
   const [fault, setFault] = useState<entry.Fault | null>(null);
@@ -106,11 +115,13 @@ export function EnterPayment(props: Entering) {
     return found === null;
   };
   const save = async () => {
-    if (!isFine()) return false;
+    const marked = entry.stillMarked(rows);
+    if (marked) setWrong(marked);
+    if (marked || !isFine()) return false;
     const saved = await sendAnswered((answers) =>
       receive.save({
         Path: { EtransNum },
-        Body: entry.receiveBody(rows, window, which, withWriteOffs, answers),
+        Body: { ...takesSame(mayBeSame), ...entry.receiveBody(rows, window, which, withWriteOffs, answers) },
       }),
     );
     if (!saved.ok) {
@@ -118,16 +129,47 @@ export function EnterPayment(props: Entering) {
       return false;
     }
     setChanged(false);
-    tell({ kind: "done", text: "The payment is entered." });
+    tell({
+      kind: "done",
+      text: rows.length > 0 ? "The payment is entered." : "The payment on the claim is this ERA's now.",
+    });
     isSaved.current = true;
     close();
     return true;
   };
+  /** The rows when the splitting began. */
+  const beforeSplit = useRef<readonly entry.Row[]>([]);
+  const putBack = (some: readonly entry.Row[]) =>
+    entry.notSplit(some, beforeSplit.current, entry.withWriteOffs(entry.rowsOf(preview), withWriteOffs));
+  const endSplitting = () => {
+    setRows(putBack);
+    setSplitting(false);
+  };
+  /** Somebody may have received the claim since the rows came. */
+  const maySplit = async (): Promise<boolean> => {
+    setLooking(true);
+    try {
+      const why = await props.whyNoSplitNow();
+      setNoSplit(why);
+      setWrong(why);
+      if (why) endSplitting();
+      return why === null;
+    } catch (error) {
+      setWrong(wordsFor(error));
+      return false;
+    } finally {
+      setLooking(false);
+    }
+  };
   const splitOff = async () => {
     const why = entry.splitOff(rows);
     if (why || !isFine()) return why && setWrong(why);
+    if (!(await maySplit())) return;
     const saved = await sendAnswered((answers) =>
-      split.save({ Path: { EtransNum }, Body: entry.splitBody(rows, window, which, answers) }),
+      split.save({
+        Path: { EtransNum },
+        Body: { ...takesSame(mayBeSame), ...entry.splitBody(rows, window, which, answers) },
+      }),
     );
     if (!saved.ok) {
       const { error } = saved;
@@ -175,19 +217,23 @@ export function EnterPayment(props: Entering) {
     if (isSure && isFine()) change(entry.withUnpaidWrittenOff(rows));
   };
   const notice = entry.notice(rows, window);
-  const before = alreadyText(
-    props.already,
-    entry.addedBy(rows),
-    sumOf(window.claims, "Paid"),
-    enteredFromThis in props.given,
-  );
+  const isRest = entry.isRest(preview);
+  const isNothing = isRest && rows.length === 0;
+  // Where only the rest is entered, each row says what is there already.
+  const before = isRest
+    ? null
+    : alreadyText(props.already, entry.addedBy(rows), sumOf(window.claims, "Paid"), enteredFromThis in props.given);
   const patient = preview.Patient ? nameOf(preview.Patient) : "";
   const toggle = (extra: Extra) =>
     setExtras(extras.includes(extra) ? extras.filter((one) => one !== extra) : [...extras, extra]);
   return (
     <Panel
       title={[patient, preview.DateService && `claim of ${shortDate(preview.DateService)}`].filter(Boolean).join(", ")}
-      about="What the payer wrote stands above, what goes on the account below. The sums must be equal."
+      about={
+        isRest
+          ? "What the payer wrote stands above, what is missing of it below. What is on the claim already stays as it is."
+          : "What the payer wrote stands above, what goes on the account below. The sums must be equal."
+      }
       isWide
       onClose={close}
       onSave={save}
@@ -225,7 +271,7 @@ export function EnterPayment(props: Entering) {
           </Bar>
         )}
         <Card
-          title="Enter Payments"
+          title={isRest ? "Enter what is missing" : "Enter Payments"}
           level={3}
           isFlush
           actions={
@@ -245,28 +291,40 @@ export function EnterPayment(props: Entering) {
             </MenuButton>
           }
         >
-          <EntryTable
-            rows={rows}
-            window={window}
-            words={words}
-            isSplitting={isSplitting}
-            extras={extras}
-            fault={fault}
-            isWriteOffOpen={whyNoWriteOff === null}
-            onFocus={setFocused}
-            onOpen={openRow}
-            onChange={(key, more) => change(rows.map((row) => (entry.keyOf(row) === key ? { ...row, ...more } : row)))}
-          />
+          {isNothing ? (
+            <Empty title="Nothing is missing">
+              <p>Save notes that the payment on the claim is from this ERA. No amount changes.</p>
+            </Empty>
+          ) : (
+            <EntryTable
+              rows={rows}
+              window={window}
+              words={words}
+              isSplitting={isSplitting}
+              extras={extras}
+              fault={fault}
+              isWriteOffOpen={whyNoWriteOff === null}
+              onFocus={setFocused}
+              onOpen={openRow}
+              onChange={(key, more) =>
+                change(
+                  rows.flatMap((row) =>
+                    entry.keyOf(row) !== key ? row : more.split === false ? putBack([row]) : { ...row, ...more },
+                  ),
+                )
+              }
+            />
+          )}
         </Card>
-        {isSplitting ? (
+        {isNothing ? null : isSplitting ? (
           <div className={styles.row}>
-            <Button kind="primary" busy={isSaving} onPress={() => void splitOff()}>
+            <Button kind="primary" busy={isSaving || isLooking} onPress={() => void splitOff()}>
               Put the marked ones on a claim of their own
             </Button>
             <Button
               onPress={() => {
-                setRows(rows.map((row) => ({ ...row, split: false })));
-                setSplitting(false);
+                endSplitting();
+                setWrong(null);
               }}
             >
               Cancel
@@ -278,10 +336,20 @@ export function EnterPayment(props: Entering) {
             <Button onPress={() => void writeOff()} why={whyNoWriteOff ?? undefined}>
               Write-off
             </Button>
-            <Button onPress={() => setSplitting(true)}>Split Claim</Button>
+            <Button
+              busy={isLooking}
+              onPress={async () => {
+                if (!(await maySplit())) return;
+                beforeSplit.current = rows;
+                setSplitting(true);
+              }}
+              why={noSplit ?? undefined}
+            >
+              Split Claim
+            </Button>
           </div>
         )}
-        {preview.CanLeaveOutWriteOffs && (
+        {preview.CanLeaveOutWriteOffs && !isNothing && (
           <CheckField
             label="Include Write-offs for Category Percentage and Medicaid/Flat CoPay plans"
             checked={withWriteOffs}
@@ -424,12 +492,15 @@ function EntryTable({
   }, []);
   const totals = entry.totalsOf(rows, window);
   const unequal = entry.unequalOf(rows, window);
+  const isRest = entry.isRest(window.preview);
   const isEstimate = rows.some(entry.isPreauth);
   // Shown only where it says something: mostly all are of the claim's day, which stands above.
   const hasDates = rows.some((row) => entry.dayOf(row) && entry.dayOf(row) !== window.preview.DateService);
   // More columns than a line has room for, at any width.
   const isLong = hasDates || isSplitting || extras.length > 0;
-  const before = (hasDates ? 1 : 0) + (isSplitting ? 1 : 0);
+  // The same for the tooth. What is missing of a payment has no fee of its own.
+  const hasTeeth = rows.some(({ of }) => of.ToothNum);
+  const before = (hasTeeth ? 1 : 0) + (hasDates ? 1 : 0) + (isSplitting ? 1 : 0);
   const codeOf = ({ of }: entry.Row) => lists?.ProcedureCodes.find(({ CodeNum }) => CodeNum === of.CodeNum);
   const trackings = [
     { value: 0, text: "None" },
@@ -457,15 +528,19 @@ function EntryTable({
               <th scope="col" data-at="code">
                 Code
               </th>
-              <th scope="col" data-at="tooth">
-                Tth
-              </th>
+              {hasTeeth && (
+                <th scope="col" data-at="tooth">
+                  Tth
+                </th>
+              )}
               <th scope="col" data-at="name">
                 Description
               </th>
-              <th scope="col" className={tables.amount} data-at="fee">
-                Fee Billed
-              </th>
+              {!isRest && (
+                <th scope="col" className={tables.amount} data-at="fee">
+                  Fee Billed
+                </th>
+              )}
               {entry.amountColumns.map((column) => (
                 <th key={column} scope="col" className={tables.amount} data-at={column}>
                   {column === "insPay" && isEstimate ? "Ins Est" : heads[column]}
@@ -517,17 +592,22 @@ function EntryTable({
                   {hasDates && <td data-at="date">{shortDate(entry.dayOf(row))}</td>}
                   <td data-at="provider">{words.provider(entry.providerOf(row))}</td>
                   <td data-at="code">{code?.ProcCode}</td>
-                  <td data-at="tooth">{toothShown(row.of.ToothNum ?? "", words.numbering)}</td>
+                  {hasTeeth && <td data-at="tooth">{toothShown(row.of.ToothNum ?? "", words.numbering)}</td>}
                   <td data-at="name">
                     <Button kind="link" onPress={() => onOpen(row)}>
                       {name || "Procedure"}
                     </Button>
+                    {isRest && (
+                      <span className={tables.below}>{`There already: ${entry.thereBefore(row) || "nothing"}`}</span>
+                    )}
                   </td>
-                  <td className={tables.amount} data-at="fee">
-                    {row.more.FeeBilled === undefined
-                      ? amountText(row.of, "FeeBilled")
-                      : showMoney(toCents(entry.feeOf(row)))}
-                  </td>
+                  {!isRest && (
+                    <td className={tables.amount} data-at="fee">
+                      {row.more.FeeBilled === undefined
+                        ? amountText(row.of, "FeeBilled")
+                        : showMoney(toCents(entry.feeOf(row)))}
+                    </td>
+                  )}
                   {entry.amountColumns.map((column) => (
                     <td
                       key={column}
@@ -582,12 +662,14 @@ function EntryTable({
           </tbody>
           <tfoot>
             <tr>
-              <td colSpan={4 + before} data-at="totals">
+              <td colSpan={3 + before} data-at="totals">
                 Totals
               </td>
-              <td className={tables.amount} data-at="fee">
-                {showMoney(totals.fee)}
-              </td>
+              {!isRest && (
+                <td className={tables.amount} data-at="fee">
+                  {showMoney(totals.fee)}
+                </td>
+              )}
               {entry.amountColumns.map((column) => (
                 <td key={column} className={tables.amount} data-at={column}>
                   {showMoney(totals[column])}
@@ -595,9 +677,9 @@ function EntryTable({
               ))}
               <td colSpan={1 + extras.length} data-at="below">
                 {unequal.length === 0 ? (
-                  <Status kind="good">Equal</Status>
+                  <Status kind="good">{isRest ? "What is missing" : "Equal"}</Status>
                 ) : (
-                  <Status kind="attention">{`Not equal: ${unequal.map((name) => names[name]).join(", ")}`}</Status>
+                  <Status kind="attention">{`${isRest ? "Not what is missing" : "Not equal"}: ${unequal.map((name) => names[name]).join(", ")}`}</Status>
                 )}
               </td>
             </tr>

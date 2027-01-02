@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { alreadyOf, alreadyText, hasUnattached } from "./already";
+import { alreadyOf, alreadyText, hasUnattached, isReceivedOtherwise } from "./already";
 
 const row = (InsPayAmt: number, more: object = {}) => ({ Status: "Received" as const, InsPayAmt, ...more });
 
@@ -49,4 +49,19 @@ test("a new insurance payment is made of what is on none yet, also of a claim th
   expect(hasUnattached([onPayment, row(0, { Status: "NotReceived" })])).toBe(false);
   expect(hasUnattached([onPayment, row(61.2, { ClaimPaymentNum: null })])).toBe(true);
   expect(hasUnattached([onPayment, row(0)])).toBe(true);
+});
+
+test("a claim was received without this ERA when a received row isn't linked to it, also with 0.00", () => {
+  const waits = row(0, { Status: "NotReceived" });
+  const linked = { Etrans835AttachNum: 7 };
+  expect(isReceivedOtherwise([], false)).toBe(false);
+  expect(isReceivedOtherwise([waits, row(0, { Status: "Preauth" })], false)).toBe(false);
+  expect(isReceivedOtherwise([waits, row(36)], false)).toBe(true);
+  expect(isReceivedOtherwise([waits, row(0)], false)).toBe(true);
+  expect(isReceivedOtherwise([waits, row(5, { Status: "Supplemental" })], false)).toBe(true);
+  expect(isReceivedOtherwise([waits, row(5, { Status: "CapClaim" })], false)).toBe(true);
+  // With a link it is another ERA's, unless some of this one is entered.
+  expect(isReceivedOtherwise([waits, row(36, linked)], false)).toBe(true);
+  expect(isReceivedOtherwise([waits, row(36, linked)], true)).toBe(false);
+  expect(isReceivedOtherwise([waits, row(36, linked), row(0)], true)).toBe(true);
 });

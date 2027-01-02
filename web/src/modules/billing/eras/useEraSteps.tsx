@@ -3,9 +3,11 @@
 
 import { useRef, useState } from "react";
 import { ask as askApi } from "../../../api/client";
+import { useApi } from "../../../app/data";
 import { Inside } from "../../../app/Inside";
 import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
+import { hasFeature } from "../../../app/picking/server";
 import { isCancelled, useSaveAsking } from "../../../app/questions";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
@@ -15,8 +17,18 @@ import { Panel } from "../../../ui/Panel";
 import styles from "../Billing.module.css";
 import type { Words } from "../lists";
 import { useGo, wordsFor } from "../parts";
-import { type Already, alreadyOf, alreadyText, enteredFromThis, hasUnattached } from "./already";
+import { AskedBefore } from "./AskedBefore";
+import {
+  type Already,
+  alreadyOf,
+  alreadyText,
+  enteredFromThis,
+  hasUnattached,
+  isReceivedOtherwise,
+  notSplitHere,
+} from "./already";
 import { sumOf } from "./amounts";
+import { takesSame } from "./before";
 import { ChooseClaim } from "./ChooseClaim";
 import { EnterPayment, type Given } from "./EnterPayment";
 import { EraClaimDetails } from "./EraClaimDetails";
@@ -85,6 +97,8 @@ export function useEraSteps({
   const [busy, setBusy] = useState<string | null>(null);
   const [wrong, setWrong] = useState<string | null>(null);
   const isRunning = useRef(false);
+  const server = useRef<Parameters<typeof hasFeature>[0]>([]);
+  server.current = useApi("getCapabilities", {}).data?.data.Parts ?? [];
 
   /** One step at a time. What goes wrong is said, and the ERA is read again. */
   const run = async (name: string, work: () => Promise<void>) => {
@@ -116,41 +130,61 @@ export function useEraSteps({
   const showDetails = (claim: rules.EraClaim) => void open(<Details claim={claim} />);
 
   /** Read anew, as somebody may have typed it a minute ago. Who may not look at claims has the sum that the ERA came with. */
-  const before = async (claim: rules.EraClaim, ClaimNum: number): Promise<Already | null> => {
+  const rowsNow = async (ClaimNum: number) =>
+    missing("ClaimView").needs ? null : ((await askApi("getClaimEdit", { Path: { ClaimNum } })).data.ClaimProcs ?? []);
+  const before = (claim: rules.EraClaim, rows: Awaited<ReturnType<typeof rowsNow>>): Already | null => {
     if (claim.IsPreauth || claim.IsReversal) return null;
-    const ofEra = claim.Sums ? { all: toCents(claim.Sums.InsPayAmt), typed: null } : null;
-    if (missing("ClaimView").needs) return ofEra;
-    return askApi("getClaimEdit", { Path: { ClaimNum } }).then(
-      ({ data }) => alreadyOf(data.ClaimProcs ?? []),
-      () => ofEra,
-    );
+    if (rows) return alreadyOf(rows);
+    return claim.Sums ? { all: toCents(claim.Sums.InsPayAmt), typed: null } : null;
   };
 
   /** The rows that the API proposes, after what it asks, beside the page. */
   const enter = async (era: rules.Era, claim: rules.EraClaim, ClaimNum: number) => {
     if (missing("InsPayCreate").needs) return showDetails(claim);
     const { ClpSegmentIndex } = claim;
+    // For the whole payment as it is when it begins.
+    const mayBeSame = hasFeature(server.current, "/etranss", "TypedPayments");
     const claims = era.Message?.Claims ?? [];
     const says = sumOf(rules.togetherWith(claims, claim), "Paid");
     let already: Already | null = null;
-    const reading = before(claim, ClaimNum).then((found) => {
-      already = found;
-    });
     let isOfThis = false;
+    /** Why no procedure goes on a claim of its own, by these rows. Without them by what the ERA came with. */
+    const whyNoSplit = (rows: Awaited<ReturnType<typeof rowsNow>>) => {
+      const hasOfThis = isOfThis || claim.IsEntered || rules.isPartEntered(claim);
+      const isReceived = rows
+        ? isReceivedOtherwise(rows, hasOfThis)
+        : !!claim.PaymentBefore?.PaidWithoutEra || (!hasOfThis && !!claim.Sums?.InsPayAmt);
+      return isReceived ? notSplitHere : null;
+    };
+    let rowsThen: Awaited<ReturnType<typeof rowsNow>> = null;
+    const reading = rowsNow(ClaimNum)
+      .catch(() => null)
+      .then((rows) => {
+        rowsThen = rows;
+        already = before(claim, rows);
+      });
     const { saved, answers } = await saveAsking<"previewEraClaim", string>(
       async (Answers) => {
         // Who has said Yes to that question is asked others after it: what stands there is this ERA's all the same.
         isOfThis = enteredFromThis in Answers;
         const answered = await preview({
           Path,
-          Body: { ClpSegmentIndex, ClaimNum, ...(Object.keys(Answers).length > 0 && { Answers }) },
+          Body: {
+            ...takesSame(mayBeSame),
+            ClpSegmentIndex,
+            ClaimNum,
+            ...(Object.keys(Answers).length > 0 && { Answers }),
+          },
         });
         await reading;
         return answered;
       },
       // Each of its questions is whether the money is on the claim already.
-      ({ code }) =>
-        paidBefore.has(code) ? alreadyText(already, says, says, isOfThis || code === enteredFromThis) : null,
+      (question) => {
+        if (question.payment) return <AskedBefore question={question} />;
+        const { code } = question;
+        return paidBefore.has(code) ? alreadyText(already, says, says, isOfThis || code === enteredFromThis) : null;
+      },
     );
     if (!saved.ok) throw saved.error;
     const after = nextOf(claims, ClpSegmentIndex);
@@ -163,6 +197,9 @@ export function useEraSteps({
         preview={saved.data}
         already={already}
         given={answers as Given}
+        mayBeSame={mayBeSame}
+        noSplit={whyNoSplit(rowsThen)}
+        whyNoSplitNow={async () => whyNoSplit(await rowsNow(ClaimNum))}
         words={words}
         next={after && rules.nameText(after.Patient)}
         onSplit={() => void reread()}
@@ -292,7 +329,7 @@ export function useEraSteps({
   const finish = (era: rules.Era) =>
     run("finalize", async () => {
       const claims = era.Message?.Claims ?? [];
-      const isAll = await isAllOnPayments(claims, missing);
+      const isAll = rules.saysAllOnPayments(era) ? false : await isAllOnPayments(claims, missing);
       if (isAll) return setWrong(rules.nothingToFinalize);
       const left = rules.stillToEnter(claims);
       // What is on no payment yet may be another check's, typed since then.

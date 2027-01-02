@@ -231,3 +231,36 @@ test("what can't be read is said once, and a missing end always", () => {
   ];
   expect(one.unreadOf({ Unreadable })).toEqual(["An amount can't be read.", "The end of the file (IEA) is missing."]);
 });
+
+test("a payment that stands on the claim already wants a look, and its rest is entered where the API says", () => {
+  const before = {
+    Paid: 50,
+    PaidWithoutEra: 50,
+    PaidFromEras: 0,
+    EraPays: 76,
+    PaidAfter: 126,
+    Missing: 26,
+    WhyNotTheSame: null,
+    TypedMore: [],
+  };
+  const look = eraClaim(1, { MayBeEntered: true, PaymentBefore: before });
+  expect(one.enteredOf(look)).toBe("maybe");
+  expect(one.enteredHint(look)).toMatch(
+    /^50\.00 stands on this claim already.*This ERA pays 76\.00\. Enter the payment/,
+  );
+  expect(one.openingOf(look)).toBe("payment");
+  const part = (EnterRestIn?: "PaymentWindow" | "Claim") =>
+    eraClaim(2, { NotEnteredPaid: 26, ...(EnterRestIn && { EnterRestIn }) });
+  expect([part("PaymentWindow"), part("Claim"), part()].map(one.openingOf)).toEqual(["payment", "claim", "claim"]);
+  expect(one.enteredHint(part("PaymentWindow"))).toMatch(/^\$26\.00 of this payment isn't entered yet/);
+  expect(one.enteredHint(part("Claim"))).toMatch(/a person has to say for which procedure/);
+  expect(one.enteredHint(part())).toMatch(/Type it in that claim, not from this ERA\./);
+});
+
+test("the parts of one split claim name their rest once", () => {
+  const parts = [
+    eraClaim(1, { NotEnteredPaid: 26, SplitWith: [2] }),
+    eraClaim(2, { NotEnteredPaid: 26, SplitWith: [1] }),
+  ];
+  expect(one.withRest([...parts, eraClaim(3)]).map(({ ClpSegmentIndex }) => ClpSegmentIndex)).toEqual([1]);
+});

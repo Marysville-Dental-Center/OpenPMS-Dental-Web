@@ -550,3 +550,293 @@ test("the note of an ERA that a colleague writes meanwhile isn't written over un
     save: () => fireEvent.click(screen.getByRole("button", { name: "Save Note" })),
   });
 });
+
+const typed = { has, features: { "/etranss": ["TypedPayments"] } };
+const askedOfLeo = async () => {
+  await claims();
+  await choose("Demo, Leo", "Enter the payment");
+  return screen.findByRole("dialog");
+};
+
+test("a payment stands on the claim already: it is asked which it is, with nothing chosen, and only what is missing is entered", async () => {
+  const { of } = open(one, typed);
+  await claims();
+  expect(within(row("Demo, Leo")).getByText("Look")).toBeTruthy();
+  screen.getByText(/^Demo, Leo: 50\.00 stands on this claim already, .* This ERA pays 76\.00\.$/);
+  const dialog = await askedOfLeo();
+  const choices = within(dialog).getAllByRole("button");
+  expect(choices.map(({ textContent }) => textContent)).toEqual([
+    "Same payment: add what is missing",
+    "Another payment: add all of it",
+    "Cancel",
+  ]);
+  expect(document.activeElement).toBe(choices[2]);
+  expect(choices[0]?.className).toBe(choices[2]?.className);
+  within(dialog).getByText("126.00");
+  await expectNoAxeFaults();
+  press(/^Same payment/, dialog);
+  const entry = await panel(/^Demo, Leo, claim of/);
+  within(entry).getByText("Enter what is missing");
+  within(entry).getByText("There already: 50.00, write-off 19.00");
+  within(entry).getByText("What is missing");
+  const pay = await within(entry).findByLabelText("Ins Pay, EX004");
+  expect((pay as HTMLInputElement).value).toBe("26.00");
+  fireEvent.change(pay, { target: { value: "27" } });
+  within(entry).getByText("Not what is missing: payment");
+  fireEvent.change(pay, { target: { value: "26" } });
+  await expectNoAxeFaults();
+  press("Save", entry);
+  await waitFor(() => expect(within(row("Demo, Leo")).getByText("Yes")).toBeTruthy());
+  const sent = of("POST /etranss/700/ReceiveClaim").at(-1)?.body.Payment;
+  expect(sent).toMatchObject({ Mode: "Supplemental", Answers: { era_supplemental: "SamePayment" } });
+  expect(sent.Procedures).toMatchObject([{ InsPayAmt: 26, WriteOff: 0 }]);
+});
+
+test.each([
+  ["with TypedPayments the server hears that the page knows the third answer", ["TypedPayments"], true],
+  ["an earlier server hears nothing of it, as it would refuse it", [], undefined],
+])("%s: before the rows, with a split and with the save", async (_, features, told) => {
+  const { asked } = open(one, { has, features: { "/etranss": features } });
+  const said = () => asked.filter(({ name }) => /\/(Preview|Receive|Split)Claim$/.test(name));
+  await claims();
+  await choose("Model, Carla", "Enter the payment");
+  const entry = await panel(/^Model, Carla, claim of/);
+  fireEvent.change(await within(entry).findByLabelText("Ins Pay, EX005"), { target: { value: "0" } });
+  press("Split Claim", entry);
+  fireEvent.click(await within(entry).findByRole("checkbox", { name: "Split EX005" }));
+  press("Put the marked ones on a claim of their own", entry);
+  await screen.findByText("Done. The procedures are on a claim of their own.");
+  press("Save", entry);
+  const all = ["PreviewClaim", "SplitClaim", "ReceiveClaim"];
+  await waitFor(() =>
+    expect(
+      said()
+        .map(({ name }) => name.split("/").at(-1))
+        .slice(0, 3),
+    ).toEqual(all),
+  );
+  expect(said().every(({ body }) => body.TakesSamePayment === told)).toBe(true);
+});
+
+const notHere =
+  "This claim was received before, without this ERA, so it can't be split here. Enter the ERA on the whole claim.";
+/** The claim of Carla as it is when it is read. */
+const carla = (rows: () => object[]) => ({
+  has,
+  instead: ({ name }: { name: string }) =>
+    name === "GET /claims/48809/Edit" ? { ClaimNum: 48809, ClaimProcs: rows() } : undefined,
+});
+const reasonOf = (button: HTMLElement) =>
+  document.getElementById(button.getAttribute("aria-describedby") ?? "")?.textContent;
+
+test.each([
+  ["with money", { InsPayAmt: 30 }],
+  ["with 0.00", { InsPayAmt: 0 }],
+])("a claim that was received before %s, without this ERA, isn't split from it", async (_, received) => {
+  const { of } = open(
+    one,
+    carla(() => [{ Status: "Received", ...received }, { Status: "NotReceived" }]),
+  );
+  await claims();
+  await choose("Model, Carla", "Enter the payment");
+  const entry = await panel(/^Model, Carla, claim of/);
+  const button = within(entry).getByRole("button", { name: "Split Claim" });
+  expect(button.getAttribute("aria-disabled")).toBe("true");
+  expect(reasonOf(button)).toBe(notHere);
+  await expectNoAxeFaults();
+  fireEvent.click(button);
+  expect(within(entry).queryByRole("checkbox", { name: "Split EX005" })).toBeNull();
+  expect(of("POST /etranss/700/SplitClaim")).toHaveLength(0);
+});
+
+test("somebody receives the claim while its payment is open: nothing is split, and the page says why", async () => {
+  let rows: object[] = [{ Status: "NotReceived" }];
+  const { of } = open(
+    one,
+    carla(() => rows),
+  );
+  await claims();
+  await choose("Model, Carla", "Enter the payment");
+  const entry = await panel(/^Model, Carla, claim of/);
+  press("Split Claim", entry);
+  fireEvent.click(await within(entry).findByRole("checkbox", { name: "Split EX005" }));
+  fireEvent.change(await within(entry).findByLabelText("Ins Pay, EX005"), { target: { value: "0" } });
+  rows = [{ Status: "Received", InsPayAmt: 0 }];
+  press("Put the marked ones on a claim of their own", entry);
+  await within(entry).findAllByText(notHere);
+  expect(of("POST /etranss/700/SplitClaim")).toHaveLength(0);
+  // The marks are gone with the button, and what was set to 0 for the split stands there again.
+  expect((within(entry).getByLabelText("Ins Pay, EX005") as HTMLInputElement).value).not.toBe("0");
+  expect(within(entry).getByRole("button", { name: "Split Claim" }).getAttribute("aria-disabled")).toBe("true");
+  await expectNoAxeFaults();
+});
+
+test.each([
+  ["is refused", new Refusal(409, "era_claim_changed", "The claim was changed"), false],
+  ["has no right", new Refusal(403, "not_granted", "You may not do that"), false],
+  ["gets no answer and then is refused", new Refusal(409, "era_claim_changed", "The claim was changed"), true],
+])(
+  "a split that %s: the payment isn't saved while its mark stands, and Cancel puts the amount back",
+  async (_, fault, isLost) => {
+    let tries = 0;
+    const { of } = open(one, {
+      has,
+      instead: ({ name }) => {
+        if (name !== "POST /etranss/700/SplitClaim") return undefined;
+        tries += 1;
+        throw isLost && tries === 1 ? new TypeError("No answer") : fault;
+      },
+    });
+    await claims();
+    await choose("Model, Carla", "Enter the payment");
+    const entry = await panel(/^Model, Carla, claim of/);
+    const pay = async () => (await within(entry).findByLabelText("Ins Pay, EX005")) as HTMLInputElement;
+    const proposed = (await pay()).value;
+    press("Split Claim", entry);
+    fireEvent.click(await within(entry).findByRole("checkbox", { name: "Split EX005" }));
+    fireEvent.change(await pay(), { target: { value: "0" } });
+    press("Put the marked ones on a claim of their own", entry);
+    await waitFor(() => expect(of("POST /etranss/700/SplitClaim").length).toBeGreaterThan(0));
+    // Nobody knows then whether it was split: nothing else goes on in the window until the same one was sent again.
+    if (isLost) press("Try again", await screen.findByRole("dialog", { name: "Try again?" }));
+    await within(entry).findByRole("alert");
+    press("Save", entry);
+    await within(entry).findByText(/^A procedure is marked in the Split column, and it was not split off\./);
+    await expectNoAxeFaults();
+    expect(of("POST /etranss/700/ReceiveClaim")).toHaveLength(0);
+    fireEvent.click(within(entry).getAllByRole("button", { name: "Cancel" })[0] as HTMLElement);
+    expect((await pay()).value).toBe(proposed);
+    expect(Number(proposed)).toBeGreaterThan(0);
+    press("Save", entry);
+    await waitFor(() => expect(of("POST /etranss/700/ReceiveClaim")).toHaveLength(1));
+    expect(of("POST /etranss/700/ReceiveClaim")[0]?.body.Payment.Procedures.at(-1).InsPayAmt).toBe(Number(proposed));
+  },
+);
+
+test("who takes the mark away has the amount again", async () => {
+  open(one, { has });
+  await claims();
+  await choose("Model, Carla", "Enter the payment");
+  const entry = await panel(/^Model, Carla, claim of/);
+  const pay = (await within(entry).findByLabelText("Ins Pay, EX005")) as HTMLInputElement;
+  const proposed = pay.value;
+  fireEvent.change(pay, { target: { value: "0" } });
+  press("Split Claim", entry);
+  const box = await within(entry).findByRole("checkbox", { name: "Split EX005" });
+  fireEvent.click(box);
+  expect(pay.value).toBe("0");
+  fireEvent.click(box);
+  expect(pay.value).toBe(proposed);
+});
+
+test("another payment enters all of it, and Cancel nothing", async () => {
+  const { of } = open(one, typed);
+  press("Cancel", await askedOfLeo());
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(of("POST /etranss/700/PreviewClaim")).toHaveLength(1);
+  press(/^Another payment/, await askedOfLeo());
+  const entry = await panel(/^Demo, Leo, claim of/);
+  within(entry).getByText("Enter Payments");
+  await within(entry).findByText("Equal");
+  expect(of("POST /etranss/700/PreviewClaim").at(-1)?.body.Answers).toEqual({ era_supplemental: "Yes" });
+});
+
+test("where nothing is missing there is nothing to type, and Save notes whose the payment is", async () => {
+  const { of } = open(one, {
+    ...typed,
+    instead: ({ name, body }) =>
+      name === "POST /etranss/700/PreviewClaim" && body.Answers
+        ? { IsSupplemental: true, EnteredAs: "SamePayment", Rows: [], DateService: "2026-12-18" }
+        : undefined,
+  });
+  press(/^Same payment/, await askedOfLeo());
+  await screen.findByText("Nothing is missing");
+  expect(screen.queryByRole("button", { name: "Split Claim" })).toBeNull();
+  await expectNoAxeFaults();
+  press("Save");
+  await screen.findByText("The payment on the claim is this ERA's now.");
+  expect(of("POST /etranss/700/ReceiveClaim").at(-1)?.body.Payment).toEqual({
+    Mode: "Supplemental",
+    Procedures: [],
+    Answers: { era_supplemental: "SamePayment" },
+  });
+});
+
+test("the list says how much of an ERA is on no claim", async () => {
+  open(address, { has });
+  await list();
+  expect(within(row("4 claims")).getByText("26.00")).toBeTruthy();
+});
+
+test("an ERA with money on no claim: somebody marks it as finished, and takes that back", async () => {
+  const { of } = open(`${address}?era=692`, { has, rows: { Userods: [{ UserNum: 1, UserName: "Front Desk" }] } });
+  await screen.findByText("Test, Ben: 26.00");
+  await expectNoAxeFaults();
+  press("Mark as finished");
+  const dialog = await screen.findByRole("dialog");
+  expect(document.activeElement?.textContent).toBe("Cancel");
+  press("Mark as finished", dialog);
+  await screen.findByText("Marked as finished by Front Desk, 12/31/2026: 26.00 not entered.");
+  press("Open it again");
+  await screen.findByText("Test, Ben: 26.00");
+  const marks = of("POST /etranss/692/Note").filter(({ body }) => "EraFinished" in body);
+  expect(marks.map(({ body }) => body)).toEqual([{ EraFinished: true }, { EraFinished: false }]);
+  expect(marks.every(({ headers }) => headers.get("If-Match"))).toBe(true);
+});
+
+test("claims that were paid short: looked for over two years, counted, and one is settled by a person", async () => {
+  const features = { "/etrans835s/List": ["EnteredShort"] };
+  const { of } = open(address, { has, features, rows: { Userods: [{ UserNum: 1, UserName: "Front Desk" }] } });
+  await list();
+  fireEvent.click(await screen.findByRole("radio", { name: "Paid short" }));
+  await screen.findByRole("grid", { name: "Claims paid short" });
+  const asked = () => of("GET /etrans835s/List").at(-1)?.query;
+  expect(asked()?.get("EnteredShortOnly")).toBe("true");
+  expect(asked()?.get("DateFrom")).toBe("2024-12-31");
+  expect(asked()?.has("Status")).toBe(false);
+  screen.getByText(/stands in no ERA: such a claim is listed too, though it is right/);
+  await screen.findByText("2 claims, 100.00 missing");
+  screen.getByText(/^1 claim not listed: a payment below 0/);
+  expect(within(row("Test, Gina")).getByText("40.00")).toBeTruthy();
+  await expectNoAxeFaults();
+  await choose("Test, Gina", "Right as it is");
+  const dialog = await screen.findByRole("dialog");
+  within(dialog).getByText(/the ERAs pay 140\.00, 100\.00 is entered, 40\.00 is missing/);
+  press("It is right", dialog);
+  await screen.findByText("1 claim, 60.00 missing");
+  expect(of("POST /etranss/690/Note")[0]?.body).toEqual({ ClaimsSettled: [{ ClaimNum: 48702, Missing: 40 }] });
+  expect(screen.queryByText("Test, Gina")).toBeNull();
+  fireEvent.click(screen.getByLabelText("Show those that somebody settled"));
+  await screen.findByText("Right as it is, Front Desk, 12/31/2026, with 40.00 missing");
+  await choose("Test, Gina", "Count it again");
+  await screen.findByText("2 claims, 100.00 missing");
+  expect(of("POST /etranss/690/Note")[1]?.body).toEqual({ ClaimsSettled: [{ ClaimNum: 48702, Missing: null }] });
+});
+
+test("without the feature there is no such list", async () => {
+  open(address, { has });
+  await list();
+  expect(screen.queryByRole("radio", { name: "Paid short" })).toBeNull();
+});
+
+test("the server says that all is on payments already: the button is closed, and no claim is read for it", async () => {
+  const { of } = open(`${address}?era=692`, {
+    has,
+    instead: ({ name }) =>
+      name === "GET /etranss/692/Era"
+        ? era({
+            Etrans: { EtransNum: 692, Note: "", ETag: '"1"' },
+            BatchRefusal: "AllOnPayments",
+            Finished: null,
+            MayBeFinished: false,
+            Message: message({ Claims: [eraClaim(1, { IsEntered: true, MatchKind: "Attached" })] }),
+          })
+        : undefined,
+  });
+  const button = await screen.findByRole("button", { name: "Finalize Payment" });
+  expect(button.getAttribute("aria-disabled")).toBe("true");
+  expect(document.getElementById(button.getAttribute("aria-describedby") ?? "")?.textContent).toMatch(
+    /nothing to finalize/,
+  );
+  expect(of("GET /claims/501/Edit")).toHaveLength(0);
+});

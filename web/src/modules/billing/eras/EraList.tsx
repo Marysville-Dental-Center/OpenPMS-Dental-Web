@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The list of ERAs, its filters, and posting several of them.
 import { useMemo, useState } from "react";
+import { useInPractice } from "../../../app/clock";
 import { useApi } from "../../../app/data";
+import { hasFeature } from "../../../app/picking/server";
 import { useRights } from "../../../app/rights";
 import { narrow, upright, useMedia } from "../../../app/useMedia";
 import { Bar } from "../../../ui/Bar";
@@ -22,8 +24,11 @@ import type { Words } from "../lists";
 import { Days, Find, Foot, Trouble, useGo, wordsFor } from "../parts";
 import { useOlder } from "../useOlder";
 import { useOpened } from "../useOpened";
+import { notEnteredColumn } from "./AskedBefore";
 import { amountText, centsOf } from "./amounts";
 import * as list from "./list";
+import { ShortClaims } from "./ShortClaims";
+import { shortFoot, shortOf } from "./short";
 import { usePosting } from "./usePosting";
 
 const rowKey = ({ EtransNum }: list.EraRow) => EtransNum ?? 0;
@@ -56,6 +61,15 @@ export function EraList({ words }: { words: Words }) {
   const posting = usePosting(async () => void (await answer.refetch()));
   const error = opening.error ?? (answer.data ? null : answer.error);
   const { count, amount, unread } = list.togetherOf(rows);
+  const server = useApi("getCapabilities", {}).data?.data.Parts ?? [];
+  const hasShort = hasFeature(server, "/etrans835s/List", "EnteredShort");
+  const shownViews = list.views.filter((view) => view !== "Short" || hasShort);
+  const isShort = filter.view === "Short";
+  const short = useMemo(() => shortOf(older.parts), [older.parts]);
+  // What was read last stays until the next answer, but never as the other kind of list.
+  const isOther =
+    answer.data !== undefined && query !== null && isShort !== (answer.data.data.EnteredShort !== undefined);
+  const shownCount = isShort ? short.sums.Claims : count;
   return (
     <div className={styles.page}>
       <PageHead
@@ -90,11 +104,14 @@ export function EraList({ words }: { words: Words }) {
         <Segments
           label="Status"
           value={filter.view}
-          segments={list.views.map((view) => ({
+          segments={shownViews.map((view) => ({
             value: view,
-            text: view === filter.view && answer.data && query ? `${view} ${count}` : view,
+            text:
+              view === filter.view && answer.data && query && !isOther
+                ? `${list.viewText(view)} ${shownCount}`
+                : list.viewText(view),
           }))}
-          onChange={(view) => change({ view, only: null })}
+          onChange={(view) => setFilter(list.withView(filter, view, today))}
         />
       </PageHead>
       <Filters words={words} filter={filter} onChange={change} />
@@ -118,19 +135,34 @@ export function EraList({ words }: { words: Words }) {
         </Empty>
       ) : error ? (
         <Trouble error={error} onRetry={opening.error ? opening.retry : () => void answer.refetch()} />
-      ) : !answer.data && query ? (
+      ) : isOther || (!answer.data && query) ? (
         <Loading>Loading the ERAs</Loading>
       ) : (
         <>
-          <Rows words={words} rows={rows} isOld={answer.isPlaceholderData} posting={posting} />
+          {isShort ? (
+            <ShortClaims
+              words={words}
+              short={short}
+              isOld={answer.isPlaceholderData}
+              reread={async () => void (await answer.refetch())}
+            />
+          ) : (
+            <Rows words={words} rows={rows} isOld={answer.isPlaceholderData} posting={posting} />
+          )}
           <Foot>
-            <span>
-              <strong>{count}</strong> {count === 1 ? "ERA" : "ERAs"}
-            </span>
-            <span>
-              <strong>{showMoney(amount)}</strong> together
-            </span>
-            {unread > 0 && <span>{`without ${unread} whose amount can't be read`}</span>}
+            {isShort ? (
+              shortFoot(short.sums).map((text) => <span key={text}>{text}</span>)
+            ) : (
+              <>
+                <span>
+                  <strong>{count}</strong> {count === 1 ? "ERA" : "ERAs"}
+                </span>
+                <span>
+                  <strong>{showMoney(amount)}</strong> together
+                </span>
+              </>
+            )}
+            {!isShort && unread > 0 && <span>{`without ${unread} whose amount can't be read`}</span>}
             {older.error !== null && <span role="alert">{wordsFor(older.error)}</span>}
             {older.hasOlder && (
               <Button busy={older.isReading} onPress={older.readOlder}>
@@ -234,6 +266,11 @@ function Rows({
   const today = useToday();
   const isNarrow = useMedia(narrow);
   const isUpright = useMedia(upright);
+  const inPractice = useInPractice();
+  const notEntered = useMemo(
+    () => notEnteredColumn(rows, words, (moment) => inPractice(moment).day),
+    [rows, words, inPractice],
+  );
   const columns = useMemo((): readonly Column<list.EraRow>[] => {
     const less = isNarrow && { isExtra: true };
     const least = isUpright && { isExtra: true };
@@ -278,6 +315,7 @@ function Rows({
         sortBy: (row) => centsOf(row, "InsPaid"),
         hint: ({ Unreadable }) => Unreadable?.Words,
       },
+      ...notEntered,
       ...(hasStatus && words.hasClinics
         ? [
             {
@@ -309,7 +347,7 @@ function Rows({
         : []),
       { id: "note", head: "Note", width: 140, grow: 2, ...least, text: ({ Note }) => Note },
     ];
-  }, [words, isNarrow, isUpright]);
+  }, [words, notEntered, isNarrow, isUpright]);
   const mayPost = posting.missing(missing, today, words.isOn("ShowAutoDeposit"));
   const whyNot = (some: readonly list.EraRow[]) =>
     some.every(({ Status }) => list.canBePosted(Status)) ? mayPost : { why: list.notForPosting };

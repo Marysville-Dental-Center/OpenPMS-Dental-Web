@@ -25,6 +25,8 @@ export function eraAnswers(today, Refusal, onPayment, notOurs) {
     DateTimeTrans: `${before(today, back)}T07:10:00-08:00`,
     Note,
     ClinicNums: [],
+    NotEnteredPaid: EtransNum === 692 ? 26 : 0,
+    Finished: null,
   });
   let eras = [
     row(690, 6, "Specimen, Finn", "Sample Insurance", "Finalized", 310, "88117001", "000040811"),
@@ -146,6 +148,37 @@ export function eraAnswers(today, Refusal, onPayment, notOurs) {
     claim(18, "Pattern", "Dan", 105, 13, [procedure(181, "EX001", 260, 168.4, { PatientPortion: 41.6 })], "None"),
     claim(20, "Demo", "Leo", 913, 13, [procedure(201, "EX004", 95, 76)], "No"),
   ];
+  // A payment stands on Leo's claim already, and nobody knows from which ERA: so a server says it that has `TypedPayments`.
+  Object.assign(claims.at(-1), {
+    MayBeEntered: true,
+    IsSupplemental: true,
+    EnterRestIn: null,
+    PaymentBefore: {
+      Paid: 50,
+      PaidWithoutEra: 50,
+      PaidFromEras: 0,
+      EraPays: 76,
+      PaidAfter: 126,
+      Missing: 26,
+      WhyNotTheSame: null,
+      TypedMore: [],
+    },
+  });
+  // The one claim of ERA 692: a part is entered.
+  const inPart = {
+    ...claim(
+      7,
+      "Test",
+      "Ben",
+      655,
+      15,
+      [procedure(71, "EX002", 310, 168, { Deductible: 50, PatientPortion: 42 })],
+      "Yes",
+    ),
+    IsEntered: false,
+    NotEnteredPaid: 26,
+    EnterRestIn: "PaymentWindow",
+  };
   let note = "";
   let version = 1;
   const isDone = () => claims.every(({ IsEntered, MatchKind }) => IsEntered || MatchKind === "Detached");
@@ -166,11 +199,18 @@ export function eraAnswers(today, Refusal, onPayment, notOurs) {
     const onClaim = ({ Claim, IsEntered, Paid }) =>
       Claim?.ClaimNum === 48803 ? 100 : IsEntered ? Paid : Claim?.ClaimNum === 48815 ? 90 : 0;
     const sums = (one) => ({ InsPayEst: one.Paid, InsPayAmt: onClaim(one), WriteOffEst: 0, WriteOff: 0 });
-    const all = EtransNum === 700 ? claims.map((one) => ({ ...one, Sums: one.Claim ? sums(one) : null })) : [];
+    const all =
+      EtransNum === 700
+        ? claims.map((one) => ({ ...one, Sums: one.Claim ? sums(one) : null }))
+        : EtransNum === 692
+          ? [inPart]
+          : [];
     const ClaimsPaidSum = sum(all, "Paid");
     return {
       Etrans: { EtransNum, Note: note, EtransMessageTextNum: 9, ETag: `"${version}"` },
       Summary: summary,
+      Finished: summary.Finished,
+      MayBeFinished: EtransNum === 692 && !summary.Finished,
       Choices: [],
       ChoicesReason: null,
       ChoicesWords: null,
@@ -217,6 +257,54 @@ export function eraAnswers(today, Refusal, onPayment, notOurs) {
       People: [],
       Covers: { PatNums: all.flatMap(({ Claim }) => (Claim ? [Claim.PatNum] : [])) },
     };
+  };
+  /** Only what the payment that stands there lacks. */
+  const rest = (one) => ({
+    ...preview(one),
+    IsSupplemental: true,
+    EnteredAs: "SamePayment",
+    Rows: preview(one).Rows.map((of) => ({
+      ...of,
+      RowKey: `S${of.ClaimProcNum}`,
+      ClaimProcNum: 0,
+      Status: "Supplemental",
+      FeeBilled: 0,
+      AllowedOverride: 26,
+      InsPayAmt: 26,
+      InsPayEst: 0,
+      WriteOff: 0,
+      TypedBefore: { InsPayAmt: 50, DedApplied: 0, WriteOff: 19 },
+      Stored: null,
+    })),
+  });
+  /** The third answer is for a page that says it knows it. */
+  const ask = ({ Paid, PaidWithoutEra, PaidFromEras, EraPays, PaidAfter, Missing }, TakesSamePayment) => {
+    throw new Refusal(409, "question", "A question", {
+      question: {
+        code: "era_supplemental",
+        text: "A payment stands on this claim already, and Open PMS doesn't know from which ERA. Is this ERA the same payment?",
+        choices: TakesSamePayment
+          ? [
+              { value: "SamePayment", label: "Same payment: add what is missing" },
+              { value: "Yes", label: "Another payment: add all of it" },
+              { value: "No", label: "Cancel" },
+            ]
+          : [
+              { value: "Yes", label: "Another payment: add all of it" },
+              { value: "No", label: "Cancel" },
+            ],
+        payment: {
+          paid: Paid,
+          paidWithoutEra: PaidWithoutEra,
+          paidFromEras: PaidFromEras,
+          eraPays: EraPays,
+          paidAfter: PaidAfter,
+          missing: Missing,
+          whyNotTheSame: null,
+          typedMore: [],
+        },
+      },
+    });
   };
   const preview = (one) => ({
     UnknownAmounts: [],
@@ -271,10 +359,35 @@ export function eraAnswers(today, Refusal, onPayment, notOurs) {
       MayEditWriteOff: true,
     })),
   });
+  // Claims with less than their ERAs pay, as a server with `EnteredShort` lists them.
+  let settled = {};
+  const shortList = () => {
+    const short = (ClaimNum, PatNum, PatName, back, ErasPay, Entered, Kind, EtransNums) => ({
+      ...{ ClaimNum, ClaimNums: [ClaimNum], PatNum, PatName, DateService: before(today, back), ErasPay, Entered },
+      ...{ Missing: cents(ErasPay - Entered), Kind, EtransNums, Settled: settled[ClaimNum] ?? null },
+    });
+    const all = [
+      short(48701, 702, "Specimen, Finn", 60, 310, 250, "NotLinked", [690]),
+      short(48702, 533, "Test, Gina", 75, 140, 100, "SeveralEras", [655, 690]),
+    ];
+    const open = all.filter(({ Settled }) => !Settled);
+    return {
+      Items: [{ ...eras.find(({ EtransNum }) => EtransNum === 690), EnteredShort: all }],
+      ItemsNext: null,
+      EnteredShort: {
+        Claims: open.length,
+        Missing: sum(open, "Missing"),
+        SettledClaims: all.length - open.length,
+        TakenBackClaims: 1,
+        UnreadableClaims: 0,
+      },
+    };
+  };
   const has = (text = "", part) => !part || text.toLowerCase().includes(part.toLowerCase());
   return Object.entries({
     "GET /etrans835s/List": ({ query }) => {
       const get = (name) => query.get(name) ?? "";
+      if (query.get("EnteredShortOnly") === "true") return shortList();
       const wanted = query.getAll("Status").flatMap((one) => one.split(","));
       const Items = eras.filter((one) => {
         const day = one.DateTimeTrans.slice(0, 10);
@@ -319,9 +432,23 @@ export function eraAnswers(today, Refusal, onPayment, notOurs) {
       };
     },
     "POST /etranss/{}/Note": ({ nums, body }) => {
+      // As the server gives a moment: in UTC, whose day is the next one already.
+      const evening = new Date(`${today}T18:08:00-08:00`).toISOString();
       if (!eras.some(({ EtransNum }) => EtransNum === nums[0])) return notOurs;
       version += 1;
       note = body.Note ?? note;
+      for (const { ClaimNum, Missing } of body.ClaimsSettled ?? [])
+        settled = {
+          ...settled,
+          [ClaimNum]: Missing ? { UserNum: 1, DateTime: evening, Missing } : null,
+        };
+      if (body.EraFinished !== undefined) {
+        const more = body.EraFinished
+          ? { Finished: { UserNum: 1, DateTime: evening, NotEnteredPaid: 26 }, NotEnteredPaid: 0 }
+          : { Finished: null, NotEnteredPaid: 26 };
+        const Status = body.EraFinished ? "NotFinalized" : "Partial";
+        eras = eras.map((one) => (one.EtransNum === nums[0] ? { ...one, ...more, Status } : one));
+      }
       return { EtransNum: nums[0], Note: note };
     },
     "POST /etranss/{}/AttachClaim": ({ body }) => {
@@ -334,10 +461,16 @@ export function eraAnswers(today, Refusal, onPayment, notOurs) {
     },
     "POST /etranss/{}/DetachClaim": ({ body }) =>
       change(body.ClpSegmentIndex, { MatchKind: "Detached", Claim: null, DoNamesDiffer: null }),
-    "POST /etranss/{}/PreviewClaim": ({ body }) => preview(find(body.ClpSegmentIndex)),
+    "POST /etranss/{}/PreviewClaim": ({ body }) => {
+      const one = find(body.ClpSegmentIndex);
+      const answer = body.Answers?.era_supplemental;
+      if (one.PaymentBefore && !answer) ask(one.PaymentBefore, body.TakesSamePayment);
+      return answer === "SamePayment" ? rest(one) : preview(one);
+    },
     "POST /etranss/{}/ReceiveClaim": ({ body }) => {
       withoutStatus(body);
-      const { Claim } = find(body.ClpSegmentIndex);
+      const { Claim, PaymentBefore } = find(body.ClpSegmentIndex);
+      if (PaymentBefore && !body.Payment.Answers?.era_supplemental) ask(PaymentBefore, body.TakesSamePayment);
       change(body.ClpSegmentIndex, { MatchKind: "Attached", IsEntered: true, Claim: { ...Claim, ClaimStatus: "R" } });
     },
     "POST /etranss/{}/SplitClaim": ({ body }) => {

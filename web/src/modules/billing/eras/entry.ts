@@ -67,6 +67,20 @@ export const providerOf = ({ of, more }: Row): number => more.ProvNum ?? of.Prov
 /** The procedure's day; a total payment has that of the payment. */
 export const dayOf = (row: Row): string | null => (isTotal(row) ? row.more.DateCP : undefined) ?? row.of.Date ?? null;
 
+/** Only what is missing of a payment that stood on the claim before the ERA came. Then the rows are less than what the payer wrote. */
+export const isRest = ({ EnteredAs }: Pick<Preview, "EnteredAs">): boolean => EnteredAs === "SamePayment";
+
+/** What stood there for the procedure of a row; its amounts leave that out. */
+export function thereBefore({ of: { TypedBefore } }: Row): string {
+  if (!TypedBefore) return "";
+  const { InsPayAmt, DedApplied, WriteOff } = TypedBefore;
+  return [
+    showMoney(toCents(InsPayAmt)),
+    ...(DedApplied === 0 ? [] : [`deductible ${showMoney(toCents(DedApplied))}`]),
+    ...(WriteOff === 0 ? [] : [`write-off ${showMoney(toCents(WriteOff))}`]),
+  ].join(", ");
+}
+
 export const keyOf = ({ of: { ClaimProcNum, RowKey } }: Row): string => (ClaimProcNum > 0 ? `${ClaimProcNum}` : RowKey);
 export const isPreauth = ({ of: { Status } }: Row): boolean => Status === "Preauth";
 export const isTotal = ({ of: { ProcNum } }: Row): boolean => ProcNum === 0;
@@ -189,8 +203,18 @@ export function totalsOf(rows: readonly Row[], window: Window): Totals {
   };
 }
 
-/** Which sums aren't the payer's. Of a claim that the payer split, only the new payments count. The API asks the same question at the save. */
+/**
+ * Which sums aren't the payer's. Of a claim that the payer split, only the new payments count. Where only the rest of a payment is entered, they are
+ * held against what the API proposed as the rest. The API asks the same question at the save.
+ */
 export function unequalOf(rows: readonly Row[], window: Window): ("fee" | "deduct" | "allowed" | "insPay")[] {
+  if (isRest(window.preview)) {
+    const now = totalsOf(rows, window);
+    const proposed = totalsOf(rowsOf(window.preview), window);
+    return (["deduct", "allowed", "insPay"] as const).filter(
+      (name) => now[name] === null || now[name] !== proposed[name],
+    );
+  }
   const status = window.preview.IsSupplemental ? "Supplemental" : "Received";
   const counted = window.isSplit ? rows.filter(({ of }) => of.IsNew && of.Status === status) : rows;
   const ours = totalsOf(counted, window);
@@ -246,17 +270,20 @@ export function notice(rows: readonly Row[], window: Window): string[] {
   const missing = paid === null ? 0 : paid - entered;
   const begin = paid === null ? "" : `The ERA paid ${showMoney(paid)} on the claim. `;
   const totals = totalsOf(rows, window);
+  const sumsText = (): string =>
+    [
+      `${begin}Entered below from this ERA: ${showMoney(entered)}${inTotal ? `, of it ${showMoney(inTotal)} in the Total Payment row` : ""}.`,
+      ...(missing > 0 ? [`${showMoney(missing)} of this ERA is not entered yet: check where it belongs.`] : []),
+      ...(missing < 0 ? [`The rows have ${showMoney(-missing)} more than the ERA paid.`] : []),
+    ].join(" ");
   return [
     ...unread,
     ...lines.slice(0, most).map(lineText),
     ...(lines.length > most
       ? [`And ${lines.length - most} more, marked in the list of the ERA's procedures above.`]
       : []),
-    [
-      `${begin}Entered below from this ERA: ${showMoney(entered)}${inTotal ? `, of it ${showMoney(inTotal)} in the Total Payment row` : ""}.`,
-      ...(missing > 0 ? [`${showMoney(missing)} of this ERA is not entered yet: check where it belongs.`] : []),
-      ...(missing < 0 ? [`The rows have ${showMoney(-missing)} more than the ERA paid.`] : []),
-    ].join(" "),
+    // What stood there before is in no row here, so the rows and the payer's sum can't be held against each other.
+    ...(isRest(preview) ? [] : [sumsText()]),
     ...(amountColumns.some((column) => totals[column] === null)
       ? ["A total stays empty until the amount that can't be read is entered in its column."]
       : []),
@@ -410,6 +437,29 @@ export function splitOff(rows: readonly Row[]): string | null {
   return chosen.length === rows.length ? "At least one procedure must remain on this claim after splitting." : null;
 }
 
+/** Why the payment can't be saved while a procedure waits for the split, or null: its 0.00 would be entered as what the payer paid. */
+export const stillMarked = (rows: readonly Row[]): string | null =>
+  rows.some(({ split }) => split)
+    ? "A procedure is marked in the Split column, and it was not split off. Put it on a claim of its own, or take the mark away: then its payment stands there again."
+    : null;
+
+/**
+ * Not split after all: what was set to 0 for it stands there again. `before`: the rows when the splitting began; `proposed`: as the payer has them, for a
+ * marked one whose payment was 0 by then.
+ */
+export const notSplit = (rows: readonly Row[], before: readonly Row[], proposed: readonly Row[]): Row[] =>
+  rows.map((row) => {
+    const isNone = (one: Row | undefined, column: AmountColumn) => !one || !typed(one[column]);
+    const of = (some: readonly Row[]) => some.find((one) => keyOf(one) === keyOf(row));
+    const was = of(before);
+    const back = { ...row, split: false };
+    for (const column of amountColumns)
+      if (isNone(row, column) && was && !isNone(was, column)) back[column] = was[column];
+    const payers = of(proposed);
+    if (row.split && payers && isNone(back, "insPay") && !isNone(payers, "insPay")) back.insPay = payers.insPay;
+    return back;
+  });
+
 /** They are gone from this claim; what is typed in the others stays. */
 export const afterSplit = (rows: readonly Row[]): Row[] => rows.filter(({ split }) => !split);
 
@@ -442,8 +492,8 @@ function entryOf(row: Row): Entry {
   };
 }
 
-const paymentOf = (rows: readonly Row[], { IsSupplemental }: Preview, answers: Record<string, string>) => ({
-  Mode: IsSupplemental ? ("Supplemental" as const) : ("ByProcedure" as const),
+const paymentOf = (rows: readonly Row[], preview: Preview, answers: Record<string, string>) => ({
+  Mode: preview.IsSupplemental || isRest(preview) ? ("Supplemental" as const) : ("ByProcedure" as const),
   Procedures: rows.map(entryOf),
   ...(Object.keys(answers).length > 0 && { Answers: answers }),
 });

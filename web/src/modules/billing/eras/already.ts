@@ -22,6 +22,15 @@ export function alreadyOf(rows: readonly Schemas["ClaimProc"][]): Already {
   return { all: sum(entered), typed: sum(entered.filter((one) => !one.Etrans835AttachNum && !one.IsTransfer)) };
 }
 
+/**
+ * Whether the claim was received before without this ERA: with money, or with 0.00. Then none of its procedures goes on a claim of its own from here.
+ * A row has a link to an ERA, but not to which one: where nothing of this ERA is entered yet, it is another one's.
+ */
+export const isReceivedOtherwise = (rows: readonly Schemas["ClaimProc"][], isOfThis: boolean): boolean =>
+  rows.some((one) => paid.includes(one.Status) && !(isOfThis && one.Etrans835AttachNum));
+export const notSplitHere =
+  "This claim was received before, without this ERA, so it can't be split here. Enter the ERA on the whole claim.";
+
 /** Whether something was entered that is on no insurance payment yet. Also 0.00, as of a claim that was denied: a payment is made of that, too. */
 export const hasUnattached = (rows: readonly Schemas["ClaimProc"][]): boolean =>
   rows.some((one) => paid.includes(one.Status) && !one.ClaimPaymentNum && !one.IsTransfer);

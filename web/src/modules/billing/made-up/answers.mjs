@@ -19,6 +19,11 @@ export const rights = [
   "PaymentCreate",
 ];
 
+export const features = [
+  ["/etrans835s/List", "EnteredShort"],
+  ["/etranss", "TypedPayments"],
+];
+
 export const without = {
   // So that one sees what Billing says to somebody who may not.
   "Dr. Example": ["ClaimSend", "ClaimView", "ClaimDelete", "InsPayCreate", "InsPayEdit", "DepositSlips", "Billing"],
@@ -29,6 +34,7 @@ export const looks = [
   "/insurance/held",
   "/insurance/messages/8010",
   "/insurance/eras",
+  "/insurance/eras?era=692",
   "/insurance/eras?era=700",
   "/insurance/payments",
   "/insurance/payments?payment=88",
@@ -77,6 +83,13 @@ const menuOf = (words) => `(() => {
   row?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 300, clientY: 300 }));
   return Boolean(row);
 })()`;
+/** Presses what begins with these words in the question. */
+const reply = (words) => `(() => {
+  const found = [...document.querySelectorAll("dialog button")]
+    .find((one) => one.textContent.startsWith(${JSON.stringify(words)}));
+  found?.click();
+  return Boolean(found);
+})()`;
 /** The menu of the first row. */
 const menu = `(() => {
   const row = document.querySelector("main [role=grid] [data-row]");
@@ -104,12 +117,31 @@ const inView = `(() => {
     .every((one) => one.getBoundingClientRect().left >= panel.left && one.getBoundingClientRect().right <= panel.right);
 })()`;
 const eraPayment = [menuOf("Model, Carla"), press("Enter the payment"), says("EOB Totals"), inView];
+const sameEra = [menuOf("Demo, Leo"), press("Enter the payment"), says("Same payment: add what is missing")];
 export const opened = [
   { name: "ERA: the payment of a claim", address: "/insurance/eras?era=700", steps: eraPayment },
   {
     name: "ERA: a payment with its remarks",
     address: "/insurance/eras?era=700",
     steps: [...eraPayment, press("Columns"), press("Remarks"), press("Split Claim"), inView],
+  },
+  {
+    name: "ERA: claims paid short",
+    address: "/insurance/eras",
+    steps: [
+      `(() => {
+        const found = [...document.querySelectorAll("main [type=radio]")].find((one) => one.labels[0]?.textContent.startsWith("Paid short"));
+        found?.click();
+        return Boolean(found);
+      })()`,
+      says("100.00 missing"),
+    ],
+  },
+  { name: "ERA: which payment it is", address: "/insurance/eras?era=700", steps: sameEra },
+  {
+    name: "ERA: what is missing of a payment",
+    address: "/insurance/eras?era=700",
+    steps: [...sameEra, reply("Same payment"), says("There already: 50.00")],
   },
   {
     name: "Billing Defaults with a tag that has no end",

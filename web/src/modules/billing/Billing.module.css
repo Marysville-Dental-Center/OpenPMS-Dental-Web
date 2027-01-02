@@ -79,6 +79,28 @@
   margin: 0;
 }
 
+/* What is said of some amounts, each in a line of its own. */
+.amounts {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-3);
+}
+
+.amounts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.amounts dt {
+  color: var(--text-secondary);
+}
+
+.amounts dd {
+  margin: 0;
+  font-weight: var(--bold);
+}
+
 .words {
   white-space: pre-line;
 }

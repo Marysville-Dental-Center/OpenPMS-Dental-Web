@@ -4,6 +4,7 @@ import type { Schemas } from "../../../api/types";
 import { shortDate } from "../../../ui/dates";
 import { type Cents, showMoney, toCents } from "../../../ui/money";
 import { amountText, centsOf, sumOf } from "./amounts";
+import { beforeHint, beforeText, restHint, restInClaimHint } from "./before";
 
 export type Era = Schemas["EraEditData"];
 export type Message = Schemas["EraMessage"];
@@ -105,6 +106,17 @@ const missing = ({ UnknownAmounts }: EraClaim): boolean => UnknownAmounts.includ
 export const isPartEntered = (claim: EraClaim): boolean =>
   !claim.IsEntered && (missing(claim) || toCents(claim.NotEnteredPaid) !== 0);
 
+/** The window of the payment enters the rest: it asks whether it is the same payment. Else the claim is opened, as that window would enter all of it. */
+const isRestHere = (claim: EraClaim): boolean => isPartEntered(claim) && claim.EnterRestIn === "PaymentWindow";
+
+/** Those with money that isn't entered yet; of the parts of one split claim only the first, as each names the whole amount. */
+export const withRest = (claims: readonly EraClaim[]): EraClaim[] =>
+  claims.filter(
+    (claim, at) =>
+      isPartEntered(claim) &&
+      !claims.slice(0, at).some((one) => isPartEntered(one) && claim.SplitWith.includes(one.ClpSegmentIndex)),
+  );
+
 const detachInstead = "Not entering it? Click Detach Claim.";
 
 /** What staff have to know before they enter a claim that isn't entered whole; empty for nothing. */
@@ -112,9 +124,13 @@ export function enteredHint(claim: EraClaim): string {
   if (claim.MatchKind === "Detached" || claim.IsEntered) return "";
   if (missing(claim))
     return `An amount of this payment can't be read and isn't entered yet. Enter it by hand in its procedure's row, on the claim that it is for, also when it is 0. ${detachInstead}`;
+  if (isRestHere(claim)) return restHint(amountText(claim, "NotEnteredPaid"));
+  if (isPartEntered(claim) && claim.EnterRestIn === "Claim")
+    return restInClaimHint(amountText(claim, "NotEnteredPaid"));
   if (isPartEntered(claim))
-    return `$${amountText(claim, "NotEnteredPaid")} of this payment isn't entered yet, for a procedure on a claim that was split off. Enter it there. Entered on another claim already? Put this ERA's check number on that insurance payment. ${detachInstead}`;
+    return `$${amountText(claim, "NotEnteredPaid")} of this payment isn't entered yet, for a procedure on a claim that was split off. Type it in that claim, not from this ERA. Entered on another claim already? Put this ERA's check number on that insurance payment. ${detachInstead}`;
   if (!claim.MayBeEntered) return "";
+  if (claim.PaymentBefore) return beforeHint(claim.PaymentBefore);
   return centsOf(claim, "Paid") === null
     ? "The amount of this payment can't be read. If the claim has this payment, enter the ERA's check number in the insurance payment. If not, enter it from this ERA, also when it is 0."
     : "The claim has a payment that was not entered from this ERA. If it is this one, enter the ERA's check number in the insurance payment.";
@@ -200,7 +216,7 @@ export const namesDiffer =
 /** What Enter does on a claim. */
 export function openingOf(claim: EraClaim): "pick" | "claim" | "payment" {
   if (claim.MatchKind === "Detached" || !claim.Claim) return "pick";
-  return claim.IsEntered || isPartEntered(claim) ? "claim" : "payment";
+  return claim.IsEntered || (isPartEntered(claim) && !isRestHere(claim)) ? "claim" : "payment";
 }
 
 export type Ask<T> = { refused: string } | { chosen: T[]; question: string };
@@ -255,9 +271,10 @@ export function notOnClaim(
 
 /**
  * What insurance has paid on a claim on which this payment isn't entered. The server says "No" of it also when somebody typed the payer's paper with the
- * number of this check. Null: nothing.
+ * number of this check. Null: nothing. A later server says it itself (`PaymentBefore`), and "Look".
  */
 export function onClaimBefore(claim: EraClaim): Cents | null {
+  if (claim.PaymentBefore !== undefined) return null;
   if (!["no", "maybe"].includes(enteredOf(claim)) || claim.IsPreauth || claim.IsReversal) return null;
   return toCents(claim.Sums?.InsPayAmt ?? 0) || null;
 }
@@ -266,6 +283,8 @@ export function onClaimBefore(claim: EraClaim): Cents | null {
 export const linesToLook = (claims: readonly EraClaim[]): string[] =>
   claims.flatMap((claim) => {
     if (togetherWith(claims, claim)[0]?.ClpSegmentIndex !== claim.ClpSegmentIndex) return [];
+    if (claim.PaymentBefore && enteredOf(claim) === "maybe")
+      return [`${nameText(claim.Patient)}: ${beforeText(claim.PaymentBefore)}`];
     const before = onClaimBefore(claim);
     if (before !== null) {
       const paid = sumOf(togetherWith(claims, claim), "Paid");
@@ -301,6 +320,8 @@ export function stillToEnter(claims: readonly EraClaim[]): string[] {
   return [left.length === 1 ? "1 claim is still to enter." : `${left.length} claims are still to enter.`, ...lines];
 }
 
+/** A later server finds out itself whether all is on payments already (`AllOnPayments`): then the claims needn't be read for it. */
+export const saysAllOnPayments = ({ MayBeFinished }: Era): boolean => MayBeFinished !== undefined;
 export const nothingToFinalize = "What was entered is on a payment already; there is nothing to finalize.";
 
 /** Why a button of the page is off, or null. */
@@ -327,6 +348,7 @@ export function finalizeOff({ BatchRefusal, Message }: Era): string | null {
     const text = stepsText({ entered: 0, toEnter, unmatched, detached: 0 });
     return `Enter or detach each claim first${text && `: ${text}`}.`;
   }
+  if (BatchRefusal === "AllOnPayments") return nothingToFinalize;
   return BatchRefusal ? "A claim has a procedure whose payment isn't entered yet." : null;
 }
 

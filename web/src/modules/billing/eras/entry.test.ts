@@ -132,6 +132,33 @@ test("only procedures without a payment can go on another claim, and one stays",
   expect(entry.afterSplit(type(empty, 1, { insPay: "20" })).map(({ insPay }) => insPay)).toEqual(["20"]);
 });
 
+test("what is marked for the split and was not split off isn't saved", () => {
+  const { rows } = open();
+  expect(entry.stillMarked(rows)).toBeNull();
+  expect(entry.stillMarked(type(rows, 1, { insPay: "0", split: true }))).toMatch(
+    /marked in the Split column, and it was not split off/,
+  );
+});
+
+test("not split after all: what was set to 0 for it stands there again", () => {
+  const { rows } = open();
+  const pays = (some: readonly entry.Row[]) => some.map(({ insPay, writeOff, split }) => [insPay, writeOff, split]);
+  const asProposed = pays(rows);
+  // Set to 0 while splitting, marked or not; and the write-off with it.
+  const typed = type(type(rows, 0, { insPay: "0", writeOff: "0", split: true }), 1, { insPay: "0.00" });
+  expect(pays(entry.notSplit(typed, rows, rows))).toEqual(asProposed);
+  // Set to 0 before the splitting began: for a marked one the payer's amount.
+  const early = type(rows, 0, { insPay: "0" });
+  expect(pays(entry.notSplit(type(early, 0, { split: true }), early, rows))).toEqual(asProposed);
+  expect(pays(entry.notSplit(early, early, rows))).toEqual(pays(early));
+  // What was typed otherwise stays.
+  const other = type(rows, 1, { insPay: "20" });
+  expect(pays(entry.notSplit(type(other, 0, { insPay: "0", split: true }), other, rows))).toEqual([
+    asProposed[0],
+    ["20", "7.00", false],
+  ]);
+});
+
 test("the save names each row and has what was typed", () => {
   const total = previewRow(0, {
     RowKey: "total",

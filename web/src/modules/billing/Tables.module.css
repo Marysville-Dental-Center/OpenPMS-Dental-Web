@@ -58,6 +58,12 @@
   vertical-align: middle;
 }
 
+/* What belongs to the word above it. */
+.below {
+  display: block;
+  color: var(--text-secondary);
+}
+
 /* A new payment among the procedures of a claim that the payer split. */
 .fresh {
   font-weight: var(--bold);

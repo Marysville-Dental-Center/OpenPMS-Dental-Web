@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The list of ERAs: which are asked for, and what stands in a row.
 import type { Operations, Schemas } from "../../../api/types";
-import { addDays, type Day } from "../../../ui/dates";
+import { addDays, addMonths, type Day } from "../../../ui/dates";
 import { type Cents, toDollars } from "../../../ui/money";
 import { centsOf } from "./amounts";
 import { type EraClaim, nameText } from "./era";
@@ -10,8 +10,10 @@ export type EraRow = Schemas["EraListItem"];
 export type Status = Schemas["X835Status"];
 export type EraQuery = Operations["getEraList"]["Query"];
 
-export type View = "Open" | "Finalized" | "All";
-export const views: readonly View[] = ["Open", "Finalized", "All"];
+/** `Short`: claims with less insurance payment than their ERAs pay, for a server that lists them (ShortClaims.tsx). */
+export type View = "Open" | "Finalized" | "All" | "Short";
+export const views: readonly View[] = ["Open", "Finalized", "All", "Short"];
+export const viewText = (view: View): string => (view === "Short" ? "Paid short" : view);
 
 /** What can be chosen by itself. The two with detached claims come with Finalized. */
 export const statuses = ["Unprocessed", "Partial", "NotFinalized", "Finalized"] as const satisfies readonly Status[];
@@ -61,9 +63,19 @@ export const firstFilter = (today: Day): Filter => ({
   automatableOnly: false,
 });
 
+/** What another view begins with: old claims that were paid short are looked for over two years. */
+export const withView = (filter: Filter, view: View, today: Day): Filter => ({
+  ...filter,
+  view,
+  only: null,
+  ...(view === "Short" && { from: addMonths(today, -24), to: today }),
+  ...(filter.view === "Short" && view !== "Short" && { from: firstFilter(today).from, to: today }),
+});
+
 const inView: Record<View, readonly Choosable[]> = {
   Open: ["Unprocessed", "Partial", "NotFinalized"],
   Finalized: ["Finalized"],
+  Short: [],
   All: statuses,
 };
 /** Any of them together. What is just one of the views is that view; none is every status. */
@@ -85,12 +97,14 @@ export function statusesAsked({ view, only }: Filter): Choosable[] | undefined {
 /** Null: nothing that is asked for can be found, so there is nothing to ask. */
 export function queryOf(filter: Filter, more: Pick<EraQuery, "ItemsBefore" | "Opened"> = {}): EraQuery | null {
   const { from, to, carrier, trace, controlId, amountFrom, amountTo, clinics, automatableOnly } = filter;
-  const status = statusesAsked(filter);
+  const isShort = filter.view === "Short";
+  const status = isShort ? undefined : statusesAsked(filter);
   if (status?.length === 0 || clinics?.length === 0) return null;
   return {
     DateFrom: from,
     DateTo: to,
     ...(status && { Status: status }),
+    ...(isShort && { EnteredShortOnly: true }),
     ...(carrier.trim() && { CarrierName: carrier.trim() }),
     ...(trace.trim() && { TransRefNum: trace.trim() }),
     ...(controlId.trim() && { ControlId: controlId.trim() }),

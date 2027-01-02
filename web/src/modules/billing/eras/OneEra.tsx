@@ -29,6 +29,7 @@ import { withoutSignIn } from "../claims/message";
 import type { Words } from "../lists";
 import { Trouble, useGo, useGoToAccount, wordsFor } from "../parts";
 import { useOpened } from "../useOpened";
+import { Finishing } from "./AskedBefore";
 import { amountText, centsOf } from "./amounts";
 import { Table } from "./EraClaimDetails";
 import * as rules from "./era";
@@ -126,7 +127,7 @@ const entered: Record<rules.Entered, { text: string; kind: MarkKind }> = {
 function useIsNothingLeft(era: rules.Era, claims: readonly rules.EraClaim[]): boolean {
   const { missing } = useRights();
   const [found, setFound] = useState<{ of: unknown; is: boolean }>();
-  const isOpen = rules.finalizeOff(era) === null && !rules.countsAsFinalized(era);
+  const isOpen = !rules.saysAllOnPayments(era) && rules.finalizeOff(era) === null && !rules.countsAsFinalized(era);
   // biome-ignore lint/correctness/useExhaustiveDependencies: what somebody may do stays as it is while the page is open
   useEffect(() => {
     let isGone = false;
@@ -245,6 +246,7 @@ function Shown({
           </ul>
         </Bar>
       )}
+      <Finishing era={era} claims={message.Claims} words={words} reread={reread} />
       <Payment era={era} message={message} onSaved={() => void reread()} />
       <Claims era={era} message={message} words={words} steps={steps} />
       {message.ProviderAdjustments.length > 0 && (
@@ -405,6 +407,8 @@ function Claims({
   // A claim keeps its place while the page is open, also when its state changes.
   const places = useRef(message.Claims.map(claimKey));
   const claims = useMemo(() => rules.inOrder(message.Claims, places.current), [message.Claims]);
+  // Once somebody has marked the ERA as finished, what isn't on its claims is known.
+  const toLook = useMemo(() => (era.Finished ? [] : claims), [era.Finished, claims]);
   const { lists } = useLists("DisplayFields");
   const isNarrow = useMedia(narrow);
   const isUpright = useMedia(upright);
@@ -417,9 +421,9 @@ function Claims({
     const titles = new Map(setUp.map((one) => [one.InternalName, one.Description]));
     return rules
       .columnsOf(setUp.map(({ InternalName }) => InternalName))
-      .map((name) => columnOf(name, titles.get(name) || name, claims, { isNarrow, isUpright }));
-  }, [lists, claims, isNarrow, isUpright]);
-  const short = rules.linesToLook(claims);
+      .map((name) => columnOf(name, titles.get(name) || name, claims, { isNarrow, isUpright, toLook }));
+  }, [lists, claims, toLook, isNarrow, isUpright]);
+  const short = rules.linesToLook(toLook);
   const entriesFor = (marked: readonly rules.EraClaim[]): MenuEntries => {
     const [one] = marked;
     return [
@@ -533,7 +537,7 @@ function columnOf(
   name: rules.Column,
   head: string,
   claims: readonly rules.EraClaim[],
-  { isNarrow, isUpright }: { isNarrow: boolean; isUpright: boolean },
+  { isNarrow, isUpright, toLook }: { isNarrow: boolean; isUpright: boolean; toLook: readonly rules.EraClaim[] },
 ): Column<rules.EraClaim> {
   const money = moneyColumns[name];
   const isAway = (isNarrow && lessNeeded.includes(name)) || (isUpright && leastNeeded.includes(name));
@@ -542,9 +546,9 @@ function columnOf(
     return {
       ...shared,
       width: 88,
-      text: (claim) => stateOf(claims, claim).text,
+      text: (claim) => stateOf(toLook, claim).text,
       show: (claim) => {
-        const { text, kind } = stateOf(claims, claim);
+        const { text, kind } = stateOf(toLook, claim);
         return kind === "plain" ? text : <Status kind={kind}>{text}</Status>;
       },
       hint: (claim) => rules.enteredHint(claim) || undefined,
