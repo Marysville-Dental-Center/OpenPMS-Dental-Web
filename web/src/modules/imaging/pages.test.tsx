@@ -2202,7 +2202,7 @@ test("a layout of the practice has its own slots, and what it has no room for st
   press("Group into Mount...");
   const box = await inPanel("Group into Mount");
   fireEvent.click(box.getByRole("combobox", { name: /^Layout/ }));
-  fireEvent.click(await screen.findByRole("option", { name: /^Photos, 2/ }));
+  fireEvent.click(await screen.findByRole("option", { name: "Photos, 2 (2 slots)" }));
   await box.findByRole("img", { name: /^The mount with 2 slots/ });
   expect(box.getByText(/^2 images go into the mount, 1 beside it/)).toBeTruthy();
   expect(box.queryByRole("textbox", { name: /^Columns/ })).toBeNull();

@@ -4,7 +4,7 @@
 delete. Its parts: [the viewer](viewer.md), [mounts](mount.md), [an item's details](image-info.md), [new images](image-import.md), [before and after](before-and-after.md).
 
 **Status.** 2027-01-01. The Windows app's windows are read (at `87620d5e0d`, version 1.0.4). Built for phase 1, in `web/src/modules/imaging`: the page, with the list, the strip, the chosen image, mount,
-video or PDF, note and signature, in the look of the design; and what one does to a whole item: the menu of list and strip, Info, Teeth, Note and Signature, Delete, Move to Patient, Find Tasks, another category; blank forms of the practice; and to several: Delete, Group into Mount; Print, Export and Copy; and what is opened and how wide the list is stay for the person. Mount / Acquire stands there and says that it is in the Windows app; **Camera** is a menu with the way to the [Unassigned captures](unassigned-images.md). The images of a mount can be moved, turned and taken out ([mounts](mount.md)). Against made-up answers so far. What is still missing stands [below](#not-done-not-tried).
+video or PDF, note and signature, in the look of the design; and what one does to a whole item: the menu of list and strip, Info, Teeth, Note and Signature, Delete, Move to Patient, Find Tasks, another category; blank forms of the practice; and to several: Delete, Group into Mount; Print, Export and Copy; and what is opened and how wide the list is stay for the person. Mount / Acquire leads to [X-ray Capture](capture.md); **Camera** is a menu with the way to the [Unassigned captures](unassigned-images.md). The images of a mount can be moved, turned and taken out ([mounts](mount.md)). Against made-up answers so far. What is still missing stands [below](#not-done-not-tried).
 
 **Read for it:** `Main Modules/ControlImages*.cs` (nine files), `ImageSelector.xaml.cs`, `WindowingSlider`, `ZoomSlider`, `Forms/FormImagePickerPatient*.cs`, `Api/Images/ImagesCalls.cs`.
 Of `Imaging/ImageStore.cs` only the parts that file, move and delete.
@@ -95,7 +95,7 @@ remembers of the first one: not its row, its details, its pictures, nor a mount 
 **The picker** (`FormImagePickerPatient`, for a sheet, an e-mail, a task) is the same list with one image beside it and OK. Built: a part that the page or panel of another module
 has within it, `<Inside id="image-picker" ...>` (`web/src/modules/imaging/inside/image-picker.tsx`), so that nothing typed there is lost. `<Inside id="image-file" ...>` gives the chosen one as a file instead: a picture as it shows, a PDF as it is stored; a claim attaches it. `<Inside id="image-ticks" ...>` has small pictures with a box at each, under the categories that the practice has chosen for claims, for who takes several: Attachments for the Claim. Under the list the chosen one shows as in Imaging, a PDF too, so that
 nobody takes one by its name alone; **Choose**, a double click or `Enter` takes it. What the caller can't take (a mount) stays in the list and says why. Its list is `getImagesToChoose`, which also decides
-who may choose for what, and every picture is asked for with the same words. It saves nothing. No other module uses it yet.
+who may choose for what, and every picture is asked for with the same words. It saves nothing. A sheet, a task and the claim use it.
 
 ## Operations
 

@@ -141,7 +141,10 @@ function Form({
   const timeAt = useTimeAt();
   const { save, isSaving } = useSave("groupImagesIntoMount");
   const pictures = usePictures(views);
-  const layouts = useLists("MountDefs").lists?.MountDefs ?? [];
+  const practice = useLists("MountDefs", "MountItemDefs").lists;
+  const layouts = practice?.MountDefs ?? [];
+  const slotsIn = (layout: number) =>
+    practice?.MountItemDefs.filter((one) => one.MountDefNum === layout && (one.ItemOrder ?? 0) > 0).length ?? 0;
   const open = useMemo(() => lists.categories.filter((one) => !one.IsHidden), [lists]);
   const categoryOf = (layout: number | null) =>
     categoryFor(
@@ -291,7 +294,10 @@ function Form({
           value={layout}
           choices={[
             { value: GRID, text: "Grid" },
-            ...layouts.map(({ MountDefNum = 0, Description = "" }) => ({ value: MountDefNum, text: Description })),
+            ...layouts.map(({ MountDefNum = 0, Description = "" }) => ({
+              value: MountDefNum,
+              text: `${Description} (${slotsIn(MountDefNum)} ${slotsIn(MountDefNum) === 1 ? "slot" : "slots"})`,
+            })),
           ]}
           onChange={choose}
         />
@@ -368,7 +374,7 @@ function Form({
           <tbody>
             {order.map((docNum, at) => {
               const document = imageOf(docNum)?.Document;
-              const name = document?.Description || "Image";
+              const name = document?.Description || document?.FileName || "Image";
               const isLast = at === order.length - 1 && at >= slots.length;
               return (
                 // biome-ignore lint/suspicious/noArrayIndexKey: a slot is known by its place

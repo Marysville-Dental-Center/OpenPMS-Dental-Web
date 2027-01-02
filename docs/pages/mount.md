@@ -3,7 +3,7 @@
 Part of [the viewer](viewer.md) and of [Imaging](images.md): a mount as it lies there, and, from phase 4 on, filling, rearranging and regrouping it.
 
 **Status.** 2027-01-01. The Windows app's windows are read (at `87620d5e0d`, version 1.0.4). Built, in `web/src/modules/imaging`: how a mount is shown (`MountLayout.tsx`, `layout.ts`), and what is done
-with the images in its slots (`Mounted.tsx`, `useDragging.ts`, `changes/`). Group into Mount makes a new one (`GroupIntoMount.tsx`, `changes/group.ts`). Not built: taking an X-ray into a slot or again, Edit Layout.
+with the images in its slots (`Mounted.tsx`, `useDragging.ts`, `changes/`). Group into Mount makes a new one (`GroupIntoMount.tsx`, `changes/group.ts`). X-rays are taken into it, and again, on [X-ray Capture](capture.md). Not built: Edit Layout.
 
 **Read for it:** `User Controls/ControlImageDisplay*.cs` (seven files), `UnmountedBar.xaml.cs`, `Imaging/MountHelper.cs`, `MountRegroup.cs`, `MountSlotPlaces.cs`, `ImageTeeth.cs`,
 `FrmMountGroup`, `FrmMountItemEdit`, `FrmMountLayoutEdit`, `FrmDocumentSizeMount`, `ControlImages.MountDrop.cs`, `ControlImages.Regroup.cs`.
@@ -82,7 +82,7 @@ One or several single images of the list, by their menu or the button above the 
 
 | | |
 |---|---|
-| Layout | **Grid**, or a layout of the practice. Another one also sets the description, the category and the order anew |
+| Layout | **Grid**, or a layout of the practice, each with its number of slots. Another one also sets the description, the category and the order anew |
 | Columns | Of a grid: at first so many that it is about square. Each slot is as large as the largest image after its turn, at most 2000 pixels on the longer side |
 | Category | The one the images have in common, else that of the layout, else the first. Hidden ones aren't offered |
 | Date | That of the oldest image, with its time; today when none has a date. Another day begins at midnight |
