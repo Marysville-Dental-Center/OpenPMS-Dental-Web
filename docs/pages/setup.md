@@ -61,6 +61,7 @@ Each setting stands once, in `preferences/pages.ts`, with its name in the databa
 | The search finds single settings; on a page of Preferences they can be changed there | `edit.ts`, `pages/preferences.tsx` |
 | It finds the fields of the other pages too, those of card processors and program links, and what the server keeps (`getSettingsCatalog`), some also by their old words. Who may not change one reads which permission that needs. A test holds the list to what stands on the pages | `finds.ts`, `finds.data.ts`, `finds.test.ts` |
 | Where the window had a button to another window, a line leads to that page | `pages.ts` |
+| Below the run time of the claim snapshots stands whether it counts with the trigger that is chosen, and how the server's job went for those with Workflow Setup (`listWorkflowJobs`) | `Snapshots.tsx`, from `DataJobs.cs` |
 
 **Operations:** `savePreferences`, `getSettingsCatalog`, `listAllergyDefs`, `lockAllAppointmentTimes`, `setAllInsPlans`, `listInsPlansShown` (how many plans there are), `setAllInsSubsAssignBen`, `replaceTreatPlanNotes`, `rebuildPatientPhoneIndex`.
 **Permission:** `Setup`; `InsPlanChangeAssign` for all plans at once; without `Setup` one reads.

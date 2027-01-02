@@ -7,7 +7,9 @@ import { Mark } from "../../../ui/Mark";
 
 type Job = Schemas["WorkflowJob"];
 
-const states: Partial<Record<Schemas["WorkflowRunState"], { text: string; kind: "plain" | "attention" | "danger" }>> = {
+export const states: Partial<
+  Record<Schemas["WorkflowRunState"], { text: string; kind: "plain" | "attention" | "danger" }>
+> = {
   Queued: { text: "Waiting", kind: "plain" },
   Running: { text: "Running", kind: "plain" },
   Succeeded: { text: "Done", kind: "plain" },

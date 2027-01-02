@@ -17,6 +17,7 @@ import {
 import { infos } from "./preferences/infos.data";
 import { addressOfPage, pages, reasonFault } from "./preferences/pages";
 import { isOn, isSame, minutesOf, type Row, type See, shownOf, storedOf, timeValue } from "./preferences/rows";
+import { snapshotText } from "./preferences/Snapshots";
 import { openAt } from "./testing";
 
 giveSizes();
@@ -253,4 +254,31 @@ test("what the Windows app says about a setting can be read, and is found by its
   await expectNoAxeFaults();
   fireEvent.click(button);
   expect(screen.queryByRole("region", { name: "About Visit Codes" })).toBeNull();
+});
+
+test("the claim snapshots say whether the run time counts, and how the server's job went", async () => {
+  const job = { JobNum: 1, JobType: "ClaimSnapshot", Enabled: true, Settings: {} };
+  const ran = { ...job, LastRunAt: "2027-01-11T23:30:00-08:00", LastRunState: "Succeeded" };
+  const { routes } = openAt("/setup/preferences/family", {
+    has: ["Setup", "WorkflowSetup"],
+    features: [["/workflow/jobs", "ClaimSnapshot"]],
+    lists: { Prefs: [{ PrefName: "ClaimSnapshotEnabled", ValueString: "1" }] },
+  });
+  routes["GET /api/v1/workflow/jobs"] = () => ({ Items: [ran], Next: null });
+  await screen.findByText(/^A snapshot is taken when a claim is created; the run time is not used/);
+  const trigger = screen.getByLabelText<HTMLSelectElement>("Claim Snapshot Trigger");
+  const at = [...trigger.options].findIndex(({ textContent }) => textContent === "Service - Specific Time");
+  fireEvent.change(trigger, { target: { value: trigger.options[at]?.value } });
+  await screen.findByText("The OpenPMS API takes claim snapshots at this time. Last run: 01/11/2027 11:30 PM (done).");
+  const see = { now: (name: string) => (name === "ClaimSnapshotEnabled" ? "1" : "Service") };
+  const say = (jobs: object[] | undefined, features: string[], isRead: boolean | null = true) =>
+    snapshotText(see, { jobs, features, isRead } as Parameters<typeof snapshotText>[1], String);
+  const on = ["ClaimSnapshot"];
+  expect(say([], [])).toMatch(/does not take claim snapshots yet/);
+  expect(say(undefined, on)).toMatch(/Workflow Setup shows its last run/);
+  expect(say([], on)).toMatch(/has no claim snapshot job yet/);
+  expect(say([{ ...job, Enabled: false }], on)).toMatch(/is paused/);
+  expect(say([job], on)).toMatch(/has not run yet/);
+  expect(say([], on, null)).toMatch(/could not be reached/);
+  expect(snapshotText({ now: () => "0" }, { jobs: [], features: [], isRead: true }, String)).toMatch(/are off/);
 });

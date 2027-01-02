@@ -11,6 +11,7 @@ import styles from "./Preferences.module.css";
 import { addressOfPage, noLanguage } from "./pages";
 import type { Group, Row, Way } from "./rows";
 import { Setting } from "./Setting";
+import { Snapshots } from "./Snapshots";
 import type { Preferences as Settings } from "./usePreferences";
 
 export const Groups = ({ groups, settings }: { groups: readonly Group[]; settings: Settings }) => (
@@ -53,6 +54,7 @@ function Choice({ row, settings }: { row: Row; settings: Settings }) {
         onChange={(value) => void change(row, value)}
         other={{ value: valueNow(none), onChange: (value) => void change(none, value) }}
       />
+      {row.name === "ClaimSnapshotRunTime" && <Snapshots see={settings.see} />}
       {row.name === "PatientPhoneUsePhonenumberTable" && !isLocked && (
         <div className={styles.way}>
           <span>The numbers of all patients</span>
