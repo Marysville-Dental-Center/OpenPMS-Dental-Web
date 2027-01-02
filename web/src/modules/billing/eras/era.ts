@@ -315,7 +315,7 @@ export function autoProcessOff({ AutoProcessRefusal }: Era): string | null {
 export const countsAsFinalized = ({ Summary }: Era): boolean =>
   Summary?.Status === "Finalized" || Summary?.Status === "FinalizedSomeDetached";
 export const mayBeFinalized =
-  "This ERA counts as finalized, and an insurance payment for it may be there already. A new one takes what is on none yet.";
+  "This ERA counts as finalized, as each of its claims is on an insurance payment. That can be this ERA's own, or an earlier check's. A new payment gets this ERA's number and takes all that is on none yet. Choose Yes if that was entered from this ERA, and No if somebody typed it from another check.";
 
 /** Each claim is entered or detached first. */
 export function finalizeOff({ BatchRefusal, Message }: Era): string | null {

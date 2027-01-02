@@ -244,7 +244,7 @@ test("money that was typed since the ERA was finalized goes on a payment of its 
   await claims();
   press("Finalize Payment");
   const question = await screen.findByRole("dialog", { name: "Finalize the payment anyway?" });
-  within(question).getByText(/This ERA counts as finalized.*A new one takes what is on none yet\./);
+  within(question).getByText(/This ERA counts as finalized.*Choose Yes if that was entered from this ERA/);
   expect(document.activeElement?.textContent).toBe("No");
   press("No", question);
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
