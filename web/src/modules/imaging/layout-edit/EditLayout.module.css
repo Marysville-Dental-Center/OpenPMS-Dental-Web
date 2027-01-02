@@ -1,0 +1,157 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.editor {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.head h2 {
+  margin: 0;
+  font-size: var(--text-title);
+}
+
+.head > :last-child {
+  margin-left: auto;
+}
+
+.about,
+.note {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.note {
+  font-size: var(--text-small);
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.parts {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 19rem;
+  gap: var(--space-3);
+  min-height: 0;
+}
+
+.middle {
+  display: grid;
+  grid-template-rows: minmax(16rem, 1fr) auto;
+  gap: var(--space-2);
+  min-height: 0;
+}
+
+.side {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  overflow: auto;
+}
+
+.stage {
+  display: grid;
+  place-items: center;
+  padding: var(--space-3);
+  border-radius: var(--corner-card);
+  background: var(--picture-ground);
+  container-type: size;
+}
+
+/* All of it is to be seen: as wide as there is room, or as high. The texts go by its width */
+.sheet {
+  position: relative;
+  width: min(100cqw, 100cqh * var(--shape));
+  overflow: hidden;
+  container-type: inline-size;
+}
+
+.slot {
+  position: absolute;
+}
+
+.slot > button {
+  display: grid;
+  container-type: size;
+  place-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid currentcolor;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1.1;
+  text-align: center;
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+}
+
+.slot > button small {
+  font-size: 0.75rem;
+}
+
+/* Only the number where there is no room for more; the rest is in its title */
+@container (max-width: 5.5rem) or (max-height: 3.75rem) {
+  .slot > button small {
+    display: none;
+  }
+}
+
+.slot > button[data-text="true"] {
+  display: block;
+  line-height: 1.2;
+  text-align: left;
+  white-space: pre-wrap;
+}
+
+.slot > button:disabled {
+  cursor: default;
+}
+
+.slot[data-chosen="true"] {
+  z-index: 1;
+}
+
+.slot[data-chosen="true"] > button,
+.slot > button:focus-visible {
+  outline: 2px solid var(--picture-chosen);
+  outline-offset: -2px;
+}
+
+.corner {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 2px solid var(--picture-ground);
+  background: var(--picture-chosen);
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+/* Below the mount, as there is no room beside it */
+@media (max-width: 48rem) {
+  .parts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .middle {
+    grid-template-rows: 20rem auto;
+  }
+}

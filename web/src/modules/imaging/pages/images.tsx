@@ -36,6 +36,8 @@ import { ItemHead } from "../ItemHead";
 import type { Given } from "../incoming";
 import { keep, openedSetting, widthSetting } from "../keep";
 import { ListEdge, withinWidth } from "../ListEdge";
+import { EditLayout } from "../layout-edit/EditLayout";
+import { editLayout, useLayoutWanted } from "../layout-edit/wanted";
 import { ChosenMount } from "../Mounted";
 import { cameraCategory, categoriesForPhotos, type PhotoLayout, photoLayoutsOf, useNewMount } from "../newMount";
 import { type Copied, copiedItem } from "../out/copied";
@@ -331,7 +333,25 @@ function ImagesOf({
     setAdding(false);
   };
 
+  // ---- Edit Layout of the mount, in place of all this ----------------------------------------------------------------------------------
+
+  const layoutOf = useLayoutWanted();
+  const isInLayout = layoutOf !== null && row?.MountNum === layoutOf.mountNum;
+  /** What is done only now and was begun before, such as an import, must not take the layout away with what was changed in it. */
+  const inLayout = useRef(isInLayout);
+  inLayout.current = isInLayout;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: when somebody asks for it, whatever is chosen
+  useEffect(() => {
+    if (layoutOf && item !== `mount ${layoutOf.mountNum}`) choose({ item: `mount ${layoutOf.mountNum}` });
+  }, [layoutOf]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: when another one is chosen, as by the button Back
+  useEffect(() => {
+    if (layoutOf && item !== `mount ${layoutOf.mountNum}`) editLayout(null);
+  }, [item]);
+  useEffect(() => () => editLayout(null), []);
+
   const choose = (next: Chosen) => {
+    if (inLayout.current) return;
     setChosen(next);
     setSeveral(null);
     if ("item" in next) setHasList(false);
@@ -571,7 +591,7 @@ function ImagesOf({
       return tell({ kind: "warning", text: "Choose an empty slot in the mount first." });
     void bringIn(given, into, false);
   };
-  usePasteKey((pasted) => void paste(pasted, where()));
+  usePasteKey((pasted) => void (isInLayout || paste(pasted, where())));
   const pasteByButton = async () => {
     // The browser may ask for leave first, and that can take long.
     const into = where();
@@ -651,6 +671,13 @@ function ImagesOf({
   );
   const all = categories.map((one) => one.number);
 
+  if (isInLayout)
+    return (
+      <EditLayout
+        {...{ patNum, mountNum: layoutOf.mountNum, begin: layoutOf.slot, toothNumbers: lists.toothNumbers }}
+        onClose={() => editLayout(null)}
+      />
+    );
   return (
     <>
       {isWatching && (

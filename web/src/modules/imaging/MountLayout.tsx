@@ -73,6 +73,8 @@ export interface MountLayoutProps {
   hand?: Hand | undefined;
   /** Where the pointer is on the mount while it does nothing. */
   onPoint?: OnPoint | undefined;
+  /** Double click on a text, by its `MountItemNum`. */
+  onText?: ((slot: number) => void) | undefined;
 }
 
 export interface Changing extends Dragging {
@@ -145,6 +147,7 @@ function Layout({
   hidden,
   hand,
   onPoint,
+  onText,
 }: MountLayoutProps) {
   const around = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -202,6 +205,7 @@ function Layout({
           data-pan={zooming.canPan}
           {...zooming.events}
         >
+          {/* biome-ignore lint/a11y/noStaticElementInteractions: with the keys one comes to a text by Edit Layout in the mount's menu */}
           <div
             ref={sheet}
             className={styles.sheet}
@@ -212,6 +216,18 @@ function Layout({
               const x = ((clientX - box.left) * Width) / (box.width || Width);
               const y = ((clientY - box.top) * Height) / (box.height || Height);
               onPoint({ x, y, clientX, clientY });
+            }}
+            // The texts lie below the slots, which hear the pointer: so by the place.
+            onDoubleClick={(event) => {
+              if (!onText || hand || (event.target as Element).closest("[role=option]")) return;
+              const box = event.currentTarget.getBoundingClientRect();
+              const x = ((event.clientX - box.left) * Width) / (box.width || Width);
+              const y = ((event.clientY - box.top) * Height) / (box.height || Height);
+              const text = texts.findLast(
+                ({ Xpos = 0, Ypos = 0, Width: wide = 0, Height: high = 0 }) =>
+                  x >= Xpos && y >= Ypos && x < Xpos + wide && y < Ypos + high,
+              );
+              if (text?.MountItemNum) onText(text.MountItemNum);
             }}
             onPointerDown={() => onPoint?.(null)}
             onPointerLeave={() => onPoint?.(null)}

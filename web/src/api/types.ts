@@ -1107,9 +1107,12 @@ export interface Schemas {
   MountItemDefSave: { MountItemDefNum?: number | null; Xpos?: number; Ypos?: number; Width?: number; Height?: number; RotateOnAcquire?: number; ToothNumbers?: string; TextShowing?: string; FontSize?: number; Guide?: { GuideLabel?: string; IsMirror?: boolean; SlotKind?: Schemas["MountSlotKind"] } | null };
   MountItemDefWhole: (Schemas["MountItemDef"]) & ({ Guide?: Schemas["MountItemDefGuide"] | null });
   MountItemGuide: { MountItemGuideNum?: number; MountItemNum?: number | null; GuideLabel?: string; IsMirror?: boolean; SlotKind?: Schemas["MountSlotKind"] };
+  MountItemSave: { MountItemNum?: number | null; Xpos?: number; Ypos?: number; ItemOrder?: number; Width?: number; Height?: number; RotateOnAcquire?: number; ToothNumbers?: string; TextShowing?: string; FontSize?: number };
+  MountSave: { MountNum?: number | null; PatNum?: number | null; DocCategory?: number | null; DateCreated?: string | null; Description?: string; Note?: string; Width?: number; Height?: number; ColorBack?: number; ProvNum?: number | null; ColorFore?: number; ColorTextBack?: number; FlipOnAcquire?: boolean; AdjModeAfterSeries?: boolean; Items: Array<Schemas["MountItemSave"]> };
   MountSlotKind: "Radiograph" | "Intraoral" | "Extraoral";
   MountUpdate: { PatNum?: number | null; DocCategory?: number | null; DateCreated?: string | null; Description?: string; Note?: string; Width?: number; Height?: number; ColorBack?: number; ProvNum?: number | null; ColorFore?: number; ColorTextBack?: number; FlipOnAcquire?: boolean; AdjModeAfterSeries?: boolean };
   MountView: { Mount: Schemas["Mount"]; ETag: string; Items: Array<Schemas["MountItem"]>; Guides: Array<Schemas["MountItemGuide"]>; Documents: Array<Schemas["DocumentShown"]>; Drawings: Array<Schemas["ImageDrawingShown"]>; Covers: Schemas["Covers"] };
+  MountWhole: (Schemas["Mount"]) & ({ Items?: Array<Schemas["MountItem"]> });
   MountedImageRow: { DocNum: number; MountNum: number; MountItemNum: number; ItemOrder: number; DocCategory: number | null; Description: string; DateCreated: string | null; ImgType: Schemas["ImageType"]; FileName: string; IsSigned?: boolean; HasSmallPicture?: boolean; SmallPictureVersion?: string };
   MyAlertItem: (Schemas["AlertItem"]) & ({ IsRead: boolean });
   MyAlertItemList: { Items: Array<Schemas["MyAlertItem"]> };
@@ -2764,6 +2767,7 @@ export interface Operations {
   getMountDefWhole: { Path: { MountDefNum: number }; Answer: Schemas["MountDefWhole"] };
   getMountThumbnail: { Path: { MountNum: number }; Query?: { For?: Schemas["ImageChosenFor"]; PatNum?: number; SheetNum?: number; TaskNum?: number; ClaimNum?: number }; Answer: Blob };
   getMountView: { Path: { MountNum: number }; Query?: { SheetNum?: number; SheetDefNum?: number; PatNum?: number; For?: Schemas["ImageChosenFor"]; TaskNum?: number; ClaimNum?: number }; Answer: Schemas["MountView"] };
+  getMountWhole: { Path: { MountNum: number }; Answer: Schemas["MountWhole"] };
   getMyAlertItems: { Query?: { ClinicNum?: number }; Answer: Schemas["MyAlertItemList"] };
   getMyTasks: { Query?: { TaskNums?: Array<number>; ClinicNum?: number }; Answer: Schemas["MyTaskList"] };
   getNewAdjustmentEdit: { Query: { PatNum: number; ProcNum?: number }; Answer: Schemas["AdjustmentEditWindow"] };
@@ -3379,6 +3383,7 @@ export interface Operations {
   saveLetterMerge: { Body: Schemas["LetterMergeSave"]; Answer: Schemas["LetterMergeWhole"] };
   saveMaintItemSetup: { Path: { MaintItemNum: number }; Body: Schemas["MaintItemSetupRequest"]; Answer: Schemas["MaintItemSetup"] };
   saveMedicalHistory: { Path: { PatNum: number }; Body: { SmokingSnoMed?: string; Premed?: boolean; MedUrgNote?: string; Medical?: string; Service?: string; MedicalComp?: string; MedsDocumented?: boolean | null }; Answer: { EhrMeasureEventNum?: number | null; MedsNotRecorded: boolean } };
+  saveMount: { Body: Schemas["MountSave"]; Answer: Schemas["MountWhole"] };
   saveMountDef: { Body: Schemas["MountDefSave"]; Answer: Schemas["MountDefWhole"] };
   saveMountThumbnail: { Path: { MountNum: number }; Body: { Picture: string }; Answer: undefined };
   saveOidInternals: { Body: { Items: Array<{ IDType: Schemas["IdentifierType"]; IDRoot: string }> }; Answer: Schemas["OidInternalRows"] };

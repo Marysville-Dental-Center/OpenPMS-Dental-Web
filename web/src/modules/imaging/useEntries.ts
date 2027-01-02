@@ -11,7 +11,7 @@ import type { KeyBinding } from "../../ui/keys";
 import type { MenuEntries, MenuEntry } from "../../ui/Menu";
 import { fileKindOf, type ImageRow } from "./answers";
 import { dayOf } from "./categories";
-import { toDelete, toDeleteMount, toEdit, toMove, toSign } from "./changes/rights";
+import { toDelete, toDeleteMount, toEdit, toEditMount, toMove, toSign } from "./changes/rights";
 import { nameOfRow } from "./changes/whole";
 import { useDownload } from "./Download";
 import { drawnOnImage, drawnOnMount } from "./drawing/shownHere";
@@ -19,6 +19,7 @@ import { layersNow, leftOutOf } from "./drawing/useLayers";
 import { useFindTasks } from "./FindTasks";
 import { useInfo } from "./Info";
 import type { Size } from "./layout";
+import { editLayout } from "./layout-edit/wanted";
 import { COPY, type Out, useOut, waitingFor } from "./out/useOut";
 import { useSign } from "./Sign";
 import { fitsInSlot } from "./useListDrag";
@@ -144,6 +145,11 @@ export function useEntries({
     : documents.length === 0
       ? { why: "The mount holds no image." }
       : (documents.map((one) => toEdit(missing, one)).find(blockedText) ?? {});
+  const layout: MenuEntry = {
+    text: "Edit Layout",
+    ...(mount ? toEditMount(missing, mount.Mount, documents) : { why: "The mount isn't read yet." }),
+    onSelect: () => editLayout({ mountNum: MountNum }),
+  };
   const notRead: MenuEntry = { text: "Download", why: "The file isn't read yet.", onSelect: () => {} };
   const kind = fileKindOf(row);
   const leaving = isMount
@@ -193,7 +199,7 @@ export function useEntries({
     ...leaving,
     ...(download ? [download] : !isMount && !view && row.FileName ? [notRead] : []),
     "line",
-    ...(isMount ? [{ text: "Split into Single Images", ...splitting, onSelect: () => acts.split(row) }] : []),
+    ...(isMount ? [layout, { text: "Split into Single Images", ...splitting, onSelect: () => acts.split(row) }] : []),
     ...(hasOwnPage(row) ? [groupEntry(missing, [row], acts)] : []),
     ...(isMount || hasOwnPage(row) ? (["line"] as const) : []),
     { text: "Move to Patient...", ...unlessBusy(toMove(missing, deleting)), onSelect: () => acts.move(row) },

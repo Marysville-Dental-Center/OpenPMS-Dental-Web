@@ -649,6 +649,7 @@ getMedication
 getMountDefWhole
 getMountThumbnail
 getMountView
+getMountWhole
 getMyAlertItems
 getMyTasks
 getNewAdjustmentEdit
@@ -1264,6 +1265,7 @@ saveLaboratory
 saveLetterMerge
 saveMaintItemSetup
 saveMedicalHistory
+saveMount
 saveMountDef
 saveMountThumbnail
 saveOidInternals

@@ -36,6 +36,7 @@ import { useFindTasks } from "./FindTasks";
 import { useInfo } from "./Info";
 import { NotHere } from "./Item";
 import { cropOf, type Place, partsOf, type Size } from "./layout";
+import { editLayout } from "./layout-edit/wanted";
 import styles from "./Mounted.module.css";
 import { type Changing, MountLayout } from "./MountLayout";
 import { useOriginal } from "./original";
@@ -587,6 +588,11 @@ function OpenMount({
               drawn={drawn}
               hand={draw.hand}
               onPoint={isAdjusting ? undefined : onPoint}
+              onText={(slot) => {
+                const why = mayMove(mount.Documents.map(({ Document }) => Document));
+                if (why) tell({ kind: "warning", text: why });
+                else editLayout({ mountNum, slot });
+              }}
               changing={{
                 isAdjusting,
                 whyNot,

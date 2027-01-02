@@ -255,6 +255,22 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       FillOrderAndPreview, Move, butOK_Click) and
       OpenPmsDental/Main Modules/ControlImages.Regroup.cs, the fork's own part,
       AGPL-3.0-or-later
+  web/src/modules/imaging/layout-edit/slots.ts, LayoutSheet.tsx, SlotPart.tsx
+  and EditLayout.tsx
+    the slots and texts of a mount are moved, numbered, described and saved
+    together, written anew
+      from WpfControlsOD/Frms/FrmMountLayoutEdit.xaml.cs (FillItems,
+      butAdd_Click, butUp_Click, butDown_Click, butReorder_Click),
+      WpfControlsOD/Frms/FrmMountItemEdit.xaml.cs (butSave_Click,
+      butAddField_Click, butDelete_Click) and
+      WpfControlsOD/Frms/FrmMessageReplacements.xaml.cs
+      (GetReplacementFieldList)
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later, and
+      from OpenPmsDentalBusiness/Api/Images/MountSaves.cs (MountLayoutDraft),
+      OpenPmsDentalBusiness/Imaging/MountSlotPlaces.cs (IsPutOutside) and
+      OpenPmsDentalBusiness/Data Interface/Patients.FieldMask.cs
+      (GetHiddenFieldNamed, GetHiddenFieldProblem), the fork's own part,
+      AGPL-3.0-or-later
   web/src/modules/imaging/useListDrag.tsx
     an image of the list goes into a slot, written anew
       from OpenPmsDental/Main Modules/ControlImages.MountDrop.cs (DropIntoMount)

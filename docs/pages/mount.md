@@ -3,7 +3,7 @@
 Part of [the viewer](viewer.md) and of [Imaging](images.md): a mount as it lies there, and, from phase 4 on, filling, rearranging and regrouping it.
 
 **Status.** 2027-01-01. The Windows app's windows are read (at `87620d5e0d`, version 1.0.4). Built, in `web/src/modules/imaging`: how a mount is shown (`MountLayout.tsx`, `layout.ts`), and what is done
-with the images in its slots (`Mounted.tsx`, `useDragging.ts`, `changes/`). Group into Mount makes a new one (`GroupIntoMount.tsx`, `changes/group.ts`). X-rays are taken into it, and again, on [X-ray Capture](capture.md). Not built: Edit Layout.
+with the images in its slots (`Mounted.tsx`, `useDragging.ts`, `changes/`). Group into Mount makes a new one (`GroupIntoMount.tsx`, `changes/group.ts`). X-rays are taken into it, and again, on [X-ray Capture](capture.md). Its layout is changed in Edit Layout (`layout-edit/`).
 
 **Read for it:** `User Controls/ControlImageDisplay*.cs` (seven files), `UnmountedBar.xaml.cs`, `Imaging/MountHelper.cs`, `MountRegroup.cs`, `MountSlotPlaces.cs`, `ImageTeeth.cs`,
 `FrmMountGroup`, `FrmMountItemEdit`, `FrmMountLayoutEdit`, `FrmDocumentSizeMount`, `ControlImages.MountDrop.cs`, `ControlImages.Regroup.cs`.
@@ -93,6 +93,24 @@ Each image keeps its own date and description, gets the category of the mount, a
 when there are any. Afterwards the new mount is chosen. When one of the images was changed meanwhile, nothing is grouped: they are read again, the arrangement stays, and one presses the button
 once more. When no answer comes, the page is closed until one is there, and only the very same can go again. To take it back, **Split into Single Images**.
 
+### Edit Layout
+
+In the mount's menu, in its details, and by a double click on a text of the mount. It stands on the page in place of the list and the mount, so that nobody goes to another image by mistake; what comes in meanwhile, such as an
+import that was begun before, doesn't take it away. Nothing is saved before **Save**, and then all of it in one. Who goes elsewhere or presses **Cancel** is asked first when something was changed.
+
+| | |
+|---|---|
+| The sheet | The outline of each slot with its number, whether it holds an image, its teeth and its rotation (in a small one only the number; the rest is in its tooltip), and the texts as they are stored. All are as large as the mount has them, so a low text is a low target; the Tab key reaches each. Images beside the mount are no part of the layout: they aren't shown, sent or changed |
+| Moving | One drags a slot or a text, or its lower right corner for its size; it stays within the mount. The arrow keys move the chosen one by one pixel, with Shift by 50 |
+| The chosen one | X, Y, width, height, **Rotate degrees when Acquire**, **Tooth Numbers**, **Text to show** with **Add Field**, **Font Size**, **Delete**. The teeth are copied to an image that comes into the slot; one that is there keeps its own |
+| A slot with an image | Isn't deleted and doesn't become a text: the button and the field say why. It can be moved, and made larger or smaller |
+| **Add Item** | As large as the last slot, near the upper left corner, and last in the order |
+| **Item Order** | **Up** and **Down** exchange it with its neighbor. **Reorder All** asks, and then one clicks the slots in their order; **Stop** ends it, and the slots that weren't clicked keep their order behind the others. Numbers have no gaps, and texts have none |
+| **Mount Width**, **Mount Height** | 1 to 20,000 and 1 to 10,000. What lies beyond the right or the lower edge then can't be seen, and the page warns of it |
+| Above or left of the mount | Not saved. What was stored there before and isn't moved keeps nobody from saving the rest |
+| A text with a birth date or a Social Security number | Who may not see them sees it masked as on the mount, and it stays as it is. Nor can they write a text that has one filled in |
+| Somebody else has changed the mount | Nothing is saved, and what was changed here stays on the page. One can begin again from what is stored now |
+
 ### Decided, so that nobody mistakes an image
 
 | Case | What shows |
@@ -158,14 +176,13 @@ the page shows the names of the fields as they are stored, and in place of the b
 | Save as Single Image, Split into Single Images, Group into Mount... | The same words in the menus |
 | Mount Information > Edit Layout; Edit Mount Layout; Edit Mount Item | **Edit Layout** in the mount's menu: the sheet itself, with a panel for the chosen slot. One **Save** for all |
 | Reorder All | The same: one clicks the slots in their order |
-| Double click on a text | The same, in the layout |
+| Double click on a text | The same: the layout opens with that text chosen |
 | "Adjusted" on an image with filters | The same word in the slot; on the screen only, as there |
 | Key O: the original | The same, and in the menu of the slot |
 | Right click on a slot | The same menu, also at **...** and with the menu key |
 
 ## Not done, not tried
 
-- Not here: Edit Layout.
 - Shown in Chromium with made-up pictures, looked at, and checked with axe; dragged there with a mouse and with a made-up finger. Not beside the Windows app on the same mount, not on a tablet, not in another browser.
 - Text: the letters of another font break their lines elsewhere.
 

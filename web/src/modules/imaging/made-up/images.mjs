@@ -271,10 +271,26 @@ let countMade = 0;
 const nextMade = () => firstMade + countMade++;
 
 const slotsOf = (MountNum) =>
-  (made.get(MountNum)?.slots ?? slots).map((slot) => ({
-    ...slot,
-    ToothNumbers: keptMounts.get(MountNum)?.teeth[slot.MountItemNum] ?? slot.ToothNumbers,
-  }));
+  (laidOut.get(MountNum)?.filter(({ ItemOrder }) => ItemOrder > 0) ?? made.get(MountNum)?.slots ?? slots).map(
+    (slot) => ({
+      ...slot,
+      ToothNumbers: keptMounts.get(MountNum)?.teeth[slot.MountItemNum] ?? slot.ToothNumbers,
+    }),
+  );
+/** What somebody has made of a mount's layout since: its slots and its texts. */
+const laidOut = new Map();
+const firstText = {
+  MountItemNum: 40,
+  ItemOrder: 0,
+  Xpos: 20,
+  Ypos: 770,
+  Width: 900,
+  Height: 50,
+  TextShowing: "Made-up series",
+  FontSize: 24,
+};
+const textsOf = (MountNum) =>
+  laidOut.get(MountNum)?.filter(({ ItemOrder }) => ItemOrder === 0) ?? (made.has(MountNum) ? [] : [firstText]);
 
 /** What is drawn, by image or mount. */
 const drawingsOf = new Map();
@@ -333,6 +349,7 @@ export function forgetSaves() {
   kept.clear();
   gone.clear();
   keptMounts.clear();
+  laidOut.clear();
   goneMounts.clear();
   made.clear();
   drawingsOf.clear();
@@ -745,20 +762,7 @@ export function imagesAnswer(method, url, patients) {
       ETag: mountVersion(number),
       Items: [
         ...slotsOf(number),
-        ...(made.has(number)
-          ? []
-          : [
-              {
-                MountItemNum: 40,
-                ItemOrder: 0,
-                Xpos: 20,
-                Ypos: 770,
-                Width: 900,
-                Height: 50,
-                TextShowing: "Made-up series",
-                FontSize: 24,
-              },
-            ]),
+        ...textsOf(number),
         ...inMount
           .map(({ Document }) => Document.MountItemNum)
           .filter(isBeside)
@@ -1155,6 +1159,40 @@ export function savesOf({ patients, change }) {
       tellMount(MountNum);
       answer.setHeader("ETag", mountVersion(MountNum));
       return mountOf(MountNum);
+    },
+    "GET /mounts/{}/Whole": ({ nums: [MountNum], answer }) => {
+      if (!hasMount(MountNum, patients)) throw refuse(404, "not_found", "There is no such mount");
+      answer.setHeader("ETag", mountVersion(MountNum));
+      const beside = mountDocuments(MountNum, patients)
+        .map(({ Document }) => Document.MountItemNum)
+        .filter(isBeside)
+        .map((MountItemNum) => ({ MountItemNum, ItemOrder: -1, Xpos: 0, Ypos: 0, Width: 300, Height: 230 }));
+      return { ...mountOf(MountNum), Items: [...beside, ...textsOf(MountNum), ...slotsOf(MountNum)] };
+    },
+    "POST /mounts/Save": ({ session, request, answer, given: { MountNum, Items, ...fields } }) => {
+      needs(session, "ImageEdit");
+      mountSeen(MountNum, request.headers["if-match"]);
+      const sent = new Set(Items.map(({ MountItemNum }) => MountItemNum));
+      const taken = mountDocuments(MountNum, patients).map(({ Document }) => Document.MountItemNum);
+      if (taken.some((slot) => !isBeside(slot) && !sent.has(slot)))
+        throw refuse(409, "slot_has_image", "A slot that has an image can't be deleted");
+      if (Items.some(({ TextShowing, FontSize }) => TextShowing && !FontSize))
+        throw refuse(422, "invalid_slot", "A text needs a font size");
+      const before = [...slotsOf(MountNum), ...textsOf(MountNum)];
+      let free = Math.max(0, ...before.map(({ MountItemNum }) => MountItemNum));
+      laidOut.set(
+        MountNum,
+        Items.map((one) => ({
+          ...before.find(({ MountItemNum }) => MountItemNum === one.MountItemNum),
+          ...one,
+          MountItemNum: one.MountItemNum ?? ++free,
+        })),
+      );
+      const teeth = laidOut.get(MountNum).map(({ MountItemNum, ToothNumbers }) => [MountItemNum, ToothNumbers]);
+      keepMount(MountNum, fields, Object.fromEntries(teeth));
+      tellMount(MountNum);
+      answer.setHeader("ETag", mountVersion(MountNum));
+      return { ...mountOf(MountNum), Items: laidOut.get(MountNum) };
     },
     "DELETE /mounts/{}": ({ nums: [MountNum], url, session, request }) => {
       const mount = mountSeen(MountNum, request.headers["if-match"]);

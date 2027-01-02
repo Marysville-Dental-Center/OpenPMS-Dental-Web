@@ -649,6 +649,7 @@ GET	/medications/{MedicationNum}	getMedication	read
 GET	/mountdefs/{MountDefNum}/Whole	getMountDefWhole	read
 GET	/mounts/{MountNum}/Thumbnail	getMountThumbnail	read
 GET	/mounts/{MountNum}/View	getMountView	read
+GET	/mounts/{MountNum}/Whole	getMountWhole	read
 GET	/alertitems/Mine	getMyAlertItems	read
 GET	/tasks/Mine	getMyTasks	read
 GET	/adjustments/NewEdit	getNewAdjustmentEdit	read
@@ -1264,6 +1265,7 @@ POST	/laboratories/Save	saveLaboratory	save
 POST	/lettermerges/Save	saveLetterMerge	save
 POST	/maintitems/{MaintItemNum}/Setup	saveMaintItemSetup	save
 POST	/chartmodules/{PatNum}/MedicalHistory	saveMedicalHistory	save
+POST	/mounts/Save	saveMount	save
 POST	/mountdefs/Save	saveMountDef	save
 PUT	/mounts/{MountNum}/Thumbnail	saveMountThumbnail	save
 POST	/oidinternals/Save	saveOidInternals	save

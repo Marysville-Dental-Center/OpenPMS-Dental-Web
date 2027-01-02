@@ -44,10 +44,11 @@ import {
   whenOf,
   whenWords,
 } from "./changes/info";
-import { NOT_YET, toDescribe, toEditMount } from "./changes/rights";
+import { toDescribe, toEditMount } from "./changes/rights";
 import { listOf, viewOf } from "./changes/shown";
 import styles from "./Info.module.css";
 import { sizeWords } from "./Item";
+import { editLayout } from "./layout-edit/wanted";
 import { madeWords, renderingWords, turnedWords } from "./pair";
 import { ToothPicker } from "./ToothPicker";
 import { numberingOf, teethWords } from "./teeth";
@@ -489,7 +490,7 @@ function OfMount({ view, lists }: { view: Schemas["MountView"]; lists: Lists }) 
   const { Mount: mount, Documents, ETag } = view;
   const { MountNum = 0, PatNum } = mount;
   const patNum = PatNum ?? 0;
-  const { close } = useSidePanel();
+  const { close, mayLeave } = useSidePanel();
   const { missing } = useRights();
   const tell = useTell();
   const stored = mountInfo(mount);
@@ -521,6 +522,12 @@ function OfMount({ view, lists }: { view: Schemas["MountView"]; lists: Lists }) 
     tell({ kind: "done", text: "Saved" });
     return true;
   };
+  /** In place of the mount on the page. What was typed here is asked about first. */
+  const toLayout = async () => {
+    if (!(await mayLeave())) return;
+    close();
+    editLayout({ mountNum: MountNum });
+  };
   const colorOf = (argb: number) => fromArgb(argb) ?? "#000000";
   const clearBack = isClear(values.ColorTextBack);
   return (
@@ -531,7 +538,11 @@ function OfMount({ view, lists }: { view: Schemas["MountView"]; lists: Lists }) 
       isUnsaved={isChanged}
       isSaving={isSaving}
       message={message ?? (why && <Bar kind="info">To read only. {why}</Bar>)}
-      buttons={<Button why={NOT_YET}>Edit Layout</Button>}
+      buttons={
+        <Button {...toEditMount(missing, mount, documents)} onPress={() => void toLayout()}>
+          Edit Layout
+        </Button>
+      }
       {...(!readOnly && { onSave })}
     >
       <Fields>

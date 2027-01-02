@@ -73,7 +73,6 @@ slot, with a link to the mount's own details.
 
 ## Not done, not tried
 
-- **Edit Layout**. Its button stands there and says that it is in the Windows app.
 - The Windows app shows no audit trail of one mount, so there is no button for it. Its lines stand in the patient's.
 - `ImageCreate` is enough for what one made oneself within the hour. The page doesn't know who made an image, so with
   `ImageCreate` it lets one of today be changed and the API decides.

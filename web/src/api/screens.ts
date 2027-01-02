@@ -251,6 +251,7 @@ export const SCREENS: { readonly [name: string]: readonly string[] } = {
   saveInsPlanEdit: ["getFamilyModule", "listInsPlansShown"],
   saveLabCase: ["getAppointmentEdit", "getChartModule", "listLabCasesShown", "getLabCaseEdit"],
   saveMedicalHistory: ["getChartModule", "getMedicalHistory"],
+  saveMount: ["getMountView", "getImagesModule"],
   saveOrthoCase: ["getAccountModule"],
   saveOrthoChart: ["getChartModule", "getOrthoChartWindow"],
   savePatientEdit: ["getFamilyModule", "getChartModule"],

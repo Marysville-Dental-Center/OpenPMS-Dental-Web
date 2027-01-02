@@ -97,7 +97,9 @@ async function saveAnswer(method: string, url: URL, text: string, sent: Headers)
   const name = `${method} ${url.pathname.replace("/api/v1", "")}`;
   if (
     method === "GET" &&
-    !/imageadjustpresets|mountdefs|practicefiles|taskattachments|documentpairs|documents.Store|imagedraws/.test(name)
+    !/imageadjustpresets|mountdefs|mounts.\d+.Whole|practicefiles|taskattachments|documentpairs|documents.Store|imagedraws/.test(
+      name,
+    )
   )
     return undefined;
   const given = JSON.parse(text);
@@ -4203,4 +4205,168 @@ test("an image in a slot sends one to the mount, and on the mount a line is the 
   await settled();
   press("Pan");
   expect(screen.queryByRole("application")).toBeNull();
+});
+
+// ---- Edit Layout of one mount ------------------------------------------------------------------------------------------------------------
+
+const layoutSlots = () => within(screen.getByRole("region", { name: "Edit Mount Layout" }));
+const toLayout = async () => {
+  await tree();
+  fireEvent.click(await screen.findByRole("button", { name: "More for this mount" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Edit Layout" }));
+  await screen.findByRole("button", { name: /^Text: / });
+};
+const field = (name: string) => layoutSlots().getByRole("textbox", { name }) as HTMLInputElement;
+const typeInto = (name: string, value: string) => {
+  fireEvent.change(field(name), { target: { value } });
+  fireEvent.blur(field(name));
+};
+type Sent = { MountNum: number; Width: number; Items: Record<string, unknown>[] };
+
+test("Edit Layout: slots are moved, added, numbered and deleted, and one Save keeps all of it", async () => {
+  permissions = mayEdit;
+  start("/patients/912/images?mount=912");
+  await toLayout();
+  await expectNoAxeFaults();
+  const slots = () => layoutSlots().getAllByRole("button", { name: /^Slot \d/ });
+  expect(slots()).toHaveLength(18);
+  // The list isn't here meanwhile: nobody goes to another image by mistake.
+  expect(screen.queryByRole("tree")).toBeNull();
+
+  const first = layoutSlots().getByRole("button", { name: /^Slot 1,.*with an image/ });
+  fireEvent.click(first);
+  // One that holds an image isn't deleted, and doesn't become a text.
+  expect(layoutSlots().getByRole("button", { name: "Delete" }).getAttribute("aria-disabled")).toBe("true");
+  expect(field("Text to show").readOnly).toBe(true);
+  fireEvent.keyDown(first, { key: "ArrowRight" });
+  fireEvent.keyDown(first, { key: "ArrowDown", shiftKey: true });
+  expect([field("X").value, field("Y").value]).toEqual(["21", "70"]);
+  // After its corner was drawn by the mouse the keys still belong to it.
+  const corner = document.querySelector("[data-corner]") as HTMLElement;
+  fireEvent.pointerDown(corner, { button: 0, clientX: 0, clientY: 0 });
+  first.blur();
+  fireEvent.pointerUp(corner);
+  expect(document.activeElement).toBe(first);
+  typeInto("Width", "0");
+  expect(field("Width").getAttribute("aria-invalid")).toBe("true");
+  typeInto("Width", "310");
+  press("Down (higher #)");
+  expect(layoutSlots().getByRole("heading", { name: "Slot 2" })).toBeTruthy();
+
+  press("Add Item");
+  expect(layoutSlots().getByRole("heading", { name: "Slot 19" })).toBeTruthy();
+  typeInto("Tooth Numbers", "3-5");
+  await expectNoAxeFaults();
+  press("Save");
+  await waitFor(() => expect(saves).toHaveLength(1));
+  const { MountNum, Items } = (saves[0] as { body: unknown }).body as Sent;
+  expect([MountNum, Items.length]).toEqual([912, 20]);
+  const one = Items.find(({ ItemOrder }) => ItemOrder === 2);
+  expect(one).toMatchObject({ Xpos: 21, Ypos: 70, Width: 310 });
+  expect(Items.at(-1)).toMatchObject({ ItemOrder: 19, ToothNumbers: "3,4,5" });
+  // The mount is back, with its new slot.
+  await tree();
+  await screen.findByRole("option", { name: /^Slot 19, empty/ });
+});
+
+test("Edit Layout: a double click on a text begins with it, and who leaves is asked", async () => {
+  // As newer browsers do it: a promise comes back, and the page must not take it for its own clean-up
+  vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => Promise.resolve() as never);
+  permissions = mayEdit;
+  start("/patients/912/images?mount=912");
+  await tree();
+  const text = await screen.findByText("Made-up series");
+  const sheet = text.parentElement as HTMLElement;
+  // There is no size here, so one point of the screen is one of the mount.
+  fireEvent.doubleClick(sheet, { clientX: 1000, clientY: 790 });
+  expect(screen.queryByRole("region", { name: "Edit Mount Layout" })).toBeNull();
+  fireEvent.doubleClick(sheet, { clientX: 30, clientY: 790 });
+  await screen.findByRole("heading", { name: "Text" });
+  expect(field("Text to show").value).toBe("Made-up series");
+
+  press("Add Field");
+  fireEvent.click(await screen.findByRole("menuitem", { name: /\[NameFL\]/ }));
+  expect(field("Text to show").value).toBe("Made-up series[NameFL]");
+  typeInto("Font Size", "");
+  press("Save");
+  await layoutSlots().findByText("Please enter a font size.");
+  expect(saves).toEqual([]);
+  typeInto("Font Size", "24.5");
+  // The birth date is not to be seen, so it can't be had filled in either.
+  press("Add Field");
+  fireEvent.click(await screen.findByRole("menuitem", { name: /\[Birthdate\]/ }));
+  press("Save");
+  expect((await layoutSlots().findAllByText(/names the birth date, which you may not see/)).length).toBeGreaterThan(0);
+  expect(saves).toEqual([]);
+  typeInto("Text to show", "Series of [MountDate]");
+
+  press("Cancel");
+  await pressIn(/^Leave without saving\?$/, "Stay");
+  expect(screen.getByRole("region", { name: "Edit Mount Layout" })).toBeTruthy();
+  press("Save");
+  await waitFor(() => expect(saves).toHaveLength(1));
+  const { Items } = (saves[0] as { body: unknown }).body as Sent;
+  expect(Items.find(({ MountItemNum }) => MountItemNum === 40)).toMatchObject({
+    ...{ ItemOrder: 0, TextShowing: "Series of [MountDate]", FontSize: 24.5 },
+  });
+  vi.restoreAllMocks();
+});
+
+test("Edit Layout: a new order by clicks, and a mount that somebody else has changed meanwhile isn't saved over", async () => {
+  permissions = mayEdit;
+  start("/patients/912/images?mount=912");
+  await toLayout();
+  press("Reorder All");
+  await pressIn(/^Reorder all/, "Reorder All");
+  await layoutSlots().findByText(/number 1 of 18/);
+  for (const at of [17, 16])
+    fireEvent.click(layoutSlots().getAllByRole("button", { name: /^Slot/ })[at] as HTMLElement);
+  await layoutSlots().findByText(/number 3 of 18/);
+  press("Stop");
+  instead.set("/api/v1/mounts/Save", { status: 412, code: "precondition_failed" });
+  press("Save");
+  await layoutSlots().findByText(/Somebody has changed this mount meanwhile, so nothing was saved/);
+  instead.clear();
+  press("Save");
+  await waitFor(() => expect(saves).toHaveLength(1));
+  const { Items } = (saves[0] as { body: unknown }).body as Sent;
+  const numbered = Items.filter(({ ItemOrder }) => Number(ItemOrder) > 0).map(({ MountItemNum }) => MountItemNum);
+  expect(numbered).toEqual([18, 17, ...Array.from({ length: 16 }, (_, index) => index + 1)]);
+});
+
+test("Edit Layout: from the mount's details, and not without the right", async () => {
+  start("/patients/912/images?mount=912");
+  await tree();
+  fireEvent.click(await screen.findByRole("button", { name: "Info" }));
+  const button = await screen.findByRole("button", { name: "Edit Layout" });
+  expect(button.getAttribute("aria-disabled")).toBe("true");
+  cleanup();
+  permissions = mayEdit;
+  start("/patients/912/images?mount=912");
+  await tree();
+  fireEvent.click(await screen.findByRole("button", { name: "Info" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Edit Layout" }));
+  await screen.findByRole("region", { name: "Edit Mount Layout" });
+  await waitFor(() => expect(screen.queryByRole("heading", { name: "Mount Information" })).toBeNull());
+  press("Cancel");
+  await tree();
+});
+
+test("Edit Layout: a text with a birth date is masked for who may not see one, and stays as it is stored", async () => {
+  permissions = mayEdit;
+  start("/patients/912/images?mount=912");
+  await toLayout();
+  fireEvent.click(layoutSlots().getByRole("button", { name: /^Text: / }));
+  typeInto("Text to show", "DOB 3/17/1984");
+  press("Save");
+  await waitFor(() => expect(saves).toHaveLength(1));
+  await toLayout();
+  fireEvent.click(layoutSlots().getByRole("button", { name: "Text: DOB x/xx/xxxx" }));
+  expect([field("Text to show").value, field("Text to show").readOnly]).toEqual(["DOB x/xx/xxxx", true]);
+  expect(layoutSlots().getByRole("button", { name: "Add Field" }).getAttribute("aria-disabled")).toBe("true");
+  typeInto("X", "40");
+  press("Save");
+  await waitFor(() => expect(saves).toHaveLength(2));
+  const { Items } = (saves[1] as { body: unknown }).body as Sent;
+  expect(Items.find(({ ItemOrder }) => ItemOrder === 0)).toMatchObject({ Xpos: 40, TextShowing: "DOB 3/17/1984" });
 });
