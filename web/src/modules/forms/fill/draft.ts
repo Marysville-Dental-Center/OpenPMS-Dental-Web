@@ -5,7 +5,7 @@ import type { Signer } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
 import { type Stroke, signatureOf } from "../../../ui/SignatureBox";
 import { newField } from "../layouts";
-import { autoNoteOf, type Field, fieldOf, isBox, isChecked, isOneOfSeveral, isText, type Sheet } from "./paper";
+import { autoNoteOf, type Field, fieldOf, isBox, isChecked, isOneOfSeveral, isText, nameOf, type Sheet } from "./paper";
 
 type Whole = Schemas["SheetWhole"];
 type Save = Schemas["SheetSave"];
@@ -267,6 +267,20 @@ const inGroup = (one: Field, other: Field): boolean =>
 /** Nobody but the practice signs there. */
 export const isOfPractice = ({ FieldType, IsSigProvRestricted }: Field): boolean =>
   FieldType === "SigBoxPractice" || IsSigProvRestricted === true;
+
+export const isOfPatient = (field: Field): boolean => field.FieldType === "SigBox" && !isOfPractice(field);
+/** There is a place for the patient to sign, and nobody has signed in any of them. A guardian may have one beside it, so one is enough. */
+export function isUnsigned(opened: Opened, draft: Draft): boolean {
+  const boxes = draft.fields.filter(isOfPatient).map(({ key }) => boxOf(opened, draft, key).is);
+  return boxes.length > 0 && !boxes.some((is) => is === "new" || is === "stored");
+}
+/** What a consent leaves open, by the names of its fields: the tooth that is to be taken out. On other forms it is the patient who fills in. */
+export const openInConsent = ({ sheet }: Opened, { fields }: Draft): readonly string[] =>
+  sheet.SheetType !== "Consent"
+    ? []
+    : fields
+        .filter((one) => one.FieldType === "InputField" && one.FieldValue.trim() === "")
+        .map((one) => nameOf(one, fields).replace(/\s*:$/, ""));
 
 /** The first thing that must be there and isn't. In a patient's hands nobody is asked for what the practice signs. */
 export function missingIn(opened: Opened, draft: Draft, isInHand = false): Fault | null {

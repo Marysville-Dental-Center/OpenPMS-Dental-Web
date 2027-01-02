@@ -478,11 +478,45 @@ test("in a patient's hands there is the paper and nothing of the staff, and Done
       ),
   );
   await act(async () => void fireEvent.click(frame.getByRole("button", { name: "Done" })));
+  // "Thank you" would sound as if it were signed.
+  const unsigned = within(await screen.findByRole("dialog", { name: "You haven't signed yet" }));
+  expect(document.activeElement).toBe(unsigned.getByRole("button", { name: "Sign" }));
+  await act(async () => void fireEvent.click(unsigned.getByRole("button", { name: "Sign" })));
+  expect(saves()).toHaveLength(0);
+  await waitFor(() => expect(document.activeElement).toBe(frame.getByRole("button", { name: /^Patient:/ })));
+  await act(async () => void fireEvent.click(frame.getByRole("button", { name: "Done" })));
+  await press("Give it back unsigned");
   await waitFor(() => expect(wasAsked("/app/signout")).toBe(1));
   expect(saves()).toHaveLength(1);
   expect(saves()[0]?.body).toMatchObject({ SheetNum: 7, InKiosk: true });
   expect(saves()[0]?.body.Fields[1]).toEqual({ SheetFieldNum: 2, FieldValue: "Bend" });
   await screen.findByText("Thank you. Please give this back to our staff.");
+  await staffIsBack();
+  await screen.findByText(/^It isn't signed: the patient gave it back without a signature\./);
+});
+
+test("a consent that leaves something open is asked about before the patient gets it, and as it is signed here", async () => {
+  stored.sheet = sheet({ SheetType: "Consent", Description: "Made-up consent" });
+  await open();
+  await press("Hand to patient");
+  const question = within(await screen.findByRole("dialog", { name: "Empty in this consent" }));
+  question.getByText("City: nothing is entered there. Hand over anyway?");
+  expect(document.activeElement).toBe(question.getByRole("button", { name: "Go back" }));
+  await act(async () => void fireEvent.click(question.getByRole("button", { name: "Go back" })));
+  expect(wasAsked("/app/hand")).toBe(0);
+  await press("To Kiosk");
+  await press("Go back");
+  await press("Patient: Sign here");
+  await press("Sign electronically");
+  await press("Done");
+  await press("Save");
+  within(screen.getByRole("dialog", { name: "Empty in this consent" })).getByText(/Save anyway\?$/);
+  await press("Go back");
+  expect(saves()).toHaveLength(0);
+  fireEvent.change(text("City"), { target: { value: "Bend" } });
+  await press("Hand to patient");
+  await screen.findByRole("button", { name: "Give back" });
+  expect(wasAsked("/app/hand")).toBe(1);
 });
 
 test("a new sheet is stored before the patient gets it, and given back without Done it is still there for the staff", async () => {
@@ -983,6 +1017,7 @@ test("what a patient has given in is filed when somebody of the staff is back", 
   const city = handed().getByRole("textbox", { name: "City" });
   await act(async () => void fireEvent.change(city, { target: { value: "Bend" } }));
   await act(async () => void fireEvent.click(handed().getByRole("button", { name: "Done" })));
+  await press("Give it back unsigned");
   await waitFor(() => expect(wasAsked("/app/signout")).toBe(1));
   expect(filed()).toEqual([]);
   await staffIsBack();

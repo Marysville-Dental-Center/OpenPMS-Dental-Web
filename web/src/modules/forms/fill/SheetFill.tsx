@@ -38,11 +38,14 @@ import {
   isHandSaveDue,
   isKeptAsPdf,
   isLocked,
+  isOfPatient,
   isOfPractice,
   isSigned,
+  isUnsigned,
   missingIn,
   type Opened,
   openedOf,
+  openInConsent,
   type Saving,
   type Signing,
   withFields,
@@ -398,8 +401,23 @@ export function SheetFill({
     if (due.length === 0) setLeaving(true);
     else leaveWith(now, due);
   };
-  const save = () =>
-    saveThen({}, (stored) => {
+  /** A consent that leaves open what it is for, as the tooth, isn't worth much. Some lines may be for somebody else, so it is a question. */
+  const mayLeaveOpen = async (does: string): Promise<boolean> => {
+    const names = openInConsent(opened, draft);
+    if (names.length === 0) return true;
+    const text = `${names.join(", ")}: nothing is entered there. ${does} anyway?`;
+    return await question({
+      title: "Empty in this consent",
+      text,
+      yes: `${does} anyway`,
+      no: "Go back",
+      isCareful: true,
+    });
+  };
+  const save = async () => {
+    // Nobody is asked while it is still being prepared, but as it is signed.
+    if (draft.signing.size > 0 && !(await mayLeaveOpen("Save"))) return;
+    await saveThen({}, (stored) => {
       // One goes on with an examination while it is being done.
       if (!isExam) return close("Saved")(stored);
       if (stored === "same") return;
@@ -407,6 +425,7 @@ export function SheetFill({
       if (now) fileCopies(now, { isChanged: true, isOutput: false });
       tell({ kind: "done", text: "Saved" });
     });
+  };
   /** What is on paper is what is stored, so what was typed is saved first. Something may still be missing. */
   const output = (what: Output) => {
     if (!isNew && !unsaved && wrong.size === 0) return putOut(what, opened, false);
@@ -418,6 +437,16 @@ export function SheetFill({
   };
   // ---- In the patient's hands ----
 
+  /** The patient gave it back, and it isn't signed. */
+  const givenUnsigned = useRef(false);
+  /** The patient has pressed Done without signing. */
+  const [isAskedToSign, setAskedToSign] = useState(false);
+  const goOnToSign = () => {
+    setAskedToSign(false);
+    const key = fields.find(isOfPatient)?.key;
+    // Once the question is gone.
+    requestAnimationFrame(() => document.getElementById(`${handedPrefix}-${key}`)?.querySelector("button")?.focus());
+  };
   const handNow = () => {
     saves.say(null);
     setHalfDone(false);
@@ -428,6 +457,15 @@ export function SheetFill({
   /** What the staff has done so far is saved first: what the patient does comes back as a save of its own, or not at all. */
   const giveAway = (stored: Stored | "same") => {
     if (stored === "same" || stay(stored, "hand", false)) handNow();
+  };
+  const handOut = async () => {
+    if (!(await mayLeaveOpen("Hand over"))) return;
+    if (isNew || isHandSaveDue(opened, draft)) await saveThen({ RequiredSkipped: true, isForHand: true }, giveAway);
+    else handNow();
+  };
+  const toKiosk = async () => {
+    if (!(await mayLeaveOpen("Send"))) return;
+    await saveThen({ RequiredSkipped: true, ToKiosk: true }, close("The form is in the kiosk", false));
   };
   /** What the patient has given in. With that their session ends, and the copies are filed once somebody of the staff has signed in. */
   const [given, setGiven] = useState<{ opened: Opened; session: string } | null>(null);
@@ -444,7 +482,8 @@ export function SheetFill({
     setGiven(null);
     fileCopies(given.opened, { isChanged: true, isOutput: false });
   }, [isStaffBack]);
-  const giveIn = async () => {
+  const giveIn = async (isMeant = false) => {
+    setAskedToSign(false);
     if (isBusy) return;
     if (isDoubt) {
       const found = await saves.retry();
@@ -452,6 +491,9 @@ export function SheetFill({
       giveOver(found);
     } else {
       if (!check({ InKiosk: true })) return;
+      // Nobody of the staff is there to see it, and "Thank you" would sound as if it were signed.
+      if (isUnsigned(opened, draft) && !isMeant) return setAskedToSign(true);
+      givenUnsigned.current = isUnsigned(opened, draft);
       // What is still missing then is what the practice signs.
       // When the answer comes only to the staff's Retry.
       after.current = (late) => {
@@ -470,7 +512,12 @@ export function SheetFill({
   const wasGiven = hand === "given";
   const onBack = useCallback(() => {
     setHand(null);
-    if (wasGiven) tell({ kind: "done", text: "The patient has filled it in, and it is saved." });
+    if (wasGiven && givenUnsigned.current)
+      tell({
+        kind: "warning",
+        text: "It isn't signed: the patient gave it back without a signature. What they filled in is saved.",
+      });
+    else if (wasGiven) tell({ kind: "done", text: "The patient has filled it in, and it is saved." });
     else setHalfDone(isLeft.current);
   }, [wasGiven, tell]);
 
@@ -619,8 +666,6 @@ export function SheetFill({
   ];
 
   const isSignedNow = isSigned(opened);
-  const isOfPatient = ({ FieldType, ...field }: Field) =>
-    FieldType === "SigBox" && !isOfPractice({ FieldType, ...field });
   const isForPatient = head.PatNum !== null && !isExam && !screening && (isGivenIn(sheet) || fields.some(isOfPatient));
   const reads = useMemo(() => readsOf(opened, opened.fields), [opened]);
   const whyNoHand =
@@ -641,26 +686,12 @@ export function SheetFill({
         actions={
           <>
             {isForPatient && (
-              <Button
-                why={whyNoHand}
-                busy={isBusy}
-                onPress={() =>
-                  void (isNew || isHandSaveDue(opened, draft)
-                    ? saveThen({ RequiredSkipped: true, isForHand: true }, giveAway)
-                    : handNow())
-                }
-              >
+              <Button why={whyNoHand} busy={isBusy} onPress={() => void handOut()}>
                 Hand to patient
               </Button>
             )}
             {!screening && (
-              <Button
-                why={whySave}
-                busy={isBusy}
-                onPress={() =>
-                  void saveThen({ RequiredSkipped: true, ToKiosk: true }, close("The form is in the kiosk", false))
-                }
-              >
+              <Button why={whySave} busy={isBusy} onPress={() => void toKiosk()}>
                 To Kiosk
               </Button>
             )}
@@ -836,6 +867,7 @@ export function SheetFill({
             box={(field, why) => boxOfSigning(field, true, why)}
             onChange={change}
             onDone={() => void giveIn()}
+            unsigned={isAskedToSign ? { onSign: goOnToSign, onGiveBack: () => void giveIn(true) } : null}
           />
         </InHand>
       )}
