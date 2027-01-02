@@ -6,6 +6,7 @@ import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
 import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
+import { useOpenPaper } from "../../../app/paper";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
@@ -42,7 +43,7 @@ import {
 } from "./waiting";
 
 const nobody: ReadonlySet<Key> = new Set();
-const noBlankForm = "It isn't here yet. Print it in the Windows app.";
+const noDefault = "No default claim form is set. Set one in Setup > Family / Insurance > Claim Forms.";
 const sentByProgram = "The claims are sent in the Windows app. They can be looked at and corrected here.";
 
 export function ToSend({
@@ -94,6 +95,18 @@ export function ToSend({
   const { isLooking, print, preview } = usePrinting({ reread: readAgain, onPrinted: onSent, setWrong });
   const { remove, settle } = useRowSaves(setWrong);
   const labels = useCarrierLabels();
+  const openPaper = useOpenPaper();
+  /** The practice's default claim form, to be filled in by hand (FormClaimsSend:toolBarButBlank_Click). */
+  const printBlank = () => {
+    const ClaimForm = Number(words.pref("DefaultClaimForm"));
+    if (!(ClaimForm > 0)) return setWrong(noDefault);
+    openPaper({
+      paper: { ClaimForm, Blank: true },
+      title: "Blank claim form",
+      log: [{ Kind: "BlankClaim" }],
+      note: "Only the form's own picture is on it. Of a form that is bought printed there is none, so its paper is empty.",
+    });
+  };
 
   const owner = useApi("getClaimsOwner", {}).data?.data;
   const isElsewhere = owner?.LegacyProgram ?? false;
@@ -143,7 +156,7 @@ export function ToSend({
                   ? { why: "Please select a claim first." }
                   : labels.isPrinting && { why: "The labels are being made." }),
               },
-              { text: "Blank Form", icon: "print", why: noBlankForm, onSelect: () => {} },
+              { text: "Blank Form", icon: "print", onSelect: printBlank },
               "line",
               { text: "Claims held", onSelect: () => go("/insurance/held") },
               { text: "Outstanding Claims", onSelect: () => go("/reports/outstanding-insurance-claims") },

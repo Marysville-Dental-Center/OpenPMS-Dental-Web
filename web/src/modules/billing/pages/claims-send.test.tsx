@@ -169,6 +169,35 @@ test("claims go on paper, and count as sent only once somebody says that they pr
   vi.restoreAllMocks();
 });
 
+test("Blank Form prints the practice's default claim form with nothing filled in, and marks no claim", async () => {
+  const { asked, of } = open(address, { has, prefs: { DefaultClaimForm: "7" } });
+  await list();
+  press("More for Send Claims");
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Blank Form" }));
+  const panel = await printPaper("Blank claim form");
+  const [paper] = asked.filter(({ name }) => name.startsWith("GET /app/papers/"));
+  expect([paper?.name, paper?.query.get("Blank")]).toEqual(["GET /app/papers/ClaimForms/7", "true"]);
+  within(panel).getByText(/^Only the form's own picture is on it\./);
+  await waitFor(() =>
+    expect(of("POST /audit/trail/Printing").map(({ body }) => body)).toEqual([
+      { Kind: "BlankClaim", Action: "Previewed" },
+      { Kind: "BlankClaim", Action: "Printed" },
+    ]),
+  );
+  expect(within(panel).queryByRole("button", { name: "Yes, mark as sent" })).toBeNull();
+  expect(of("POST /claims/Printed")).toHaveLength(0);
+  vi.restoreAllMocks();
+});
+
+test("without a default claim form Blank Form says where to set one", async () => {
+  const { asked } = open(address, { has, prefs: { DefaultClaimForm: "0" } });
+  await list();
+  press("More for Send Claims");
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Blank Form" }));
+  await screen.findByText(/^No default claim form is set\. Set one in Setup/);
+  expect(asked.filter(({ name }) => name.startsWith("GET /app/papers/"))).toHaveLength(0);
+});
+
 test("one that can't be marked as sent is named, and nothing is printed again", async () => {
   const { of } = open(address, {
     has,

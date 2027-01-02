@@ -56,6 +56,8 @@ are `FormXConnectValidation` and `FormEdsValidation`, the reports `FormClaimRepo
 - An answer that was lost is never followed by a second send. The page says so, and the history shows what went.
 - Beside Send stands **Validate Claims**. **Print**, **Labels**, **Blank Form**, **Claims held**, **Outstanding Claims**, **Procs Not Billed** and
   **Refresh** are under `…`. In the history **Print List** stands there, and **Outstanding Claims** and **Refresh** under `…`.
+- **Blank Form** shows the practice's default claim form with nothing filled in, and prints it (`FormClaimsSend:toolBarButBlank_Click`): only the form's own picture ([Papers](../web-server.md#papers)). Of a form that is bought printed there is none, so its
+  paper is empty, as in the Windows app; the panel says so. Without a default form the page says where to set one. The audit trail gets `BlankClaim`.
 - On a small screen what a claim lacks stays in view. How it is sent is in the menu of a column's head.
 
 **Import Report File**, under `…`, is for a practice whose claims go out through a clearinghouse of its own (`FormClaimReports`):
@@ -81,7 +83,6 @@ are `FormXConnectValidation` and `FormEdsValidation`, the reports `FormClaimRepo
 | Choosing another clearinghouse for a send | The server sends each claim through the one that is set for its payer |
 | Sending where the Windows app sends the claims itself | The button says so; the claims are sent there |
 | The warning that attachments are set to go by mail though the payer takes them electronically | With the server after 1.0.0 |
-| Blank Form | Of a claim form nothing but its picture is printed, and the web server can't draw those yet. In the Windows app for now |
 | A report file that isn't whole | With the next server (feature `IncompleteReports`) it is refused, and the panel says what is missing and asks whether to show it all the same: then it is marked as incomplete and never posted by itself. An earlier server takes it; there the panel warns where the last line is missing |
 | A file whose ERA was deleted, once more | With the next server. Until then the panel says that the same file can't bring it back |
 | Fetching reports from a clearinghouse of the practice's own (Retrieve), and a folder with many files | The Windows app connects to it, and goes through its report folder. Single files can be imported here |
