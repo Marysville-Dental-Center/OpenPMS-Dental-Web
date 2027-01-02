@@ -416,3 +416,45 @@ test("a plan that isn't saved can't be signed", async () => {
   await screen.findByText(/You may only sign a saved TP/);
   expect(screen.queryByRole("img", { name: "Patient sign here" })).toBeNull();
 });
+
+const noFee = (number: number, more = {}) =>
+  savedAnswer(number, { FeeAmt: 0, PatAmt: 0, Descript: "Sample guard", ToothNumTP: "", ...more });
+const question = async () => within(await screen.findByRole("dialog", { name: "No fee" }));
+
+test("what has no fee is asked about before the patient gets the plan, and not once more when it is signed here", async () => {
+  // The same procedure in both plans is named once.
+  plans = [
+    planAnswer(4, "Saved", "One", { DateTP: "2026-12-31", SavedRows: [noFee(40, { ProcNumOrig: 7 })] }),
+    planAnswer(5, "Saved", "Other", { DateTP: "2026-12-31", SavedRows: [noFee(50, { ProcNumOrig: 7 })] }),
+  ];
+  await open();
+  press("Hand to patient");
+  press("Hand over");
+  const first = await question();
+  first.getByText("Sample guard has no fee and would be shown as $0.00. Hand over anyway?");
+  expect(document.activeElement).toBe(first.getByRole("button", { name: "Go back" }));
+  fireEvent.click(first.getByRole("button", { name: "Go back" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(handed()).toBeUndefined();
+  draw("Patient sign here");
+  press("Save");
+  const second = await question();
+  second.getByText("Sample guard has no fee and would be shown as $0.00. Sign anyway?");
+  fireEvent.click(second.getByRole("button", { name: "Go back" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(signs()).toHaveLength(0);
+  press("Save");
+  fireEvent.click((await question()).getByRole("button", { name: "Sign anyway" }));
+  await waitFor(() => expect(signs()).toHaveLength(1));
+});
+
+test("once somebody has said yes the patient gets the plan, and it is signed without another question", async () => {
+  plans = [planAnswer(4, "Saved", "One", { DateTP: "2026-12-31", SavedRows: [noFee(40, { ProcNumOrig: 7 })] })];
+  await open();
+  press("Hand to patient");
+  fireEvent.click((await question()).getByRole("button", { name: "Hand over anyway" }));
+  await screen.findByRole("heading", { name: "Your treatment plan" });
+  draw("Patient sign here");
+  press("Sign");
+  await waitFor(() => expect(signs()).toHaveLength(1));
+});

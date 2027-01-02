@@ -355,7 +355,9 @@ module and when the program closes (`CT.UpdateTPNoteIfNeeded`).
 4. After it the new plan is selected.
 
 Where one of them has no fee, the web app asks first, and names them: "#14 Crown, #15 Build-up have no fee and would be shown as $0.00. Save anyway?" It begins at Go
-back. It is a question and no wall, as some procedures do cost nothing.
+back. It is a question and no wall, as some procedures do cost nothing. The same is asked wherever else a plan reaches the patient, with "Print", "Email", "Sign" or
+"Hand over" in place of "Save": at Print TP (unless the paper has no fees), Email TP, Sign TP, Hand to patient, and as the signatures are saved. Who has said yes isn't
+asked again about the same procedures of this patient, also not for the plan that Save TP has made of them. What is kept of a signed plan is shown without it.
 
 In the web app the API makes the rows. The page sends the procedures by number, the patient's sum that is shown (`ExpectedPatAmt`), whether it is shown without the
 maximum and deductible, and the day (`AsOf`). If the sum isn't what the API works out, nothing is saved (409 `plan_changed`): the page shows the new amounts, says

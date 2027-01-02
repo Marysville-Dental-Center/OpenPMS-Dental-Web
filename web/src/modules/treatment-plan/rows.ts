@@ -243,16 +243,18 @@ export function savedRow(row: SavedRow, lists: Lists, at: number): ProcedureRow 
   };
 }
 
-/**
- * What is asked before a plan is saved with procedures that cost nothing: a fee schedule that lacks one shows it as $0.00, and the patient takes that for
- * the price. Some do cost nothing, so it is a question. `null`: there is nothing to ask.
- */
-export function noFeeQuestion(rows: readonly ProcedureRow[]): string | null {
-  const names = rows
-    .filter((row) => row.fee === 0)
-    .map(({ tooth, name, code }) => [tooth && `#${tooth}`, name.trim() || code].filter(Boolean).join(" "));
-  if (names.length === 0) return null;
-  return `${names.join(", ")} ${names.length === 1 ? "has" : "have"} no fee and would be shown as $0.00. Save anyway?`;
+/** What is asked about those that have no fee, each named once. `null`: there is nothing to ask. */
+export function noFeeQuestion(rows: readonly ProcedureRow[], does: string): string | null {
+  const names = new Map(
+    rows
+      .filter((row) => row.fee === 0)
+      .map(({ ProcNum, key, tooth, name, code }) => [
+        ProcNum ?? `row ${key}`,
+        [tooth && `#${tooth}`, name.trim() || code].filter(Boolean).join(" "),
+      ]),
+  );
+  if (names.size === 0) return null;
+  return `${[...names.values()].join(", ")} ${names.size === 1 ? "has" : "have"} no fee and would be shown as $0.00. ${does} anyway?`;
 }
 
 interface Sortable {

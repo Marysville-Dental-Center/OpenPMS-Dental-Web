@@ -56,6 +56,7 @@ import {
   staysOpenNote,
   useSigning,
 } from "./signing";
+import { useNoFee } from "./useNoFee";
 
 type Stored = Operations["getTreatPlan"]["Answer"];
 
@@ -168,6 +169,7 @@ function Sign({
   const rights = useRights();
   const tell = useTell();
   const askFirst = useAsk();
+  const mayShow = useNoFee(PatNum);
   const openPanel = useOpenPanel();
   const { session } = useSession();
   const { sign, isSaving } = useSigning(PatNum, screen.TreatPlans);
@@ -231,6 +233,7 @@ function Sign({
       setDone(true);
       return;
     }
+    if (!(await mayShow(own.rows, "Sign"))) return;
     // The copy and the signature are one save, so it is asked before.
     const NoCopy =
       can.is === "lost" &&
@@ -270,7 +273,9 @@ function Sign({
   const [offered, setOffered] = useState<Offered | null>(null);
   /** The versions of what the patient holds. What changes here meanwhile is another plan than the one they read. */
   const given = useRef<ReadonlyMap<number, string | null | undefined>>(new Map());
-  const handOver = (options: Offered) => {
+  const handOver = async (options: Offered) => {
+    const rows = options.flatMap((one) => one.rows);
+    if (!(await mayShow(rows, "Hand over"))) return;
     given.current = new Map(options.map(({ plan: { TreatPlanNum: number } }) => [number, shownVersion(number)]));
     setOffered(options);
   };

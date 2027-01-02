@@ -830,6 +830,34 @@ test("Save TP names what has no fee and asks, beginning at Go back", async () =>
   await waitFor(() => expect(saves()).toHaveLength(1));
 });
 
+test("what was saved all the same isn't asked about again when it is printed", async () => {
+  answers["/api/v1/auth/me"] = me(...rightsOfAll, "EmailSend");
+  answers["/api/v1/capabilities"] = canDo("/sheets/Fill", "TreatPlanPaper");
+  const rows = [plannedAnswer(1, { CodeNum: 2, ToothNum: "14", FeeAmt: 0, PatAmt: 0 })];
+  answers[`${screens}912`] = anna({ TreatPlans: [planAnswer(50, "Active", "First", { Rows: rows })] });
+  answers["POST /app/papers/Sheets"] = {};
+  const papers = () => asked.filter(({ address }) => address === "/app/papers/Sheets");
+  await open();
+  await waitFor(() => press("Print TP"));
+  const question = within(await screen.findByRole("dialog", { name: "No fee" }));
+  question.getByText("#14 Cap has no fee and would be shown as $0.00. Print anyway?");
+  fireEvent.click(question.getByRole("button", { name: "Go back" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(papers()).toHaveLength(0);
+  press("Email TP");
+  const other = within(await screen.findByRole("dialog", { name: "No fee" }));
+  other.getByText(/Email anyway\?$/);
+  fireEvent.click(other.getByRole("button", { name: "Go back" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  answers["POST /api/v1/treatplans/50/Save"] = {};
+  press("Save TP");
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Save anyway" }));
+  await waitFor(() => expect(saves()).toHaveLength(1));
+  await waitFor(() => press("Print TP"));
+  await waitFor(() => expect(papers()).toHaveLength(1));
+  expect(screen.queryByRole("dialog", { name: "No fee" })).toBeNull();
+});
+
 test("Save TP asks for the heading where the practice wants it, saves the note first, and shows the new plan", async () => {
   answers["/api/v1/referencedata"] = listsAnswer({ TreatPlanPromptSave: "1" });
   answers["PUT /api/v1/treatplans/50"] = {};
