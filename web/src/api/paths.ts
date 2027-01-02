@@ -452,6 +452,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   disableFrontdeskPin: ["POST", "/frontdesk/pins/{PinNum}/Disable"],
   disbandSuperFamily: ["POST", "/patients/{PatNum}/DisbandSuperFamily"],
   discardDocumentFile: ["POST", "/documents/Files/Discard"],
+  discardMount: ["POST", "/mounts/{MountNum}/Discard"],
   discardSpeechJob: ["POST", "/speech/jobs/{JobNum}/Discard"],
   discardSupplyCount: ["POST", "/supplycounts/{SupplyCountNum}/Discard"],
   disconnectQuickBooksOnline: ["POST", "/quickbooksonline/Disconnect"],

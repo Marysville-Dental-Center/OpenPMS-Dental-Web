@@ -25,6 +25,9 @@ never more than the helper's last word.
 
 **Start X-rays for ...** makes the mount (`createMountFromDef`, with a key, so that a second press makes no second one), then begins the series with the empty slots (`POST /app/helper/series`). Enter
 doesn't press it, as a pedal is a keyboard that sends Enter; the space bar does. When the answer is lost, the page asks the web server which series there is, and sends nothing again.
+**An empty mount goes again**, as in the Windows app: one that **Start** made is taken back (`discardMount`) when no series begins with it, or when the series is over and nothing came. It stays when it was there before, when an image waits for a person or the sensor's software may hold one,
+and after a reload, as the page then doesn't know who made it. The API refuses when anything lies in it.
+
 **Create Mount only** makes the mount and opens it in Imaging. Permission for all: Image Create.
 
 A series of this patient that is still on is gone on with, also after a reload. One of **another patient** that isn't over: the page names and shows nothing of it. It has the way to that patient's page, and
@@ -43,6 +46,7 @@ Single images stand one after the other, and above them which teeth the next one
 | **Rotate** | The image is turned by 90 degrees |
 | **Always rotate this slot** (Setup) | Only after the image was turned, and only if its mount was made from a layout for this series: after a reload the page doesn't know the layout any more. From now on each new image for the slot comes turned like this one, in this mount and in new ones of the layout (`setSlotRotation`), also when the slot is taken again in this series. Images that are there stay as they are |
 | **Skip** | The slot is left empty. When all others are taken, the empty ones are offered, and the sensor is ready for an extra meanwhile |
+| **Open the mount**, after the end | Opens it in Imaging; with **Adjust** pressed, if the mount has "Adj Mode After Series" and something was taken |
 | **End** | Tells the helper once. What the second press means the helper decides, so the button rests a moment after each press and never sends one again by itself |
 | Arrow keys | From slot to slot |
 | **Teeth of the next image**, only for single images | Chosen before the exposure, by a click or by typing, and until an image begins to come. The image gets them, and they stay for the next one until somebody chooses others |

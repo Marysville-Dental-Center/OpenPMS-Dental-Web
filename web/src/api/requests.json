@@ -1295,6 +1295,7 @@
   "disableFrontdeskPin": {"method":"POST","path":"/frontdesk/pins/{PinNum}/Disable","inPath":{"PinNum":{"type":"integer","minimum":1,"must":true}}},
   "disbandSuperFamily": {"method":"POST","path":"/patients/{PatNum}/DisbandSuperFamily","inPath":{"PatNum":{"type":"integer","minimum":1,"must":true}}},
   "discardDocumentFile": {"method":"POST","path":"/documents/Files/Discard","mustHaveBody":true,"body":{"type":"object","required":["FileKey"],"properties":{"FileKey":{"type":"string","format":"uuid"}}}},
+  "discardMount": {"method":"POST","path":"/mounts/{MountNum}/Discard","inPath":{"MountNum":{"type":"integer","minimum":1,"must":true}},"mustHaveBody":true,"body":{"type":"object","required":["Reason"],"properties":{"Reason":{"type":"string","enum":["SessionRefused","SessionEmpty","CameraSessionEmpty"]},"Text":{"type":"string","maxLength":1000}}}},
   "discardSpeechJob": {"method":"POST","path":"/speech/jobs/{JobNum}/Discard","inPath":{"JobNum":{"type":"integer","minimum":1,"must":true}}},
   "discardSupplyCount": {"method":"POST","path":"/supplycounts/{SupplyCountNum}/Discard","inPath":{"SupplyCountNum":{"type":"integer","minimum":1,"must":true}},"mustHaveBody":true,"body":{"type":"object","properties":{"Reason":{"type":"string","minLength":1,"maxLength":255}}}},
   "disconnectQuickBooksOnline": {"method":"POST","path":"/quickbooksonline/Disconnect"},

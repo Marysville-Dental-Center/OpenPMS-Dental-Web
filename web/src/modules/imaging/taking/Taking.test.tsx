@@ -180,6 +180,7 @@ async function serve(address: string, { method = "GET", body }: RequestInit = {}
   const other = views[path];
   if (other) return json(200, other());
   if (name === "POST /mounts/FromDef") return json(200, { MountNum: 7, PatNum: given.PatNum });
+  if (name === "POST /mounts/7/Discard") return json(204);
   if (name === "POST /mounts/7/Retake") {
     filled = new Map([...filled].filter(([, one]) => one !== given.Document.DocNum));
     out.push(given.Document.DocNum);
@@ -295,8 +296,29 @@ test("a new mount is made, then the series begins with its empty slots; Enter do
   await screen.findByRole("heading", { name: "X-ray Capture" });
 });
 
-test("a refusal says what to do, and a second press makes no second mount", async () => {
+test("a refusal says what to do, and the mount that was made for it goes again", async () => {
   instead = [["POST /app/helper/series", no(422, "not_tested")]];
+  open();
+  await choose(/Bitewings, 4/);
+  await choose(/Sensor in Room 2/);
+  await press(START);
+  await screen.findByText(/hasn't been tested with the helper yet. The sensor is tested in the helper's window/);
+  expect(sent("/Discard")[0]?.body).toMatchObject({
+    Reason: "SessionRefused",
+    Text: expect.stringContaining("hasn't been tested"),
+  });
+  await press(START);
+  await stream();
+  const [first, second] = sent("/mounts/FromDef").map(({ body }) => body?.MountKey);
+  expect(second).not.toBe(first);
+  expect(sent("/Discard")).toHaveLength(1);
+});
+
+test("a refusal, and the mount can't be taken back: a second press makes no second one", async () => {
+  instead = [
+    ["POST /app/helper/series", no(422, "not_tested")],
+    ["POST /mounts/7/Discard", no(409, "mount_has_images")],
+  ];
   open();
   await choose(/Bitewings, 4/);
   await choose(/Sensor in Room 2/);
@@ -967,6 +989,59 @@ test("one with rows missing is placed as it is, and a refusal is said", async ()
   await press("Place it in slot 7 as it is");
   await waitFor(() => expect(sent("/a1/Assign")[0]?.body).toEqual({ To: "Slot", IsTheirs: true, AsItIs: true }));
   await shown.findByText(/Nobody knows whose image this is/);
+});
+
+// ---- Nothing was taken ----
+
+const begunNow = async () => {
+  open();
+  await choose(/Bitewings, 4/);
+  await choose(/Sensor in Room 2/);
+  await press(START);
+  const now = await stream();
+  act(() => now.onopen?.());
+  now.say({ Is: "Helper", IsConnected: true }, ready());
+  await screen.findByRole("group", { name: "Bitewings, 9" });
+  return now;
+};
+
+test("a mount that was made for the series goes again when nothing came", async () => {
+  const now = await begunNow();
+  now.say({ Is: "Over" });
+  await screen.findByText("So the mount that was made for it was removed again.");
+  expect(sent("/Discard")).toEqual([{ name: "POST /mounts/7/Discard", body: { Reason: "SessionEmpty" } }]);
+  expect(screen.queryByRole("button", { name: "Open the mount" })).toBeNull();
+  await expectNoAxeFaults();
+});
+
+test.each([
+  ["an image waits for a person", [image(7, "Waits")]],
+  ["the sensor's software may hold one", [failed("Crashed", { MayHold: true, MayBeExposed: true })]],
+])("it stays when %s", async (_, lines) => {
+  const now = await begunNow();
+  now.say(...lines, { Is: "Over" });
+  await screen.findByRole("button", { name: "Open the mount" });
+  expect(sent("/Discard")).toHaveLength(0);
+});
+
+test("a mount that was there before stays, also an empty one", async () => {
+  const now = await running(ready());
+  now.say({ Is: "Over" });
+  await screen.findByRole("button", { name: "Open the mount" });
+  expect(sent("/Discard")).toHaveLength(0);
+});
+
+test.each([
+  [true, "true"],
+  [false, "false"],
+])("the mount opens in Adjust when it has Adj Mode After Series (%s)", async (AdjModeAfterSeries, pressed) => {
+  views["/mounts/7/View"] = () => ({ ...view(), Mount: { ...view().Mount, AdjModeAfterSeries } });
+  const now = await running(ready());
+  filled = new Map([[707, 5007]]);
+  now.say(image(7, "Filed"), { Is: "Over" });
+  await press("Open the mount");
+  const adjust = await screen.findByRole("button", { name: "Adjust" }, { timeout: 4_000 });
+  expect(adjust.getAttribute("aria-pressed")).toBe(pressed);
 });
 
 test("leaving is asked about while it runs, and not once it is over", async () => {

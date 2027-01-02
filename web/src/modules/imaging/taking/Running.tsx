@@ -17,7 +17,8 @@ import { Button } from "../../../ui/Button";
 import { PageHead } from "../../../ui/Card";
 import { useAsk } from "../../../ui/Dialog";
 import { Mark } from "../../../ui/Mark";
-import { Loading, Unread } from "../../../ui/States";
+import { Empty, Loading, Unread } from "../../../ui/States";
+import { wantAdjust } from "../adjustFirst";
 import type { Lists } from "../categories";
 import { lieChange, lieOf, rotate } from "../changes/lie";
 import { imageIn } from "../changes/mounts";
@@ -36,6 +37,7 @@ import { type Sound, sound } from "./sound";
 import styles from "./Taking.module.css";
 import { TeethBefore } from "./TeethBefore";
 import { isEnded, isPart } from "./told";
+import { useEmptyMount } from "./useEmptyMount";
 import { useRetakes } from "./useRetakes";
 import { useSeries } from "./useSeries";
 import { useTeeth } from "./useTeeth";
@@ -83,6 +85,8 @@ export function Running({ series, of, madeOf, patient, lists, about, onOver }: R
   const slots = useMemo(() => (view ? slotsNow(view, told) : []), [view, told]);
   const state = told.isNow && told.now?.Is === "State" ? told.now : null;
   const isOver = isEnded(told.now);
+
+  const isMountGone = useEmptyMount(PatNum, madeOf ? MountNum : null, told, view);
 
   // What was filed is in the mount, but not yet on the screen.
   const unread = told.images.some(
@@ -242,8 +246,13 @@ export function Running({ series, of, madeOf, patient, lists, about, onOver }: R
       <Button kind="primary" onPress={onOver}>
         Back to the start
       </Button>
-      {MountNum !== null && (
-        <Button onPress={() => router.history.push(`/patients/${PatNum}/images?mount=${MountNum}`)}>
+      {MountNum !== null && !isMountGone && (
+        <Button
+          onPress={() => {
+            if (view?.Mount.AdjModeAfterSeries && told.images.length > 0) wantAdjust(MountNum);
+            router.history.push(`/patients/${PatNum}/images?mount=${MountNum}`);
+          }}
+        >
           Open the mount
         </Button>
       )}
@@ -281,6 +290,10 @@ export function Running({ series, of, madeOf, patient, lists, about, onOver }: R
               {!isOver && <TeethBefore teeth={teeth} numbering={numberingOf(lists.toothNumbers)} inWords={inWords} />}
               <Singles patNum={PatNum} images={told.images} teethWords={inWords} />
             </div>
+          ) : isMountGone ? (
+            <Empty title="No X-ray was taken">
+              <p>So the mount that was made for it was removed again.</p>
+            </Empty>
           ) : view ? (
             <MountNow
               view={view}

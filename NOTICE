@@ -390,6 +390,14 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       (RedeliveredView, ConfirmRedelivered, DeclineRedelivered) and
       CaptureSessionText.cs beside it (GetRedeliveredText), the fork's own
       part, AGPL-3.0-or-later
+  web/src/modules/imaging/taking/useEmptyMount.ts and
+  web/src/modules/imaging/adjustFirst.ts
+    an empty mount is taken back after a series, and a mount opens in Adjust
+    after one, written anew
+      from OpenPmsDental/Main Modules/ControlImages.Acquire.cs
+      (DeleteEmptyMountAfterSession, RefreshAfterCaptureSession) and
+      ImagingCapture/Session/CaptureSessionLauncher.cs (IsMountStillEmpty),
+      the fork's own part, AGPL-3.0-or-later
   web/src/modules/imaging/taking/Extras.tsx
     the extras beside the mount in a row, and the next one, written anew
       from ImagingCapture/UI/CaptureSessionViewModel.cs, the fork's own part,

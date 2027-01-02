@@ -2560,6 +2560,7 @@ export interface Operations {
   disableFrontdeskPin: { Path: { PinNum: number }; Answer: Schemas["FrontdeskPin"] };
   disbandSuperFamily: { Path: { PatNum: number }; Answer: Schemas["PatientFamily"] };
   discardDocumentFile: { Body: { FileKey: string }; Answer: undefined };
+  discardMount: { Path: { MountNum: number }; Body: { Reason: "SessionRefused" | "SessionEmpty" | "CameraSessionEmpty"; Text?: string }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   discardSpeechJob: { Path: { JobNum: number }; Answer: Schemas["SpeechJob"] };
   discardSupplyCount: { Path: { SupplyCountNum: number }; Body: { Reason?: string }; Answer: Schemas["SupplyCount"] };
   disconnectQuickBooksOnline: { Answer: Schemas["QuickBooksOnlineDisconnected"] };

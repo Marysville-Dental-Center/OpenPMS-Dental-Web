@@ -445,6 +445,7 @@ detachProcedureLab
 disableFrontdeskPin
 disbandSuperFamily
 discardDocumentFile
+discardMount
 discardSpeechJob
 discardSupplyCount
 disconnectQuickBooksOnline

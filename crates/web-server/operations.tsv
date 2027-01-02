@@ -445,6 +445,7 @@ POST	/procedurelogs/{ProcNum}/DetachLab	detachProcedureLab	save
 POST	/frontdesk/pins/{PinNum}/Disable	disableFrontdeskPin	save
 POST	/patients/{PatNum}/DisbandSuperFamily	disbandSuperFamily	save
 POST	/documents/Files/Discard	discardDocumentFile	save
+POST	/mounts/{MountNum}/Discard	discardMount	save
 POST	/speech/jobs/{JobNum}/Discard	discardSpeechJob	save
 POST	/supplycounts/{SupplyCountNum}/Discard	discardSupplyCount	save
 POST	/quickbooksonline/Disconnect	disconnectQuickBooksOnline	save

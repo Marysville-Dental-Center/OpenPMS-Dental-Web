@@ -2,7 +2,7 @@
 // The mount that is open, and what can be done with the images in its slots (docs/pages/mount.md): each change is saved by itself and can be
 // taken back. After the Windows app (ControlImageDisplay.cs, UnmountedBar.xaml.cs).
 import { useRouter } from "@tanstack/react-router";
-import { type RefObject, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { type RefObject, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import type { Schemas } from "../../api/types";
 import { useTell } from "../../app/notice";
@@ -17,6 +17,7 @@ import { onPicture } from "../../ui/image-viewer/onPicture";
 import { AidButtons } from "../../ui/image-viewer/PointerAids";
 import { useKeys } from "../../ui/keys";
 import { Menu, MenuButton, type MenuEntries, type MenuEntry } from "../../ui/Menu";
+import { adjustBegun, isAdjustWanted } from "./adjustFirst";
 import { fileKindOf, type ImageRow, type MountedDocument } from "./answers";
 import { BrightnessOfSlot } from "./Brightness";
 import { CLEAR, FIRST_COLOR } from "./changes/drawings";
@@ -114,7 +115,10 @@ function OpenMount({
   const box = useRef<HTMLDivElement>(null);
   const [chosen, setChosen] = useState<number | null>(null);
   const [isOne, setOne] = useState(false);
-  const [isAdjusting, setAdjusting] = useState(false);
+  const [isAdjusting, setAdjusting] = useState(
+    () => isAdjustWanted(mountNum) && !blockedText(toEditMount(missing, stored.Mount, [])),
+  );
+  useEffect(adjustBegun, []);
   const [isSizing, setSizing] = useState(false);
   /** Of the next drawing. At first it is the mount's. */
   const [colors, setColors] = useState<{ color?: number; ground?: number }>({});

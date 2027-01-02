@@ -8,6 +8,7 @@ import { useSave } from "../../../app/saving";
 import { imageAt, seen } from "../changes/mounts";
 import { refusalOf } from "./refusals";
 import { emptyOf } from "./slots";
+import { useTakeBackMount } from "./useEmptyMount";
 import type { Retake } from "./useWanted";
 
 export type Into =
@@ -26,6 +27,7 @@ export interface Begun {
 export function useStart(patNum: number, onBegun: (begun: Begun) => void) {
   const { save } = useSave("createMountFromDef");
   const { save: saveRetake } = useSave("retakeMountImage");
+  const takeBack = useTakeBackMount(patNum);
   /** The same mount for the same layout until a series has begun with it: a second press after a refusal makes no second one. */
   const keys = useRef(new Map<number, string>());
   const isUnderWay = useRef(false);
@@ -103,7 +105,12 @@ export function useStart(patNum: number, onBegun: (begun: Begun) => void) {
         const DocCategory = into.is === "single" ? into.category : null;
         onBegun({ series: Series, of: { ...of, MountNum, DocCategory, Slots, Why8Bits }, ...made });
       } catch (error) {
-        if (error instanceof ApiError && error.status < 500 && error.status > 0) throw error;
+        if (error instanceof ApiError && error.status < 500 && error.status > 0) {
+          // None has begun, so the mount that was made for it goes again. The next press makes another, or takes this one if it is still there.
+          if (into.is === "layout" && MountNum !== null && (await takeBack(MountNum, refusalOf(error))))
+            keys.current.delete(into.number);
+          throw error;
+        }
         // Nobody knows. What the web server says now does.
         const now = await readBeside().catch(() => null);
         const isOurs = now?.Of?.PatNum === patNum && now.Of.MountNum === MountNum && !now.Of.IsOver;

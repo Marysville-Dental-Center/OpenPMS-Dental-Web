@@ -266,6 +266,9 @@ const layouts = new Map([
 /** Mounts that were made since, from this number on. Their slots are numbered by them: 500001 is the first of mount 5000. */
 const firstMade = 5000;
 const made = new Map();
+let countMade = 0;
+/** One that was deleted doesn't give its number back. */
+const nextMade = () => firstMade + countMade++;
 
 const slotsOf = (MountNum) =>
   (made.get(MountNum)?.slots ?? slots).map((slot) => ({
@@ -966,7 +969,7 @@ export function savesOf({ patients, change }) {
         }
         return { MountNum: null, DocNums: [copy(DocNum, { DocCategory, ...(MountItemNum && { MountItemNum }) })] };
       }
-      const number = firstMade + made.size;
+      const number = nextMade();
       const { ETag: _, ...mount } = mountOf(MountNum);
       const slots = slotsOf(MountNum).map((slot) => ({ ...slot, MountItemNum: number * 100 + slot.ItemOrder }));
       made.set(number, { mount: { ...mount, MountNum: number, PatNum, DocCategory }, slots });
@@ -1245,7 +1248,7 @@ export function savesOf({ patients, change }) {
       if (same) return mountOf(same[0]);
       const def = lists.MountDefs.find((one) => one.MountDefNum === MountDefNum);
       if (!def) throw refuse(404, "not_found", "There is no such layout");
-      const MountNum = firstMade + made.size;
+      const MountNum = nextMade();
       const { Description, Width, Height, ColorBack, DefaultCat } = def;
       const fields = { Description, Width, Height, ColorBack, DocCategory: DocCategory ?? DefaultCat };
       const numberOf = ({ ItemOrder }) => MountNum * 100 + ItemOrder;
@@ -1261,6 +1264,13 @@ export function savesOf({ patients, change }) {
       });
       tellMount(MountNum, "created");
       return mountOf(MountNum);
+    },
+    "POST /mounts/{}/Discard": ({ nums: [MountNum], session }) => {
+      needs(session, "ImageCreate");
+      if (!made.has(MountNum)) throw refuse(404, "not_found", "There is no such mount");
+      const mount = mountOf(MountNum);
+      made.delete(MountNum);
+      tellMount(MountNum, "deleted", mount);
     },
     "POST /mountitems/{}/RotateOnAcquire": ({ nums: [slot], session, given: { MountDefNum, DegreesRotated } }) => {
       needs(session, "Setup");
@@ -1280,7 +1290,7 @@ export function savesOf({ patients, change }) {
       const images = [...Slots, ...Unmounted].map((one) => one && anyOf(one));
       if (images.some((one) => one && (one.PatNum !== mount.PatNum || one.MountItemNum)))
         throw refuse(409, "in_mount", "An image is in a mount already");
-      const MountNum = firstMade + made.size;
+      const MountNum = nextMade();
       const def = lists.MountDefs.find((one) => one.MountDefNum === MountDefNum);
       const grid = { Width: 900, Height: 700, ToothNumbers: "" };
       const planned =

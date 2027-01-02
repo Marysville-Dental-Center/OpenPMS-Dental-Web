@@ -181,6 +181,7 @@ export const SCREENS: { readonly [name: string]: readonly string[] } = {
   detachInvalidPayPlanPayments: ["getAccountModule"],
   detachProcedureLab: ["getChartModule"],
   disbandSuperFamily: ["getFamilyModule"],
+  discardMount: ["getImagesModule"],
   discardSupplyCount: ["getSupplyCountOpen"],
   discountProcedures: ["getChartModule", "getTreatPlanModule", "getAccountModule"],
   dropDiscountPlanSub: ["getFamilyModule", "getTreatPlanModule"],
