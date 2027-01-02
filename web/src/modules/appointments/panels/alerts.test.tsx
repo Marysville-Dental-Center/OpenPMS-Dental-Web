@@ -53,7 +53,7 @@ test("alerts that can't be read are said to be so", async () => {
   await settle();
 });
 
-test("a tile with an urgent note has a mark; its words are for who may see them", async () => {
+test("a tile with an urgent note has a mark and the words for everybody; who may not read the names hears that there can be more", async () => {
   const words = /Premedicate|Allergic to made-up pills/;
   const isMarked = (one: HTMLElement) => [...one.querySelectorAll("b")].some((mark) => mark.textContent === "!");
   const marked = (await start(() => ({ status: 200, body: allergies }), "ChartModule")).filter(isMarked);
@@ -66,13 +66,13 @@ test("a tile with an urgent note has a mark; its words are for who may see them"
   const reads = vi.fn(() => ({ status: 403, body: {} }));
   const others = (await start(reads, "FamilyModule")).filter(isMarked);
   expect(others.length).toBe(marked.length);
-  const unseen = /Medical alert\W+Alerts aren't shown to you/;
-  await waitFor(() => expect(others.every((one) => unseen.test(one.getAttribute("aria-label") ?? ""))).toBe(true));
-  expect(others.some((one) => words.test(one.getAttribute("aria-label") ?? ""))).toBe(false);
+  const label = (one: HTMLElement) => one.getAttribute("aria-label") ?? "";
+  await waitFor(() => expect(others.every((one) => /; Other alerts aren't shown to you$/.test(label(one)))).toBe(true));
+  expect(others.every((one) => words.test(label(one)))).toBe(true);
   const panel = await panelOf(others[0] as HTMLElement);
-  expect(panel.textContent).toContain("Medical alert");
-  expect(panel.textContent).toContain("Alerts aren't shown to you");
-  expect(panel.textContent).not.toMatch(words);
+  expect(panel.textContent).toMatch(words);
+  expect(panel.textContent).toContain("Other alerts aren't shown to you");
+  expect(panel.textContent).not.toMatch(/Medical alert|Made-up latex|Made-up asthma/);
   expect(screen.queryByText(/couldn't be read/)).toBeNull();
   expect(reads).not.toHaveBeenCalled();
   await settle();

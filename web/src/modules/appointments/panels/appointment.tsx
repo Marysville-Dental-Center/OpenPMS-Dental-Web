@@ -237,13 +237,12 @@ function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
       <div className={styles.marks}>
         {appointment.AptStatus === "Broken" && <Mark kind="danger">Broken</Mark>}
         {appointment.AptStatus === "Complete" && <Mark kind="good">Complete</Mark>}
-        {/* The words are for those who may read them; others learn that there is something. */}
-        {!isAllowed && alertOf(inDay, false) && <Mark kind="danger">Medical alert</Mark>}
+        {/* The names are for those who may read them; others learn that there is something. */}
+        {!isAllowed && alertOf(inDay, false)?.mark === "+" && <Mark kind="danger">Medical alert</Mark>}
         {appointment.Priority === "ASAP" && <Mark kind="accent">ASAP</Mark>}
         {appointment.IsNewPatient && <Mark kind="accent">New patient</Mark>}
       </div>
-      {isRefused && <AlertsNotShown />}
-      {isAllowed && (
+      {(isAllowed || isRefused || known.length > 0) && (
         <div className={styles.alerts}>
           {(alerts ?? known).map((one) => (
             <p key={one.name} data-alert="">
@@ -257,6 +256,7 @@ function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
               {problems.join(", ")}
             </p>
           )}
+          {isRefused && <AlertsNotShown isBeside={known.length > 0} />}
           {isFailed && (
             <Button kind="danger" icon="warning" onPress={readAgain}>
               Alerts couldn't be read: try again

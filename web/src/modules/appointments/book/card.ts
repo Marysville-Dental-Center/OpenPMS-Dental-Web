@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What the card of an appointment says when the mouse rests on it: the practice's own list of fields, in its order
 // (ControlApptPanel.BubbleDraw, AppointmentPeriodTables.cs).
-import { type MaySeeAlerts, othersNotShown } from "../../../app/alertsShown";
+import type { MaySeeAlerts } from "../../../app/alertsShown";
 import type { ListRows } from "../../../app/lists";
 import { prefOf } from "../../../app/lists";
 import { longDate, shortDate, timeText } from "../../../ui/dates";
@@ -199,9 +199,7 @@ export function cardOf(fields: readonly string[], about: CardAbout): Card {
   });
   // Always there, whatever the practice has chosen for the card.
   const isSaid = (text: string) => lines.some((line) => line.kind === "text" && line.text === text);
-  const isInFields = about.maySeeAlerts === false && (alertOf(about.patient, true)?.words.some(isSaid) ?? false);
-  const words = isInFields ? [othersNotShown] : (alertOf(about.patient, about.maySeeAlerts)?.words ?? []);
-  const alerts = words.filter((text) => !isSaid(text));
+  const alerts = alertOf(about.patient, about.maySeeAlerts)?.words.filter((text) => !isSaid(text)) ?? [];
   lines.unshift(...alerts.map((text): CardLine => ({ kind: "text", field: `Alert ${text}`, text, tone: "danger" })));
   if (mark?.historyLine) lines.push({ kind: "text", field: "Payer history", text: mark.historyLine, tone: "danger" });
   return {

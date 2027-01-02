@@ -3,7 +3,7 @@
 // there whole, at any width and size of letters: it takes the lines that it needs, and the header grows (docs/ui.md). It is never cut off, and never
 // a number. Where it is so long that a phone has no room for the page below, each keeps its first line while that page is scrolled.
 import { Button } from "../ui/Button";
-import { alertsNotShown, useMaySeeAlerts } from "./alertsShown";
+import { alertsNotShown, othersNotShown, useMaySeeAlerts } from "./alertsShown";
 import { useApi } from "./data";
 import styles from "./PatientAlerts.module.css";
 import { useOpenPanel } from "./panels";
@@ -43,11 +43,17 @@ const useHistory = (PatNum: number, isOn: boolean) =>
   );
 
 /** In their place, for who may not read them. */
-export function AlertsNotShown({ className }: { className?: string | undefined }) {
+export function AlertsNotShown({
+  className,
+  isBeside = false,
+}: {
+  className?: string | undefined /** Of some that do. */;
+  isBeside?: boolean;
+}) {
   const { why } = useMaySeeAlerts();
   return (
     <span className={className} title={why}>
-      {alertsNotShown}
+      {isBeside ? othersNotShown : alertsNotShown}
     </span>
   );
 }

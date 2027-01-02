@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What stands on an appointment, in the words of the Windows app (AppointmentPeriodTables.cs, ControlApptPanel.DrawElement).
-import { alertsNotShown, type MaySeeAlerts } from "../../../app/alertsShown";
+import { alertsNotShown, type MaySeeAlerts, othersNotShown } from "../../../app/alertsShown";
 import { nameOf } from "../../../app/patient";
 import { shortDate, timeText } from "../../../ui/dates";
 import { dollars } from "../../../ui/money";
@@ -172,23 +172,20 @@ export function textOf({ name, field }: Fact, about: About): string {
 }
 
 /**
- * What the day's answer knows of a patient's alerts, whatever the view shows. Of allergies and problems it has only that there is something on
- * file (`HasMedicalAlert`). `maySee`: whether this person may read them (`useMaySeeAlerts`);
- * others have the mark, and the word that they aren't shown.
+ * What the day's answer knows of a patient's alerts, whatever the view shows. Premedication and the urgent note it has in words, and they stand there
+ * for everybody who sees the book. Of allergies and problems it has only that there is something on file (`HasMedicalAlert`). `maySee`: whether
+ * this person may read those by name (`useMaySeeAlerts`); others are told that there can be more than they see.
  */
 export function alertOf(
   patient: Patient | undefined,
   maySee: MaySeeAlerts,
 ): { mark: "!" | "+"; words: string[] } | null {
   if (!patient) return null;
-  const note = patient.MedUrgNote.trim();
-  const isUrgent = patient.Premed || note !== "";
-  if (!isUrgent && !patient.HasMedicalAlert) return null;
-  const words = isUrgent ? [patient.Premed && "Premedicate", note] : ["Allergy or problem on file"];
-  return {
-    mark: isUrgent ? "!" : "+",
-    words: maySee
-      ? (words.filter((one) => one !== false && one !== "") as string[])
-      : ["Medical alert", ...(maySee === false ? [alertsNotShown] : [])],
-  };
+  const urgent = [patient.Premed ? "Premedicate" : "", patient.MedUrgNote.trim()].filter((one) => one !== "");
+  if (urgent.length > 0) return { mark: "!", words: [...urgent, ...(maySee === false ? [othersNotShown] : [])] };
+  if (!patient.HasMedicalAlert) return null;
+  const words = maySee
+    ? ["Allergy or problem on file"]
+    : ["Medical alert", ...(maySee === false ? [alertsNotShown] : [])];
+  return { mark: "+", words };
 }

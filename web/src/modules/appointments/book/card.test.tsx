@@ -53,25 +53,26 @@ const about = (own: Partial<Appointment> = {}, their: Partial<Patient> = {}): Ca
 const texts = (fields: readonly string[], ...rest: Parameters<typeof about>) =>
   cardOf(fields, about(...rest)).lines.map((line) => (line.kind === "line" ? "----" : line.text));
 
-test("alerts stand first whatever the practice has chosen, by name only for who may see them", () => {
+test("alerts stand first whatever the practice has chosen: what is urgent for everybody, names for who may read them", () => {
   const their = { Premed: true, MedUrgNote: "Made-up note", HasMedicalAlert: true };
   expect(texts(["Note"], {}, their).slice(0, 2)).toEqual(["Premedicate", "Made-up note"]);
   // Not twice, where the practice has the field.
   expect(texts(["Med Note"], {}, their)).toEqual(["Premedicate", "Made-up note"]);
-  const others = cardOf([], { ...about({}, their), maySeeAlerts: false }).lines;
+  // Premedication and the urgent note are for everybody who sees the book; that an allergy may be on file beside them is said.
   const danger = (text: string) => expect.objectContaining({ text, tone: "danger" });
-  expect(others).toEqual([danger("Medical alert"), danger("Alerts aren't shown to you")]);
-  // Where the practice's own fields say them to everybody, it isn't said that they aren't shown; but an allergy may be there beside them.
-  const said = cardOf(["Med Note"], { ...about({}, their), maySeeAlerts: false }).lines;
-  expect(said.map((line) => line.kind === "text" && line.text)).toEqual([
-    "Other alerts aren't shown to you",
-    "Made-up note",
-  ]);
+  const seenBy = (maySeeAlerts: boolean | null, of: object, fields: string[] = []) =>
+    cardOf(fields, { ...about({}, of), maySeeAlerts }).lines;
+  const urgent = [danger("Premedicate"), danger("Made-up note")];
+  const others = danger("Other alerts aren't shown to you");
+  expect(seenBy(false, their)).toEqual([...urgent, others]);
+  expect(seenBy(true, their)).toEqual(urgent);
   // Before the rights are known nobody is told that they lack one.
-  expect(cardOf([], { ...about({}, their), maySeeAlerts: null }).lines).toEqual([danger("Medical alert")]);
+  expect(seenBy(null, their)).toEqual(urgent);
   const onFile = { Premed: false, MedUrgNote: " ", HasMedicalAlert: true };
+  expect(seenBy(false, onFile)).toEqual([danger("Medical alert"), danger("Alerts aren't shown to you")]);
+  expect(seenBy(null, onFile)).toEqual([danger("Medical alert")]);
   expect(alertOf({ ...about({}, onFile).patient }, true)).toEqual({ mark: "+", words: ["Allergy or problem on file"] });
-  expect(alertOf({ ...about({}, onFile).patient, HasMedicalAlert: false }, true)).toBeNull();
+  expect(alertOf({ ...about({}, onFile).patient, HasMedicalAlert: false }, false)).toBeNull();
 });
 
 test("the card has the practice's fields in their order, or the usual ones", () => {
