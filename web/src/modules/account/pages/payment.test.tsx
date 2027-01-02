@@ -1218,7 +1218,7 @@ test("while the card's panel is there, CareCredit can't be opened; it can when t
   await waitFor(() => expect(isOff("CareCredit")).toBe(false));
 });
 
-const begun = { ...cardTransaction, CardTransactionNum: 8, State: "Sent", DateTimeStarted: "2027-01-01T10:00:00" };
+const begun = { ...cardTransaction, CardTransactionNum: 8, State: "Sent", DateTimeStarted: "2027-01-02T01:30:00.000Z" };
 test("a CareCredit purchase that was begun on another page: a card is charged only when somebody wants both", async () => {
   withCareCredit();
   begunBefore = [{ ...begun, Source: "CareCredit" }];

@@ -3,6 +3,7 @@
 // it is asked at a click and at no other time. What it answers stands here until one leaves the page.
 import { useState } from "react";
 import type { Schemas } from "../../api/types";
+import { useInPractice } from "../../app/clock";
 import { useSave } from "../../app/saving";
 import { Bar } from "../../ui/Bar";
 import { type Blocked, Button } from "../../ui/Button";
@@ -40,6 +41,7 @@ export function Monitoring({
   const asking = useSave("requestPdmpReport");
   const opening = useSave("openPdmpReport");
   const readAgain = useReadAgain();
+  const inPractice = useInPractice();
   const [report, setReport] = useState<Report | null>(null);
   const [trouble, setTrouble] = useState("");
   const [last] = looks;
@@ -112,7 +114,7 @@ export function Monitoring({
             {report.State === "Refused" && !report.Message && <p>The service answered with an error.</p>}
             {report.RxNum && <p>The report is open in its own window.</p>}
             {report.CertificateNotAfter && (
-              <p>{`The certificate for this service ends on ${shortDate(report.CertificateNotAfter.slice(0, 10))}. Import a new one before then.`}</p>
+              <p>{`The certificate for this service ends on ${shortDate(inPractice(report.CertificateNotAfter).day)}. Import a new one before then.`}</p>
             )}
             {report.QueryID && (
               <Button icon="open" busy={opening.isSaving} onPress={() => void openReport(report.QueryID ?? "")}>

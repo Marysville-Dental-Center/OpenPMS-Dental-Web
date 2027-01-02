@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
+import { nowIn } from "../../../app/clock";
 import type { Words } from "../lists";
+import { knowZone } from "../moments";
 import * as rows from "./list";
 import * as saves from "./saves";
 import * as settle from "./settle";
@@ -181,5 +183,11 @@ test("the payments that it may be: the server's guess first, then the nearest da
   const nums = (row: rows.Row) => settle.paymentsFor(row, all, new Set([3])).map(({ PayNum }) => PayNum);
   expect(nums(transaction({ PossiblePayNum: 5 }))).toEqual([5, 2, 1]);
   expect(nums(transaction({ Kind: "Refund" }))).toEqual([4]);
+  // Charged in the evening of the 30th, which is the 31st in UTC.
+  knowZone((at) => nowIn("America/Los_Angeles", at));
+  const evening = rows.startedAt(transaction({ DateTimeStarted: "2026-12-31T01:30:00.000Z" }));
+  const twoDays = [payment(6, 75.5, "2026-12-30"), payment(7, 75.5, "2026-12-31")];
+  const nearest = settle.paymentsFor(transaction({ DateTimeStarted: evening }), twoDays, new Set());
+  expect(nearest.map(({ PayNum }) => PayNum)).toEqual([6, 7]);
   expect(settle.nextDue("2027-01-05", "2026-12-31")).toBe("The card is due again on 01/05/2027.");
 });

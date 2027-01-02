@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, ask } from "../../../api/client";
 import type { Operations } from "../../../api/types";
+import { useInPractice } from "../../../app/clock";
 import { useSaveAsking } from "../../../app/questions";
 import { isForThisTry, isInDoubt, useSave } from "../../../app/saving";
 import { wordsOf } from "../claims/FinalizePayment";
@@ -36,6 +37,7 @@ export function useCardRun({
 }) {
   const memory = useQueryClient();
   const asking = useSaveAsking();
+  const inPractice = useInPractice();
   const { save: start } = useSave("startCardTransaction", { words: { done: "started", again: "Try again" } });
   const { save: run } = useSave("runCardTransaction", { hasOwnRule: true });
   const { save: leave } = useSave("leaveCardTransaction");
@@ -111,7 +113,7 @@ export function useCardRun({
       if (Body.PatNum && Body.Kind !== "SaveCard")
         try {
           const { data } = await ask("listOpenCardApprovals", { Query: { PatNum: Body.PatNum } });
-          const why = openApproval(data.Items);
+          const why = openApproval(data.Items, inPractice);
           if (why) {
             setNow({ is: "idle" });
             return why;
@@ -146,7 +148,7 @@ export function useCardRun({
       }
       return await runIt(one);
     },
-    [asking, start, runIt],
+    [asking, start, runIt, inPractice],
   );
 
   // ---- Waiting ------------------------------------------------------------------------------------------------------------------------------

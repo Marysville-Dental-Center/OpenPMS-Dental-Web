@@ -3,6 +3,7 @@
 // canceled.
 import { type Ref, useImperativeHandle, useState } from "react";
 import type { Operations, Schemas } from "../../../api/types";
+import { useInPractice } from "../../../app/clock";
 import { useApi } from "../../../app/data";
 import { useTell } from "../../../app/notice";
 import { useSave } from "../../../app/saving";
@@ -43,6 +44,7 @@ export function Orders({
   const choose = useChoose();
   const tell = useTell();
   const when = useWhen();
+  const inPractice = useInPractice();
   const [isAll, setAll] = useState(false);
   const answer = useApi(
     "listPostcardOrders",
@@ -136,7 +138,8 @@ export function Orders({
       head: "Date",
       width: 110,
       text: (row) => {
-        const day = row.open ? row.open.StartedAt : (row.of.OrderDate ?? "");
+        if (row.open) return shortDate(inPractice(row.open.StartedAt).day);
+        const day = row.of.OrderDate ?? "";
         return isIso(day) ? shortDate(day.slice(0, 10)) : day;
       },
     },

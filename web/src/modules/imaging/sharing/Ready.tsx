@@ -3,6 +3,7 @@
 // (docs/pages/before-and-after.md). Nobody has chosen, lined up, cropped or named anything.
 import { useState } from "react";
 import type { Schemas } from "../../../api/types";
+import { useInPractice } from "../../../app/clock";
 import { useTell } from "../../../app/notice";
 import { wordsFor } from "../../../app/problems";
 import { type Permission, type Rights, useRights } from "../../../app/rights";
@@ -114,14 +115,15 @@ const numbersOf = (set: Together) =>
 const sharesIn = (set: Together, { Shares: all }: Shares): Share[] => set.all.flatMap((one) => liveOf(all, one) ?? []);
 
 /** "Not opened yet", "Opened 2 times, last 12/29/2026" */
-export function looksOf(all: readonly Share[]): string {
+export function Looks({ all }: { all: readonly Share[] }): string {
+  const inPractice = useInPractice();
   const looks = all.reduce((sum, one) => sum + one.Looks, 0);
   if (looks === 0) return "Not opened yet";
   const last = all
     .map((one) => one.DateTimeLastLook ?? "")
     .sort()
     .at(-1);
-  return `Opened ${looks === 1 ? "once" : `${looks} times`}${last ? `, last ${shortDate(last.slice(0, 10))}` : ""}`;
+  return `Opened ${looks === 1 ? "once" : `${looks} times`}${last ? `, last ${shortDate(inPractice(last).day)}` : ""}`;
 }
 
 function Finished({
@@ -191,7 +193,7 @@ function Finished({
         {isShared ? (
           <>
             <p role="status">
-              <strong>Shared with {name}.</strong> {looksOf(live)}
+              <strong>Shared with {name}.</strong> <Looks all={live} />
             </p>
             {one.State === "ToLookAt" && one.Reason && (
               <p>{reasons[one.Reason]} Until then the patient keeps what was shared.</p>
@@ -261,7 +263,12 @@ function Line({
     <div className={styles.line}>
       <p>
         <strong>{isReady ? "Before and after, ready:" : "Before and after, shared:"}</strong> {one.Title}, {daysOf(one)}
-        {!isReady && ` · ${looksOf(live)}`}
+        {!isReady && (
+          <>
+            {" · "}
+            <Looks all={live} />
+          </>
+        )}
       </p>
       <Button onPress={onShow}>Show</Button>
       {!isReady && (

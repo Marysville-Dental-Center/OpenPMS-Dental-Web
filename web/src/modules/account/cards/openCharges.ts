@@ -3,11 +3,12 @@
 // still go through. The server holds back the same amount at the same company; whether a patient pays at two companies a person has to know.
 import { useCallback, useRef } from "react";
 import { ask as read } from "../../../api/client";
+import { useInPractice } from "../../../app/clock";
 import { useAsk } from "../../../ui/Dialog";
 import { wordsOf } from "../claims/FinalizePayment";
 import type { Lists } from "../lists";
 import { cents, currency, date } from "../words";
-import { companyNames, isOpen, openApproval, type Transaction } from "./charge";
+import { companyNames, type InPractice, isOpen, openApproval, type Transaction } from "./charge";
 
 export const hasCareCredit = (lists: Lists): boolean =>
   lists.find("Programs", "ProgName", "CareCredit")?.Enabled === true;
@@ -18,10 +19,10 @@ const ofCareCredit = async (PatNum: number): Promise<readonly Transaction[]> =>
   );
 
 /** What the question says of them. */
-export function openText(all: readonly Transaction[]): string {
+export function openText(all: readonly Transaction[], inPractice: InPractice): string {
   const what = all.map(
     (one) =>
-      `${companyNames[one.Source]}: ${currency(cents(one.Amount))}, begun on ${date(one.DateTimeStarted.slice(0, 10))}`,
+      `${companyNames[one.Source]}: ${currency(cents(one.Amount))}, begun on ${date(inPractice(one.DateTimeStarted).day)}`,
   );
   return `For this patient there is a charge whose end isn't known yet (${what.join("; ")}). If it goes through, the patient pays that too, and its payment is entered by itself.`;
 }
@@ -42,6 +43,7 @@ export function useMayCharge(
   { hadCareCredit, why }: { hadCareCredit: boolean | undefined; why: () => string },
 ): MayCharge {
   const ask = useAsk();
+  const inPractice = useInPractice();
   const isOn = hasCareCredit(lists) || hadCareCredit;
   const say = useRef(why);
   say.current = why;
@@ -53,7 +55,7 @@ export function useMayCharge(
       try {
         open = await ofCareCredit(PatNum);
         if (by === "careCredit") {
-          const why = openApproval((await read("listOpenCardApprovals", { Query: { PatNum } })).data.Items);
+          const why = openApproval((await read("listOpenCardApprovals", { Query: { PatNum } })).data.Items, inPractice);
           if (why) return why;
           for (const State of ["Sent", "InDoubt"] as const) {
             const { Items } = (await read("listCardTransactions", { Query: { PatNum, State, Limit: 100 } })).data;
@@ -64,8 +66,13 @@ export function useMayCharge(
         return notKnown(error);
       }
       if (open.length === 0) return true;
-      return await ask({ title: "Charge it all the same?", text: openText(open), yes: "Charge", isCareful: true });
+      return await ask({
+        title: "Charge it all the same?",
+        text: openText(open, inPractice),
+        yes: "Charge",
+        isCareful: true,
+      });
     },
-    [ask, isOn],
+    [ask, isOn, inPractice],
   );
 }

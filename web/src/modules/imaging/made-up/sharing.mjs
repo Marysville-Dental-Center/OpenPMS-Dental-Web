@@ -185,7 +185,7 @@ export function beginSharing(patients) {
         }
         if (item.Do === "Stop") {
           shares = shares.map((each) =>
-            each.ShareNum === item.ShareNum ? { ...each, DateTimeEnded: "2027-01-12T18:00:00Z" } : each,
+            each.ShareNum === item.ShareNum ? { ...each, DateTimeEnded: "2027-01-13T01:45:00Z" } : each,
           );
           touched.Shares.push(shares.find((each) => each.ShareNum === item.ShareNum));
           continue;
@@ -216,7 +216,8 @@ export function beginSharing(patients) {
           PatNum,
           ...of,
           Caption: item.Caption ?? null,
-          DateTimeShared: "2027-01-12T17:30:00Z",
+          // Half past five in the practice: in UTC it is the next day already.
+          DateTimeShared: "2027-01-13T01:30:00Z",
           UserNumShared: 1,
           DateTimeEnded: null,
           Looks: 0,

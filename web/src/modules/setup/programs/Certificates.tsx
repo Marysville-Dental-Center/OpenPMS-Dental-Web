@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The client certificate that the prescription monitoring service asks for (FormPdmpClientCertificate.cs). The server opens and keeps it.
 import { useState } from "react";
+import { useInPractice } from "../../../app/clock";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { Button } from "../../../ui/Button";
@@ -42,6 +43,7 @@ export function Certificates({
   const link = useSave("saveProgramLink");
   const { missing } = useRights();
   const ask = useAsk();
+  const inPractice = useInPractice();
   const allowed = readOnly ? { why: "You may look at it only." } : missing("ManageHighSecurityProgProperties");
   const store = async () => {
     if (!file) return setSaid({ isFault: true, text: "Choose the certificate file first." });
@@ -76,7 +78,7 @@ export function Certificates({
       <h3>Client certificate</h3>
       <p>
         {now?.Subject
-          ? `${now.Subject}, from ${now.Issuer}${now.NotAfter ? `, valid until ${shortDate(now.NotAfter.slice(0, 10))}` : ""}.`
+          ? `${now.Subject}, from ${now.Issuer}${now.NotAfter ? `, valid until ${shortDate(inPractice(now.NotAfter).day)}` : ""}.`
           : ""}{" "}
         {now?.Problem ? problems[now.Problem] : now ? "The server can use it." : problems.not_set}
         {clinic > 0 && !own(clinic) && now ? " It is the practice's." : ""}

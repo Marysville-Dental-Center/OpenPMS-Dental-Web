@@ -373,12 +373,14 @@ test("an image of one's own choice: two presses, with words; then it is marked, 
 
   press("Share with patient...");
   await screen.findByText(/Not opened yet/);
+  expect(screen.getByText(/^Shared since/).textContent).toBe("Shared since 01/12/2027.");
   press("Stop sharing");
   await waitFor(() => expect(saves[1]?.Items[0]?.Do).toBe("Stop"));
   await waitFor(() => expect(row(/Smile, front/).textContent).not.toContain("Shared"));
   // What was shared earlier can still be looked up.
   press("Shared with patient");
   await screen.findByRole("heading", { name: "Earlier" });
+  await screen.findByText(/01\/12\/2027 to 01\/12\/2027\. Not opened yet\./);
 });
 
 test("an image that was changed meanwhile isn't shared unseen", async () => {

@@ -19,7 +19,7 @@ import styles from "./Adjust.module.css";
 import { Compare } from "./Compare";
 import { turnOf } from "./frame";
 import { type Mark, Points } from "./Points";
-import { looksOf, mayMake, mayShare, mayStop } from "./Ready";
+import { Looks, mayMake, mayShare, mayStop } from "./Ready";
 import { type Look, Stage } from "./Stage";
 import { type Comparison, type Item, loadSide, readComparison, type Shares, useSaveShares } from "./server";
 import { liveOf, noticeOf, type Person, reasons, whoSees } from "./sets";
@@ -331,7 +331,7 @@ function Work({ patNum, shares, people, onClose, one, pictures }: Around & { one
           <p>
             {live ? (
               <>
-                <strong>Shared with {name}.</strong> {looksOf([live])}
+                <strong>Shared with {name}.</strong> <Looks all={[live]} />
               </>
             ) : (
               whoSees(shares.PortalReaders, people, patNum)

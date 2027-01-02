@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Charging a card: only ways that the server itself can go, what it is asked, and what its answer is called.
 import { expect, test } from "vitest";
+import { nowIn } from "../../../app/clock";
 import { listsOf } from "../testing";
 import {
   draftOf,
   isAtEnd,
   longestWait,
+  openApproval,
   originalOf,
   outcomeOf,
   saleBody,
@@ -14,6 +16,7 @@ import {
   undoBody,
   waysOf,
 } from "./charge";
+import { openText } from "./openCharges";
 
 const parts = (...Features: string[]) =>
   [{ Name: "x", Resources: [{ Path: "/cardtransactions", Since: "1.0", Features }] }] as never;
@@ -186,4 +189,15 @@ test("a page waits four minutes, and at a terminal two more than the terminal", 
   expect(longestWait(one({ DateTimeSent: "2027-01-01T18:00:00Z", DateTimeWaitEnds: "2027-01-01T18:04:00Z" }))).toBe(
     360_000,
   );
+});
+
+test("the day of what is open is the practice's, also in the evening, when it is tomorrow in UTC", () => {
+  const inPractice = (moment: string) => nowIn("America/Los_Angeles", Date.parse(moment));
+  const DateTimeStarted = "2027-01-01T00:30:00.000Z";
+  const one = { Kind: "Sale", State: "Approved", Source: "PayConnect", Amount: 70, DateTimeStarted } as Transaction;
+  expect(openApproval([one], inPractice)).toMatch(/^On 12\/31\/2026 a card /);
+  expect(openApproval([{ ...one, DateTimeResult: "2027-01-01T08:01:00.000Z" }], inPractice)).toMatch(
+    /^On 01\/01\/2027 /,
+  );
+  expect(openText([{ ...one, State: "Sent" }], inPractice)).toContain("$70.00, begun on 12/31/2026)");
 });

@@ -3,6 +3,7 @@
 // (docs/pages/before-and-after.md). What shows here is the very picture that the patient gets, drawn by the server.
 import { useCallback, useRef, useState } from "react";
 import { ApiError } from "../../../api/client";
+import { useInPractice } from "../../../app/clock";
 import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
 import { wordsFor } from "../../../app/problems";
@@ -16,7 +17,7 @@ import { type ImageRow, keyOf } from "../answers";
 import { nameOfRow } from "../changes/whole";
 import { usePicture } from "../picture";
 import { shareOf } from "./marks";
-import { looksOf, mayShare, mayStop, peopleOf } from "./Ready";
+import { Looks, mayShare, mayStop, peopleOf } from "./Ready";
 import styles from "./SharePanel.module.css";
 import { type Item, loadForPatient, type Share, useSaveShares, useShares } from "./server";
 import { noticeOf, whoSees } from "./sets";
@@ -175,9 +176,10 @@ export const STOPPED = "The patient doesn't see it any more. What was saved on a
 
 /** Since when, whether anybody has looked, and whether the image is another one by now. */
 function Standing({ share }: { share: Share }) {
+  const inPractice = useInPractice();
   return (
     <p role="status">
-      <strong>Shared since {shortDate(share.DateTimeShared.slice(0, 10))}.</strong> {looksOf([share])}.
+      <strong>Shared since {shortDate(inPractice(share.DateTimeShared).day)}.</strong> <Looks all={[share]} />.
       {share.HasChanged &&
         " The image was changed since, and shows here as it is now. The patient sees the earlier picture."}
     </p>

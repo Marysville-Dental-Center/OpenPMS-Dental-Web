@@ -3,6 +3,7 @@
 // (FormEmailCertRegister.cs, EmailCertificateWindow.cs). The key store is the server's; a file is checked there before anything is kept.
 import { type ChangeEvent, useId, useState } from "react";
 import type { Schemas } from "../../../api/types";
+import { useInPractice } from "../../../app/clock";
 import { useApi } from "../../../app/data";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
@@ -29,12 +30,18 @@ const skipped = {
   NotUsable: "it can neither sign nor encrypt",
   NotAuthority: "it isn't an authority's",
 } as const;
-const day = (time: string) => shortDate(time.slice(0, 10));
 const skippedText = ({ Skipped }: Import) =>
   Skipped.map(({ Thumbprint, Reason }) => `${Thumbprint}: ${skipped[Reason]}.`).join(" ");
 
+/** The practice's day of a moment. It is handed in, as a question is drawn outside of what knows the practice's zone. */
+type DayText = (moment: string) => string;
+function useDayText(): DayText {
+  const inPractice = useInPractice();
+  return (moment) => shortDate(inPractice(moment).day);
+}
+
 /** All that tells one certificate from another. The thumbprint is what one compares with what its issuer says. */
-function Described({ one }: { one: Certificate }) {
+function Described({ one, day }: { one: Certificate; day: DayText }) {
   const { Issuer, NotBefore, NotAfter, Binding, Purpose, Thumbprint } = one;
   const facts = [
     { name: "Issued by", value: Issuer === one.Subject ? "Itself" : Issuer },
@@ -51,14 +58,14 @@ function Described({ one }: { one: Certificate }) {
   );
 }
 
-function Several({ title, all }: { title: string; all: readonly Certificate[] }) {
+function Several({ title, all, day }: { title: string; all: readonly Certificate[]; day: DayText }) {
   if (all.length === 0) return null;
   return (
     <section aria-label={title}>
       <h3>{title}</h3>
       <ul className={styles.certificates}>
         {all.map((one) => (
-          <Described key={one.Thumbprint} one={one} />
+          <Described key={one.Thumbprint} one={one} day={day} />
         ))}
       </ul>
     </section>
@@ -66,12 +73,12 @@ function Several({ title, all }: { title: string; all: readonly Certificate[] })
 }
 
 /** What the server found in the file, before one says yes. */
-function Checked({ found, about }: { found: Import; about?: string }) {
+function Checked({ found, day, about }: { found: Import; day: DayText; about?: string }) {
   return (
     <>
       {about && <p>{about}</p>}
-      <Several title="Imported" all={found.Kept} />
-      <Several title="Replaced by it" all={found.Replaced} />
+      <Several title="Imported" all={found.Kept} day={day} />
+      <Several title="Replaced by it" all={found.Replaced} day={day} />
       {found.Skipped.length > 0 && <p>Not imported: {skippedText(found)}</p>}
     </>
   );
@@ -89,6 +96,7 @@ export function Certificates({ EmailAddressNum, address }: { EmailAddressNum: nu
 
 function Inner({ EmailAddressNum, address }: { EmailAddressNum: number; address: string }) {
   const id = useId();
+  const day = useDayText();
   const { may } = useRights();
   const Path = { EmailAddressNum };
   const own = useApi("listEmailAddressCertificates", { Path });
@@ -122,7 +130,7 @@ function Inner({ EmailAddressNum, address }: { EmailAddressNum: number; address:
     const dry = await importing.save({ Path, Body: { ...Body, DryRun: true } });
     if (!dry.ok) return say(dry.error);
     if (dry.data.Kept.length === 0) return nothing(dry.data);
-    const text = <Checked found={dry.data} />;
+    const text = <Checked found={dry.data} day={day} />;
     if (!(await ask({ title: "Import this certificate?", text, yes: "Import", isCareful: true }))) return;
     const ReplaceThumbprints = dry.data.Replaced.map(({ Thumbprint }) => Thumbprint);
     const sent = await importing.save({ Path, Body: { ...Body, ReplaceThumbprints } });
@@ -142,7 +150,7 @@ function Inner({ EmailAddressNum, address }: { EmailAddressNum: number; address:
     if (!dry.ok) return say(dry.error);
     if (dry.data.Kept.length === 0) return nothing(dry.data);
     const about = "Direct messages from every address whose certificate it issued are then trusted.";
-    const text = <Checked found={dry.data} about={about} />;
+    const text = <Checked found={dry.data} day={day} about={about} />;
     if (!(await ask({ title: "Trust this authority?", text, yes: "Trust it", isCareful: true }))) return;
     const sent = await anchoring.save({ Body: { Certificate, DryRun: false } });
     if (!sent.ok) return say(sent.error);
@@ -152,7 +160,7 @@ function Inner({ EmailAddressNum, address }: { EmailAddressNum: number; address:
   return (
     <div className={styles.certificates}>
       {own.error !== null && <p role="alert">{faultText(own.error)}</p>}
-      <Several title="Certificates of this address" all={held} />
+      <Several title="Certificates of this address" all={held} day={day} />
       {own.data && held.length === 0 && <p className={styles.quiet}>There is none for this address or its domain.</p>}
       {isTrusted !== undefined && (
         <p>{isTrusted ? "A trust anchor of the practice trusts it." : "No trust anchor of the practice trusts it."}</p>
@@ -176,7 +184,7 @@ function Inner({ EmailAddressNum, address }: { EmailAddressNum: number; address:
         </Fields>
       )}
       {anchors.error !== null && <p role="alert">{faultText(anchors.error)}</p>}
-      <Several title="Trust anchors of the practice" all={anchors.data?.data.Items ?? []} />
+      <Several title="Trust anchors of the practice" all={anchors.data?.data.Items ?? []} day={day} />
       {anchors.data?.data.Items.length === 0 && <p className={styles.quiet}>The practice has no trust anchor yet.</p>}
       <p>
         <label htmlFor={`${id}anchor`}>Trust anchor (.cer, .crt, .der, .pem)</label>

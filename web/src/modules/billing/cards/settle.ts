@@ -3,6 +3,7 @@
 import type { Operations, Schemas } from "../../../api/types";
 import { type Day, shortDate } from "../../../ui/dates";
 import { type Cents, dollars, toCents } from "../../../ui/money";
+import { momentOf } from "../moments";
 import * as rows from "./list";
 import * as saves from "./saves";
 
@@ -288,7 +289,7 @@ export function paymentsFor(row: rows.Row, payments: readonly Payment[], taken: 
   const amount = Math.abs(rows.amountOf(row) ?? 0);
   const guess = row.of.PossiblePayNum ?? 0;
   const { Kind } = row.of;
-  const day = rows.startedAt(row).slice(0, 10);
+  const day = momentOf(rows.startedAt(row))?.day ?? "";
   const fits = ({ PayNum = 0, PayAmt = 0 }: Payment) =>
     PayNum === guess ||
     (!taken.has(PayNum) &&

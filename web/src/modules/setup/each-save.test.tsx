@@ -296,6 +296,8 @@ test("an authority is trusted only after one has seen whose it is", async () => 
   fireEvent.change(await screen.findByLabelText(/^Trust anchor/), { target: { files: [file] } });
   const question = await screen.findByRole("dialog", { name: "Trust this authority?" });
   expect(question.textContent).toContain("Made-up authority");
+  // At midnight in UTC it is still the day before in the practice.
+  expect(question.textContent).toContain("until 12/31/2029");
   await answer("Trust it");
   await screen.findByText("The trust anchor was imported.");
   expect(bodies).toEqual([

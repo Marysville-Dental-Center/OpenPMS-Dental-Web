@@ -3,6 +3,7 @@
 // page: nobody types a card number here, and the page is given none. What the server can't send yet isn't offered.
 
 import type { Operations, Schemas } from "../../../api/types";
+import type { Now } from "../../../app/clock";
 import { hasFeature } from "../../../app/picking/server";
 import type { Day } from "../../../ui/dates";
 import { type Cents, toDollars } from "../../../ui/money";
@@ -277,6 +278,9 @@ export const isAtEnd = ({ State, AccountState }: Transaction): boolean =>
 /** Only a person can end it: nobody knows whether the card was charged, or it was, and its payment isn't entered by itself. */
 export const waitsForPerson = ({ State, AccountState }: Transaction): boolean =>
   State === "InDoubt" || (State === "Approved" && AccountState === "NeedsPerson");
+/** `useInPractice`: the server writes the times of its card transactions in UTC. */
+export type InPractice = (moment: string) => Now;
+
 /** Not settled: until it is, no card is charged again for the same. */
 export const isOpen = (one: Transaction): boolean => !isAtEnd(one) || waitsForPerson(one);
 
@@ -284,10 +288,10 @@ export const isOpen = (one: Transaction): boolean => !isAtEnd(one) || waitsForPe
  * Why no card of this patient is run, voided or refunded now: an approval that is on no payment yet (`listOpenCardApprovals`). One that was
  * voided since is none.
  */
-export function openApproval(all: readonly Transaction[]): string | undefined {
+export function openApproval(all: readonly Transaction[], inPractice: InPractice): string | undefined {
   const one = all.find(({ Kind, VoidedByTransactionNum }) => !VoidedByTransactionNum || Kind === "Void");
   if (!one) return undefined;
-  const what = `On ${date((one.DateTimeResult ?? one.DateTimeStarted).slice(0, 10))} a card of this patient was approved for ${currency(cents(one.AmountApproved ?? one.Amount))}, and that is on no payment yet.`;
+  const what = `On ${date(inPractice(one.DateTimeResult ?? one.DateTimeStarted).day)} a card of this patient was approved for ${currency(cents(one.AmountApproved ?? one.Amount))}, and that is on no payment yet.`;
   return one.AccountState === "Unfinished"
     ? `${what} The server is putting it on the account: try again in a minute. No card was run.`
     : `${what} Settle it in Card Transactions in Billing first. No card was run.`;
