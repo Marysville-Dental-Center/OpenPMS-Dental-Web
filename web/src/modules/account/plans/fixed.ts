@@ -90,6 +90,11 @@ export interface Fixed {
   SheetDefNum: number;
   /** Made anew or cleared: charges with a payment may go. */
   isNewSchedule: boolean;
+  /**
+   * As it is stored. An older plan can have it beside a number of payments: only a schedule that is made leaves one of them. It is a term on the
+   * plan's paper, and the signature holds only with it.
+   */
+  PayAmt: number;
 }
 
 /** To the even cent at a half, as the Windows app rounds. */
@@ -203,6 +208,7 @@ export function fixedOf(window: Window, { today, total }: { today: Day; total: C
     adjustments: [],
     SheetDefNum: plan?.SheetDefNum ?? 0,
     isNewSchedule: false,
+    PayAmt: plan?.PayAmt ?? 0,
   };
 }
 
@@ -229,10 +235,6 @@ export function fixedBody(window: Window, mine: Fixed): Save {
   const isInsurance = Type !== "Patient";
   const stored = new Map(Charges.map((one) => [one.PayPlanChargeNum, one]));
   const { made } = mine;
-  // An older plan can have both, a number of payments and an amount: only a schedule that is made anew leaves one of them. The amount is a term on the
-  // plan's paper, and its signature holds only with it.
-  const isMade = !plan || (mine.isNewSchedule && mine.charges.length > 0);
-  const PayAmt = made.count > 0 ? 0 : toDollars(made.payment);
   return {
     ...(plan?.PayPlanNum && { PayPlanNum: plan.PayPlanNum }),
     PatNum: plan?.PatNum ?? PatNum,
@@ -244,7 +246,7 @@ export function fixedBody(window: Window, mine: Fixed): Save {
     APR: made.APR,
     PaySchedule: schedules[made.frequency],
     NumberOfPayments: made.count,
-    PayAmt: isMade ? PayAmt : (plan.PayAmt ?? 0),
+    PayAmt: mine.PayAmt,
     DownPayment: toDollars(made.downPayment),
     DateInterestStart: made.interestFrom,
     Note: mine.Note,

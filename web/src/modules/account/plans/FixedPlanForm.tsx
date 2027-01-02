@@ -24,7 +24,7 @@ import { useKeys } from "../../../ui/keys";
 import { Mark } from "../../../ui/Mark";
 import { MenuButton, type MenuEntries } from "../../../ui/Menu";
 import { MoneyField } from "../../../ui/MoneyField";
-import { type Cents, showMoney } from "../../../ui/money";
+import { type Cents, showMoney, toDollars } from "../../../ui/money";
 import { PickField } from "../../../ui/PickField";
 import accountStyles from "../Account.module.css";
 import { isDenied } from "../adjustment/rules";
@@ -173,6 +173,7 @@ export function FixedPlanForm({
       charges: next,
       terms: shown,
       made: shown,
+      PayAmt: by.count > 0 ? 0 : toDollars(by.payment),
       Note: noteWith(first.Note, {
         today: date(today),
         day: date(now.day),

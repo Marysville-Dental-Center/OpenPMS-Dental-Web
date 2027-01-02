@@ -541,7 +541,9 @@ const oldPlan = () =>
   );
 
 test("Recalculate lays the charges to come out anew, and they are stored with the plan", async () => {
-  window = oldPlan();
+  const old = oldPlan();
+  // Of a number of payments and an amount only one is left then.
+  window = { ...old, PayPlan: { ...old.PayPlan, PayAmt: 100 } } as typeof old;
   open();
   await schedule();
   await choose("More actions", "Recalculate");
@@ -558,6 +560,7 @@ test("Recalculate lays the charges to come out anew, and they are stored with th
   expect(body).toMatchObject({
     IsNewSchedule: true,
     NumberOfPayments: 3,
+    PayAmt: 0,
     Note: expect.stringContaining("Total Amount"),
   });
   expect(body.Charges.map((one) => [one.ChargeType, one.PayPlanChargeNum, one.Principal])).toEqual([
