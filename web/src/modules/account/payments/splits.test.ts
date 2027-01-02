@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
 import { listsOf } from "../testing";
+import groupAmounts from "./group-amount.json";
 import { onPlan, planRows, plansFor, toChoose } from "./pay-plans";
 import {
   chargeRows,
@@ -14,6 +15,7 @@ import {
   planned,
   propose,
   restName,
+  type Split,
   splitFault,
   splitOn,
   storedSplits,
@@ -107,14 +109,29 @@ test("an amount typed beside a charge: one split, a changed one, none", () => {
   expect(payCharge(charge, 0, one, lists)).toEqual([]);
 });
 
-test("one amount for several charges: each up to what is left of it, in their order, and the last one the rest", () => {
-  const rows = outstanding(chargeRows(owed, [], lists));
-  const parts = (amount: number) => [...partsOf(rows, amount).values()];
-  expect(parts(5000)).toEqual([3880, 1120, 0]);
-  expect(parts(3880 + 1435 + 1285)).toEqual([3880, 1435, 1285]);
-  expect(parts(7000)).toEqual([3880, 1435, 1685]);
-  expect(parts(0)).toEqual([0, 0, 0]);
+// Both programs are tested with these cases.
+test.each(groupAmounts)("one amount for several charges: $Name", ({ Charges, Amount, Splits }) => {
+  const charges = Charges.map(({ Left, ...of }, at) => ({ ...work(at + 1, Left / 100), ...of }));
+  const parts = [...partsOf(chargeRows(charges, [], lists), Amount)];
+  const splits = parts.reduce<readonly Split[]>((all, [row, part]) => payCharge(row.charge, part, all, lists), []);
+  // Each has the patient, the provider and the clinic of its charge, and none is of nothing.
+  const wanted = Charges.flatMap(({ PatNum, ProvNum, ClinicNum }, at) => {
+    const amount = Splits[at];
+    return amount == null ? [] : [{ ProcNum: at + 1, PatNum, ProvNum, ClinicNum, amount }];
+  });
+  expect(splits).toHaveLength(wanted.length);
+  expect(splits).toMatchObject(wanted);
+});
+
+test("an amount for no charge goes nowhere, and one that is entered anew takes the place of the other", () => {
   expect(partsOf([], 100).size).toBe(0);
+  const charges = [work(1, 50), work(2, 30)];
+  const enter = (amount: number, before: readonly Split[]) =>
+    [...partsOf(chargeRows(charges, before, lists), amount)].reduce(
+      (all, [row, part]) => payCharge(row.charge, part, all, lists),
+      before,
+    );
+  expect(enter(4000, enter(7000, [])).map((one) => [one.ProcNum, one.amount])).toEqual([[1, 4000]]);
 });
 
 test("two stored splits on a charge stay two: the last one takes the change", () => {

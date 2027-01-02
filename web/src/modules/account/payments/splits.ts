@@ -268,18 +268,22 @@ export function payCharge(charge: Charge, amount: Cents, splits: readonly Split[
   });
 }
 
-/** One amount for several charges: each gets what is left of it, in their order, and the last one also what is more than all of them owe. */
+/**
+ * One amount for several charges, in their order: each that owes gets what it has left before this payment. What is more goes on the last of
+ * these, and on the last of all where none owes. A negative amount goes to the credits in the same way. `group-amount.json` has its cases.
+ */
 export function partsOf(rows: readonly ChargeRow[], amount: Cents): ReadonlyMap<ChargeRow, Cents> {
-  let left = amount;
+  const sign = amount < 0 ? -1 : 1;
+  let left = amount * sign;
   const parts = new Map(
     rows.map((row) => {
-      const part = Math.min(left, Math.max(0, row.open));
+      const part = Math.min(left, Math.max(0, row.open * sign));
       left -= part;
-      return [row, part];
+      return [row, part === 0 ? 0 : part * sign];
     }),
   );
-  const last = rows.at(-1);
-  if (last && left > 0) parts.set(last, (parts.get(last) ?? 0) + left);
+  const last = rows.findLast((row) => row.open * sign > 0) ?? rows.at(-1);
+  if (last && left > 0) parts.set(last, (parts.get(last) ?? 0) + left * sign);
   return parts;
 }
 
