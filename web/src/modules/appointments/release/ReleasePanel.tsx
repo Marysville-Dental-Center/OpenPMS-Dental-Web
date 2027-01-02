@@ -155,14 +155,28 @@ function Form({
             Path: { ReleaseNum: from.ReleaseNum },
             Body: {
               Notify: mine.notify,
-              // In one step, so that the visit is never without either.
-              ...(isToStaff && { HandToStaff: true, Preferences: wishesOf(mine), NoteStaff: mine.noteStaff || null }),
+              // In one step, so that the visit is never without either. An empty note is said as empty: left out, the old one would go along.
+              ...(isToStaff && { HandToStaff: true, Preferences: wishesOf(mine), NoteStaff: mine.noteStaff }),
             },
           },
           { etag: version },
         );
         if (!saved.ok) return saved;
         begun.current = undefined;
+        // With the handing over no day can be sent, so another last one follows it.
+        const DateLatest = isToStaff && mine.latest !== from.DateLatest ? mine.latest : null;
+        if (DateLatest) {
+          try {
+            const now = await newest(AptNum);
+            if (now?.release.Mode === "StaffSchedule") {
+              begun.current = now.release;
+              const Path = { ReleaseNum: now.release.ReleaseNum };
+              return await update.save({ Path, Body: { DateLatest, Notify: false } }, { etag: now.etag ?? undefined });
+            }
+          } catch (error) {
+            return { ok: false, error };
+          }
+        }
         if (isToStaff || mine.choice === "None") return saved;
       }
       return mine.choice === "None" ? null : await create.save({ Body: createdBy(mine, AptNum) });

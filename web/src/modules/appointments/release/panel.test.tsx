@@ -82,6 +82,37 @@ test("a visit that isn't released is given to staff, and a soon one is ASAP at t
   await settle();
 });
 
+test("handed to staff, an emptied note is empty, and another last day goes along", async () => {
+  let all: object[] = [{ ...stored, PlannedAptNum: AptNum, NoteStaff: "Call first" }];
+  const ofStaff = { ...stored, ReleaseNum: 72, PlannedAptNum: AptNum, Mode: "StaffSchedule", Windows: [] };
+  withRelease(all);
+  practice.instead.set("/scheduling/releases", () => ({ status: 200, body: { Items: all, Next: null } }));
+  practice.instead.set("/scheduling/releases/72", () => ({ status: 200, body: ofStaff }));
+  practice.instead.set("/Withdraw", () => {
+    all = [ofStaff];
+    return { status: 200, body: ofStaff };
+  });
+  const card = await open();
+  await card.findByText("Online until 03/30/2099");
+  fireEvent.click(card.getByRole("button", { name: "Change" }));
+  const field = await screen.findByLabelText("How it gets its date");
+  const here = within(field.closest("[data-panel]") as HTMLElement);
+  choose(field, "Staff schedule it");
+  fireEvent.change(here.getByLabelText("Note to staff"), { target: { value: "" } });
+  fireEvent.change(here.getByLabelText("Latest"), { target: { value: "04/15/2099" } });
+  fireEvent.blur(here.getByLabelText("Latest"));
+  fireEvent.click(here.getByRole("button", { name: /^Save/ }));
+  await waitFor(() => expect(practice.saves("/scheduling/releases/71/Withdraw")).toHaveLength(1));
+  // Null would say that the note stays as it was.
+  expect(practice.saves("/scheduling/releases/71/Withdraw")[0]?.body).toMatchObject({
+    HandToStaff: true,
+    NoteStaff: "",
+  });
+  await waitFor(() => expect(practice.saves("/scheduling/releases/72")).toHaveLength(1));
+  expect(practice.saves("/scheduling/releases/72")[0]?.body).toEqual({ DateLatest: "2099-04-15", Notify: false });
+  await settle();
+});
+
 test("one that the patient books is taken back in one save, and handed to staff in one", async () => {
   withRelease([{ ...stored, PlannedAptNum: AptNum }]);
   practice.instead.set("/Withdraw", () => ({ status: 200, body: { ...stored, State: "Withdrawn" } }));
