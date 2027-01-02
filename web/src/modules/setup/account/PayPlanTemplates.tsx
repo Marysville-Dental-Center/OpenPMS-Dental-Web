@@ -100,6 +100,13 @@ export function PayPlanTemplates() {
           isExtra: true,
           show: (one) => frequencies[one.ChargeFrequency],
         },
+        {
+          id: "planned",
+          head: "Treatment Plan Option",
+          kind: "show",
+          isExtra: "wide",
+          show: (one) => handling[one.DynamicPayPlanTPOption as keyof typeof handling],
+        },
         ...(withHidden
           ? ([
               {

@@ -202,6 +202,7 @@ test("a template of a payment plan", async () => {
   const { last } = openAt("/setup/account/pay-plan-templates");
   fireEvent.click(await screen.findByRole("button", { name: "Twelve months" }));
   expect(screen.queryByText("Old one")).toBeNull();
+  expect(screen.getByRole("columnheader", { name: "Treatment Plan Option", hidden: true })).toBeTruthy();
   fireEvent.change(await screen.findByLabelText("Payment Amount"), { target: { value: "50" } });
   await expectNoAxeFaults();
   press("Save");
