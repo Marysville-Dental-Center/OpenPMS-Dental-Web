@@ -56,6 +56,7 @@ import {
   withStart,
 } from "./fixed";
 import own from "./Plan.module.css";
+import { PlanStanding } from "./PlanStanding";
 import type { PlanRow } from "./plan-rows";
 import { adjusted, balanceOf, interestLost, recalculated, recalculateFault } from "./recalculate";
 import { Schedule } from "./Schedule";
@@ -538,6 +539,15 @@ export function FixedPlanForm({
           ))}
         </dl>
       </section>
+      {stored && begun.Standing && (
+        <PlanStanding
+          standing={begun.Standing}
+          PatNum={stored.Guarantor ?? begun.PatNum}
+          lists={lists}
+          blocked={isChanged ? { why: "Save the plan first." } : {}}
+          onMoved={saves.reread}
+        />
+      )}
       <div className={own.steps}>
         <Card title="About this plan">
           <div className={styles.form}>

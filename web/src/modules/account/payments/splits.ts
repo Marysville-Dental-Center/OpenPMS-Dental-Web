@@ -5,6 +5,7 @@ import type { Schemas } from "../../../api/types";
 import { toothShown } from "../../../app/teeth";
 import type { Cents } from "../../../ui/money";
 import type { Lists } from "../lists";
+import { leftOnCharge, type Standing } from "../plans/standing";
 import { cents, date } from "../words";
 
 export type Charge = Schemas["AccountCharge"];
@@ -54,6 +55,9 @@ export function isOn(split: Split, charge: Charge): boolean {
   return Boolean(split.AdjNum) && charge.Type === "Adjustment" && charge.AdjNum === split.AdjNum;
 }
 
+/** Who pays a plan gets its payments, but not with the version of plans that leaves the charges with the patient. */
+export const isForPayer = (lists: Lists): boolean => lists.text("PayPlansVersion") !== plansWithoutCharges;
+
 const isPlanned = ({ Procedure, IsPlanned }: Charge): boolean => Procedure?.ProcStatus === "TP" || Boolean(IsPlanned);
 
 export interface ChargeRow {
@@ -89,12 +93,17 @@ export function typeText(charge: Charge, lists: Lists): string {
   return `Payment Plan Charge: ${of}`;
 }
 
+const leftOnPlan = ({ PayPlanNum, PayPlanChargeNum, PlanPart }: Charge, standings: readonly Standing[]) => {
+  const standing = PayPlanChargeNum ? standings.find((one) => one.PayPlanNum === PayPlanNum) : undefined;
+  return standing && leftOnCharge(standing, PayPlanChargeNum ?? 0, PlanPart === "Interest" ? "Interest" : "Principal");
+};
+
 /** In the order of the API: the oldest first, which is the order in which they are paid. `attachedOnly`: only allocated credits count. */
 export const chargeRows = (
   charges: readonly Charge[],
   splits: readonly Split[],
   lists: Lists,
-  { attachedOnly = false } = {},
+  { attachedOnly = false, standings = [] }: { attachedOnly?: boolean; standings?: readonly Standing[] } = {},
 ): readonly ChargeRow[] =>
   charges
     .filter(({ Type }) => Type !== "PaySplit")
@@ -115,7 +124,8 @@ export const chargeRows = (
         original: cents(charge.AmountOriginal),
         open,
         here,
-        left: open - here,
+        // On which installment the money of a plan goes is the server's answer, and not the row that one paid.
+        left: leftOnPlan(charge, standings) ?? open - here,
       };
     });
 
@@ -139,7 +149,7 @@ const newKey = (): string => `new ${++last}`;
 export function splitOn(charge: Charge, amount: Cents, lists: Lists): Split {
   const isInterest = charge.PlanPart === "Interest";
   const isOfPlan = charge.Type === "PayPlanCharge";
-  const isGuarantors = isOfPlan && lists.text("PayPlansVersion") !== plansWithoutCharges;
+  const isGuarantors = isOfPlan && isForPayer(lists);
   return {
     key: newKey(),
     SplitNum: 0,

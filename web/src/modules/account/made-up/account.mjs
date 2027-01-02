@@ -229,6 +229,19 @@ const monthly = Array.from({ length: 10 }, (_, index) => {
     }),
   ];
 }).flat();
+/** A plan of another one: of the last installment 50.00 are open. */
+const ofPlan = [
+  ...[3, 2, 1].map((months, at) =>
+    entry(tenth(months), 914, "PayPlanCharge", {
+      Charge: 100,
+      PayPlan: { PayPlanNum: 3502, PayPlanChargeNum: 3530 + at, PatNum: 914, Note: `Payment ${at + 1} of 6` },
+    }),
+  ),
+  entry(tenth(2), 914, "Payment", {
+    Credit: 250,
+    Payment: { PayNum: 3220, PatNum: 914, PayAmt: 250, PayType: 1023, PayPlanNum: 3502 },
+  }),
+];
 const ofInes = [
   procedure(day(-108), 912, 3001, 510, 310, { ToothNum: "19", Surf: "MOD" }, { InsPaid: 271.2, PatPortion: 38.8 }),
   claim(day(-108), 912, 3101, [3001], {
@@ -256,7 +269,7 @@ const ofInes = [
   }),
   entry(day(-14), 912, "Statement", { Statement: { StatementNum: 3401, Mode_: "Email", IsSent: true } }),
 ];
-const ofSamples = [...ofMany, ...ofInes].sort((one, other) => one.Date.localeCompare(other.Date));
+const ofSamples = [...ofMany, ...ofInes, ...ofPlan].sort((one, other) => one.Date.localeCompare(other.Date));
 
 /** Two a day, for years. */
 const many = Array.from({ length: 5000 }, (_, index) => {
@@ -474,6 +487,20 @@ const own = {
     ],
   },
   914: {
+    PayPlans: [
+      payPlan(3502, {
+        Type: "Dynamic",
+        PatNum: 914,
+        Guarantor: 914,
+        Date: tenth(4),
+        Principal: 600,
+        TotalCost: 600,
+        Paid: 250,
+        PrincipalPaid: 250,
+        Balance: 350,
+        Due: 50,
+      }),
+    ],
     DiscountPlanSub: { DiscountSubNum: 1, DiscountPlanNum: 1, PatNum: 914 },
     DiscountPlan: { DiscountPlanNum: 1, Description: "Invented Savings", AnnualMax: 1500 },
     DiscountPlanUsed: 95,
@@ -721,6 +748,8 @@ function makeFamily(patients) {
 /** What is asked, as `METHOD address`, and what answers it. `refuse` makes what is thrown for a refusal. */
 export function accountAnswers(patients, refuse, change = () => {}) {
   makeFamily(patients);
+  /** What the payments ask of the plans. */
+  const plans = {};
   const cards = cardAnswers({ patients, plansOf: (PatNum) => own[PatNum]?.PayPlans ?? [], refuse, change });
   return [
     ...cards.answers,
@@ -772,6 +801,7 @@ export function accountAnswers(patients, refuse, change = () => {}) {
         return own[PatNum].PayPlans;
       },
       all: () => [payPlans, ...Object.values(own).map((one) => one.PayPlans ?? [])],
+      shared: plans,
       refuse,
       change,
     }),
@@ -782,6 +812,7 @@ export function accountAnswers(patients, refuse, change = () => {}) {
       plansOf: (PatNum) => own[PatNum]?.PayPlans ?? [],
       cardsOf: cards.of,
       charges: cards.charges,
+      plans,
       refuse,
       change,
     }),

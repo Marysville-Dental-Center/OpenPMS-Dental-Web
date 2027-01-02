@@ -6,18 +6,23 @@ import { useSidePanel } from "../../../app/panel";
 import { isInDoubt } from "../../../app/saving";
 import { isSameVersion } from "../../../app/version";
 import { useAsk } from "../../../ui/Dialog";
+import type { Cents } from "../../../ui/money";
 import type { Doing } from "../actions";
 import { wordsOf } from "../claims/FinalizePayment";
 import type { Entry } from "../entry-words";
 import type { Lists } from "../lists";
+import { cents } from "../words";
 import { StoredCharge } from "./ChargePanel";
-import { notDeletedText } from "./charge";
+import { notDeletedText, partlyPaid } from "./charge";
 import { usePlanSaves } from "./saves";
+import { partlyPaidText } from "./standing";
 
 /** A charge with the plan that it is of. */
 export interface PlanCharge {
   PayPlanNum: number;
   PayPlanChargeNum: number;
+  /** What was charged, where the page has it: by it one that is paid in part is known from one that is paid. */
+  due?: Cents;
 }
 
 export function useCharges(lists: Lists) {
@@ -31,7 +36,7 @@ export function useCharges(lists: Lists) {
     async (
       charges: readonly PlanCharge[],
       /** `shown`: the version of the plan that shows, where the page has it. */
-      { about, shown }: { about?: string; shown?: string | null } = {},
+      { about, shown, isPartlyPaid }: { about?: string; shown?: string | null; isPartlyPaid?: boolean } = {},
     ): Promise<boolean> => {
       const plans = [...new Set(charges.map((one) => one.PayPlanNum))];
       const versions = new Map<number, string | null>();
@@ -54,9 +59,28 @@ export function useCharges(lists: Lists) {
             said.push("Someone else changed the plan while the question stood here, so its charges were not deleted.");
             continue;
           }
-          const gone = await saves.removeCharges(
-            charges.flatMap(({ PayPlanNum, PayPlanChargeNum }) => (PayPlanNum === one ? [PayPlanChargeNum] : [])),
+          const own = charges.filter(({ PayPlanNum }) => PayPlanNum === one);
+          let gone = await saves.removeCharges(
+            own.map(({ PayPlanChargeNum }) => PayPlanChargeNum),
+            isPartlyPaid,
           );
+          // Those that are paid in part wait for an answer, and the others are gone by now.
+          const partly = gone.ok && !isPartlyPaid ? partlyPaid(gone.data.NotDeleted, own) : { numbers: [], paid: 0 };
+          if (gone.ok && partly.numbers.length > 0) {
+            count += gone.data.Deleted.length;
+            const stay = gone.data.NotDeleted.filter((other) => !partly.numbers.includes(other.PayPlanChargeNum));
+            if (stay.length > 0) said.push(notDeletedText(stay));
+            const isGoing = await ask({
+              title:
+                partly.numbers.length === 1 ? "Delete this charge?" : `Delete these ${partly.numbers.length} charges?`,
+              text: partlyPaidText(partly.paid),
+              yes: "Delete",
+              no: "Keep",
+              isDanger: true,
+            });
+            if (!isGoing) continue;
+            gone = await saves.removeCharges(partly.numbers, true);
+          }
           if (!gone.ok) {
             const text = isInDoubt(gone.error)
               ? "No answer came, so the charges may be deleted already. Look at the account."
@@ -94,9 +118,9 @@ export function useCharges(lists: Lists) {
 
 /** What the menu of selected entries does with the charges among them. */
 export function chargeRuns(entries: readonly Entry[], { edit, remove }: ReturnType<typeof useCharges>): Doing {
-  const charges = entries.flatMap(({ PayPlan }): PlanCharge[] =>
+  const charges = entries.flatMap(({ PayPlan, Charge }): PlanCharge[] =>
     PayPlan?.PayPlanNum && PayPlan.PayPlanChargeNum
-      ? [{ PayPlanNum: PayPlan.PayPlanNum, PayPlanChargeNum: PayPlan.PayPlanChargeNum }]
+      ? [{ PayPlanNum: PayPlan.PayPlanNum, PayPlanChargeNum: PayPlan.PayPlanChargeNum, due: cents(Charge) }]
       : [],
   );
   const [only] = charges;

@@ -24,7 +24,17 @@ import { cents, currency, date } from "../words";
 import styles from "./Payment.module.css";
 import { isPlanPrepayment, onPlan, plansFor, toChoose } from "./pay-plans";
 import { SelectPayPlan } from "./SelectPayPlan";
-import { type Charge, type ChargeRow, isEnforced, isOn, type Split, splitFault, splitOn, totalOf } from "./splits";
+import {
+  type Charge,
+  type ChargeRow,
+  isEnforced,
+  isForPayer,
+  isOn,
+  type Split,
+  splitFault,
+  splitOn,
+  totalOf,
+} from "./splits";
 import type { PaymentWindow } from "./usePaymentWindow";
 
 const title = "Edit Payment Split";
@@ -38,6 +48,7 @@ export function EditSplit({
   window,
   lists,
   nameOf,
+  isReckoned,
   onSave,
   onDelete,
   onClose,
@@ -52,6 +63,8 @@ export function EditSplit({
   window: PaymentWindow;
   lists: Lists;
   nameOf: (PatNum: number) => string;
+  /** The server says which installments the money of a plan pays: then the panel names none. */
+  isReckoned: boolean;
   onSave: (split: Split) => void;
   /** Not for one that is being added. */
   onDelete?: (() => void) | undefined;
@@ -70,7 +83,8 @@ export function EditSplit({
   /** Several plans fit. */
   const [plans, setPlans] = useState<readonly Schemas["PayPlan"][] | null>(null);
   const change = (more: Partial<Split>) => setSplit((now) => ({ ...now, ...more }));
-  const charge = rows.find((one) => isOn(split, one.charge));
+  const isOfPlan = isReckoned && split.PayPlanNum !== 0;
+  const charge = isOfPlan ? undefined : rows.find((one) => isOn(split, one.charge));
   const workOf = ({ ProcNum, AdjNum }: Split) =>
     rows.find(({ charge: { Type, ...one } }) =>
       ProcNum ? Type === "Procedure" && one.ProcNum === ProcNum : Type === "Adjustment" && one.AdjNum === AdjNum,
@@ -102,8 +116,38 @@ export function EditSplit({
       setLooking(false);
     }
   };
+  const [taken, setTaken] = useState<Schemas["PayPlan"] | null>(null);
+  /** Who pays the plan, and gets what is paid on it. */
+  const payerOf = (PayPlanNum: number): number | undefined => {
+    if (!isReckoned || !isForPayer(lists) || !PayPlanNum) return undefined;
+    const known =
+      (taken?.PayPlanNum === PayPlanNum && taken.Guarantor) ||
+      window.PayPlans.find((one) => one.PayPlanNum === PayPlanNum)?.Guarantor ||
+      rows.find((one) => one.charge.PayPlanNum === PayPlanNum)?.charge.Guarantor;
+    return known || undefined;
+  };
+  /** As one speaks of somebody. */
+  const fullName = (PatNum: number) => {
+    const one = window.Patients.find((other) => other.PatNum === PatNum);
+    return [one?.FName, one?.LName].filter(Boolean).join(" ") || nameOf(PatNum);
+  };
+  const pickPatient = async (PatNum: number) => {
+    const payer = payerOf(split.PayPlanNum);
+    if (!payer || PatNum === payer) return change({ PatNum });
+    const isPayers = await ask({
+      title: "Whose account?",
+      text: `The plan is paid by ${fullName(payer)}. This payment would count on ${fullName(PatNum)}'s account, and on the plan.`,
+      yes: `Enter it for ${fullName(payer)}`,
+      no: `Keep ${fullName(PatNum)}`,
+    });
+    change({ PatNum: isPayers ? payer : PatNum });
+  };
   const plan = (isOn: boolean) => {
-    if (!isOn) return setSplit((now) => onPlan(now, 0));
+    if (!isOn) {
+      // Off the plan it belongs to the patient of the work again.
+      const own = isOfPlan ? workOf(split)?.charge.PatNum : undefined;
+      return setSplit((now) => ({ ...onPlan(now, 0), ...(own && { PatNum: own }) }));
+    }
     void looking(async () => {
       const onPlans = workOf(split)?.charge.OnPlans.map(({ PayPlanNum }) => PayPlanNum) ?? [];
       const own = await askApi("listPayPlans", { Query: { ConcernsPatNums: [split.PatNum], Limit: 1000 } });
@@ -121,10 +165,14 @@ export function EditSplit({
       else if (only) await take(only);
     });
   };
-  const take = async ({ PayPlanNum = 0, IsClosed }: Schemas["PayPlan"]) => {
+  const take = async (chosen: Schemas["PayPlan"]) => {
+    const { PayPlanNum = 0, IsClosed, Guarantor } = chosen;
     const text = "The selected payment plan is closed. Attach this payment split to it anyway?";
     if (IsClosed && !(await ask({ title: "Attach to payment plan?", text, yes: "Attach" }))) return;
-    setSplit((now) => onPlan(now, PayPlanNum));
+    const payer = isReckoned && isForPayer(lists) ? Guarantor : undefined;
+    setTaken(chosen);
+    if (payer && !window.Patients.some((one) => one.PatNum === payer)) setOutside(true);
+    setSplit((now) => ({ ...onPlan(now, PayPlanNum), ...(payer && { PatNum: payer }) }));
   };
 
   // ---- What one changes -------------------------------------------------------------------------------------------------------------------
@@ -155,11 +203,17 @@ export function EditSplit({
       !next.PayPlanNum &&
       !(next.UnearnedType && isPlannedWork(next)) &&
       row.charge.OnPlans.some((one) => one.PayPlanNum === PayPlanNum);
-    setSplit(staysOn ? onPlan(next, PayPlanNum) : next);
+    const payer = payerOf(PayPlanNum);
+    setSplit(staysOn ? { ...onPlan(next, PayPlanNum), ...(payer && { PatNum: payer }) } : next);
     setAttaching(false);
     setMessage(null);
   };
-  const detach = () => setSplit((now) => ({ ...onPlan(now, 0), ProcNum: 0, AdjNum: 0 }));
+  const detach = () => setSplit((now) => ({ ...(isReckoned ? now : onPlan(now, 0)), ProcNum: 0, AdjNum: 0 }));
+  /** On a plan its own work, whoever it was for; else the patient's. An installment is nothing that one chooses. */
+  const choices = rows.filter(({ charge: one }) => {
+    if (isOfPlan) return one.Type !== "PayPlanCharge" && one.OnPlans.some((on) => on.PayPlanNum === split.PayPlanNum);
+    return one.PatNum === split.PatNum && !(isReckoned && one.Type === "PayPlanCharge");
+  });
 
   const save = async () => {
     if (isLooking) return false;
@@ -223,7 +277,7 @@ export function EditSplit({
               label="Patient"
               value={split.PatNum}
               readOnly={isHeld}
-              onChange={(PatNum) => PatNum && change({ PatNum })}
+              onChange={(PatNum) => PatNum && void pickPatient(PatNum)}
             />
           ) : (
             <PickField
@@ -231,7 +285,7 @@ export function EditSplit({
               value={split.PatNum}
               readOnly={isHeld}
               choices={people.map(({ PatNum }) => ({ value: PatNum, text: nameOf(PatNum) }))}
-              onChange={(PatNum) => PatNum && change({ PatNum })}
+              onChange={(PatNum) => PatNum && void pickPatient(PatNum)}
             />
           )}
           <PickField
@@ -311,7 +365,7 @@ export function EditSplit({
         />
         {isAttaching ? (
           <Card title="Attach" level={3} actions={<Button onPress={() => setAttaching(false)}>Cancel Attach</Button>}>
-            <Choices rows={rows} PatNum={split.PatNum} lists={lists} onChoose={attachTo} />
+            <Choices rows={choices} hasAll={isOfPlan} lists={lists} onChoose={attachTo} />
           </Card>
         ) : charge ? (
           <Attached
@@ -323,6 +377,27 @@ export function EditSplit({
             lists={lists}
             onDetach={detach}
           />
+        ) : isOfPlan ? (
+          <Card
+            title="On a payment plan"
+            level={3}
+            actions={
+              isOnWork ? (
+                <Button onPress={detach}>Detach</Button>
+              ) : (
+                <Button onPress={() => setAttaching(true)}>Attach</Button>
+              )
+            }
+          >
+            <p className={styles.quiet}>
+              {[
+                isOnWork && `For ${workText(workOf(split))}.`,
+                "The money pays the oldest installments first, and what is left goes on to the next ones.",
+              ]
+                .filter(Boolean)
+                .join(" ")}
+            </p>
+          </Card>
         ) : split.ProcNum || split.AdjNum || split.PayPlanChargeNum ? (
           <Card title="Attached" level={3} actions={<Button onPress={detach}>Detach</Button>}>
             <p className={styles.quiet}>What it is attached to is not in this list.</p>
@@ -348,6 +423,12 @@ export function EditSplit({
     </Panel>
   );
 }
+
+/** "1/12/2027 EX002 #14 Crown" */
+const workText = (row: ChargeRow | undefined): string =>
+  row
+    ? [row.date, row.code, row.tooth && `#${row.tooth}`, row.type].filter(Boolean).join(" ")
+    : "work that is not in this list";
 
 const names: Readonly<Record<Charge["Type"], string>> = {
   Procedure: "Procedure",
@@ -418,21 +499,21 @@ function Attached({
 
 function Choices({
   rows,
-  PatNum,
+  hasAll,
   lists,
   onChoose,
 }: {
   rows: readonly ChargeRow[];
-  PatNum: number;
+  /** What is paid off as well: the work of a plan has nothing left of its own. */
+  hasAll: boolean;
   lists: Lists;
   onChoose: (row: ChargeRow) => void;
 }) {
-  const [showsAll, setShowsAll] = useState(false);
-  const own = rows.filter((one) => one.charge.PatNum === PatNum);
-  const shown = own.filter((one) => showsAll || one.left !== 0);
+  const [showsAll, setShowsAll] = useState(hasAll);
+  const shown = rows.filter((one) => showsAll || one.left !== 0);
   return (
     <>
-      {own.some((one) => one.left === 0) && (
+      {!hasAll && rows.some((one) => one.left === 0) && (
         <CheckField label="Also what has nothing left" checked={showsAll} onChange={setShowsAll} />
       )}
       {shown.length === 0 && <p className={styles.quiet}>Nothing with something left.</p>}

@@ -161,7 +161,8 @@ export function paymentFault(
   return splits.some((one) => one.amount !== 0) ? undefined : "Please create payment splits.";
 }
 
-const splitBody = (one: Split): Schemas["PaymentDraftSplit"] => ({
+/** `isReckoned`: the server says which installments the money of a plan pays, so a new split names none; a stored one stays as it was read. */
+const splitBody = (one: Split, isReckoned: boolean): Schemas["PaymentDraftSplit"] => ({
   ...(one.SplitNum && { SplitNum: one.SplitNum }),
   PatNum: one.PatNum,
   SplitAmt: toDollars(one.amount),
@@ -170,8 +171,10 @@ const splitBody = (one: Split): Schemas["PaymentDraftSplit"] => ({
   ProcNum: one.ProcNum || null,
   AdjNum: one.AdjNum || null,
   PayPlanNum: one.PayPlanNum || null,
-  PayPlanChargeNum: one.PayPlanChargeNum || null,
-  ...(one.PayPlanNum && { PayPlanDebitType: one.PayPlanDebitType }),
+  ...((one.SplitNum || !isReckoned) && {
+    PayPlanChargeNum: one.PayPlanChargeNum || null,
+    ...(one.PayPlanNum && { PayPlanDebitType: one.PayPlanDebitType }),
+  }),
   UnearnedType: one.UnearnedType || null,
   ...(one.isEditAnyway && { IsEditAnyway: true }),
 });
@@ -184,7 +187,7 @@ export function paymentBody(
   { PatNum, Payment: stored }: Pick<Window, "PatNum" | "Payment">,
   fields: Fields,
   splits: readonly Split[],
-  { isFromCollections = false } = {},
+  { isFromCollections = false, isReckoned = false } = {},
 ): Body {
   const isOfCard = Boolean(stored?.PaymentSource && stored.PaymentSource !== "None");
   const isOfTransfer = fields.isTransfer || (fields.amount === 0 && !fields.PayType);
@@ -209,7 +212,7 @@ export function paymentBody(
       CreditCardNum: fields.recurringCard,
       RecurringChargeDate: fields.recurringDay,
     }),
-    Splits: splits.filter((one) => stored || one.amount !== 0).map(splitBody),
+    Splits: splits.filter((one) => stored || one.amount !== 0).map((one) => splitBody(one, isReckoned)),
   };
 }
 

@@ -7,6 +7,8 @@ import type { Day } from "../../../ui/dates";
 import type { Cents } from "../../../ui/money";
 import { cents, withLines } from "../words";
 
+import { paidOn } from "./standing";
+
 type Window = Schemas["PayPlanEditWindow"];
 export type Charge = Schemas["PayPlanCharge"];
 
@@ -30,13 +32,15 @@ export const chargeFields = (charge: Charge): ChargeFields => ({
 
 /** What of it can't be changed, and why. `mayChangeDate`: what the permission PayPlanChargeDateEdit says. */
 export function chargeHolds(
-  { PayPlan, Type, Splits }: Pick<Window, "PayPlan" | "Type" | "Splits">,
+  { PayPlan, Type, Splits, Standing }: Pick<Window, "PayPlan" | "Type" | "Splits" | "Standing">,
   charge: Charge,
   mayChangeDate: Blocked,
 ) {
   const isDynamic = Type === "Dynamic";
   const hasRate = (PayPlan?.APR ?? 0) !== 0;
-  const isPaid = Splits.some((one) => one.PayPlanChargeNum && one.PayPlanChargeNum === charge.PayPlanChargeNum);
+  const isPaid = Standing
+    ? paidOn(Standing, charge).isWhole
+    : Splits.some((one) => one.PayPlanChargeNum && one.PayPlanChargeNum === charge.PayPlanChargeNum);
   return {
     whole: isPaid
       ? "Charges with payments attached cannot be edited."
@@ -89,6 +93,22 @@ export const nextBody = (mine: ChargeFields): Operations["issueNextPayPlanCharge
 });
 
 type Stayed = Schemas["PayPlanChargesDeleted"]["NotDeleted"];
+
+/** Of those that stayed, what is paid only in part: that goes with an answer. An older server doesn't say how much is paid. */
+export function partlyPaid(
+  stayed: Stayed,
+  charges: readonly { PayPlanChargeNum: number; due?: Cents }[],
+): { numbers: readonly number[]; paid: Cents } {
+  const open = stayed.flatMap(({ PayPlanChargeNum, Covered }) => {
+    const due = charges.find((one) => one.PayPlanChargeNum === PayPlanChargeNum)?.due;
+    const paid = cents(Covered);
+    return Covered !== undefined && due !== undefined && paid < due ? [{ PayPlanChargeNum, paid }] : [];
+  });
+  return {
+    numbers: open.map((one) => one.PayPlanChargeNum),
+    paid: open.reduce((all, one) => all + one.paid, 0),
+  };
+}
 
 /** What is said of those that stayed. */
 export function notDeletedText(stayed: Stayed): string {

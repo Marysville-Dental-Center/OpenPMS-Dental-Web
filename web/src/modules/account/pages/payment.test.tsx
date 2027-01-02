@@ -23,7 +23,7 @@ import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import type { Making } from "../claims/making";
 import { keepMaking } from "../claims/saves";
 import { keepChosen } from "../payments/saves";
-import { windowOf, work } from "../payments/testing";
+import { ofPlan, windowOf, work } from "../payments/testing";
 import { accountOf, rowsOf } from "../testing";
 import Payment from "./payment";
 
@@ -48,6 +48,9 @@ let granted: string[];
 let limit: string | null;
 let prefs: Record<string, string>;
 let programs: object[];
+let previews: { Splits: object[] }[];
+/** What the server says of the plans, where it works them out. */
+let planStandings: object[] | undefined;
 /** Lists of the practice that only some tests need. */
 let extra: Record<string, object[]>;
 let window: Window;
@@ -110,7 +113,11 @@ async function serve(address: string, { method = "GET", body, headers }: Request
   if (path === "/capabilities") {
     const Features = ["CardCallsByServer", "CardCallsByServer.PayConnect", "CardWaitsByServer"];
     const Resources = [{ Path: "/cardtransactions", Since: "1.0", Features }];
-    return say(200, { TimeZone: "America/Los_Angeles", Parts: [{ Name: "x", Resources }] });
+    const Own = planStandings && [{ Path: "/payplans", Since: "1.0", Features: ["PayPlanReckoning"] }];
+    return say(200, {
+      TimeZone: "America/Los_Angeles",
+      Parts: [{ Name: "x", Resources: [...Resources, ...(Own ?? [])] }],
+    });
   }
   if (path === "/payterminals")
     return say(200, { Items: [{ PayTerminalNum: 1, TerminalID: "T1", CCIntegration: "PayConnect" }] });
@@ -149,6 +156,10 @@ async function serve(address: string, { method = "GET", body, headers }: Request
   const head = new Headers(headers);
   const [etag, key] = [head.get("If-Match"), head.get("Idempotency-Key")];
   const given = body instanceof FormData ? body : body && JSON.parse(String(body));
+  if (given?.PreviewOnly) {
+    previews.push(given);
+    return say(200, { Payment: { PayNum: 0 }, Splits: [], LedgerSaveNum: 0, PayPlans: planStandings });
+  }
   sent.push({ name, body: given || undefined, etag, key });
   const refusal = refusals[name]?.shift();
   if (refusal === "lost") throw new TypeError("no answer");
@@ -176,6 +187,8 @@ beforeEach(() => {
   granted = all;
   limit = null;
   works.here = 0;
+  planStandings = undefined;
+  previews = [];
   prefs = {
     RigorousAccounting: "0",
     PrepaymentUnearnedType: "41",
@@ -1686,4 +1699,146 @@ test("Check ACH status asks for this payment alone; refused, the page says why a
   await choose(more, "Check ACH status");
   expect(await screen.findByText("The payment's status changed from Posted to Settled.")).toBeTruthy();
   expect(sent.map((one) => [one.name, one.body])).toEqual(Array(2).fill([name, undefined]));
+});
+
+/** 100.00 is open on a plan of Ben's that Anna pays. */
+const ofBen = { Guarantor: 1, PatNum: 2, PayPlanNum: 15 };
+const planWindow = (more: object = {}) => {
+  const now = windowOf({
+    PayPlans: [{ Type: "Dynamic", IsClosed: false, Date: "2026-12-10", ...ofBen }],
+    ...more,
+  });
+  const Charges = [ofPlan(81, 100, { ...ofBen, Date: "2026-12-20", ProvNum: 91 })];
+  return { ...now, AccountCharges: { ...now.AccountCharges, Charges } };
+};
+const standingOf = (PayPlanNum: number, more: object = {}) => ({
+  ...{ PayPlanNum, DateAsOf: "2027-01-01", Due: 0, PaidAhead: 0, Prepaid: 0, Remaining: 200, OverdueSince: null },
+  ...{ AboveCharged: 0, ToMove: 0, Installments: [] },
+  ...more,
+});
+const onPlanOfBen = /^This payment, 12\/20\/2026/;
+
+test("a payment on a plan: the server is asked once when nobody types any more, and no installment is named", async () => {
+  const Installments = [
+    {
+      ...{ Date: "2026-12-20", IsDownPayment: false, IsToCome: false, Owed: 100, OwedInterest: 0 },
+      ...{ Paid: 60, InterestPaid: 0, Left: 40, Charges: [] },
+    },
+  ];
+  planStandings = [standingOf(15, { Due: 40, Installments })];
+  window = planWindow();
+  open();
+  for (const text of ["6", "60"]) type(await amount(), text);
+  await waitFor(() => expect(part(onPlanOfBen).value).toBe("60.00"));
+  const plan = await screen.findByRole("region", { name: "Payment plan of 12/10/2026, Sample, Ben" });
+  expect(plan.textContent).toContain("12/20/202640.00");
+  expect(plan.textContent).toContain("Due Now40.00");
+  expect(previews).toHaveLength(1);
+  await expectNoAxeFaults(document.body);
+  press("Save");
+  await waitFor(() => expect(sent).toHaveLength(1));
+  const Splits = sent[0]?.body?.["Splits"];
+  expect(Splits).toMatchObject([{ PayPlanNum: 15, PatNum: 1, ProvNum: 91, SplitAmt: 60 }]);
+  expect(JSON.stringify(Splits)).not.toContain("PayPlanChargeNum");
+  expect(sent[0]?.body).not.toHaveProperty("PreviewOnly");
+});
+
+test("a stored split keeps the installment that it was read with", async () => {
+  planStandings = [standingOf(15)];
+  const Splits = [{ SplitNum: 5, PatNum: 1, SplitAmt: 50, ProvNum: 91, PayPlanNum: 15, PayPlanChargeNum: 81 }];
+  window = planWindow({ ...stored(), Splits });
+  open("/payments/7");
+  await amount();
+  await waitFor(() => expect(previews).toHaveLength(1));
+  expect(previews[0]?.Splits).toMatchObject([{ SplitNum: 5, PayPlanChargeNum: 81 }]);
+});
+
+test("more than the plan has charged is asked about before anything is saved; one can go back to the payment", async () => {
+  planStandings = [standingOf(15, { AboveCharged: 50 })];
+  window = planWindow();
+  open();
+  type(await amount(), "100");
+  await waitFor(() => expect(part(onPlanOfBen).value).toBe("100.00"));
+  press("Save");
+  const words = "The patient pays $50.00 more than this plan has charged until now. What should happen with it?";
+  expect(await screen.findByText(words)).toBeTruthy();
+  press("Back to the payment");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBe(null));
+  expect(sent).toEqual([]);
+  press("Save");
+  fireEvent.click(await screen.findByRole("button", { name: "Pay down the plan now" }));
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]?.body).toMatchObject({ PlanOverpayments: [{ PayPlanNum: 15, Becomes: "Principal" }] });
+});
+
+test("with several plans it is one question and an answer for each", async () => {
+  planStandings = [standingOf(15, { AboveCharged: 50 }), standingOf(16, { AboveCharged: 20 })];
+  window = planWindow();
+  open();
+  type(await amount(), "100");
+  await waitFor(() => expect(part(onPlanOfBen).value).toBe("100.00"));
+  press("Save");
+  const dialog = within(await screen.findByRole("dialog"));
+  const go = () => dialog.getByRole("button", { name: "Continue" });
+  expect(go().getAttribute("aria-disabled")).toBe("true");
+  const answers = ["Keep it for the next payments", "Pay down the plan now"];
+  for (const [at, name] of answers.entries())
+    fireEvent.click(dialog.getAllByRole("radio", { name })[at] as HTMLElement);
+  fireEvent.click(go());
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]?.body).toMatchObject({
+    PlanOverpayments: [
+      { PayPlanNum: 15, Becomes: "Prepayment" },
+      { PayPlanNum: 16, Becomes: "Principal" },
+    ],
+  });
+});
+
+test("Edit Payment Split: a split on a plan is who pays the plan's; somebody else is chosen after a question", async () => {
+  planStandings = [standingOf(15)];
+  window = planWindow();
+  payPlans = [{ ...ofBen, PayPlanDate: "2026-12-10" }];
+  open();
+  await amount();
+  press("Add Split");
+  const panel = within(await screen.findByRole("region", { name: "Edit Payment Split" }));
+  const patient = () => panel.getByRole("combobox", { name: /^Patient/ });
+  const pick = async (name: string) => {
+    fireEvent.click(patient());
+    fireEvent.click(await screen.findByRole("option", { name }));
+  };
+  await pick("Sample, Ben");
+  await waitFor(() => expect(patient().textContent).toContain("Sample, Ben"));
+  fireEvent.click(panel.getByRole("checkbox", { name: "Attached to Payment Plan" }));
+  await waitFor(() => expect(patient().textContent).toContain("Sample, Anna"));
+  expect(panel.getByText(/^The money pays the oldest installments first/)).toBeTruthy();
+  await pick("Sample, Ben");
+  const words = "The plan is paid by Anna Sample. This payment would count on Ben Sample's account, and on the plan.";
+  expect(await screen.findByText(words)).toBeTruthy();
+  press("Enter it for Anna Sample");
+  await waitFor(() => expect(patient().textContent).toContain("Sample, Anna"));
+  await pick("Sample, Ben");
+  fireEvent.click(await screen.findByRole("button", { name: "Keep Ben Sample" }));
+  await waitFor(() => expect(patient().textContent).toContain("Sample, Ben"));
+});
+
+test("CareCredit's page opens after the question about the plan, and the answer goes along with the payment", async () => {
+  planStandings = [standingOf(15, { AboveCharged: 50 })];
+  window = planWindow();
+  const tab = withCareCredit();
+  open();
+  type(await amount(), "100");
+  await waitFor(() => expect(part(onPlanOfBen).value).toBe("100.00"));
+  press("CareCredit");
+  fireEvent.click(await screen.findByRole("button", { name: "Back to the payment" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBe(null));
+  expect(sent).toEqual([]);
+  expect(globalThis.open).not.toHaveBeenCalled();
+  press("CareCredit");
+  fireEvent.click(await screen.findByRole("button", { name: "Keep it for the next payments" }));
+  await waitFor(() => expect(tab.location.replace).toHaveBeenCalledWith(PageUrl));
+  expect(sent[0]?.body).toMatchObject({
+    PurchaseAmount: 100,
+    Payment: { PlanOverpayments: [{ PayPlanNum: 15, Becomes: "Prepayment" }] },
+  });
 });

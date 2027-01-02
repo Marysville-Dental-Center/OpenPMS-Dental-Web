@@ -12,6 +12,7 @@ export const features = [
   ["/cardtransactions", "CardCallsByServer.EdgeExpressCNP"],
   ["/cardtransactions", "CardWaitsByServer"],
   ["/cardtransactions", "SignedByServer"],
+  ["/payplans", "PayPlanReckoning"],
 ];
 export const rights = [
   "AccountModule",
@@ -47,6 +48,7 @@ export const looks = [
   "/payment-plans/new?patient=912",
   "/payment-plans/3501",
   "/payment-plans/2505",
+  "/payment-plans/3502",
   "/patients/950/income-transfer",
   "/patients/912/cards",
   "/patients/950/ortho-case",
@@ -140,6 +142,39 @@ export const opened = [
     name: "Account: a plan with a fixed schedule, made smaller",
     address: "/payment-plans/2505",
     steps: [press("More actions"), press("Negative Adjustment"), panel("input"), still],
+  },
+  {
+    name: "Account: a payment on a payment plan",
+    address: "/payments/new?patient=914",
+    steps: [
+      type("[data-amount] input", "70"),
+      `[...document.querySelectorAll("h2")].some((one) => one.textContent === "Payment plans with this payment") && document.body.textContent.includes("Due Now")`,
+      still,
+    ],
+  },
+  {
+    name: "Account: more than a payment plan has charged",
+    address: "/payments/new?patient=914",
+    steps: [
+      type("[data-amount] input", "50"),
+      type("main table td input:not([type=checkbox])", "100"),
+      type("[data-amount] input", "100"),
+      press("Save"),
+      `document.querySelector("dialog[open]") !== null`,
+    ],
+  },
+  {
+    name: "Account: a charge of a payment plan that is paid in part",
+    address: "/payment-plans/3502",
+    steps: [
+      `(() => {
+      const found = document.querySelectorAll("table[aria-label='Charges Due'] tbody button");
+      found[2]?.click();
+      return Boolean(found[2]);
+    })()`,
+      press("Delete Charge"),
+      `document.querySelector("dialog[open]") !== null`,
+    ],
   },
   {
     name: "Account: what a transfer moves",

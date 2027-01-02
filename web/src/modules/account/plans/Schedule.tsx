@@ -13,6 +13,7 @@ import styles from "../payments/Payment.module.css";
 import { cents } from "../words";
 import own from "./Plan.module.css";
 import { chargeItem, currentTotals, type PlanRow, scheduleRows, toCome } from "./plan-rows";
+import { openPart, paidOn, stateOf } from "./standing";
 import type { PlanWindow } from "./usePlanWindow";
 
 export function Schedule({
@@ -41,9 +42,19 @@ export function Schedule({
   const hasMore = window.PayPlan !== null || window.Charges.length > 0;
   const shown = hidesPast ? toCome(rows) : rows;
   const money = (value: Cents, hasNone = false) => <td className={styles.amount}>{hasNone ? "" : showMoney(value)}</td>;
+  /** How the plan stands, where the server says it: then it is money that holds a charge, and no longer the number that a payment names. */
+  const { Standing } = window;
+  const openOf = (row: PlanRow) => Standing && openPart(Standing, row.PayPlanChargeNums, window.Charges);
+  /** A plan with a fixed schedule keeps every charge that has money on it. */
+  const isKept = (row: PlanRow): boolean => {
+    const open = openOf(row);
+    if (!open) return row.isNamed;
+    if (row.PayPlanChargeNums.length === 0) return false;
+    return open.numbers.length === 0 || (window.Type !== "Dynamic" && open.paid > 0);
+  };
   const whyOf = (row: PlanRow): Blocked => {
     if (row.isDownPayment) return { why: "Down payments cannot be deleted." };
-    if (row.isNamed) return { why: "Only a charge without a payment can be deleted." };
+    if (isKept(row)) return { why: "Only a charge without a payment can be deleted." };
     return row.PayPlanChargeNums.length === 0 ? { why: "It hasn't been posted yet." } : deleting;
   };
   /** One entry for each charge of the row: those of one day stand together. */
@@ -52,8 +63,8 @@ export function Schedule({
       ? {
           why: "Down payment charges cannot be altered. To change the down payment, delete the plan and make a new one.",
         }
-      : row.isNamed
-        ? { why: "Charges with payments attached cannot be edited." }
+      : openOf(row)?.numbers.length === 0 || (!Standing && row.isNamed)
+        ? { why: paidWhole }
         : row.PayPlanChargeNums.length === 0
           ? { why: "Only posted charges can be edited." }
           : editing;
@@ -63,7 +74,7 @@ export function Schedule({
     return charges.map((one) => ({
       text: `Edit Charge: ${[chargeItem(window, one, lists), showMoney(cents(one.Principal))].filter(Boolean).join(" ")}`,
       onSelect: () => onEdit(one.PayPlanChargeNum ?? 0),
-      ...why,
+      ...(!why.why && !why.needs && Standing && paidOn(Standing, one).isWhole ? { why: paidWhole } : why),
     }));
   };
   return (
@@ -110,6 +121,7 @@ export function Schedule({
                 <td>{row.date}</td>
                 <td className={own.wraps}>
                   {row.address ? <Link to={row.address}>{row.description}</Link> : row.description}
+                  {Standing && <State text={stateOf(Standing, row, { isUngrouped })} />}
                 </td>
                 {money(row.principal, row.isPayment)}
                 {money(row.interest, row.isPayment)}
@@ -155,3 +167,7 @@ export function Schedule({
     </Card>
   );
 }
+
+const paidWhole = "Charges with payments attached cannot be edited.";
+
+const State = ({ text }: { text: string }) => (text ? <span className={own.state}>{text}</span> : null);

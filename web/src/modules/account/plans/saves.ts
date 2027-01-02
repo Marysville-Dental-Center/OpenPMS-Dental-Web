@@ -44,10 +44,27 @@ export function usePlanSaves() {
       /** For what the API takes without a version. */
       versionOf: async (PayPlanNum: number): Promise<string | null> =>
         (await ask("getPayPlanEdit", { Path: { PayPlanNum } })).data.WholeETag,
-      removeCharges: async (PayPlanChargeNums: readonly number[]) =>
-        then(await removeCharges({ Body: { PayPlanChargeNums: [...PayPlanChargeNums] } }, options())),
+      /** `isPartlyPaid`: somebody has said already that what is paid of them goes on to the next ones. */
+      removeCharges: async (PayPlanChargeNums: readonly number[], isPartlyPaid = false) =>
+        then(
+          (
+            await asking((more) => {
+              const Answers = { ...(isPartlyPaid && { charge_partly_paid: "Yes" as const }), ...more };
+              const hasAnswers = Object.keys(Answers).length > 0;
+              const Body = { PayPlanChargeNums: [...PayPlanChargeNums], ...(hasAnswers && { Answers }) };
+              return removeCharges({ Body }, options());
+            })
+          ).saved,
+        ),
       charge: async (PayPlanChargeNum: number, Body: Operations["updatePayPlanCharge"]["Body"], etag: string) => {
-        const saved = then(await writeCharge({ Path: { PayPlanChargeNum }, Body }, options(etag)));
+        const { saved } = await asking((Answers) => {
+          const hasAnswers = Object.keys(Answers).length > 0;
+          return writeCharge(
+            { Path: { PayPlanChargeNum }, Body: { ...Body, ...(hasAnswers && { Answers }) } },
+            options(etag),
+          );
+        });
+        then(saved);
         if (saved.ok) void memory.invalidateQueries({ queryKey: ["getPayPlanCharge"] });
         return saved;
       },

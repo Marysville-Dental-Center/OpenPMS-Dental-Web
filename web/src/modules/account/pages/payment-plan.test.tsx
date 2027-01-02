@@ -752,3 +752,87 @@ test("a family with the collection agency, and somebody without the permission, 
   open("/payment-plans/new?patient=1");
   expect(await screen.findByText(/"Pay Plan Edit"/)).toBeTruthy();
 });
+
+const standing = (more: object = {}) => ({
+  ...{ PayPlanNum: 7, DateAsOf: "2026-12-31", Due: 50, PaidAhead: 0, Prepaid: 0, Remaining: 250, OverdueSince: null },
+  ...{ AboveCharged: 0, ToMove: 0 },
+  Installments: [
+    {
+      ...{ Date: "2026-12-20", IsDownPayment: false, IsToCome: false, Owed: 100, OwedInterest: 0 },
+      ...{ Paid: 50, InterestPaid: 0, Left: 50 },
+      Charges: [{ PayPlanChargeNum: 71, ProvNum: 91, ClinicNum: null, Paid: 50, Left: 50, InterestLeft: 0, ToMove: 0 }],
+    },
+  ],
+  ...more,
+});
+
+test("the server says how the plan stands: what is paid of a charge, since when it is overdue, and what is paid ahead", async () => {
+  const [paid] = standing().Installments;
+  window = storedPlan({
+    Standing: standing({
+      ...{ OverdueSince: "2026-12-20", PaidAhead: 130 },
+      Installments: [
+        paid,
+        { ...paid, Date: "2099-01-20", IsToCome: true, Paid: 100, Left: 0, Charges: [] },
+        { ...paid, Date: "2099-02-20", IsToCome: true, Paid: 30, Left: 70, Charges: [] },
+      ],
+    }),
+  });
+  open();
+  const rows = within(await schedule()).getAllByRole("row");
+  expect(rows.find((one) => one.textContent?.includes("Charge 1 of 3"))?.textContent).toContain(
+    "$50.00 paid, $50.00 left",
+  );
+  expect(rows.find((one) => one.textContent?.includes("Charge 2 of 3"))?.textContent).toContain("Paid ahead");
+  expect(screen.getByText("Overdue since 12/20/2026")).toBeTruthy();
+  expect(screen.getByText("Paid ahead: $130.00. Covers 01/20/2099 and $30.00 of 02/20/2099.")).toBeTruthy();
+  await expectNoAxeFaults(document.body);
+});
+
+test("a charge that is paid in part goes after a question that says how much, whatever charge a payment names", async () => {
+  window = storedPlan({ Standing: standing() });
+  open();
+  await schedule();
+  await choose(/^More: 12\/20\/2026/, "Delete Charge");
+  expect((await screen.findByRole("dialog")).textContent).toContain(
+    "$50.00 of this installment is paid. That money goes on to the next one. Delete it?",
+  );
+  await answer("Delete");
+  await waitFor(() =>
+    expect(sent[0]?.body).toEqual({ PayPlanChargeNums: [71], Answers: { charge_partly_paid: "Yes" } }),
+  );
+});
+
+test("a charge that is paid in full stays as it is, also when no payment names it", async () => {
+  const [one] = standing().Installments;
+  const whole = { ...one, Paid: 100, Left: 0, Charges: one?.Charges.map((of) => ({ ...of, Paid: 100, Left: 0 })) };
+  window = storedPlan({ Splits: [], Standing: standing({ Installments: [whole] }) });
+  open();
+  await schedule();
+  press(/^More: 12\/20\/2026/);
+  for (const name of [/^Edit Charge/, /^Delete Charge/])
+    expect((await screen.findByRole("menuitem", { name })).getAttribute("aria-disabled")).toBe("true");
+});
+
+test("money that was entered for another provider is moved after it was shown, with the basis of what was shown", async () => {
+  granted = [...granted, "PaymentCreate"];
+  window = storedPlan({ Standing: standing({ ToMove: 80 }) });
+  const Splits = [
+    { PatNum: 1, SplitAmt: -80, ProvNum: 91 },
+    { PatNum: 1, SplitAmt: 80, ProvNum: 92 },
+  ];
+  const made = { Payment: null, Splits, Warnings: [], Errors: [], Basis: "b1" };
+  answers = { ...answers, "POST /payments/IncomeTransfer": made };
+  open();
+  const move = await screen.findByRole("button", { name: /^Move to / });
+  expect(screen.getByText(/^\$80\.00 was entered for .* and belongs to /)).toBeTruthy();
+  fireEvent.click(move);
+  await answer("Move");
+  await screen.findByText("$80.00 moved.");
+  const own = { PatNum: 1, PayPlanNum: 7, Logic: "PayPlan" };
+  expect(sent.map(({ body }) => body)).toEqual([
+    { ...own, PreviewOnly: true },
+    { ...own, PreviewOnly: true },
+    { ...own, Basis: "b1", ClinicNum: 0 },
+  ]);
+});

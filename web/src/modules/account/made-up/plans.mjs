@@ -22,8 +22,11 @@ function periodOf(first, count, frequency) {
   return `${at.getUTCFullYear()}-${two(at.getUTCMonth() + 1)}-${two(at.getUTCDate())}`;
 }
 
-/** `plansOf`: the list of a patient's plans as the account has it, which changes with them. `all`: every such list. */
-export function planAnswers({ entries, patients, codes, plansOf, all, refuse, change }) {
+/**
+ * `plansOf`: the list of a patient's plans as the account has it, which changes with them. `all`: every such list. `shared`: what the payments ask
+ * of the plans is put there.
+ */
+export function planAnswers({ entries, patients, codes, plansOf, all, shared, refuse, change }) {
   let last = 9800;
   const kept = new Map();
   const versions = new Map();
@@ -159,6 +162,82 @@ export function planAnswers({ entries, patients, codes, plansOf, all, refuse, ch
       };
     });
   }
+  /** How it stands: its money pays the oldest installment first. `money`: another amount than what is entered, `above`: what this payment adds. */
+  function standingOf(made, money = sum(splitsOf(made).map((one) => one.SplitAmt)), above = 0) {
+    const now = today();
+    const rows = [...made.charges, ...projected(made)].toSorted((one, other) =>
+      one.ChargeDate.localeCompare(other.ChargeDate),
+    );
+    let rest = money;
+    const Installments = rows.map((one) => {
+      const Owed = cents(one.Principal + one.Interest);
+      const Paid = cents(Math.max(0, Math.min(rest, Owed)));
+      rest = cents(rest - Paid);
+      const Left = cents(Owed - Paid);
+      const InterestPaid = Math.min(Paid, one.Interest);
+      const InterestLeft = cents(one.Interest - InterestPaid);
+      const own = { ProvNum: 91, ClinicNum: null, Paid, Left, InterestLeft, ToMove: 0 };
+      return {
+        ...{ Date: one.ChargeDate, IsDownPayment: one.IsDownPayment, IsToCome: one.ChargeDate > now },
+        ...{ Owed, OwedInterest: one.Interest, Paid, InterestPaid, Left },
+        Charges: one.PayPlanChargeNum ? [{ PayPlanChargeNum: one.PayPlanChargeNum, ...own }] : [],
+      };
+    });
+    const due = sum(Installments.filter((one) => !one.IsToCome).map((one) => one.Owed));
+    return {
+      PayPlanNum: made.plan.PayPlanNum,
+      DateAsOf: now,
+      Due: cents(due - money),
+      PaidAhead: Math.max(0, cents(money - due)),
+      Prepaid: 0,
+      Remaining: cents(sum(rows.map((one) => one.Principal + one.Interest)) - money),
+      OverdueSince: Installments.find((one) => one.Date < now && one.Left > 0)?.Date ?? null,
+      AboveCharged: above,
+      // The second plan has money that was entered for somebody else, until somebody moves it.
+      ToMove: made.plan.PayPlanNum === 3502 && !made.isMoved ? 30 : 0,
+      Installments,
+    };
+  }
+  /** With the splits of a payment on the screen in place of those that it has. */
+  shared.preview = (Splits, before) => {
+    const on = (splits, number) => sum(splits.filter((one) => one.PayPlanNum === number).map((one) => one.SplitAmt));
+    return [...new Set(Splits.flatMap((one) => one.PayPlanNum ?? []))].map((number) => {
+      const made = stored(number);
+      const more = cents(on(Splits, number) - on(before, number));
+      const money = cents(sum(splitsOf(made).map((one) => one.SplitAmt)) + more);
+      const charged = sum(made.charges.map((one) => one.Principal + one.Interest));
+      return standingOf(made, money, Math.max(0, Math.min(more, cents(money - charged))));
+    });
+  };
+  /** What is open of the plans that one of these pays, without the splits given. */
+  shared.charges = (PatNums, Splits) =>
+    all()
+      .flat()
+      .filter((one) => one.Type === "Dynamic" && !one.IsClosed && PatNums.includes(one.Guarantor))
+      .flatMap(({ PayPlanNum, PatNum, Guarantor }) => {
+        const made = stored(PayPlanNum);
+        const here = sum(Splits.filter((one) => one.PayPlanNum === PayPlanNum).map((one) => one.SplitAmt));
+        const money = cents(sum(splitsOf(made).map((one) => one.SplitAmt)) - here);
+        return standingOf(made, money).Installments.flatMap(({ Date: on, Owed, Left, Charges: [one] }) =>
+          one && Left > 0
+            ? [{ ...{ on, Owed, Left, PatNum, Guarantor, PayPlanNum }, number: one.PayPlanChargeNum }]
+            : [],
+        );
+      });
+  shared.move = (number) => {
+    const made = stored(number);
+    const Splits = [
+      { PatNum: made.plan.PatNum, SplitAmt: -30, ProvNum: 91, ClinicNum: null, PayPlanNum: number },
+      { PatNum: made.plan.PatNum, SplitAmt: 30, ProvNum: 1, ClinicNum: null, PayPlanNum: number },
+    ];
+    return {
+      Splits: made.isMoved ? [] : Splits,
+      done: () => {
+        made.isMoved = true;
+        settle(made);
+      },
+    };
+  };
   /** The account's line of it, as it is now. */
   function settle(made) {
     const number = made.plan.PayPlanNum;
@@ -245,6 +324,7 @@ export function planAnswers({ entries, patients, codes, plansOf, all, refuse, ch
       ProvNum: 91,
       ClinicNum: null,
       IsGuarantorInCollections: false,
+      Standing: standingOf(made),
       Patients: familyOf(made.plan.PatNum),
       Covers: { PatNums: [made.plan.PatNum] },
     };

@@ -11,6 +11,7 @@ Opened from [the account](account.md): what a plan is for, its terms, what it ha
 | `terms.ts` | The terms, what is wrong with them, a template, and what a save sends |
 | `plan-rows.ts` | The rows of Charges Due with their running balance, the totals until today, and the production |
 | `fixed.ts`, `recalculate.ts`, `credits.ts` | A fixed schedule: how it is made, made anew and made smaller, and what it is for |
+| `standing.ts` | How the plan stands, in words |
 | `saves.ts` | The saves, each with the version that was read (`WholeETag`) |
 
 ## Who works out what
@@ -38,9 +39,11 @@ Typing the number of payments takes the amount away, and the other way around.
 | | |
 |---|---|
 | Figures | Balance, Accumulated Due, Paid so far, Principal paid so far, Total Cost of Loan (`Figures`). Overcharged: the page names the report that shows with what |
-| **Charges Due** | One row for each day on which something is due, and one for each payment, with the balance after it; **Ungrouped** shows each procedure by itself, **Hide past activity** only what is to come (at first as `PayPlansExcludePastActivity` says). Which charge is paid, and how many, the page doesn't say: that is for the API to say |
+| **Charges Due** | One row for each day on which something is due, and one for each payment, with the balance after it; **Ungrouped** shows each procedure by itself, **Hide past activity** only what is to come (at first as `PayPlansExcludePastActivity` says). Which charge is paid, and how many, the page doesn't say by itself: that is for the API to say |
+| How it stands | With the feature `PayPlanReckoning` on `/payplans` the server says it (`Standing`), and the page puts it into words: at each charge "Paid", "$50.00 paid, $50.00 left" or "Paid ahead"; above the list "Overdue since 11/01/2026" and "Paid ahead: $150.00. Covers 02/01/2027 and $50.00 of 03/01/2027." |
+| **Move to …** | Money of the plan that was entered for another provider or clinic than it belongs to (`ToMove`): "$80.00 was entered for Dr. A and belongs to Dr. B." The button shows what would be moved and then moves it, on one payment of 0.00 of today (`createIncomeTransfer` with `PayPlan`); needs `PaymentCreate`. What the patient owes stays the same |
 | What leads on | A payment opens from its row, one of insurance its claim. Patient and guarantor lead to their accounts |
-| **Delete Charge** | Under "…" of a charge, after a question. Not one with a payment, nor a down payment |
+| **Delete Charge** | Under "…" of a charge, after a question. Not one with a payment, nor a down payment. With `Standing` it goes by what is paid: in full it stays; in part the question says how much, "$50.00 of this installment is paid. That money goes on to the next one. Delete it?"; of a day with several procedures each goes by its own. Edit Charge the same, and the API asks. With a fixed schedule a charge with money on it stays |
 | **Edit Charge** | Under "…" of a charge, and with a right click in the account: day, principal, interest, provider, clinic and note of one without a payment. Of several on one day each has its entry, where the Windows app shows a list to choose from. With a fixed schedule only day, principal and note; with an interest rate the day needs `PayPlanChargeDateEdit`, and the principal stays. A day on which a charge is still to come is said, as that one would not be made then |
 | **Add Charge** | Under "…" of the plan: the next charge to come (`Projected`), made on the day and with the amounts that stand there. "No more charges can be created." when there is none |
 | **Edit** at Terms | The down payment never changes, the first day and the guarantor not once something was charged. |
@@ -74,6 +77,7 @@ Questions of the API, as when the amounts differ, are asked as they come.
 | | |
 |---|---|
 | Read | `getPayPlanEdit`, `getNewPayPlanEdit`, `getAccountCharges`, `listPayPlanTemplates`, `getPayPlanCharge` |
+| Move | `createIncomeTransfer` with `PayPlan`, first with `PreviewOnly` |
 | Save | `saveDynamicPayPlan` and `saveStaticPayPlan` (also Close Plan and Reopen), `removePayPlanProduction`, `deletePayPlan`, all with `If-Match`; `updatePayPlanCharge`, `issueNextPayPlanCharge`, also with `If-Match`; `deletePayPlanCharges`; `issueDynamicPayPlanCharges`; `logAuditLines` when a charge of a plan with interest is opened |
 
 All saves but `issueDynamicPayPlanCharges` need `PayPlanEdit`; the API decides.

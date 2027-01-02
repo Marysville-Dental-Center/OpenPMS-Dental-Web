@@ -8,8 +8,8 @@ const prepayment = 1041;
 export const isOfTransfer = (query) => query.get("Transfer") === "true" && query.get("Scope") === "Family";
 
 /** `entries`: those of the accounts, which change with the payments. `plansOf`: a patient's payment plans, as the account has them. */
-/** `cardsOf`: the saved cards of a patient. `charges`: what the made-up card company is given to write an approved charge. */
-export function paymentAnswers({ entries, patients, codes, plansOf, cardsOf, charges, refuse, change }) {
+/** `plans`: how they stand (plans.mjs). `cardsOf`: the saved cards of a patient. `charges`: what the made-up card company is given to write an approved charge. */
+export function paymentAnswers({ entries, patients, codes, plansOf, cardsOf, charges, plans, refuse, change }) {
   let last = 9700;
   /** Of payments that were written here. Of the others the entries say all. */
   const written = new Map();
@@ -123,6 +123,12 @@ export function paymentAnswers({ entries, patients, codes, plansOf, cardsOf, cha
       const Left = cents(one.Charge - PatPaid + paidHere("AdjNum", AdjNum));
       return Left === 0 ? [] : [charge(one, Left, { Type: "Adjustment", AdjNum, AdjType })];
     });
+    const ofPlans = plans.charges(numbers, Splits).map(({ on, Owed, Left, number, ...one }) => ({
+      ...charge({ Date: on, PatNum: one.PatNum, ProvNum: 91, Charge: Owed }, Left, { Type: "PayPlanCharge" }),
+      ...one,
+      PayPlanChargeNum: number,
+      PlanPart: "Principal",
+    }));
     const unearned = ours.filter((one) => one.Payment?.UnearnedType && !written.has(one.Payment.PayNum));
     const ahead = [
       ...unearned.map((one) => [one.PatNum, one.Credit, one.Date]),
@@ -148,7 +154,9 @@ export function paymentAnswers({ entries, patients, codes, plansOf, cardsOf, cha
       PatNum,
       Scope: query.get("Scope") ?? "Family",
       IsTransfer,
-      Charges: [...(IsTransfer ? ahead.map((one, index) => source(...one, index)) : []), ...Charges],
+      Charges: [...(IsTransfer ? ahead.map((one, index) => source(...one, index)) : ofPlans), ...Charges].toSorted(
+        (one, other) => (one.Date < other.Date ? -1 : Number(one.Date > other.Date)),
+      ),
       SettledLeftOut: 0,
       Credits: [],
       ClaimPaysAsTotal: [],
@@ -322,10 +330,15 @@ export function paymentAnswers({ entries, patients, codes, plansOf, cardsOf, cha
     ],
     [
       /^POST \/api\/v1\/payments\/IncomeTransfer$/,
-      (session, { PatNum, DateAsOf = day(), Logic, PreviewOnly, Basis }) => {
+      (session, { PatNum, PayPlanNum, DateAsOf = day(), Logic, PreviewOnly, Basis }) => {
         needs(session, "PaymentCreate");
         const none = { Payment: null, Splits: [], Warnings: [], Errors: [], Basis: "" };
         if (Logic === "ClaimReceived") return none;
+        if (Logic === "PayPlan") {
+          const { Splits, done } = plans.move(PayPlanNum);
+          if (!PreviewOnly) done();
+          return { ...none, Splits, Basis: "made-up" };
+        }
         const { Charges } = chargesOf(PatNum, [], new URLSearchParams("Transfer=true"));
         const ahead = Charges.filter((one) => one.Type === "PaySplit").map((one) => [one.PatNum, -one.LeftAttached]);
         const Splits = movesOf(ahead, Charges);
@@ -354,7 +367,13 @@ export function paymentAnswers({ entries, patients, codes, plansOf, cardsOf, cha
     ],
     [
       /^POST \/api\/v1\/payments\/Save$/,
-      (session, { PayNum: number, Splits, Answers, IsFromCollections, PlanOverpayment, ...row }) => {
+      (session, { PayNum: number, Splits, PreviewOnly, ...body }) => {
+        const { Answers, IsFromCollections, PlanOverpayment, PlanOverpayments, ...row } = body;
+        if (PreviewOnly) {
+          const Payment = { ...row, PayNum: number ?? 0 };
+          const PayPlans = plans.preview(Splits, number ? stored(number).Splits : []);
+          return { Payment, Splits, LedgerSaveNum: 0, PayPlans };
+        }
         if (sum(Splits.map((one) => one.SplitAmt)) !== cents(row.PayAmt))
           throw refuse(422, "splits_total", "Split totals must equal payment amount.");
         const before = number ? stored(number).Payment : { DateEntry: day(), PaymentSource: "None", ClinicNum: null };

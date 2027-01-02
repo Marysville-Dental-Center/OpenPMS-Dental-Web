@@ -32,6 +32,7 @@ import { cents, currency, date, nameLF } from "../words";
 import { NextCharge } from "./ChargePanel";
 import { nextCharge } from "./charge";
 import own from "./Plan.module.css";
+import { PlanStanding } from "./PlanStanding";
 import { Production } from "./Production";
 import {
   addableRows,
@@ -45,6 +46,7 @@ import {
 } from "./plan-rows";
 import { Schedule } from "./Schedule";
 import { usePlanSaves } from "./saves";
+import { openPart, partlyPaidText } from "./standing";
 import { Templates, TermsFields } from "./TermsFields";
 import {
   closeQuestion,
@@ -260,12 +262,24 @@ export function PlanForm({
     });
   };
   const charges = useCharges(lists);
+  const { Standing } = window;
   const removeCharge = ({ date: day, due, PayPlanChargeNums }: PlanRow) =>
     during("other", async () => {
-      const about = `The charge of ${currency(due)} on ${day} is deleted. The payments to come take its amount, so the plan lasts longer.`;
+      // What is paid in full stays; of what is paid in part the question says how much.
+      const open = Standing && openPart(Standing, PayPlanChargeNums, window.Charges);
+      const isSome = open !== undefined && open !== null && open.numbers.length < PayPlanChargeNums.length;
+      const about = [
+        isSome
+          ? `What is paid in full of the charge on ${day} stays, and the rest is deleted.`
+          : `The charge of ${currency(due)} on ${day} is deleted.`,
+        "The payments to come take its amount, so the plan lasts longer.",
+        open && open.paid > 0 && partlyPaidText(open.paid),
+      ]
+        .filter(Boolean)
+        .join(" ");
       await charges.remove(
-        PayPlanChargeNums.map((PayPlanChargeNum) => ({ PayPlanNum, PayPlanChargeNum })),
-        { about, shown: WholeETag },
+        (open?.numbers ?? PayPlanChargeNums).map((PayPlanChargeNum) => ({ PayPlanNum, PayPlanChargeNum })),
+        { about, shown: WholeETag, ...(open && open.paid > 0 && { isPartlyPaid: true }) },
       );
     });
   const next = nextCharge(window);
@@ -481,6 +495,15 @@ export function PlanForm({
             ))}
           </dl>
         </section>
+      )}
+      {stored && Standing && (
+        <PlanStanding
+          standing={Standing}
+          PatNum={stored.Guarantor ?? PatNum}
+          lists={lists}
+          blocked={firstOf(unsaved)}
+          onMoved={saves.reread}
+        />
       )}
       <div className={styles.columns}>
         <div className={own.steps}>
