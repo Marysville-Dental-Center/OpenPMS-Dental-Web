@@ -521,9 +521,6 @@ test("no panel gets around the one question: only ui/Panel makes one, and no onC
     "../modules/account/cards/CardEntry.tsx",
     // While its lists are still on their way.
     "../modules/imaging/GroupIntoMount.tsx",
-    // Each asks for a decision in its own words.
-    "../modules/imaging/captures/Discard.tsx",
-    "../modules/imaging/captures/Reassign.tsx",
   ]);
 });
 

@@ -74,13 +74,11 @@ export function Reassign({ capture, patient, lists, pictures, onOver, onPanel }:
       onClose={close}
       isUnsaved={to !== null || typed !== ""}
       message={trouble && <Bar kind="danger">{trouble}</Bar>}
+      hasCancel
       buttons={
-        <>
-          <Button kind="primary" busy={isRunning} why={why} onPress={() => void reassign()}>
-            {to && !isSame ? `Reassign to ${nameOf(to)}` : "Reassign"}
-          </Button>
-          <Button onPress={close}>Cancel</Button>
-        </>
+        <Button kind="primary" busy={isRunning} why={why} onPress={() => void reassign()}>
+          {to && !isSame ? `Reassign to ${nameOf(to)}` : "Reassign"}
+        </Button>
       }
     >
       <Stage capture={capture} pictures={pictures} />

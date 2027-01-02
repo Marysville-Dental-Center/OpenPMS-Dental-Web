@@ -314,6 +314,11 @@ test("another patient is found by hand, both stand there with their birth dates,
   });
   fireEvent.click(await screen.findByRole("option", { name: /Sample, Ines/ }));
   within(form).getByText("Born 01/02/1990 · 40 years · #287");
+  // A chosen patient is enough for Cancel to ask.
+  fireEvent.click(within(form).getByRole("button", { name: "Cancel" }));
+  await screen.findByRole("dialog", { name: "Leave without saving?" });
+  fireEvent.click(button("Stay"));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   fireEvent.change(within(form).getByRole("combobox", { name: /Category/ }), { target: { value: "102" } });
   expect(isOff(button("Reassign to Sample, Ines"))).toBe(true);
   fireEvent.change(within(form).getByRole("textbox", { name: /Reason/ }), {
@@ -375,6 +380,10 @@ test("discarding takes a panel of its own and a reason", async () => {
   fireEvent.change(field, { target: { value: "x".repeat(601) } });
   expect(isOff(button("Discard for good"))).toBe(true);
   fireEvent.change(field, { target: { value: "The cover was on the sensor." } });
+  fireEvent.click(within(form).getByRole("button", { name: "Cancel" }));
+  await screen.findByRole("dialog", { name: "Leave without saving?" });
+  fireEvent.click(button("Stay"));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   fireEvent.click(button("Discard for good"));
   await screen.findByText("The image is discarded. The reason stands in the audit trail.");
   expect(sent()[0]?.body).toEqual({ Reason: "The cover was on the sensor." });
