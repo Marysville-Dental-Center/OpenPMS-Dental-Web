@@ -34,9 +34,10 @@ test("premedication, the urgent note and the allergies that still are", () => {
   expect(alertsOf({ ...history, Premed: false, MedUrgNote: " ", Allergies: [] })).toEqual([]);
 });
 
+const entry = (Description: string, AllergyDefNum: number, StatusIsActive = true) =>
+  ({ Allergy: { AllergyDefNum, StatusIsActive }, AllergyDef: { Description } }) as never;
+
 test("the entry for no allergies is none, by the practice's preference or by its name; an active one beside it wins", () => {
-  const entry = (Description: string, AllergyDefNum: number, StatusIsActive = true) =>
-    ({ Allergy: { AllergyDefNum, StatusIsActive }, AllergyDef: { Description } }) as never;
   const own = entry("Asked: nothing", 5);
   const named = entry("NKDA", 6);
   const pills = entry("Made-up pills", 7);
@@ -54,6 +55,10 @@ test("the entry for no allergies is none, by the practice's preference or by its
 
 let rights: string[];
 let isBroken = false;
+/** What waits on forms, for a server that lists the feature; `undefined`: one that doesn't know it. */
+let waiting: object | null | undefined;
+let isBesideBroken = false;
+let Allergies: object[] | undefined;
 /** What the server says to `getPatient`, one after the other; the last one stays. */
 let row: { status: number; body: object }[];
 const asked: string[] = [];
@@ -63,6 +68,9 @@ class Stream extends EventTarget {
 beforeEach(() => {
   rights = ["ChartModule"];
   isBroken = false;
+  waiting = undefined;
+  isBesideBroken = false;
+  Allergies = undefined;
   row = [{ status: 200, body: { PatNum: 912, Premed: true, MedUrgNote: note } }];
   asked.length = 0;
   vi.stubGlobal("EventSource", Stream);
@@ -84,7 +92,20 @@ beforeEach(() => {
         Version: "0",
       });
     if (path === "/auth/me") return say({ User, Permissions: rights.map((PermType) => ({ PermType })) });
-    if (path === "/capabilities") return say({ TimeZone: "America/Los_Angeles" });
+    if (path === "/capabilities")
+      return say({
+        TimeZone: "America/Los_Angeles",
+        Parts: [
+          {
+            Name: "core",
+            Resources: [{ Path: "/eforms", Since: "1.0", Features: waiting === undefined ? [] : ["HealthWaiting"] }],
+          },
+        ],
+      });
+    if (path === "/chartmodules/912/MedicalHistory")
+      return isBesideBroken
+        ? say({ code: "internal", title: "", status: 500 }, 500)
+        : say({ PatNum: 912, Allergies: [], Problems: [], Medications: [], HealthWaiting: waiting });
     if (path === "/patients/Search")
       return say({ Items: [{ PatNum: 912, LName: "Sample", FName: "Anna", PatStatus: "Patient" }], ServerDateTime });
     if (path === "/chartmodules/912/HealthHistory")
@@ -92,7 +113,7 @@ beforeEach(() => {
         ? say({ code: "not_granted", title: "", status: 403 }, 403)
         : isBroken
           ? say({ code: "internal", title: "", status: 500 }, 500)
-          : say(history);
+          : say(Allergies ? { ...history, Allergies } : history);
     if (path === "/patients/912") {
       const [now] = row.length > 1 ? row.splice(0, 1) : row;
       return say(now?.body, now?.status);
@@ -224,4 +245,63 @@ test("what can't be read is said, and who may not see them is not asked", async 
   start();
   await screen.findByRole("button", { name: "2 popups" });
   expect(asked).not.toContain("/chartmodules/912/HealthHistory");
+});
+
+const form = (EFormNum: number, ...names: string[]) => ({
+  EFormNum,
+  Description: "Made-up health history",
+  DateTimeShown: "2027-01-01T09:00:00-08:00",
+  Allergies: names.map((Name) => ({ Reason: "by_hand", Name })),
+  Problems: [],
+  Medications: [],
+});
+const read = "/chartmodules/912/MedicalHistory";
+
+test("an allergy that waits on a form stands after those of the chart, with the way to the form", async () => {
+  waiting = { Allergies: 2, Problems: 0, Medications: 0, Forms: [form(31, "Made-up latex", "Made-up kiwi")] };
+  start("/patients/912/account");
+  await waitFor(() => expect(shown()).toContain("Made-up latex, Made-up kiwi"));
+  expect(shown().at(-1)).toBe("Made-up latex, Made-up kiwi");
+  expect(shown()).toHaveLength(4);
+  expect(screen.getByText("From a form, not in the chart yet")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Look at the form" }));
+  await waitFor(() =>
+    expect(window.location.pathname + window.location.search).toBe("/patients/912/forms?Import=31&Is=eForm"),
+  );
+});
+
+test("while something waits nobody reads that there are no known allergies", async () => {
+  Allergies = [entry("None", 6)];
+  waiting = { Allergies: 1, Problems: 0, Medications: 0, Forms: [form(31, "Made-up latex")] };
+  start("/patients/912/account");
+  await waitFor(() => expect(shown()).toContain("Made-up latex"));
+  expect(screen.queryByText(/No known allergies/)).toBeNull();
+  cleanup();
+  // Nothing waits: as the chart has it.
+  waiting = null;
+  start("/patients/912/account");
+  await screen.findByText("No known allergies");
+  cleanup();
+  // It can't be read, and that is said instead.
+  waiting = {};
+  isBesideBroken = true;
+  start("/patients/912/account");
+  await screen.findByRole("button", { name: "What waits on forms couldn't be read: try again" }, { timeout: 8000 });
+  expect(screen.queryByText(/No known allergies/)).toBeNull();
+});
+
+test("who may not open the Chart is told that forms aren't shown, and nothing is asked", async () => {
+  rights = ["MedicalInfoViewed"];
+  Allergies = [entry("None", 6)];
+  waiting = { Allergies: 1, Problems: 0, Medications: 0, Forms: [form(31, "Made-up latex")] };
+  start("/patients/912/account");
+  await screen.findByText("No known allergies in the chart. Forms aren't shown to you");
+  expect(asked).not.toContain(read);
+});
+
+test("a server without the feature is asked for nothing more", async () => {
+  Allergies = [entry("None", 6)];
+  start("/patients/912/account");
+  await screen.findByText("No known allergies");
+  expect(asked).not.toContain(read);
 });

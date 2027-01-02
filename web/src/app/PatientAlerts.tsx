@@ -6,6 +6,8 @@ import { useLocation } from "@tanstack/react-router";
 import { Button } from "../ui/Button";
 import { alertsNotShown, othersNotShown, useMaySeeAlerts, useUrgentAlerts, waitsFor } from "./alertsShown";
 import { useApi } from "./data";
+import { FromForms, ToForm } from "./FromForms";
+import { type FormWaits, isAny, notInChart, toLookAt, useFormWaits, useHealthHistory } from "./healthWaiting";
 import { prefOf, useLists } from "./lists";
 import { noKnownAllergies, saysNoAllergies } from "./noAllergies";
 import styles from "./PatientAlerts.module.css";
@@ -19,9 +21,11 @@ export interface Alert {
   text: string;
   /** For its one line while the page is scrolled: each allergy by its name, or the second one would be out of sight. */
   short?: string;
+  /** It waits on a form: the way there stands beside it. */
+  isOnForm?: boolean;
 }
 
-type History = NonNullable<ReturnType<typeof useHistory>["data"]>["data"];
+type History = NonNullable<ReturnType<typeof useHealthHistory>["data"]>["data"];
 
 const activeOf = ({ Allergies }: Pick<History, "Allergies">) =>
   Allergies.filter(({ Allergy }) => Allergy.StatusIsActive !== false);
@@ -56,12 +60,13 @@ export function alertsOf({ Premed, MedUrgNote, Allergies }: History, noneNum = 0
   ];
 }
 
-const useHistory = (PatNum: number, isOn: boolean) =>
-  useApi(
-    "getChartHealthHistory",
-    { Path: { PatNum } },
-    { isOn, old: { types: ["patient.*", "patientnote.*", "allergy.*", "allergydef.*"], PatNum } },
-  );
+/** Allergies that wait on a form, after the alerts of the chart. What the chart has in another way is told only where no allergy stands. */
+function waitingAlerts({ of }: FormWaits, others: readonly Alert[]): readonly Alert[] {
+  const { missing, other } = of.Allergies;
+  if (missing.length > 0) return [{ name: notInChart, text: missing.join(", "), isOnForm: true }];
+  if (other.length === 0 || others.some(({ name }) => name === "Allergies")) return [];
+  return [{ name: toLookAt, text: other.join(", "), isOnForm: true }];
+}
 
 /** The alerts of a patient as their header has them, for where they stand elsewhere. */
 export function useAlerts(PatNum: number | null) {
@@ -70,7 +75,8 @@ export function useAlerts(PatNum: number | null) {
   const isRefused = maySee === false;
   const place = useLocation({ select: ({ pathname }) => placeAt(pathname)?.place.id });
   const urgent = useUrgentAlerts(PatNum, isRefused ? waitsFor(place) : null);
-  const { data, error, isPending, refetch } = useHistory(PatNum ?? 0, isAllowed && PatNum !== null);
+  const { data, error, isPending, refetch } = useHealthHistory(PatNum ?? 0, isAllowed && PatNum !== null);
+  const waits = useFormWaits(PatNum, isAllowed);
   // An answer that isn't one is none: "no alerts" is said by nobody who doesn't know it.
   const { lists } = useLists("Prefs");
   const numberOf = (pref: string) => Number(lists && prefOf(lists.Prefs, pref)) || 0;
@@ -78,16 +84,19 @@ export function useAlerts(PatNum: number | null) {
   const noProblem = numberOf("ProblemsIndicateNone");
   // No alert waits for the practice's preferences. Until they are there, an entry for none is known by its name alone.
   const read = data?.data?.Allergies ? data.data : null;
+  const own = read && alertsOf(read, noneNum);
   const isUnread = isAllowed && !read && (error !== null || !isPending);
   const isFailed = isUnread || (isRefused && urgent.isFailed);
   return {
     isAllowed,
     /** As the header has them; for who may not read the names what is urgent, in words. `null`: not read, or not yet. */
-    alerts: isRefused ? urgent.alerts : read && alertsOf(read, noneNum),
+    alerts: isRefused ? urgent.alerts : own && [...own, ...waitingAlerts(waits, own)],
     /** What is urgent, where an answer on the page has it, until the others are read or where that fails. */
     urgent: urgent.alerts ?? [],
     /** Somebody has entered that there are no known ones. */
-    hasNoAllergies: read !== null && isWithoutAllergies(read, noneNum),
+    hasNoAllergies: read !== null && isWithoutAllergies(read, noneNum) && !isAny(waits.of.Allergies),
+    /** What the patient has said on forms, and nobody has looked at yet. */
+    waits,
     /** By name. They are no alerts, and the header doesn't have them. */
     problems:
       read?.Problems.flatMap(({ Disease, DiseaseDef }) =>
@@ -99,14 +108,14 @@ export function useAlerts(PatNum: number | null) {
     hasUnshown: isRefused && urgent.alerts !== null,
     isFailed,
     /** Neither there nor failed: silence would be taken for a patient without any. */
-    isLooking: !isFailed && (isRefused ? urgent.alerts === null : !read),
+    isLooking: !isFailed && (isRefused ? urgent.alerts === null : !read || waits.is === "looking"),
     readAgain: () => (isRefused ? urgent.readAgain() : void refetch()),
   };
 }
 
 /** What stands beside the alerts, or in their place. */
 export function AlertsState({
-  of: { alerts, hasNoAllergies, hasUnshown, isFailed, isLooking, readAgain },
+  of: { alerts, hasNoAllergies, hasUnshown, isFailed, isLooking, readAgain, waits },
   className,
 }: {
   of: ReturnType<typeof useAlerts>;
@@ -120,7 +129,13 @@ export function AlertsState({
       </Button>
     );
   if (isLooking) return <span className={className}>Looking for alerts...</span>;
-  if (hasNoAllergies) return <span className={className}>{noKnownAllergies}</span>;
+  if (waits.is === "failed") return <FromForms of={waits} only="Allergies" />;
+  if (hasNoAllergies)
+    return (
+      <span className={className}>
+        {waits.is === "hidden" ? `${noKnownAllergies} in the chart. Forms aren't shown to you` : noKnownAllergies}
+      </span>
+    );
   if (!hasUnshown) return null;
   return (
     <span className={className} title={why}>
@@ -145,10 +160,15 @@ export function PatientAlerts({ PatNum, isSmall }: { PatNum: number; isSmall: bo
       data-place={place}
     >
       <div ref={box} className={styles.box}>
-        {alerts.map(({ name, text, short }) => (
+        {alerts.map(({ name, text, short, isOnForm }) => (
           <p key={name} data-alert="">
             {name && <span className={styles.quiet}>{name}</span>}
             <strong>{isFolded && short ? short : text}</strong>
+            {isOnForm && !isFolded && (
+              <span className={styles.way}>
+                <ToForm of={all.waits} />
+              </span>
+            )}
           </p>
         ))}
         <AlertsState of={all} className={styles.quiet} />

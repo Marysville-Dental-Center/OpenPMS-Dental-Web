@@ -64,6 +64,10 @@
   margin-right: 0.3125rem;
 }
 
+.box p > .way {
+  margin: 0 0 0 0.3125rem;
+}
+
 .quiet {
   color: var(--text-secondary);
   font-size: var(--text-small);
