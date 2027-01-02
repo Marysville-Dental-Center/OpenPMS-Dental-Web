@@ -174,12 +174,15 @@ test("who may not have the row either is told that they aren't shown, and not to
   expect(screen.queryByText(/couldn't be read/)).toBeNull();
 });
 
-test("Medical Info Viewed is enough for all of them, and then the row isn't asked for", async () => {
-  rights = ["MedicalInfoViewed"];
-  start();
-  await waitFor(() => expect(shown()).toHaveLength(3));
-  expect(reads()).toEqual([]);
-});
+test.each(["MedicalInfoViewed", "ChartModule"])(
+  "%s is enough for all of them, and then the row isn't asked for",
+  async (right) => {
+    rights = [right];
+    start();
+    await waitFor(() => expect(shown()).toHaveLength(3));
+    expect(reads()).toEqual([]);
+  },
+);
 
 test("so long that the page has no room: once it is scrolled each keeps its first line, and a press or its top shows them whole", async () => {
   const sizes = [

@@ -89,6 +89,8 @@ const settings: unknown[] = [];
 const byItself: { what: string; body: Record<string, unknown> }[] = [];
 const isByItself = (name: string) => /\/documents\/Adopt$|\/Prepare$|\/Thumbnail$|\/userodprefs\/Set$/.test(name);
 const answers = begin({ patients, change: () => {} });
+/** The urgent note of 912. */
+let urgentNote: string | undefined;
 
 /** Saves, and what only they need, as the made-up web server answers them. */
 async function saveAnswer(method: string, url: URL, text: string, sent: Headers): Promise<Response | undefined> {
@@ -161,7 +163,11 @@ async function serve(address: string, { method = "GET", body, headers: sent }: R
   }
   if (url.pathname === "/api/v1/patients/912")
     // The whole birth date is for the paper alone, and has to be asked for so.
-    return json(200, { ...patients[0], ...(url.searchParams.get("ForPrint") !== "true" && { Birthdate: null }) });
+    return json(200, {
+      ...patients[0],
+      ...(url.searchParams.get("ForPrint") !== "true" && { Birthdate: null }),
+      ...(urgentNote !== undefined && { Premed: true, MedUrgNote: urgentNote }),
+    });
   if (url.pathname === "/api/v1/tasks/Search") {
     taskSearch.asked = JSON.parse(String(body));
     return json(200, { Items: taskSearch.Items, HasMore: false });
@@ -208,6 +214,7 @@ beforeEach(() => {
   // As after a new sign-in.
   remember({ layers: AT_FIRST, hasLayers: false, folder: null });
   instead.clear();
+  urgentNote = undefined;
   fileKeys.length = 0;
   deleted.clear();
   permissions = [{ PermType: "ImageExport" }];
@@ -318,8 +325,14 @@ test("a held key reads only the image where it stops", async () => {
 });
 
 test("when another patient is selected, everything of the one before goes at once", async () => {
+  urgentNote = "Made-up alert of the one before";
   start("/patients/912/images?document=912001");
   await screen.findByRole("heading", { name: /^Bitewing right/ });
+  // All that the page reads for this one has been asked for: the picture, and for the header what is urgent.
+  await waitFor(() => expect(asked).toContain("GET /app/images/912001/Full"));
+  const header = () => screen.getByRole("region", { name: "Patient" }).textContent;
+  await waitFor(() => expect(header()).toContain(urgentNote));
+  asked.length = 0;
   let answer = () => {};
   instead.set("/api/v1/imagesmodules/913", new Promise((done) => (answer = done)));
   await selectElsewhere(913);
@@ -327,11 +340,15 @@ test("when another patient is selected, everything of the one before goes at onc
   expect(location.search).toBe("");
   expect(main().textContent).not.toMatch(/Bitewing|X-rays|between 3 and 4/);
   expect(main().querySelector("img, image, canvas")).toBeNull();
+  // An alert of somebody else would be believed.
+  expect(header()).not.toMatch(/alert of the one before|Premedicate|#912/);
   answer();
   await tree();
-  expect(asked.filter((one) => one.includes("912001")).length).toBe(
-    asked.filter((one) => one.includes("912")).length - 1,
-  );
+  await waitFor(() => expect(asked).toContain("GET /api/v1/imagesmodules/913"));
+  expect(header()).toContain("#913");
+  expect(header()).not.toMatch(/alert of the one before|Premedicate/);
+  // And nothing more is read of the one before.
+  expect(asked.filter((one) => one.includes("912") && !isByItself(one))).toEqual([]);
 });
 
 test("a colleague deletes the image that shows: it goes, and the page says so", async () => {
