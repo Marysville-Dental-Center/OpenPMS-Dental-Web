@@ -19,7 +19,8 @@ export function useStays(): RefObject<HTMLElement | null> {
     const observer = new ResizeObserver(() => {
       if (scroller.clientWidth === width) return;
       width = scroller.clientWidth;
-      const isRead = place < scroller.clientHeight / 2;
+      // At its top the page stays there: what stands above the notes then, the patient's alerts too, is seen whole.
+      const isRead = scroller.scrollTop > 0 && place < scroller.clientHeight / 2;
       if (isRead) scroller.scrollTop += placeNow() - place;
       else place = placeNow();
     });
