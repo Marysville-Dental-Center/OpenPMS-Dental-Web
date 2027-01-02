@@ -109,6 +109,18 @@ test("the names of allergies come for who may read them; an entry for none is no
   });
   for (const own of [{ AllergiesState: "None" }, { Allergies: [none] }])
     expect(alertOf(named(own), true)).toEqual({ mark: null, words: [], plain: ["No known allergies"] });
+  // What waits on a form comes by count, and "none" doesn't stand beside an allergy that waits.
+  const HealthWaiting = { Allergies: 1, Problems: 2, Medications: 0 };
+  expect(alertOf(named({ AllergiesState: "None", HealthWaiting }), true)).toEqual({
+    mark: "!",
+    words: ["From a form, to be looked at: 1 allergy, 2 problems"],
+    plain: [],
+  });
+  expect(alertOf(named({ AllergiesState: "None", HealthWaiting: { ...HealthWaiting, Allergies: 0 } }), true)).toEqual({
+    mark: "+",
+    words: ["From a form, to be looked at: 2 problems"],
+    plain: ["No known allergies"],
+  });
   // Nobody has asked, or nothing is active: that is not the same as none, and nothing is said.
   for (const AllergiesState of ["NotEntered", "NoneActive"])
     expect(alertOf(named({ AllergiesState }, { ...plain, HasMedicalAlert: false }), true)).toBeNull();

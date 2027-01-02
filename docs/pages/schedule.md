@@ -26,6 +26,8 @@ of this area have pages of their own: [one appointment](appointment.md), [find a
 
 **Alerts.** Whatever the view shows, a red **!** stands before the name of a patient with premedication, an urgent note or an allergy, and a **+** in an outline where only a problem is on file. The card on resting has the words first, the list of the day has them whole in its Note. Premedication and the urgent note stand in words for everybody who sees the book, as in the Windows app. The names of allergies and problems are for who may read them, as the health history has it (`ChartModule` or `MedicalInfoViewed`; `app/alertsShown.ts`, one rule for all these places and the patient's header): for them alone the book asks for the part `MedicalAlerts` of `getAppointmentPeriod`. Where the server has no names for somebody, a **+** says that an allergy or a problem is on file. Others see the mark and that other alerts aren't shown to them; where only an allergy or a problem is on file, "Medical alert" and that the alerts aren't shown. The panel reads them from `getChartHealthHistory` and has them as the patient's header does. What a view is set up to show stays as the practice set it up.
 
+**What waits on a form** comes by count: "From a form, to be looked at: 1 allergy, 2 problems". With an allergy among them it is an alert, and "No known allergies" doesn't stand beside it.
+
 **No known allergies** is what an entry says that stands for none: the practice's own (`AllergiesIndicateNone`), or one with such a name (`app/noAllergies.ts`, the same names as at a prescription). It stands in plain letters and is never a mark; an active allergy beside it wins. An empty list says nothing in the book, as nobody may have asked yet.
 
 ### The day or the week

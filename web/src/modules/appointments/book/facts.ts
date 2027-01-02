@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What stands on an appointment, in the words of the Windows app (AppointmentPeriodTables.cs, ControlApptPanel.DrawElement).
 import { alertsNotShown, type MaySeeAlerts, othersNotShown } from "../../../app/alertsShown";
+import { countWords, waitingIn } from "../../../app/healthWaiting";
 import { noKnownAllergies, saysNoAllergies } from "../../../app/noAllergies";
 import { nameOf } from "../../../app/patient";
 import { shortDate, timeText } from "../../../ui/dates";
@@ -207,9 +208,19 @@ export function alertOf(patient: Patient | undefined, maySee: MaySeeAlerts): Ale
   const problems = named.Problems.map(({ DiseaseName, IsUnknown }) =>
     IsUnknown ? "a problem whose name is gone" : DiseaseName,
   );
-  const words = [...urgent, ...(allergies.length > 0 ? [`Allergies: ${allergies.join(", ")}`] : [])];
-  const others = problems.length > 0 ? [`Problems: ${problems.join(", ")}`] : [];
-  const isNone = allergies.length === 0 && (named.AllergiesState === "None" || named.Allergies.length > 0);
+  const waiting = waitingIn(named);
+  const onForms = countWords(waiting);
+  const words = [
+    ...urgent,
+    ...(allergies.length > 0 ? [`Allergies: ${allergies.join(", ")}`] : []),
+    ...(waiting?.Allergies ? [onForms] : []),
+  ];
+  const others = [
+    ...(problems.length > 0 ? [`Problems: ${problems.join(", ")}`] : []),
+    ...(onForms && !waiting?.Allergies ? [onForms] : []),
+  ];
+  const isNone =
+    allergies.length === 0 && !waiting?.Allergies && (named.AllergiesState === "None" || named.Allergies.length > 0);
   const none = isNone ? [noKnownAllergies] : [];
   if (words.length > 0) return { mark: "!", words, plain: [...others, ...none] };
   if (others.length > 0) return { mark: "+", words: others, plain: none };
