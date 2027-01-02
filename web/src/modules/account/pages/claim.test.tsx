@@ -881,6 +881,8 @@ test("the label has the carrier of the claim's plan", async () => {
     BuiltIn: "LabelCarrier",
     CarrierNum: 1,
   });
+  // Until that is noted too: otherwise it is among what the next test sees.
+  await waitFor(() => expect(sent.map(({ name }) => name)).toContain("POST /audit/trail/Printing"));
 });
 
 test("Delete asks, and leads back to the account", async () => {
