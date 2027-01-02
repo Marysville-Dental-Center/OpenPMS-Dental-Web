@@ -1,0 +1,125 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* The two tables of a payment. Where there is little room each procedure has two lines: what it is, and below it the amounts, in the same places in
+   both tables. So no amount leaves the view, and nothing is scrolled sideways. */
+.narrow {
+  container-type: inline-size;
+  max-width: 44rem;
+}
+
+@container (max-width: 44rem) {
+  .lines table,
+  .lines thead,
+  .lines tbody,
+  .lines tfoot {
+    display: block;
+  }
+
+  .lines tr {
+    display: grid;
+    grid-template-columns: repeat(24, minmax(0, 1fr));
+    padding: var(--space-1) 0.875rem;
+    border-bottom: 1px solid var(--gridline);
+  }
+
+  .lines tfoot tr {
+    border-bottom: 0;
+    background: var(--surface-subtle);
+  }
+
+  .lines table tr > [data-at] {
+    min-width: 0;
+    padding: 0.25rem;
+    border-bottom: 0;
+    overflow-wrap: break-word;
+    hyphens: auto;
+    white-space: normal;
+  }
+
+  .lines table tr > [data-at]:empty {
+    display: none;
+  }
+
+  .lines table tr > [data-at="split"] {
+    grid-column: 1 / span 6;
+  }
+
+  .lines table tr > [data-at="date"] {
+    grid-column: 7 / span 18;
+  }
+
+  .lines table tr > [data-at="provider"] {
+    grid-column: 1 / span 4;
+  }
+
+  .lines table tr > [data-at="code"] {
+    grid-column: 5 / span 4;
+  }
+
+  .lines table tr > [data-at="tooth"] {
+    grid-column: 9 / span 3;
+  }
+
+  .lines table tr > [data-at="name"] {
+    grid-column: 12 / span 5;
+  }
+
+  /* The payer's table has neither a provider nor a tooth */
+  .lines table tr > [data-at="first"] {
+    grid-column: 1 / span 6;
+  }
+
+  .lines table tr > [data-at="long"] {
+    grid-column: 7 / span 10;
+  }
+
+  .lines table tr > [data-at="totals"] {
+    grid-column: 1 / span 16;
+  }
+
+  .lines table tr > [data-at="fee"] {
+    grid-column: 17 / span 4;
+  }
+
+  .lines table tr > [data-at="status"] {
+    grid-column: 21 / span 4;
+  }
+
+  .lines table tr > [data-at="deduct"] {
+    order: 1;
+    grid-column: 1 / span 6;
+  }
+
+  .lines table tr > [data-at="allowed"] {
+    order: 1;
+    grid-column: 7 / span 6;
+  }
+
+  .lines table tr > [data-at="insPay"] {
+    order: 1;
+    grid-column: 13 / span 6;
+  }
+
+  .lines table tr > [data-at="writeOff"] {
+    order: 1;
+    grid-column: 19 / span 6;
+  }
+
+  .lines table tr > [data-at="tracking"] {
+    order: 2;
+    grid-column: 1 / span 12;
+  }
+
+  .lines table tr > [data-at="remarks"] {
+    order: 2;
+    grid-column: 1 / -1;
+  }
+
+  .lines table tr > [data-at="tracking"] ~ [data-at="remarks"] {
+    grid-column: 13 / span 12;
+  }
+
+  .lines table tr > [data-at="below"] {
+    order: 2;
+    grid-column: 1 / -1;
+  }
+}

@@ -28,6 +28,7 @@ import { amountText, sumOf } from "./amounts";
 import { EraClaimDetails, Table } from "./EraClaimDetails";
 import * as entry from "./entry";
 import { codeText, type EraClaim, type EraProcedure } from "./era";
+import lines from "./Lines.module.css";
 
 export type Given = Record<string, string>;
 const longestRemark = 255;
@@ -348,13 +349,13 @@ function Breakdown({
       <Table
         label="What the payer wrote"
         heads={[
-          { text: "Procedure" },
-          { text: "Description" },
-          { text: "Fee Billed", isAmount: true },
-          { text: "Deduct", isAmount: true },
-          { text: "Allowed", isAmount: true },
-          { text: "Ins Pay", isAmount: true },
-          { text: "Reason, Remarks" },
+          { text: "Procedure", at: "first" },
+          { text: "Description", at: "long" },
+          { text: "Fee Billed", isAmount: true, at: "fee" },
+          { text: "Deduct", isAmount: true, at: "deduct" },
+          { text: "Allowed", isAmount: true, at: "allowed" },
+          { text: "Ins Pay", isAmount: true, at: "insPay" },
+          { text: "Reason, Remarks", at: "below" },
         ]}
         rows={claims.flatMap((claim) =>
           claim.Procedures.map((one) => ({
@@ -426,6 +427,8 @@ function EntryTable({
   const isEstimate = rows.some(entry.isPreauth);
   // Shown only where it says something: mostly all are of the claim's day, which stands above.
   const hasDates = rows.some((row) => entry.dayOf(row) && entry.dayOf(row) !== window.preview.DateService);
+  // More columns than a line has room for, at any width.
+  const isLong = hasDates || isSplitting || extras.length > 0;
   const before = (hasDates ? 1 : 0) + (isSplitting ? 1 : 0);
   const codeOf = ({ of }: entry.Row) => lists?.ProcedureCodes.find(({ CodeNum }) => CodeNum === of.CodeNum);
   const trackings = [
@@ -433,137 +436,174 @@ function EntryTable({
     ...words.defs("ClaimPaymentTracking").map(({ num, name }) => ({ value: num, text: name })),
   ];
   return (
-    <div className={tables.table}>
-      <table ref={table}>
-        <thead>
-          <tr>
-            {isSplitting && <th scope="col">Split</th>}
-            {hasDates && <th scope="col">Date</th>}
-            <th scope="col">Prov</th>
-            <th scope="col">Code</th>
-            <th scope="col">Tth</th>
-            <th scope="col">Description</th>
-            <th scope="col" className={tables.amount}>
-              Fee Billed
-            </th>
-            {entry.amountColumns.map((column) => (
-              <th key={column} scope="col" className={tables.amount}>
-                {column === "insPay" && isEstimate ? "Ins Est" : heads[column]}
-              </th>
-            ))}
-            <th scope="col">Status</th>
-            {extras.includes("tracking") && <th scope="col">Pay Tracking</th>}
-            {extras.includes("remarks") && <th scope="col">Remarks</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => {
-            const key = entry.keyOf(row);
-            const code = codeOf(row);
-            const name = entry.isTotal(row) ? "Total Payment" : (code?.Descript ?? "");
-            const about = code?.ProcCode ?? name;
-            const wrongAt = (column: entry.Fault["column"]) =>
-              fault?.key === key && fault.column === column ? fault.text : undefined;
-            return (
-              <tr
-                key={key}
-                className={entry.isMarked(row, window) ? tables.fresh : undefined}
-                onFocus={() => onFocus(key)}
-                onDoubleClick={(event) => {
-                  // In a field it marks the word.
-                  if (!(event.target as Element).closest("input, select, button")) onOpen(row);
-                }}
-              >
-                {isSplitting && (
-                  <td>
-                    <input
-                      type="checkbox"
-                      aria-label={`Split ${about}`}
-                      checked={row.split}
-                      onChange={(event) => onChange(key, { split: event.target.checked })}
-                    />
-                  </td>
-                )}
-                {hasDates && <td>{shortDate(entry.dayOf(row))}</td>}
-                <td>{words.provider(entry.providerOf(row))}</td>
-                <td>{code?.ProcCode}</td>
-                <td>{toothShown(row.of.ToothNum ?? "", words.numbering)}</td>
-                <td>
-                  <Button kind="link" onPress={() => onOpen(row)}>
-                    {name || "Procedure"}
-                  </Button>
-                </td>
-                <td className={tables.amount}>
-                  {row.more.FeeBilled === undefined
-                    ? amountText(row.of, "FeeBilled")
-                    : showMoney(toCents(entry.feeOf(row)))}
-                </td>
-                {entry.amountColumns.map((column) => (
-                  <td key={column} className={`${tables.amount} ${tables.field}`} data-column={column}>
-                    <TextField
-                      label={`${heads[column]}, ${about}`}
-                      labelHidden
-                      align="right"
-                      inputMode="decimal"
-                      value={row[column]}
-                      readOnly={column === "writeOff" && !isWriteOffOpen}
-                      fault={wrongAt(column) && "Not valid"}
-                      onChange={(value) => onChange(key, { [column]: value })}
-                      onKeyDown={upAndDown}
-                    />
-                  </td>
-                ))}
-                <td>
-                  {entry.statusText(row)}
-                  {(row.of.ClaimPaymentNum ?? 0) > 0 && ", on a payment"}
-                </td>
-                {extras.includes("tracking") && (
-                  <td className={tables.field}>
-                    <ChoiceField
-                      label={`Pay Tracking, ${about}`}
-                      labelHidden
-                      value={row.tracking}
-                      choices={trackings}
-                      none={words.def(row.tracking)}
-                      onChange={(tracking) => onChange(key, { tracking })}
-                    />
-                  </td>
-                )}
-                {extras.includes("remarks") && (
-                  <td className={tables.field}>
-                    <TextField
-                      label={`Remarks, ${about}`}
-                      labelHidden
-                      letters={20}
-                      value={row.remarks}
-                      fault={wrongAt("remarks")}
-                      onChange={(remarks) => onChange(key, { remarks })}
-                    />
-                  </td>
-                )}
-              </tr>
-            );
-          })}
-        </tbody>
-        <tfoot>
-          <tr>
-            <td colSpan={4 + before}>Totals</td>
-            <td className={tables.amount}>{showMoney(totals.fee)}</td>
-            {entry.amountColumns.map((column) => (
-              <td key={column} className={tables.amount}>
-                {showMoney(totals[column])}
-              </td>
-            ))}
-            <td colSpan={1 + extras.length}>
-              {unequal.length === 0 ? (
-                <Status kind="good">Equal</Status>
-              ) : (
-                <Status kind="attention">{`Not equal: ${unequal.map((name) => names[name]).join(", ")}`}</Status>
+    <div className={isLong ? lines.narrow : undefined}>
+      <div className={`${tables.table} ${lines.lines}`}>
+        <table ref={table}>
+          <thead>
+            <tr>
+              {isSplitting && (
+                <th scope="col" data-at="split">
+                  Split
+                </th>
               )}
-            </td>
-          </tr>
-        </tfoot>
-      </table>
+              {hasDates && (
+                <th scope="col" data-at="date">
+                  Date
+                </th>
+              )}
+              <th scope="col" data-at="provider">
+                Prov
+              </th>
+              <th scope="col" data-at="code">
+                Code
+              </th>
+              <th scope="col" data-at="tooth">
+                Tth
+              </th>
+              <th scope="col" data-at="name">
+                Description
+              </th>
+              <th scope="col" className={tables.amount} data-at="fee">
+                Fee Billed
+              </th>
+              {entry.amountColumns.map((column) => (
+                <th key={column} scope="col" className={tables.amount} data-at={column}>
+                  {column === "insPay" && isEstimate ? "Ins Est" : heads[column]}
+                </th>
+              ))}
+              <th scope="col" data-at="status">
+                Status
+              </th>
+              {extras.includes("tracking") && (
+                <th scope="col" data-at="tracking">
+                  Pay Tracking
+                </th>
+              )}
+              {extras.includes("remarks") && (
+                <th scope="col" data-at="remarks">
+                  Remarks
+                </th>
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => {
+              const key = entry.keyOf(row);
+              const code = codeOf(row);
+              const name = entry.isTotal(row) ? "Total Payment" : (code?.Descript ?? "");
+              const about = code?.ProcCode ?? name;
+              const wrongAt = (column: entry.Fault["column"]) =>
+                fault?.key === key && fault.column === column ? fault.text : undefined;
+              return (
+                <tr
+                  key={key}
+                  className={entry.isMarked(row, window) ? tables.fresh : undefined}
+                  onFocus={() => onFocus(key)}
+                  onDoubleClick={(event) => {
+                    // In a field it marks the word.
+                    if (!(event.target as Element).closest("input, select, button")) onOpen(row);
+                  }}
+                >
+                  {isSplitting && (
+                    <td data-at="split">
+                      <input
+                        type="checkbox"
+                        aria-label={`Split ${about}`}
+                        checked={row.split}
+                        onChange={(event) => onChange(key, { split: event.target.checked })}
+                      />
+                    </td>
+                  )}
+                  {hasDates && <td data-at="date">{shortDate(entry.dayOf(row))}</td>}
+                  <td data-at="provider">{words.provider(entry.providerOf(row))}</td>
+                  <td data-at="code">{code?.ProcCode}</td>
+                  <td data-at="tooth">{toothShown(row.of.ToothNum ?? "", words.numbering)}</td>
+                  <td data-at="name">
+                    <Button kind="link" onPress={() => onOpen(row)}>
+                      {name || "Procedure"}
+                    </Button>
+                  </td>
+                  <td className={tables.amount} data-at="fee">
+                    {row.more.FeeBilled === undefined
+                      ? amountText(row.of, "FeeBilled")
+                      : showMoney(toCents(entry.feeOf(row)))}
+                  </td>
+                  {entry.amountColumns.map((column) => (
+                    <td
+                      key={column}
+                      className={`${tables.amount} ${tables.field}`}
+                      data-at={column}
+                      data-column={column}
+                    >
+                      <TextField
+                        label={`${heads[column]}, ${about}`}
+                        labelHidden
+                        align="right"
+                        inputMode="decimal"
+                        value={row[column]}
+                        readOnly={column === "writeOff" && !isWriteOffOpen}
+                        fault={wrongAt(column) && "Not valid"}
+                        onChange={(value) => onChange(key, { [column]: value })}
+                        onKeyDown={upAndDown}
+                      />
+                    </td>
+                  ))}
+                  <td data-at="status">
+                    {entry.statusText(row)}
+                    {(row.of.ClaimPaymentNum ?? 0) > 0 && ", on a payment"}
+                  </td>
+                  {extras.includes("tracking") && (
+                    <td className={tables.field} data-at="tracking">
+                      <ChoiceField
+                        label={`Pay Tracking, ${about}`}
+                        labelHidden
+                        value={row.tracking}
+                        choices={trackings}
+                        none={words.def(row.tracking)}
+                        onChange={(tracking) => onChange(key, { tracking })}
+                      />
+                    </td>
+                  )}
+                  {extras.includes("remarks") && (
+                    <td className={tables.field} data-at="remarks">
+                      <TextField
+                        label={`Remarks, ${about}`}
+                        labelHidden
+                        letters={20}
+                        value={row.remarks}
+                        fault={wrongAt("remarks")}
+                        onChange={(remarks) => onChange(key, { remarks })}
+                      />
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colSpan={4 + before} data-at="totals">
+                Totals
+              </td>
+              <td className={tables.amount} data-at="fee">
+                {showMoney(totals.fee)}
+              </td>
+              {entry.amountColumns.map((column) => (
+                <td key={column} className={tables.amount} data-at={column}>
+                  {showMoney(totals[column])}
+                </td>
+              ))}
+              <td colSpan={1 + extras.length} data-at="below">
+                {unequal.length === 0 ? (
+                  <Status kind="good">Equal</Status>
+                ) : (
+                  <Status kind="attention">{`Not equal: ${unequal.map((name) => names[name]).join(", ")}`}</Status>
+                )}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
     </div>
   );
 }

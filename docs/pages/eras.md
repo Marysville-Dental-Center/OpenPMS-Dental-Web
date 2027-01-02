@@ -101,6 +101,8 @@ allowed, payment, write-off, status, payment attached, pay tracking with `ClaimE
 
 **Keys:** arrows move, Space marks, Enter takes the next step of a claim. In a payment, arrow up and down and Enter go to the same column of another row.
 
+**Little room** (a panel on a tablet, or with Split, the days, Pay Tracking or Remarks): each procedure of a payment has two lines, what it is and below it its amounts, so that Ins Pay and Writeoff never leave the view. The payer's own table above has them in the same places.
+
 **Tablet:** patient, state, paid. **Phone:** looking only.
 
 ## Walked on a real server

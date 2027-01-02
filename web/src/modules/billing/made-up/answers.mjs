@@ -70,6 +70,13 @@ const press = (words) => `(() => {
   found?.click();
   return Boolean(found);
 })()`;
+/** The menu of the row with these words. */
+const menuOf = (words) => `(() => {
+  const row = [...document.querySelectorAll("main [role=grid] [data-row]")]
+    .find((one) => one.textContent.includes(${JSON.stringify(words)}));
+  row?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 300, clientY: 300 }));
+  return Boolean(row);
+})()`;
 /** The menu of the first row. */
 const menu = `(() => {
   const row = document.querySelector("main [role=grid] [data-row]");
@@ -90,7 +97,20 @@ const fill = (label, words) => `(() => {
 })()`;
 /** These words stand somewhere on the page. */
 const says = (words) => `document.body.textContent.includes(${JSON.stringify(words)})`;
+/** Each amount of the payment stands in the panel without scrolling. */
+const inView = `(() => {
+  const panel = document.querySelector("[data-panel]").getBoundingClientRect();
+  return [...document.querySelectorAll("[data-panel] [data-column]")]
+    .every((one) => one.getBoundingClientRect().left >= panel.left && one.getBoundingClientRect().right <= panel.right);
+})()`;
+const eraPayment = [menuOf("Model, Carla"), press("Enter the payment"), says("EOB Totals"), inView];
 export const opened = [
+  { name: "ERA: the payment of a claim", address: "/insurance/eras?era=700", steps: eraPayment },
+  {
+    name: "ERA: a payment with its remarks",
+    address: "/insurance/eras?era=700",
+    steps: [...eraPayment, press("Columns"), press("Remarks"), press("Split Claim"), inView],
+  },
   {
     name: "Billing Defaults with a tag that has no end",
     address: "/billing/statements",

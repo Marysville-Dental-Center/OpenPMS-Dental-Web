@@ -9,6 +9,8 @@
 }
 
 .table {
+  /* What is only read out lies within it, and makes nothing around it wider */
+  position: relative;
   overflow-x: auto;
 }
 
@@ -19,7 +21,7 @@
 
 .table th,
 .table td {
-  padding: 0.375rem;
+  padding: 0.375rem 0.25rem;
   border-bottom: 1px solid var(--gridline);
   vertical-align: top;
 }
@@ -51,7 +53,7 @@
 }
 
 .table .field {
-  min-width: 5.25rem;
+  min-width: 4.5rem;
   padding-block: 2px;
   vertical-align: middle;
 }

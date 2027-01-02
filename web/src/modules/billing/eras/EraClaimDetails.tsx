@@ -7,6 +7,7 @@ import styles from "../Billing.module.css";
 import tables from "../Tables.module.css";
 import { amountText, sumOf } from "./amounts";
 import { claimCalculated, codeText, datesText, type EraClaim, type EraProcedure, nameText, procedureSums } from "./era";
+import lines from "./Lines.module.css";
 
 type Adjustment = EraClaim["Adjustments"][number];
 
@@ -19,20 +20,20 @@ export function Table({
 }: {
   /** For those who hear the page, and who scroll it sideways with the keys. */
   label: string;
-  /** Amounts stand at the right. */
-  heads: readonly { text: string; isAmount?: boolean }[];
+  /** Amounts stand at the right. `at`: where it stands when each row has two lines (Lines.module.css); given for each column or for none. */
+  heads: readonly { text: string; isAmount?: boolean; at?: string }[];
   rows: readonly { key: string | number; cells: readonly string[]; isMarked?: boolean }[];
   foot?: readonly string[];
 }) {
   const look = (at: number) => (heads[at]?.isAmount ? tables.amount : undefined);
   return (
     // biome-ignore lint/a11y/noNoninteractiveTabindex: where there is little room it is scrolled sideways with the keys
-    <section className={tables.table} aria-label={label} tabIndex={0}>
+    <section className={heads[0]?.at ? `${tables.table} ${lines.lines}` : tables.table} aria-label={label} tabIndex={0}>
       <table>
         <thead>
           <tr>
-            {heads.map(({ text }, at) => (
-              <th key={text} scope="col" className={look(at)}>
+            {heads.map(({ text, at: place }, at) => (
+              <th key={text} scope="col" className={look(at)} data-at={place}>
                 {text}
               </th>
             ))}
@@ -42,7 +43,7 @@ export function Table({
           {rows.map(({ key, cells, isMarked }) => (
             <tr key={key} className={isMarked ? tables.marked : undefined}>
               {cells.map((text, at) => (
-                <td key={heads[at]?.text} className={look(at)}>
+                <td key={heads[at]?.text} className={look(at)} data-at={heads[at]?.at}>
                   {text}
                 </td>
               ))}
@@ -53,7 +54,7 @@ export function Table({
           <tfoot>
             <tr>
               {foot.map((text, at) => (
-                <td key={heads[at]?.text} className={look(at)}>
+                <td key={heads[at]?.text} className={look(at)} data-at={heads[at]?.at}>
                   {text}
                 </td>
               ))}
