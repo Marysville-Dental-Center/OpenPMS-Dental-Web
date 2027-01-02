@@ -739,6 +739,12 @@ export function newEdit(PatNum, patients) {
     Covers: { PatNums: [PatNum] },
   };
 }
+/** What a visit has that is made without one of its own, as its length and its provider: today's first. The practice is closed on weekends: then that of the next day. */
+function anyVisit(patients) {
+  let day = now().day;
+  while (dayOf(day, patients).length === 0) day = plus(day, 1);
+  return dayOf(day, patients)[0];
+}
 const histories = new Set();
 /** Made once, when somebody looks: [days from today, status, code, note, place among the planned ones]. */
 function makeHistory(PatNum, patients) {
@@ -746,7 +752,7 @@ function makeHistory(PatNum, patients) {
   if (PatNum !== 912 || histories.has(PatNum)) return;
   histories.add(PatNum);
   const today = now().day;
-  const found = dayOf(today, patients)[0];
+  const found = anyVisit(patients);
   const all = [
     [-480, "Complete", 1, ""],
     [-300, "Complete", 2, "First visit of two"],
@@ -835,7 +841,7 @@ export function ofPatient(PatNum, patients) {
 export function saveWhole({ AptNum, Appointment, ProcNums }, patients, etag) {
   if (!AptNum) {
     const day = Appointment.AptDateTime?.slice(0, 10) ?? null;
-    const [like] = dayOf(now().day, patients);
+    const like = anyVisit(patients);
     const number = 9_500_000 + byNumber.size;
     const who = patients.find((one) => one.PatNum === Appointment.PatNum);
     const own = plannedFor(Appointment.PatNum).filter((one) => ProcNums.includes(one.ProcNum));
@@ -1284,7 +1290,7 @@ export function changeRecall(RecallNum, body, etag) {
 }
 /** On the pinboard: it has no day yet. */
 export function makeRecall(PatNum, patients) {
-  const found = dayOf(now().day, patients)[0];
+  const found = anyVisit(patients);
   const AptNum = 9_000_000 + byNumber.size;
   const one = {
     ...found,
