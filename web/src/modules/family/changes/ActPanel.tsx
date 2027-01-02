@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { Panel } from "../../../ui/Panel";
-import { Cancel } from "../insurance/FamilyPanel";
+import { Cancel, useLeave } from "../insurance/FamilyPanel";
 
 export const ActPanel = ({
   title,
@@ -25,7 +25,7 @@ export const ActPanel = ({
 }) => (
   <Panel
     title={title}
-    onClose={onClose}
+    onClose={useLeave(onClose)}
     isSaving={isBusy}
     message={fault && <Bar kind="danger">{fault}</Bar>}
     buttons={

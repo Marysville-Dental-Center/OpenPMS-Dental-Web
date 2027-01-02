@@ -560,6 +560,62 @@ test("a colleague has entered the subscriber ID meanwhile: theirs is named, and 
   await waitFor(() => expect(sent("POST /insplans/Save")).toHaveLength(1));
 });
 
+/** What was typed or chosen in the panel goes only after a question: with Escape, and with its X. */
+async function asksBeforeClosing(title: string) {
+  const question = { name: "Leave without saving?" };
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  fireEvent.click(within(await screen.findByRole("dialog", question)).getByRole("button", { name: "Stay" }));
+  const panel = screen.getByRole("complementary", { name: title });
+  fireEvent.click(within(panel).getByRole("button", { name: "Close" }));
+  const leave = await screen.findByRole("dialog", question);
+  expect(screen.getByRole("complementary", { name: title })).toBeTruthy();
+  fireEvent.click(within(leave).getByRole("button", { name: "Leave without saving" }));
+  await waitFor(() => expect(screen.queryByRole("complementary", { name: title })).toBeNull());
+}
+
+test("a move closes with a question once a family is chosen, and without one before", async () => {
+  await open();
+  await act("More for Ben Sample", /Move to another family/);
+  await screen.findByRole("combobox", { name: /^Family/ });
+  const title = screen.getByRole("complementary").querySelector("h2")?.textContent ?? "";
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+  await act("More for Ben Sample", /Move to another family/);
+  await chooseCarla("Family");
+  await asksBeforeClosing(title);
+  expect(sent("POST /patients/913/Move")).toEqual([]);
+});
+
+test("a family to add to the super family closes with a question once it is chosen", async () => {
+  more.Family = { Guarantor: 912, SuperFamily: 912, Members: familyOf().Family.Members };
+  await open();
+  fireEvent.click((await card("Super family")).getByRole("button", { name: "Add" }));
+  const title = (await screen.findByRole("complementary")).querySelector("h2")?.textContent ?? "";
+  await chooseCarla("Family to add");
+  await asksBeforeClosing(title);
+});
+
+test("a clone closes with a question once something else is chosen for it", async () => {
+  await open();
+  fireEvent.click((await card("Patient clones")).getByRole("button", { name: "Add" }));
+  const specialty = (await screen.findByLabelText("Specialty")) as HTMLSelectElement;
+  fireEvent.change(specialty, { target: { value: specialty.options[2]?.value } });
+  await asksBeforeClosing("Add a clone");
+  expect(sent("POST /patients/912/Clone")).toEqual([]);
+});
+
+test("Subscriber IDs that are typed close with a question, and the plan is taken back only after it", async () => {
+  await withOffer([440]);
+  fireEvent.click(buttonOfPanel("Add the plan"));
+  fireEvent.change(await screen.findByLabelText("Subscriber ID of Carla Model"), { target: { value: "SI-7" } });
+  const title = screen.getByRole("complementary").querySelector("h2")?.textContent ?? "";
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Stay" }));
+  expect(sent("POST /patplans/4400/CancelNew")).toEqual([]);
+  await asksBeforeClosing(title);
+  await waitFor(() => expect(sent("POST /patplans/4400/CancelNew")).toHaveLength(1));
+});
+
 test("a member whom a colleague has changed since isn't deleted unseen", async () => {
   await open();
   others["GET /patients/913"] = (say) => say(200, person(913, "Ben", { DateTStamp: "2027-01-01T10:00:00Z" }));

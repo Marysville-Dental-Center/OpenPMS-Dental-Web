@@ -156,6 +156,7 @@ test("the panel: the family's, a new one, the audit trail", async () => {
   fireEvent.click(await screen.findByRole("menuitem", { name: "Popups" }));
   await screen.findByText("No popups in this family");
   press("New popup");
+  await screen.findByLabelText("Text");
   press("Save");
   expect(screen.getByText("Please enter text first.")).toBeTruthy();
   fireEvent.change(screen.getByLabelText("Text"), { target: { value: "Bring the new insurance card." } });
@@ -193,6 +194,7 @@ test("changing and deleting one", async () => {
   expect(lines.find((one) => one.includes("Needs a ride home"))).toMatch(/last viewed \d+:\d\d [AP]M/);
   expect(lines.find((one) => one.includes("Afraid of the chair"))).not.toMatch(/last viewed/);
   press("Open the popup for Demo, Leo");
+  await screen.findByLabelText("Text");
   press("Delete");
   await waitFor(() => expect(last("PUT /api/v1/popups/{}")?.body).toEqual({ IsArchived: true }));
   await waitFor(() => expect(screen.queryByText(/Afraid of the chair/)).toBeNull());
@@ -200,6 +202,45 @@ test("changing and deleting one", async () => {
   await screen.findByText(/Afraid of the chair/);
   // The choice of the sorting has it as a column too.
   expect(screen.getByText("Deleted", { ignore: "option" })).toBeTruthy();
+});
+
+/** What was typed or chosen in the panel goes only after a question: with Escape, and with its X. */
+async function asksBeforeClosing(title: string) {
+  const question = { name: "Leave without saving?" };
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  fireEvent.click(within(await screen.findByRole("dialog", question)).getByRole("button", { name: "Stay" }));
+  const panel = screen.getByRole("complementary", { name: title });
+  fireEvent.click(within(panel).getByRole("button", { name: "Close" }));
+  const leave = await screen.findByRole("dialog", question);
+  expect(screen.getByRole("complementary", { name: title })).toBeTruthy();
+  fireEvent.click(within(leave).getByRole("button", { name: "Leave without saving" }));
+  await waitFor(() => expect(screen.queryByRole("complementary", { name: title })).toBeNull());
+}
+
+test("what is typed in a popup goes only after a question: for another popup, and when the panel closes", async () => {
+  openAt("/patients/912/chart", { has: ["PopupEdit"] });
+  await card(/Ines/);
+  press("Edit");
+  const text = await screen.findByLabelText("Text");
+  fireEvent.change(text, { target: { value: "Needs a ride home, always." } });
+  press("Open the popup for Demo, Leo");
+  const question = await screen.findByRole("dialog", { name: "Leave without saving?" });
+  fireEvent.click(within(question).getByRole("button", { name: "Stay" }));
+  expect(screen.getByLabelText("Text")).toHaveProperty("value", "Needs a ride home, always.");
+  await asksBeforeClosing("Popups");
+});
+
+test("a new popup with nothing typed closes without a question", async () => {
+  openAt("/patients/920/chart", { has: ["PopupEdit"] });
+  await screen.findByRole("heading", { level: 1 });
+  press("More for this patient");
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Popups" }));
+  await screen.findByText("No popups in this family");
+  press("New popup");
+  await screen.findByLabelText("Text");
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("complementary", { name: "Popups" })).toBeNull());
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
 
 test("sorted by a column, with what automations have said to the family", async () => {

@@ -6,7 +6,7 @@ import { useInPractice } from "../../app/clock";
 import { useApi } from "../../app/data";
 import { type Lists, prefOf, useLists } from "../../app/lists";
 import { useTell } from "../../app/notice";
-import { useUnsaved } from "../../app/panel";
+import { useSidePanel, useUnsaved } from "../../app/panel";
 import { nameOf } from "../../app/patient";
 import { troubleOf } from "../../app/problems";
 import { useRights } from "../../app/rights";
@@ -66,6 +66,9 @@ export function PopupsPanel({
   const [open, setOpen] = useState<number | null>(begins === undefined ? (edits ?? null) : fresh);
   /** For the first new one only. */
   const [begun, setBegun] = useState(begins);
+  const { mayLeave } = useSidePanel();
+  /** A form that is open may have something typed. */
+  const asking = (then: () => void) => () => void mayLeave().then((isFree) => isFree && then());
   const [sort, setSort] = useState<SortColumn | "">("");
   const [isDown, setDown] = useState(false);
   const said = useSaid(PatNum);
@@ -91,7 +94,7 @@ export function PopupsPanel({
   return (
     <Panel
       title="Popups"
-      onClose={onClose}
+      onClose={asking(onClose)}
       buttons={<CheckField label="Show Deleted" checked={withArchived} onChange={setWithArchived} />}
     >
       {trouble ? (
@@ -134,7 +137,7 @@ export function PopupsPanel({
                   ) : open === entry.row.PopupNum ? (
                     <Form row={entry.row} lists={lists} {...shared} />
                   ) : (
-                    <Line row={entry.row} lists={lists} onEdit={() => setOpen(entry.row?.PopupNum ?? null)} />
+                    <Line row={entry.row} lists={lists} onEdit={asking(() => setOpen(entry.row?.PopupNum ?? null))} />
                   )}
                 </li>
               ))}
@@ -144,7 +147,7 @@ export function PopupsPanel({
             <Form lists={lists} begins={begun} {...shared} />
           ) : (
             <div className={styles.line}>
-              <Button icon="add" onPress={() => setOpen(fresh)}>
+              <Button icon="add" onPress={asking(() => setOpen(fresh))}>
                 New popup
               </Button>
             </div>

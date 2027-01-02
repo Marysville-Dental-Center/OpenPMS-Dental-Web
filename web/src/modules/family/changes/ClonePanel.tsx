@@ -6,6 +6,7 @@ import { useApi } from "../../../app/data";
 import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { mayHaveGone } from "../../../app/open";
+import { useUnsaved } from "../../../app/panel";
 import { usePatient } from "../../../app/patient";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
@@ -100,6 +101,9 @@ function Form({ answer, lists, onScreen, onClose, specialties }: Given & { speci
   });
   const { select } = usePatient();
   const tell = useTell();
+  const [first] = useState({ PriProv, DefNum });
+  const isChosen = PriProv !== first.PriProv || DefNum !== first.DefNum || typed !== null;
+  useUnsaved(isChosen && !create.isSaving);
 
   const change = (what: () => void) => {
     setFault(null);

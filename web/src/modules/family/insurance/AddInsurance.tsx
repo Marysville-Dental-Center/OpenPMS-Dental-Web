@@ -109,7 +109,7 @@ function Form({ answer, onScreen, onClose }: Given) {
   const saveAsking = useSaveAsking();
   const tell = useTell();
 
-  const { goTo, isUnsaved } = useGoTo(chosen !== null);
+  const { goTo, isUnsaved } = useGoTo(chosen !== null || (!isSelf && Subscriber !== null));
 
   const change = (what: () => void) => {
     setFault(null);

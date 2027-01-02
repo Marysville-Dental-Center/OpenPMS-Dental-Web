@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What a patient has used of the benefits elsewhere, such as with another dentist: each entry with its date, changed where it stands.
-import { useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import type { Schemas } from "../../../api/types";
 import { useApi } from "../../../app/data";
 import { mayHaveGone } from "../../../app/open";
@@ -65,6 +65,15 @@ export function Adjustments({
   const read = useApi("getInsPlanEdit", { Path: { PlanNum }, Query: { PatPlanNum } }, { shown: { PatNums: [PatNum] } });
   /** The entry that is open; 0 is a new one. */
   const [open, setOpen] = useState<number | null>(null);
+  /** Something is typed in it, and goes when another one opens in its place. */
+  const isTyped = useRef(false);
+  const ask = useAsk();
+  const openOne = async (next: number) => {
+    const question = { title: "Leave without saving?", text: "What you changed isn't saved yet." };
+    if (next === open) return;
+    if (isTyped.current && !(await ask({ ...question, yes: "Leave without saving", no: "Stay" }))) return;
+    setOpen(next);
+  };
   const done = () => {
     setOpen(null);
     void read.refetch();
@@ -74,6 +83,7 @@ export function Adjustments({
       key={now?.ClaimProcNum ?? "new"}
       ids={{ PatNum, PlanNum, InsSubNum }}
       {...(now && { now })}
+      isTyped={isTyped}
       onDone={done}
       // It may be there: then it stands in the list, before somebody enters it once more.
       onDoubt={() => void read.refetch()}
@@ -85,7 +95,7 @@ export function Adjustments({
   );
   const rows = read.data?.data.Adjustments;
   const add = (
-    <Button kind="subtle" icon="add" onPress={() => setOpen(0)} {...off}>
+    <Button kind="subtle" icon="add" onPress={() => void openOne(0)} {...off}>
       Add
     </Button>
   );
@@ -117,7 +127,7 @@ export function Adjustments({
                   kind="subtle"
                   icon="edit"
                   iconOnly
-                  onPress={() => setOpen(one.ClaimProcNum)}
+                  onPress={() => void openOne(one.ClaimProcNum)}
                   {...off}
                 >{`Edit the adjustment of ${date(one.ProcDate) || "no date"}`}</Button>
               </li>
@@ -142,12 +152,15 @@ export function Adjustments({
 function Form({
   ids,
   now: given,
+  isTyped,
   onDone,
   onDoubt,
   newest,
   onCancel,
 }: {
   ids: { PatNum: number; PlanNum: number; InsSubNum: number };
+  /** For the list, which has the others to open. */
+  isTyped: RefObject<boolean>;
   now?: Adjustment;
   onDone: () => void;
   onDoubt: () => void;
@@ -169,6 +182,12 @@ function Form({
   const [isChanged, setChanged] = useState(false);
   const [fault, setFault] = useState<string | null>(null);
   useUnsaved(isChanged);
+  useEffect(() => {
+    isTyped.current = isChanged;
+    return () => {
+      isTyped.current = false;
+    };
+  }, [isTyped, isChanged]);
   const note = (name: string, text: string | null) => {
     setFault(null);
     setChanged(true);

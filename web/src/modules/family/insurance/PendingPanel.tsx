@@ -129,7 +129,6 @@ function Form(props: FormProps) {
   const form = useDraft(read, entryOf);
   const { now, draft: entry, setDraft: setEntry, isUnsaved } = form;
   const [fault, setFault] = useState<string | null>(null);
-  const { goTo, isUnsaved: asksToLeave } = useGoTo(isUnsaved);
   const change = (part: Partial<Entry>) => {
     setFault(null);
     setEntry((all) => ({ ...all, ...part }));
@@ -169,6 +168,8 @@ function Form(props: FormProps) {
   const family = useApi("getInsPlansToChoose", { Path: { PatNum }, Query: { ForForm: true } });
   const others = sameInsurance(now, family.data?.data.InsPendings ?? []);
   const [left, setLeft] = useState<ReadonlySet<number>>(new Set());
+  const isPicked = [pickedCarrier, pickedPlan, pickedOrder].some((one) => one !== null) || left.size > 0;
+  const { goTo, isUnsaved: asksToLeave } = useGoTo(isUnsaved || isPicked);
 
   const check = (text: string | undefined): boolean => {
     setFault(text ?? null);

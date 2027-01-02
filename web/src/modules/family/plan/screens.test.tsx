@@ -523,6 +523,8 @@ test("a plan that the payer calls ended: once it is dropped a popup is offered, 
   );
   await expectNoAxeFaults();
   expect(asked.filter((one) => one.name.startsWith("POST /popups"))).toEqual([]);
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  expect(await screen.findByRole("dialog", { name: "Leave without saving?" })).toBeTruthy();
 });
 
 test("No to the popup only leads back", async () => {

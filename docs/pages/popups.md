@@ -23,7 +23,7 @@ Read from the Windows app at 87620d5e0 (release 1.0.4).
 |---|---|
 | OK | It doesn't come again for 10 minutes in this window |
 | Disable for | 10 minutes, an hour, or up to a day, in this window. Nothing of it is stored: who loads the page again sees it again. For good: on all computers, for who wrote it or with `PopupEdit` |
-| New popup, Edit | Text, for whom, until when. A page may open the panel with a new one begun (`Text`), as after an ended plan was dropped; it is stored only with Save. A new one ends after the time that the practice has set (`PopupsDisableTimeSpan`). Another text keeps the old one in the audit trail |
+| New popup, Edit | Text, for whom, until when. A page may open the panel with a new one begun (`Text`), as after an ended plan was dropped; it is stored only with Save. What is typed goes only after a question: when the panel closes, and when another popup is opened in its place. A new one ends after the time that the practice has set (`PopupsDisableTimeSpan`). Another text keeps the old one in the audit trail |
 | Audit Trail | Every text that the popup had, each with who wrote it, the time of the change, the level and the end. The newest stands first; the window has the oldest first |
 | Delete | It can be seen with **Show Deleted**, so nobody is asked |
 | A task: Open, Done, Later | Done has **Undo**. Later only takes the card away |

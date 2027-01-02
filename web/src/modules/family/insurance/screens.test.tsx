@@ -799,6 +799,52 @@ test("pending insurance: only what was typed is sent, and one that a colleague h
   expect(sent("PUT /inspendings/5")[0]?.body).toEqual({ GroupName: "Example Group" });
 });
 
+/** What was typed or chosen in the panel goes only after a question: with Escape, and with its X. */
+async function asksBeforeClosing(title: string) {
+  const question = { name: "Leave without saving?" };
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  fireEvent.click(within(await screen.findByRole("dialog", question)).getByRole("button", { name: "Stay" }));
+  const panel = screen.getByRole("complementary", { name: title });
+  fireEvent.click(within(panel).getByRole("button", { name: "Close" }));
+  const leave = await screen.findByRole("dialog", question);
+  expect(screen.getByRole("complementary", { name: title })).toBeTruthy();
+  fireEvent.click(within(leave).getByRole("button", { name: "Leave without saving" }));
+  await waitFor(() => expect(screen.queryByRole("complementary", { name: title })).toBeNull());
+}
+
+test("a typed adjustment goes only after a question: for another one, and when the panel closes", async () => {
+  own = insured(item(1, "Sample PPO"));
+  open();
+  fireEvent.click(await within(await card("Insurance remaining")).findByRole("button", { name: "Details" }));
+  const title = (await screen.findByRole("complementary")).querySelector("h2")?.textContent ?? "";
+  await press(/^Edit the adjustment of/);
+  const used = await screen.findByLabelText("Deductible Used");
+  fireEvent.change(used, { target: { value: "60" } });
+  fireEvent.blur(used);
+  await press("Add");
+  const question = await screen.findByRole("dialog", { name: "Leave without saving?" });
+  fireEvent.click(within(question).getByRole("button", { name: "Stay" }));
+  expect(screen.getByRole("group", { name: "Edit adjustment" })).toBeTruthy();
+  await asksBeforeClosing(title);
+});
+
+test("a subscriber chosen for new insurance goes only after a question", async () => {
+  others["GET /patients/913/InsPlansToChoose"] = (say) => say(200, { InsSubs: [choice(8)] });
+  open();
+  await press("Add insurance");
+  const title = (await screen.findByRole("complementary")).querySelector("h2")?.textContent ?? "";
+  fireEvent.click(await screen.findByRole("radio", { name: "No" }));
+  await pick(/Ben Sample/);
+  await asksBeforeClosing(title);
+});
+
+test("what pending insurance shall become goes only after a question too", async () => {
+  await review();
+  const title = (await screen.findByRole("complementary")).querySelector("h2")?.textContent ?? "";
+  await pick(/New plan/);
+  await asksBeforeClosing(title);
+});
+
 test("an adjustment sends only what was typed", async () => {
   own = insured(item(1, "Sample PPO"));
   others["PUT /claimprocs/31"] = (say) => say(200, {});
