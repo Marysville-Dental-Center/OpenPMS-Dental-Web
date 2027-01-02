@@ -784,6 +784,53 @@ async fn a_server_that_only_reads_passes_no_save_on() {
     assert_eq!(usual["ReadingOnly"], json!(false));
 }
 
+/// The addresses of this server that aren't reads, out of its own source: one that is added later is among them by itself.
+fn own_addresses() -> Vec<(Method, String)> {
+    let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut all = Vec::new();
+    for file in std::fs::read_dir(source).expect("the source").map(|entry| entry.expect("a file").path()) {
+        if file.extension().is_none_or(|kind| kind != "rs") || file.ends_with("tests.rs") {
+            continue;
+        }
+        let text = std::fs::read_to_string(&file).expect("text");
+        for route in text.split(".route(").skip(1) {
+            let end = route.find(".route(").unwrap_or(route.len()).min(route.find(['\n', ';']).unwrap_or(route.len()));
+            let Some((address, answers)) = route[..end].strip_prefix('"').and_then(|rest| rest.split_once('"')) else { continue };
+            let address = address.split('/').map(|part| if part.starts_with('{') { "1" } else { part }).collect::<Vec<_>>().join("/");
+            for (word, method) in [("post(", Method::POST), ("put(", Method::PUT), ("delete(", Method::DELETE)] {
+                if answers.contains(word) && (address.starts_with("/app/") || address.starts_with("/helper/")) {
+                    all.push((method, address.clone()));
+                }
+            }
+        }
+    }
+    all
+}
+
+#[tokio::test]
+async fn a_server_that_only_reads_refuses_its_own_addresses_until_they_are_named() {
+    let trial = before_with(|app| app.reading_only = true).await;
+    let all = own_addresses();
+    for known in ["/app/scans/1/file", "/app/scanners/1/scan", "/app/hand", "/app/captures/1/Assign", "/app/signers/1", "/helper/images/1/1"] {
+        assert!(all.iter().any(|(_, address)| address == known), "{known} isn't found in the source");
+    }
+    let before = trial.requests().len();
+    let mut named = 0;
+    for (method, address) in all {
+        if crate::guard::is_answered_while_reading(&method, &address) {
+            named += 1;
+            continue;
+        }
+        assert_eq!(code(trial.ask(method.clone(), &address, |_| {}).await).await, is(403, "reading_only"), "{method} {address}");
+    }
+    assert_eq!(named, crate::guard::WHILE_READING.len(), "one is named that isn't there any more");
+    assert_eq!(code(trial.ask(Method::POST, "/app/one-of-tomorrow", |_| {}).await).await, is(403, "reading_only"));
+    assert_eq!(trial.requests().len(), before, "nothing was asked of the API");
+    // Who is signed in can go, and a read is a read.
+    assert_eq!(trial.ask(Method::GET, "/app/session", |_| {}).await.status(), StatusCode::OK);
+    assert_eq!(trial.ask(Method::POST, "/app/signout", |_| {}).await.status(), StatusCode::NO_CONTENT);
+}
+
 #[tokio::test]
 async fn whoever_looks_after_the_server_hears_whether_the_api_answers() {
     let trial = signed_in().await;

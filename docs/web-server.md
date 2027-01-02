@@ -190,7 +190,7 @@ passed on as they are. The web server's own:
 | 400, 405, 415, 422 | `bad_request` | The server can't read what the page sent: a fault of the page, or an open page that is older than the server |
 | 403 | `csrf_failed` | Loads `/app/session` once and tries again; then says so |
 | 404 | `operation_not_allowed` | A page that is newer than its web server, for a moment at each update; else a fault of ours. What a page asks by itself stays quiet then. For what somebody pressed it says that the server is being updated |
-| 403 | `reading_only` | The web server only reads, as its practice has set it. Nothing was saved |
+| 403 | `reading_only` | The web server only reads, as its practice has set it. Nothing was saved. Also for its own addresses, such as scanning |
 | 409 | `another_user` | This tab belongs to somebody who was signed in before. It covers itself |
 | 413 | `too_large` | More than 2 MB in a request that isn't a file, or 16 MB in `importLegacyReport`, whose text may have 15 MB. A file's limit is the practice's (`MaxFileBytes` of `getDocumentStore`), and the API says 422 `file_too_large` |
 | 503 | `send_again` | Nothing was saved. The page sends the same file once more, with the same key |
@@ -674,7 +674,7 @@ Everything is given in the environment. How a practice sets it up, with a packag
 | `OPENPMS_DIRECTORY_DOMAIN` | The domain's short name, as before the `\` in `EXAMPLE\anna` |
 | `OPENPMS_DIRECTORY_AUTHORITY` | File (PEM) of the authority that the directory's certificate comes from |
 | `OPENPMS_KERBEROS_REALM` | For the Windows account without typing: the domain as Kerberos writes it, `EXAMPLE.COM`. `KRB5_KTNAME` names the key table with the key of `HTTP/<first of OPENPMS_WEB_NAMES>`. Only in a program built with `--features kerberos` |
-| `OPENPMS_WEB_READING_ONLY` | `yes`: everything can be looked at and nothing is saved. Each operation that saves is refused here, with 403 `reading_only`, and the page says so at its top. `no` if nothing is said |
+| `OPENPMS_WEB_READING_ONLY` | `yes`: everything can be looked at, and nothing of the practice's data can be changed; what is printed still has its line in the audit trail. Each operation that saves is refused here, with 403 `reading_only`, and so is every address of this server that isn't a read, but for a list by name (`WHILE_READING` in `guard.rs`): signing in and out, drawing a paper, printing it. Nobody can scan or hand a browser over to a patient. The page says at its top that it only reads. `no` if nothing is said |
 | `OPENPMS_WEB_HAND_MINUTES` | How long a patient may have a browser that was handed over, 30 if nothing is said; 1 to 720 |
 | `OPENPMS_WEB_HAND_MORE_MINUTES`, `OPENPMS_WEB_HAND_MORE_TIMES` | How much more a patient gets when they ask for it, 15, and how often, 2; 0 to 720 and 0 to 10. 0 in either turns it off |
 | `OPENPMS_WEB_COPIES` | The folder for the copies of the schedule. Without it there are none. Which day it is there the web server knows by the practice's time zone and the system's list of them (package `tzdata`) |

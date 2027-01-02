@@ -79,7 +79,7 @@ struct App {
     /// Where a browser is in a patient's hands.
     hands: hand::Hands,
     copies: copies::Copies,
-    /// Nothing that saves is passed on.
+    /// Nothing that saves is passed on (`pass_on`), and of its own addresses only reads and those of `guard::WHILE_READING` are answered.
     reading_only: bool,
     health: health::Health,
 }

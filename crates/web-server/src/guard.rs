@@ -48,6 +48,30 @@ const FRAME: [(&str, &str); 5] = [
     ("cache-control", "no-store"),
 ];
 
+/// What is no read and is answered all the same while this server only reads (`OPENPMS_WEB_READING_ONLY`), each with the reason: none of it changes the
+/// practice's data. All else of its own is refused, so an address that is added later is too, until somebody names it here. `{}` is one part of an address.
+pub const WHILE_READING: [(&str, &str); 9] = [
+    ("/app/signin", "who asks"),
+    ("/app/signin/trial", "who asks, at the API's trial server"),
+    ("/app/signout", "the session ends"),
+    ("/app/active", "somebody is still there"),
+    ("/app/papers/Chart", "draws what is stored; a paper doesn't leave without its line in the audit trail"),
+    ("/app/papers/SheetDefs", "draws what the page sends"),
+    ("/app/papers/Sheets", "draws what the page sends"),
+    ("/app/printers/{}/jobs", "prints; a paper doesn't leave without its line in the audit trail"),
+    ("/app/schedule-copy/{}/printed", "a paper doesn't leave without its line in the audit trail"),
+];
+
+/// What the API is asked for is looked at where it is passed on (`pass_on`), by its operation.
+pub fn is_answered_while_reading(method: &Method, path: &str) -> bool {
+    let is_it =
+        |named: &str| named.split('/').count() == path.split('/').count() && named.split('/').zip(path.split('/')).all(|(a, b)| a == "{}" || a == b);
+    method == Method::GET
+        || method == Method::HEAD
+        || path.starts_with("/api/")
+        || method == Method::POST && WHILE_READING.iter().any(|(named, _)| is_it(named))
+}
+
 /// What the log says of a request, set by whoever answers it.
 #[derive(Clone)]
 pub struct Done {
@@ -70,10 +94,12 @@ pub async fn around(State(app): State<Arc<App>>, mut request: Request, next: Nex
     }
     // Behind a foreign name that leads to this address, a foreign page would count as our own.
     let known = text(request.headers(), "host").is_some_and(|host| app.names.iter().any(|name| name.eq_ignore_ascii_case(host)));
-    let mut answer = if known || path == "/healthz" || path == health::WITH_API {
-        next.run(request).await
-    } else {
+    let mut answer = if !(known || path == "/healthz" || path == health::WITH_API) {
         Refusal::new(StatusCode::MISDIRECTED_REQUEST, "unknown_name", "This server isn't known by that name.").into_response()
+    } else if app.reading_only && !is_answered_while_reading(&method, &path) {
+        Refusal::reading_only().into_response()
+    } else {
+        next.run(request).await
     };
     let done = answer.extensions_mut().remove::<Done>();
     // What can't be read is refused before anybody here sees it, with a line of plain text. The page reads one form only.
