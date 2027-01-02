@@ -14,7 +14,7 @@ export const opened = [
       press("Scan"),
       press("Start", `(document.querySelector("[data-panel]") ?? document.body)`),
       `document.querySelectorAll("[data-panel] li img").length === 3`,
-      `/^File 3 pages/.test(document.querySelector("[data-foot] button")?.textContent)`,
+      `/^File 3 pages/.test(document.querySelector("[data-panel] [data-foot] button")?.textContent)`,
     ],
   },
 ];
