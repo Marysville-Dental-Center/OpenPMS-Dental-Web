@@ -93,7 +93,7 @@ function Editor({
   const [fault, setFault] = useState<string | null>(null);
   const [, setAddress] = useAddress();
   const { save, isSaving } = useSave("saveHL7Def", { record: "the definition" });
-  const { lists } = useLists("Defs");
+  const { lists } = useLists("Defs", "Programs");
   const ask = useAsk();
   const tell = useTell();
   const isChanged = JSON.stringify(draft) !== JSON.stringify(start);
@@ -155,6 +155,10 @@ function Editor({
     setStart(next);
     setDraft(next);
   };
+  const takesOver =
+    draft.IsEnabled &&
+    !whole.IsEnabled &&
+    lists?.Programs.some(({ ProgName, Enabled }) => Enabled && ProgName === "eClinicalWorks");
   const nothing: Blocked =
     isInternal && !whole.IsEnabled && !draft.IsEnabled
       ? { why: "A built-in definition is stored only while it is on." }
@@ -230,6 +234,11 @@ function Editor({
           why={isReadOnly ? "You may look at it only." : undefined}
           onChange={turn}
         />
+        {takesOver && (
+          <Bar kind="warning">
+            The eClinicalWorks program link is enabled. This definition will now control the HL7 messages.
+          </Bar>
+        )}
         <Fields>
           {text("Description", "Description")}
           <TextField

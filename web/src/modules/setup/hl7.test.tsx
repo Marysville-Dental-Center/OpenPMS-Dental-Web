@@ -201,6 +201,13 @@ test("a built-in one is stored by turning it on, and its messages are fixed", as
   await waitFor(() => expect(lists.HL7Defs?.filter((one) => one.IsInternal)).toHaveLength(0));
 });
 
+test("a definition that is turned on says that it takes the place of eClinicalWorks' own messages", async () => {
+  const Programs = [{ ProgramNum: 1, ProgName: "eClinicalWorks", ProgDesc: "eClinicalWorks", Enabled: true }];
+  openAt("/setup/hl7?BuiltIn=MedLabv2_3", { features, lists: { Programs } });
+  fireEvent.click(await screen.findByRole("switch", { name: /^Enabled/ }));
+  expect(await screen.findByText(/This definition will now control the HL7 messages/)).toBeTruthy();
+});
+
 test("what a colleague has saved since is never written over", async () => {
   const { theySave, asked } = openAt("/setup/hl7?Definition=9901", { features });
   expect(await screen.findByText(/The server exchanges the messages/)).toBeTruthy();
