@@ -113,7 +113,7 @@ jobs:
         run: |
           cp "$BUNDLE" "out/$PACKAGE.sigstore.json"
           guide="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/packaging/INSTALL.md"
-          title="$GITHUB_REF_NAME" beta=() notes="[How to install it]($guide)."
+          title="$GITHUB_REF_NAME" beta=() notes="[How to check and install it]($guide#1-install). Check the package before you install it: it is signed by this project's run on GitHub."
           # Every version before 1.0 is a beta.
           if [[ "$GITHUB_REF_NAME" == v0.* ]]; then
             title="$GITHUB_REF_NAME (beta)" beta=(--prerelease)

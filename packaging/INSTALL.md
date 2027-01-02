@@ -20,7 +20,22 @@ It keeps no data of patients, and has no database. So there is nothing to back u
 ## 1. Install
 
 **The package:** take the newest beta from the [releases](https://github.com/Marysville-Dental-Center/OpenPMS-Dental-Web/releases). Is there none yet, or would you rather build it yourself?
-[Building the package](#building-the-package). On the server, in the folder with the package:
+[Building the package](#building-the-package).
+
+**Check a package from the releases first:** that GitHub built it from this project. Put the package and its `.sigstore.json` file into one folder on the server, and there,
+with the version's number in all three places:
+
+```
+sudo apt install cosign
+cosign verify-blob-attestation --new-bundle-format --bundle openpms-web_<version>_amd64.deb.sigstore.json --type slsaprovenance1 \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity https://github.com/Marysville-Dental-Center/OpenPMS-Dental-Web/.github/workflows/release.yml@refs/tags/v<version> \
+  openpms-web_<version>_amd64.deb
+```
+
+It has to end with `Verified OK`. Otherwise don't install it. Ubuntu 24.04 has no package of cosign: take it from [its own project](https://github.com/sigstore/cosign/releases).
+
+Then, in the same folder:
 
 ```
 sudo apt install ./openpms-web_<version>_amd64.deb
