@@ -124,19 +124,29 @@ export function optionFault({ from, to, start, stop }: Option): string | null {
 
 const daysIn = (text: string): number | null => (/^\d{1,4}$/.test(text.trim()) ? Number(text) : null);
 
-export function faultsOf(mine: Draft, today: Day): Faults<Draft> {
+/**
+ * `stored`: as the release is that these fields change. The server takes an empty day and an empty list of operatories for a new one alone, where it finds its
+ * own; of one that is there the old ones would stay, so the page doesn't say "saved".
+ */
+export function faultsOf(mine: Draft, today: Day, stored?: Draft): Faults<Draft> {
   const { choice, options, earliest, latest, after, least, most } = mine;
   if (choice === "None") return {};
   const isForPatient = choice !== "Staff";
   const at = options.findIndex((one) => optionFault(one) !== null);
   const wrong = options[at];
   return {
+    ...(isForPatient && { earliest: stored?.earliest && !earliest ? "Enter a date." : null }),
+    ...(choice === "Patient" && {
+      operatories: stored?.operatories.length && mine.operatories.length === 0 ? "Choose an operatory." : null,
+    }),
     latest:
-      latest && latest < today
-        ? "The latest date has passed."
-        : isForPatient && latest && earliest && latest < earliest
-          ? "The latest date is before the earliest date."
-          : null,
+      stored?.latest && !latest
+        ? "Enter a date."
+        : latest && latest < today
+          ? "The latest date has passed."
+          : isForPatient && latest && earliest && latest < earliest
+            ? "The latest date is before the earliest date."
+            : null,
     ...(isForPatient &&
       after && {
         least: daysIn(least) === null ? "Enter a number of days." : null,
@@ -212,7 +222,7 @@ export function updatedBy(mine: Draft, before: Draft): Schemas["SchedulingReleas
     ...(isStaff && isOther("urgency", "parts", "needsAssistant", "withRecall") && { Preferences: wishesOf(mine) }),
     ...(!isStaff && {
       ...(isOther("choice") && { AnyTime: mine.choice === "AnyTime" }),
-      // An empty list would be refused: the release keeps the operatories that it has.
+      // An empty list would be refused, and doesn't come so far (`faultsOf`).
       ...(mine.choice === "Patient" &&
         mine.operatories.length > 0 &&
         isOther("operatories") && { OperatoryNums: [...mine.operatories] }),

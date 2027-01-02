@@ -133,14 +133,17 @@ function Form({
   const mark = useSave("setAppointmentsPriority");
   /** The release that the fields came from. After it was withdrawn there is none, also when the next step failed. */
   const begun = useRef(release && isOpen(release) ? release : undefined);
+  /** The release that is there is changed: from the patient to staff, or back, another one takes its place. */
+  const isSameOne = (from: Release | undefined, { choice }: Draft): boolean =>
+    from !== undefined && choice !== "None" && (from.Mode === "StaffSchedule") === (choice === "Staff");
   const form = useForm<Draft>({
     stored: { fields: draftOf(release, asap), etag: release ? etag : "none" },
     isNew: false,
-    check: (mine) => faultsOf(mine, today),
+    check: (mine, before) => faultsOf(mine, today, isSameOne(begun.current, mine) ? before : undefined),
     send: async (mine, _, version) => {
       const from = begun.current;
       const isToStaff = mine.choice === "Staff";
-      if (from && (from.Mode === "StaffSchedule") === isToStaff && mine.choice !== "None") {
+      if (from && isSameOne(from, mine)) {
         const Body = updatedBy(mine, form.before);
         // Nothing but whether the patient hears of it: of nothing there is nothing to hear.
         if (!Body) return { ok: true, data: from, etag: version ?? null };
@@ -243,7 +246,8 @@ function Form({
           />
           <PickManyField
             label="Operatories"
-            hint={mine.operatories.length === 0 ? "None chosen: the provider's own" : undefined}
+            hint={mine.operatories.length === 0 && !faults.operatories ? "None chosen: the provider's own" : undefined}
+            fault={faults.operatories}
             values={new Set(mine.operatories)}
             things="operatories"
             choices={(lists?.Operatories ?? []).map((one) => ({

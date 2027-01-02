@@ -123,3 +123,23 @@ test("how it stands, in words", () => {
   expect(previewText({ Count: 1, WaitingFor: [] })).toBe("1 open time in the next 3 weeks.");
   expect(previewText({ Count: 0, WaitingFor: ["Signature"] })).toContain("once the treatment plan is signed");
 });
+
+test("of a release that is there no day is left empty, nor the operatories, as the old ones would stay", () => {
+  const before = draftOf(release(), false);
+  const empty = { ...before, earliest: null, latest: null, operatories: [] };
+  expect(faultsOf(empty, today, before)).toMatchObject({
+    earliest: "Enter a date.",
+    latest: "Enter a date.",
+    operatories: "Choose an operatory.",
+  });
+  expect(Object.values(faultsOf(before, today, before)).filter(Boolean)).toEqual([]);
+  // At any time it is in no operatory of its own, and staff have no first day.
+  expect(faultsOf({ ...empty, choice: "AnyTime" }, today, before).operatories).toBeUndefined();
+  const ofStaff = faultsOf({ ...empty, choice: "Staff" }, today, before);
+  expect([ofStaff.earliest, ofStaff.operatories, ofStaff.latest]).toEqual([undefined, undefined, "Enter a date."]);
+  // For a new one the server finds its own.
+  expect(Object.values(faultsOf(empty, today)).filter(Boolean)).toEqual([]);
+  // One that had none from the beginning may stay so.
+  const none = { ...before, operatories: [] };
+  expect(faultsOf(none, today, none).operatories).toBeNull();
+});

@@ -100,3 +100,22 @@ test("one that the patient books is taken back in one save, and handed to staff 
   expect(practice.saves("/scheduling/releases")).toHaveLength(0);
   await settle();
 });
+
+test("a release that loses its last day or all its operatories isn't said to be saved", async () => {
+  withRelease([{ ...stored, PlannedAptNum: AptNum }]);
+  const card = await open();
+  await card.findByText("Online until 03/30/2099");
+  fireEvent.click(card.getByRole("button", { name: "Change" }));
+  const field = await screen.findByLabelText("How it gets its date");
+  const here = within(field.closest("[data-panel]") as HTMLElement);
+  fireEvent.change(here.getByLabelText("Latest"), { target: { value: "" } });
+  fireEvent.blur(here.getByLabelText("Latest"));
+  fireEvent.click(here.getByLabelText("Operatories"));
+  fireEvent.click(await screen.findByRole("button", { name: "None" }));
+  fireEvent.click(here.getByRole("button", { name: /^Save/ }));
+  await here.findByText("Enter a date.");
+  await here.findByText("Choose an operatory.");
+  expect(screen.queryByText(/the release is saved/)).toBeNull();
+  expect(practice.asked.filter(({ name }) => /^(PUT|POST).*releases\/71/.test(name))).toHaveLength(0);
+  await settle();
+});
