@@ -5,12 +5,15 @@ import { ApiError, ask } from "../../../api/client";
 import { beginSeries, readBeside, type SeriesOf } from "../../../api/helper";
 import { troubleOf } from "../../../app/problems";
 import { useSave } from "../../../app/saving";
+import { imageAt, seen } from "../changes/mounts";
 import { refusalOf } from "./refusals";
 import { emptyOf } from "./slots";
+import type { Retake } from "./useWanted";
 
 export type Into =
   | { is: "layout"; number: number; category: number | null }
-  | { is: "mount"; number: number }
+  /** `retake`: only that slot, and the image in it goes beside the mount first. */
+  | { is: "mount"; number: number; retake?: Retake }
   | { is: "single"; category: number };
 
 export interface Begun {
@@ -20,6 +23,7 @@ export interface Begun {
 
 export function useStart(patNum: number, onBegun: (begun: Begun) => void) {
   const { save } = useSave("createMountFromDef");
+  const { save: saveRetake } = useSave("retakeMountImage");
   /** The same mount for the same layout until a series has begun with it: a second press after a refusal makes no second one. */
   const keys = useRef(new Map<number, string>());
   const isUnderWay = useRef(false);
@@ -44,6 +48,18 @@ export function useStart(patNum: number, onBegun: (begun: Begun) => void) {
       );
     }
     return made.data.MountNum ?? 0;
+  };
+
+  /** Never the other way around, or an image could come for a slot that isn't free (CaptureSessionController.Retake.cs, RetakeAtStart). */
+  const free = async (MountNum: number, { image, order }: Retake) => {
+    if (!image) throw new Stop(`Slot ${order} has an image again. Look at the mount first.`);
+    const moved = await saveRetake(
+      { Path: { MountNum }, Body: { Document: seen(image), Session: "Xray" } },
+      { screens: [{ name: "getMountView", inputs: { Path: { MountNum } } }] },
+    );
+    if (moved.ok) return;
+    const { title, text } = troubleOf(moved.error);
+    throw new Stop(`The image of slot ${order} wasn't moved, and no series has begun. ${title}. ${text}`.trim());
   };
 
   const once = async (run: () => Promise<void>) => {
@@ -73,7 +89,9 @@ export function useStart(patNum: number, onBegun: (begun: Begun) => void) {
         MountNum = into.is === "mount" ? into.number : await make(into.number, into.category);
         const view = (await ask("getMountView", { Path: { MountNum } })).data;
         if (view.Mount.PatNum !== patNum) throw new Stop("This mount belongs to another patient now. Choose another.");
-        const Next = emptyOf(view);
+        const retake = into.is === "mount" ? into.retake : undefined;
+        if (retake && imageAt(view, retake.slot)) await free(MountNum, retake);
+        const Next = retake ? [retake.slot] : emptyOf(view);
         if (Next.length === 0) throw new Stop("This mount is full by now. Choose another.");
         target = { MountNum, Next };
       }

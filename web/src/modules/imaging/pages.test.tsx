@@ -1530,6 +1530,15 @@ test("a move that nobody knows of is asked about and never sent again by itself,
   expect(words(1)).toContain("Full mouth 1,");
 });
 
+test("Retake X-ray goes to X-ray Capture for that slot, and nothing has moved yet", async () => {
+  permissions = mayAll;
+  await openMount();
+  await choose(slot(3), /^Retake X-ray/);
+  await waitFor(() => expect(location.pathname).toBe("/patients/912/capture"));
+  expect(location.search).toMatch(/^\?mount=912&slot=\d+$/);
+  expect(saves).toEqual([]);
+});
+
 test("without the right nothing moves, and it is said what is needed", async () => {
   permissions = [];
   await openMount();

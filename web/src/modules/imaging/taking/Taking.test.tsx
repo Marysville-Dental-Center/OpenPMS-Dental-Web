@@ -178,6 +178,11 @@ async function serve(address: string, { method = "GET", body }: RequestInit = {}
   const other = views[path];
   if (other) return json(200, other());
   if (name === "POST /mounts/FromDef") return json(200, { MountNum: 7, PatNum: given.PatNum });
+  if (name === "POST /mounts/7/Retake") {
+    filled = new Map([...filled].filter(([, one]) => one !== given.Document.DocNum));
+    out.push(given.Document.DocNum);
+    return json(200, { MountNum: 7, Documents: [{ DocNum: given.Document.DocNum }] });
+  }
   if (name === "POST /mounts/7/Place") {
     const { Gesture, Document, MountItemNum } = given;
     if (Gesture === "Unmount") {
@@ -370,6 +375,37 @@ test("the mount of the address is chosen and stands first, also an old one, and 
     MountNum: 6,
     Next: Slots.slice(1).map((one) => one.MountItemNum),
   });
+});
+
+test("a slot is taken again from Imaging: Start moves its image first and takes only that one", async () => {
+  filled = new Map(Slots.map(({ MountItemNum }) => [MountItemNum, MountItemNum + 4300]));
+  open(912, "?mount=7&slot=703");
+  const row = await screen.findByRole("radio", { name: /Bitewings, 9.*9 of 9.*Retake: slot 3/ });
+  expect(chosenOnes()).toEqual([row]);
+  await screen.findByText(/^Retake of slot 3: Start puts its image beside the mount and takes only this slot again\./);
+  await choose(/Sensor in Room 2/);
+  await expectNoAxeFaults();
+  // It can't be moved: then nothing is begun.
+  instead = [["POST /mounts/7/Retake", no(412, "precondition_failed")]];
+  await press(START);
+  await screen.findByText(/^The image of slot 3 wasn't moved, and no series has begun\./);
+  expect(sent("/app/helper/series")).toHaveLength(0);
+  // Moved, and then the helper refuses: the next Start moves nothing more.
+  instead = [["POST /app/helper/series", no(409, "helper_busy")]];
+  await press(START);
+  await screen.findByText(/^Retake of slot 3: its image lies beside the mount\. Start takes only this slot\./);
+  await press(START);
+  await stream();
+  expect(sent("/Retake")).toHaveLength(2);
+  expect(sent("/app/helper/series").at(-1)?.body).toMatchObject({ MountNum: 7, Next: [703] });
+});
+
+test("another mount is chosen in place of the retake: its empty slots are taken, and no image is moved", async () => {
+  filled = new Map(Slots.map(({ MountItemNum }) => [MountItemNum, MountItemNum + 4300]));
+  open(912, "?mount=7&slot=703");
+  await screen.findByText(/^Retake of slot 3/);
+  await choose(/Bitewings, 4/);
+  expect(screen.queryByText(/^Retake of slot 3/)).toBeNull();
 });
 
 test("somebody chooses another one than that of the address: it stays so, and each stands there once", async () => {
@@ -636,8 +672,8 @@ test("a retake: the image goes out of its slot first, then the slot is ordered; 
   await press("Retake");
   await waitFor(() => expect(sent("/target")).toHaveLength(1));
   const names = sent("").map(({ name }) => name);
-  expect(names.indexOf("POST /mounts/7/Place")).toBeLessThan(names.indexOf("POST /app/helper/series/one/target"));
-  expect(sent("/Place")[0]?.body).toEqual({ Gesture: "Unmount", Document: { DocNum: 5002, ETag: '"5002-702"' } });
+  expect(names.indexOf("POST /mounts/7/Retake")).toBeLessThan(names.indexOf("POST /app/helper/series/one/target"));
+  expect(sent("/Retake")[0]?.body).toEqual({ Session: "Xray", Document: { DocNum: 5002, ETag: '"5002-702"' } });
   expect(sent("/target")[0]?.body?.Next).toEqual([708, 709, 702]);
   now.say(ready(false, { Next: [slot(8), slot(9), slot(2)] }));
   await screen.findByText("Retake: 2");
@@ -646,20 +682,20 @@ test("a retake: the image goes out of its slot first, then the slot is ordered; 
   await waitFor(() => expect(sent("/target")).toHaveLength(2));
   expect(sent("/target")[1]?.body?.Next).toEqual([708, 709]);
   // Not before the helper has said that the slot isn't taken.
-  expect(sent("/Place")).toHaveLength(1);
+  expect(sent("/Place")).toHaveLength(0);
   now.say(ready());
-  await waitFor(() => expect(sent("/Place")).toHaveLength(2));
-  expect(sent("/Place")[1]?.body).toMatchObject({ Gesture: "Remount", MountItemNum: 702 });
+  await waitFor(() => expect(sent("/Place")).toHaveLength(1));
+  expect(sent("/Place")[0]?.body).toMatchObject({ Gesture: "Remount", MountItemNum: 702 });
   await waitFor(() => expect(place(2).getAttribute("aria-label")).toBe("Slot 2, taken"));
 });
 
 test("the image can't be taken out of its slot: nothing is ordered", async () => {
   filled = new Map([[702, 5002]]);
-  instead = [["POST /mounts/7/Place", no(412, "precondition_failed")]];
+  instead = [["POST /mounts/7/Retake", no(412, "precondition_failed")]];
   await running(image(2, "Filed"), ready());
   fireEvent.click(place(2));
   await press("Retake");
-  await waitFor(() => expect(sent("/Place")).toHaveLength(1));
+  await waitFor(() => expect(sent("/Retake")).toHaveLength(1));
   await new Promise((done) => setTimeout(done, 50));
   expect(sent("/target")).toHaveLength(0);
 });
@@ -702,13 +738,11 @@ test("an incomplete image lies in its slot and is named so, the series goes on, 
   await press("Retake");
   const box = within(await screen.findByRole("dialog", { name: "Retake slot 6?" }));
   fireEvent.click(box.getByRole("button", { name: "Cancel" }));
-  expect(sent("/Place")).toHaveLength(0);
+  expect(sent("/Retake")).toHaveLength(0);
   await press("Retake");
   const again = within(await screen.findByRole("dialog", { name: "Retake slot 6?" }));
   fireEvent.click(again.getByRole("button", { name: "Retake" }));
-  await waitFor(() =>
-    expect(sent("/Place")[0]?.body).toMatchObject({ Gesture: "Unmount", Document: { DocNum: 5006 } }),
-  );
+  await waitFor(() => expect(sent("/Retake")[0]?.body).toMatchObject({ Session: "Xray", Document: { DocNum: 5006 } }));
   await waitFor(() => expect(screen.queryByText(/before the dentist has looked/)).toBeNull());
 });
 

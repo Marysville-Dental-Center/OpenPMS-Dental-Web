@@ -20,7 +20,7 @@ import { dayOf } from "../categories";
 import styles from "./Before.module.css";
 import { emptyOf, isPhotoMount, type Layout, layoutsOf, picturesOf, sensorsOf, type View } from "./slots";
 import { type Begun, type Into, useStart } from "./useStart";
-import { useWanted } from "./useWanted";
+import { type Retake, useWanted } from "./useWanted";
 import { Whose } from "./Whose";
 
 export type CaptureLists = Lists<
@@ -84,12 +84,14 @@ export function Before({ patNum, patient, module, lists, beside, onBegun }: Befo
   const providers = lists.Providers.filter(({ IsHidden }) => !IsHidden);
   const usual = module.Capture?.ProvNumRadiograph ?? null;
   const provider = ownProvider ?? (lists.Providers.some(({ ProvNum }) => ProvNum === usual) ? usual : null);
+  /** Only of the mount it was asked for in. */
+  const retake = mount && mount === wanted.mount ? wanted.retake : undefined;
   const needsCategory = choice === SINGLE || (layout !== undefined && layout.category === null);
   const category = ownCategory ?? (ofXrays.length === 1 ? (ofXrays[0]?.DefNum ?? null) : null);
 
   const into = (): Into | null => {
     if (layout) return { is: "layout", number: layout.number, category: layout.category ?? category };
-    if (mount) return { is: "mount", number: mount.MountNum ?? 0 };
+    if (mount) return { is: "mount", number: mount.MountNum ?? 0, ...(retake && { retake }) };
     return choice === SINGLE && category !== null ? { is: "single", category } : null;
   };
   const whyNoMount =
@@ -158,6 +160,7 @@ export function Before({ patNum, patient, module, lists, beside, onBegun }: Befo
             </div>
             <GoOn
               first={wantedNumber}
+              retake={wanted.retake}
               newest={mounts.map(({ MountNum = 0 }) => MountNum)}
               {...{ patNum, today, radio }}
             />
@@ -208,6 +211,13 @@ export function Before({ patNum, patient, module, lists, beside, onBegun }: Befo
               </Bar>
             ))}
           <div className={styles.start}>
+            {retake && (
+              <Bar kind="info">
+                {retake.image
+                  ? `Retake of slot ${retake.order}: Start puts its image beside the mount and takes only this slot again. Cancel keeps it where it is.`
+                  : `Retake of slot ${retake.order}: its image lies beside the mount. Start takes only this slot.`}
+              </Bar>
+            )}
             {trouble && <Bar kind="danger">{trouble}</Bar>}
             <div onKeyDownCapture={noEnter}>
               <Button
@@ -280,6 +290,8 @@ function LayoutCard({ layout, radio }: { layout: Layout; radio: object }) {
 interface GoOnProps {
   /** The one that was open in Imaging, if it can be gone on with. It stands first, however old it is. */
   first: number | undefined;
+  /** The first is there for one slot, also when it is full. */
+  retake: Retake | undefined;
   newest: readonly number[];
   patNum: number;
   today: string;
@@ -287,7 +299,7 @@ interface GoOnProps {
 }
 
 /** The one that was open, and the newest mounts that aren't full. Each is read by itself, as the list doesn't say how many slots they have. */
-function GoOn({ first, newest, ...more }: GoOnProps) {
+function GoOn({ first, retake, newest, ...more }: GoOnProps) {
   const numbers = first === undefined ? newest : [first, ...newest.filter((number) => number !== first)];
   if (numbers.length === 0) return null;
   return (
@@ -295,7 +307,7 @@ function GoOn({ first, newest, ...more }: GoOnProps) {
       <h2>Go on with a mount that isn't full</h2>
       <ul>
         {numbers.map((number) => (
-          <MountRow key={number} number={number} {...more} />
+          <MountRow key={number} number={number} retake={number === first ? retake : undefined} {...more} />
         ))}
       </ul>
       <p className={styles.quiet}>
@@ -305,13 +317,13 @@ function GoOn({ first, newest, ...more }: GoOnProps) {
   );
 }
 
-function MountRow({ number, patNum, today, radio }: Omit<GoOnProps, "first" | "newest"> & { number: number }) {
+function MountRow({ number, retake, patNum, today, radio }: Omit<GoOnProps, "first" | "newest"> & { number: number }) {
   const { data } = useApi("getMountView", { Path: { MountNum: number } }, { shown: { PatNums: [patNum] } });
   const view: View | undefined = data?.data;
   if (view?.Mount.PatNum !== patNum || isPhotoMount(view)) return null;
   const all = picturesOf(view).length;
   const empty = emptyOf(view).length;
-  if (empty === 0) return null;
+  if (empty === 0 && !retake) return null;
   const day = dayOf(view.Mount);
   return (
     <li>
@@ -320,6 +332,7 @@ function MountRow({ number, patNum, today, radio }: Omit<GoOnProps, "first" | "n
         <span>{view.Mount.Description || "Mount"}</span>
         <span>{day && shortDate(day)}</span>
         <span>{`${all - empty} of ${all}`}</span>
+        {retake && <Mark kind="accent">{`Retake: slot ${retake.order}`}</Mark>}
         {day !== today && <Mark kind="attention">Not made today: it asks first</Mark>}
       </label>
     </li>

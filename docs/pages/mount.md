@@ -56,7 +56,7 @@ that can't be used stays, can be reached, and says why when it is pressed: no sl
 **Key O**, or **Original** in the menu of a slot: the chosen image without what Enhance does to it, with "Original" in its corner. A DICOM image keeps its window, as that is how it is read. It is on the screen only, and
 the next click, another slot or `O` again ends it. One that Enhance hasn't changed shows as it is, and the page says so. Of a picture in color the original shows only when it is saved, with the preset Original.
 
-**Menu of a slot:** Open, Enhance, Original, Info, Teeth, Find Tasks | Move to slot..., Put another image here..., Adjust, Fit 1, Size/Rotation, Unmount, Retake X-ray, Save as Single Image | Delete. An empty slot has Put an image here... and
+**Menu of a slot:** Open, Enhance, Original, Info, Teeth, Find Tasks | Move to slot..., Put another image here..., Adjust, Fit 1, Size/Rotation, Unmount, Retake X-ray..., Save as Single Image | Delete. An empty slot has Put an image here... and
 Fit 1. **Of an unmounted image:** Open, Enhance, Info, Teeth, Find Tasks | Remount into the first free slot, which it names, Move to slot..., Save as Single Image, Delete. Info and Teeth: [an item's details](image-info.md). **Move to slot...** is the way without a mouse: a list of the slots, with teeth and which are empty. **Size/Rotation** opens beside the
 mount and goes along to the slot that is chosen.
 
@@ -73,8 +73,8 @@ while the image is where it was put and nobody has changed it since; otherwise t
 as the mount is open. An image that comes back into its slot gets its crop and teeth again. Save as Single Image, Split and Delete ask before, as nothing takes them back; what was done before
 them can't be taken back any more either.
 
-**Retake X-ray** is in the menu and can't be used yet: the image goes out of its slot only when the new exposure begins, and the web app doesn't take X-rays yet. An image that was retaken stands
-under **Unmounted** as "Retake: slot 9".
+**Retake X-ray...** in the menu of a slot goes to [X-ray Capture](capture.md) for that slot alone. Nothing has moved yet: only **Start** there puts the image beside the mount, where it stands
+under **Unmounted** as "Retake: slot 9", and takes the slot again. A mount for photos says that its photos are retaken with the camera.
 
 ### Group into Mount
 
@@ -128,7 +128,7 @@ somebody else has changed since is refused (412) with "An image was changed on a
 | Size and Rotation of an image in its slot | Image rule | Flipped, degrees, zoom (100 is all of it); Fit, 100%, Fill. "Remove crop before attempting to change rotation." | `updateDocument` `Size` | Yes |
 | Edit Layout: slots and texts, their place, size, order, teeth, rotation | Mount rule | A slot with an image isn't deleted. A text needs a font size. Rotation is 0, 90, 180 or 270. Nothing above or left of the mount | `saveMount`, all in one save | One line |
 | Delete an image beside the mount, or in a slot | `ImageDelete` by date; signed: `SignedImageEdit` too | "Permanently delete this image?"; in a slot "Delete this image from within the mount?", and that the slot stays | `deleteDocument` | Yes |
-| Retake X-ray | `ImageCreate`, and the mount rule | Before the capture begins: `CheckOnly` | `retakeMountImage` | Yes |
+| Retake X-ray | `ImageCreate`, and the mount rule | The mount wasn't made today: it asks, as for each series | `retakeMountImage`, at **Start** | Yes |
 
 **Teeth:** an image takes the teeth of its new slot. If that has none, it keeps teeth of its own and drops those that its old slot gave it. The API does this.
 
@@ -165,7 +165,7 @@ the page shows the names of the fields as they are stored, and in place of the b
 
 ## Not done, not tried
 
-- Not here: Retake X-ray, Edit Layout.
+- Not here: Edit Layout.
 - Shown in Chromium with made-up pictures, looked at, and checked with axe; dragged there with a mouse and with a made-up finger. Not beside the Windows app on the same mount, not on a tablet, not in another browser.
 - Text: the letters of another font break their lines elsewhere.
 

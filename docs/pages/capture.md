@@ -15,6 +15,7 @@ never more than the helper's last word.
 | Mount | The practice's layouts for X-rays, each drawn with its slots, and Single images. Layouts for photos aren't here |
 | Go on with a mount that isn't full | Of the patient's five newest mounts those with an empty slot, with their day and how many are taken. One that wasn't made today is asked about |
 | `?mount=` in the address | The mount that was open when somebody pressed **Mount / Acquire** in Imaging. It is chosen to begin with and stands first, however old it is. If it is another patient's, is gone, is for photos or has no empty slot, nothing is chosen and a line says why. While a series runs it changes nothing |
+| `&slot=` beside it | A retake from the menu of a slot in [Imaging](mount.md). The mount is chosen also when it is full, and a line says which slot. **Start** puts its image beside the mount first (`retakeMountImage`) and begins a series for this slot alone. When the image can't be moved, none begins; when the series can't begin then, the line says that the image lies beside the mount, and the next **Start** moves nothing more. **Cancel** leaves all as it is |
 | For whom | Picture, name, birth date, age and number, large, and the name once more on the button |
 | Provider | At first who stands for X-rays at this patient |
 | Category | Only where the layout has none, and for single images. At first the one for X-rays, if there is only one |
@@ -38,7 +39,7 @@ Single images stand one after the other, and above them which teeth the next one
 |---|---|
 | A click on an empty slot | It is taken next. Also when its turn has passed |
 | A click on a filled slot | Its image shows large. Nothing is ordered by this |
-| **Retake** (Image Create and Image Edit) | The image goes out of its slot first and stays beside the mount; only when that is done the slot is ordered, after the others. **Put the image back** takes the order back: first the helper's word that the slot isn't taken, then the image goes into it again |
+| **Retake** (Image Create and Image Edit) | The image goes out of its slot first and stays beside the mount, called "Retake:" and its slot (`retakeMountImage`); only when that is done the slot is ordered, after the others. **Put the image back** takes the order back: first the helper's word that the slot isn't taken, then the image goes into it again, with its description |
 | **Skip** | The slot is left empty. When all others are taken, the empty ones are offered |
 | **End** | Tells the helper once. What the second press means the helper decides, so the button rests a moment after each press and never sends one again by itself |
 | Arrow keys | From slot to slot |

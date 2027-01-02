@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The mount that is open, and what can be done with the images in its slots (docs/pages/mount.md): each change is saved by itself and can be
 // taken back. After the Windows app (ControlImageDisplay.cs, UnmountedBar.xaml.cs).
+import { useRouter } from "@tanstack/react-router";
 import { type RefObject, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import type { Schemas } from "../../api/types";
@@ -21,7 +22,7 @@ import { BrightnessOfSlot } from "./Brightness";
 import { CLEAR, FIRST_COLOR } from "./changes/drawings";
 import { adjust, flip, type Lie, lieOf, rotate } from "./changes/lie";
 import * as mounts from "./changes/mounts";
-import { NOT_YET, toDelete, toEdit, toEditMount, toRetake } from "./changes/rights";
+import { toDelete, toEdit, toEditMount, toRetake } from "./changes/rights";
 import { useChanges } from "./changes/useChanges";
 import { readWhole } from "./changes/whole";
 import { AnalysisWords, LayersButton } from "./drawing/Layers";
@@ -45,6 +46,7 @@ import { loadSmaller } from "./pictures";
 import { Query } from "./Query";
 import { SizeRotation } from "./SizeRotation";
 import { type InMount, useSharingEntries } from "./sharing/useSharingEntries";
+import { isPhotoMount } from "./taking/slots";
 import { teethWords } from "./teeth";
 import { useAids } from "./useAids";
 import type { Target } from "./useDragging";
@@ -336,6 +338,7 @@ function OpenMount({
   });
   useKeys(isAdjusting ? [{ keys: "Esc", does: "End Adjust", run: endAdjust }] : []);
 
+  const router = useRouter();
   const { original, toggle: toggleOriginal } = useOriginal(chosen, LARGE);
   const out = useOut(patNum);
   const sharing = useSharingEntries(patNum, []);
@@ -437,7 +440,12 @@ function OpenMount({
       one,
       { text: "Size/Rotation", why: sizes.has(DocNum) ? undefined : "The image isn't here yet.", onSelect: toSize },
       { text: "Unmount", ...moving, onSelect: () => void moveTo(DocNum, null) },
-      { text: "Retake X-ray", ...(blockedText(retaking) ? retaking : { why: NOT_YET }), onSelect: () => {} },
+      {
+        text: "Retake X-ray...",
+        ...(isPhotoMount(mount) ? { why: "This is a mount for photos. Retake a photo with the camera." } : retaking),
+        onSelect: () =>
+          router.history.push(`/patients/${patNum}/capture?mount=${mount.Mount.MountNum}&slot=${slot.MountItemNum}`),
+      },
       single,
       "line",
       deleting,

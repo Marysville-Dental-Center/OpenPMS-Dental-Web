@@ -18,6 +18,9 @@ import type { Series } from "./useSeries";
 type Shown = Schemas["DocumentShown"];
 const canOrder = new Set(["Opening", "Ready", "Receiving", "Storing", "AllTaken"]);
 
+const named = ({ Description = "" }: Shown["Document"], now: Shown["Document"]) =>
+  Description === (now.Description ?? "") ? [] : [{ Description, Reason: "ItemInfo" as const }];
+
 interface Given {
   view: View | undefined;
   inputs: { Path: { MountNum: number } };
@@ -31,6 +34,7 @@ interface Given {
 export function useRetakes({ view, inputs, slots, told, latest, press }: Given) {
   const memory = useQueryClient();
   const tell = useTell();
+  const { save: saveRetake, isSaving: isMoving } = useSave("retakeMountImage");
   const { save, isSaving } = useSave("placeMountImage");
   const { save: saveDocument } = useSave("updateDocument");
   /** The image that was there, as it lay in its slot. */
@@ -49,8 +53,9 @@ export function useRetakes({ view, inputs, slots, told, latest, press }: Given) 
   };
 
   const retake = async (slot: SlotNow, image: Shown) => {
-    const moved = await save(
-      { ...inputs, Body: { Gesture: "Unmount", Document: seen(image) } },
+    // It is called "Retake:" and its slot then, and that is in the audit trail (CaptureSessionController.Retake.cs, Retake).
+    const moved = await saveRetake(
+      { ...inputs, Body: { Document: seen(image), Session: "Xray" } },
       { screens, act: `retake ${image.ETag}` },
     );
     if (!moved.ok) return refused(moved.error);
@@ -72,9 +77,9 @@ export function useRetakes({ view, inputs, slots, told, latest, press }: Given) 
     const moved = await save({ ...inputs, Body: body }, { screens });
     if (!moved.ok) return refused(moved.error);
     setOut((before) => new Map([...before].filter(([one]) => one !== slot)));
-    // The way out and back takes the crop away and may change the teeth.
+    // The way out and back takes the crop away, may change the teeth, and has changed the description.
     const there = moved.data.Documents.find(({ DocNum }) => DocNum === image.Document.DocNum);
-    for (const Body of there ? repairs(image.Document, there) : []) {
+    for (const Body of there ? [...repairs(image.Document, there), ...named(image.Document, there)] : []) {
       const fresh = imageIn((await ask("getMountView", inputs)).data, there?.DocNum ?? 0);
       if (!fresh) break;
       const saved = await saveDocument({ Path: { DocNum: there?.DocNum ?? 0 }, Body }, { etag: fresh.ETag, screens });
@@ -106,7 +111,7 @@ export function useRetakes({ view, inputs, slots, told, latest, press }: Given) 
   return {
     retake,
     takeBack,
-    isSaving: isSaving || wanted !== null,
+    isSaving: isMoving || isSaving || wanted !== null,
     open: view ? open : [],
     slots: new Set(open.map(({ slot }) => slot.number)) as ReadonlySet<number>,
   };
