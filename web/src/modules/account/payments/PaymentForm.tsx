@@ -94,6 +94,7 @@ import {
   isByHand,
   overFamily,
   type Payer,
+  partsOf,
   payCharge,
   payRows,
   propose,
@@ -324,6 +325,15 @@ export function PaymentForm({
     if (fault !== null) return;
     if (isAllocating) setChosen((before) => new Map(before).set(row.key, amount));
     else setSplits(payCharge(row.charge, amount, splits, lists));
+  };
+  /** One amount for a whole group. Whether a charge gets too much is asked by the API. */
+  const payGroup = (group: string, which: readonly ChargeRow[], amount: Cents, fault: string | null) => {
+    note(group, fault);
+    if (fault !== null) return;
+    const parts = [...partsOf(which, amount)];
+    if (isAllocating)
+      setChosen((before) => new Map([...before, ...parts.map(([row, part]) => [row.key, part] as const)]));
+    else setSplits(parts.reduce((all, [row, part]) => payCharge(row.charge, part, all, lists), splits));
   };
   const drop = (split: Split) => {
     setSplits(splits.filter((one) => one.key !== split.key));
@@ -1060,6 +1070,7 @@ export function PaymentForm({
           onSuper={window.HasSuperFamily ? onSuper : undefined}
           onPay={pay}
           onAmount={payPart}
+          onGroupAmount={payGroup}
           onEdit={(split) => setEditing({ split, isNew: false })}
           onDelete={drop}
           foot={

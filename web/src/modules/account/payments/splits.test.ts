@@ -8,6 +8,7 @@ import {
   isOn,
   outstanding,
   overFamily,
+  partsOf,
   payCharge,
   payRows,
   planned,
@@ -104,6 +105,16 @@ test("an amount typed beside a charge: one split, a changed one, none", () => {
   expect(short(one)).toEqual([[11, 2000]]);
   expect(short(payCharge(charge, 1500, one, lists))).toEqual([[11, 1500]]);
   expect(payCharge(charge, 0, one, lists)).toEqual([]);
+});
+
+test("one amount for several charges: each up to what is left of it, in their order, and the last one the rest", () => {
+  const rows = outstanding(chargeRows(owed, [], lists));
+  const parts = (amount: number) => [...partsOf(rows, amount).values()];
+  expect(parts(5000)).toEqual([3880, 1120, 0]);
+  expect(parts(3880 + 1435 + 1285)).toEqual([3880, 1435, 1285]);
+  expect(parts(7000)).toEqual([3880, 1435, 1685]);
+  expect(parts(0)).toEqual([0, 0, 0]);
+  expect(partsOf([], 100).size).toBe(0);
 });
 
 test("two stored splits on a charge stay two: the last one takes the change", () => {

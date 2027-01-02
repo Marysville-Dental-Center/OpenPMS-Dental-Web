@@ -60,6 +60,7 @@ export function SplitList({
   onSuper,
   onPay,
   onAmount,
+  onGroupAmount,
   onEdit,
   onDelete,
 }: {
@@ -84,6 +85,7 @@ export function SplitList({
   onSuper: ((is: boolean) => void) | undefined;
   onPay: (rows: readonly ChargeRow[], isPaid: boolean) => void;
   onAmount: (row: ChargeRow, amount: Cents, fault: string | null) => void;
+  onGroupAmount: (group: string, rows: readonly ChargeRow[], amount: Cents, fault: string | null) => void;
   onEdit: (split: Split) => void;
   onDelete: (split: Split) => void;
 }) {
@@ -105,6 +107,7 @@ export function SplitList({
     Type: one.type,
   }));
   const shown = filtered(all, filter, invoices);
+  const marked = shown.filter((one) => one.here !== 0);
   const [most, setMost] = useState(atOnce);
   const { groups, hidden } = firstOf(grouped(shown, by, lists, nameOf), most);
   const count = countOf(filter) + Number(attachedOnly && !isAllocating) + Number(isSuper) + Number(showsAll);
@@ -193,7 +196,15 @@ export function SplitList({
         {name}
       </th>
       <td className={styles.amount}>{showMoney(open)}</td>
-      <td className={styles.amount}>{showMoney(here)}</td>
+      <td className={styles.field}>
+        <MoneyField
+          label={`This payment, ${name}`}
+          labelHidden
+          value={here === 0 ? null : here}
+          readOnly={isLocked}
+          onChange={(amount, fault) => onGroupAmount(`group ${key}`, own, amount ?? 0, fault)}
+        />
+      </td>
       <td />
     </tr>
   );
@@ -417,6 +428,17 @@ export function SplitList({
             })}
           </tbody>
           <tfoot>
+            {marked.length > 0 && marked.length < shown.length && (
+              <tr>
+                <td />
+                <th scope="row" colSpan={columns - 4}>
+                  {`Marked (${marked.length})`}
+                </th>
+                <td className={styles.amount}>{showMoney(marked.reduce((all, one) => all + one.open, 0))}</td>
+                <td className={styles.amount}>{showMoney(marked.reduce((all, one) => all + one.here, 0))}</td>
+                <td />
+              </tr>
+            )}
             <tr>
               <td />
               <th scope="row" colSpan={columns - 4}>

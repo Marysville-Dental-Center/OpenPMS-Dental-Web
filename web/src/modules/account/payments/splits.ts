@@ -268,6 +268,21 @@ export function payCharge(charge: Charge, amount: Cents, splits: readonly Split[
   });
 }
 
+/** One amount for several charges: each gets what is left of it, in their order, and the last one also what is more than all of them owe. */
+export function partsOf(rows: readonly ChargeRow[], amount: Cents): ReadonlyMap<ChargeRow, Cents> {
+  let left = amount;
+  const parts = new Map(
+    rows.map((row) => {
+      const part = Math.min(left, Math.max(0, row.open));
+      left -= part;
+      return [row, part];
+    }),
+  );
+  const last = rows.at(-1);
+  if (last && left > 0) parts.set(last, (parts.get(last) ?? 0) + left);
+  return parts;
+}
+
 /** Of a stored payment. */
 export const storedSplits = (splits: readonly Stored[]): readonly Split[] =>
   splits.map((one) => ({

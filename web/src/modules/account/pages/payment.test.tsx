@@ -362,6 +362,29 @@ test("the list: Treat Plan, groups, and a filter", async () => {
   expect(within(planned).getAllByText("200.00").length).toBeGreaterThan(0);
 });
 
+test("an amount for a whole group goes over its charges, and the marked ones have a sum of their own", async () => {
+  open();
+  const table = await list();
+  expect(within(table).queryByRole("rowheader", { name: /^Marked/ })).toBe(null);
+  press(/^Group By/);
+  fireEvent.click(await screen.findByRole("menuitemradio", { name: "Provider" }));
+  const [group] = within(table).getAllByRole("textbox", { name: /^This payment, .* \u00b7 / }) as HTMLInputElement[];
+  if (!group) throw new Error("no group");
+  const own = group.closest("tbody") as HTMLElement;
+  type(group, "40");
+  const given = () =>
+    (within(own).getAllByRole("textbox", { name: /^This payment, / }) as HTMLInputElement[]).map(({ value }) => value);
+  await waitFor(() => expect(given()[0]).toBe("40.00"));
+  const parts = given().filter((_, at) => at > 0);
+  expect(parts.reduce((all, one) => all + Number(one), 0)).toBe(40);
+  const marked = within(table)
+    .getByRole("rowheader", { name: /^Marked \(\d\)$/ })
+    .closest("tr") as HTMLElement;
+  expect(marked.textContent).toContain("40.00");
+  type(group, "");
+  await waitFor(() => expect(within(table).queryByRole("rowheader", { name: /^Marked/ })).toBe(null));
+});
+
 test("Edit Payment Split: what is left on the procedure, another amount, and off the procedure", async () => {
   open();
   type(await amount(), "38.80");
