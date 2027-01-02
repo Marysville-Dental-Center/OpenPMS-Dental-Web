@@ -451,7 +451,7 @@ async fn stored(Path(number): Path<u32>, headers: HeaderMap) -> Response {
         5 => ([(header::ETAG, "\"c\"")], colored()).into_response(),
         6 => dicom().into_response(),
         2 => "text".into_response(),
-        30 => "%PDF-1.4 invented".into_response(),
+        30 | 1_000_030 => "%PDF-1.4 invented".into_response(),
         _ => (StatusCode::FORBIDDEN, Json(json!({ "title": "No", "status": 403, "code": "permission_denied" }))).into_response(),
     }
 }

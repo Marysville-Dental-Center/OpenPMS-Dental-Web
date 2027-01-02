@@ -121,7 +121,9 @@ fn given(cups: &Shared) -> usize {
 #[tokio::test]
 async fn a_document_is_printed_once_and_noted_once() {
     let (trial, cups) = with_printers().await;
-    let wanted = json!({ "DocNum": 30, "Copies": 2 });
+    // Longer than any port: the print system's address has one, and it may contain a short number.
+    let number = 1_000_030;
+    let wanted = json!({ "DocNum": number, "Copies": 2 });
     let first = trial.print("a", &wanted).await;
     assert_eq!(first.status(), StatusCode::ACCEPTED);
     let job = content(first).await["JobId"].as_str().expect("a job").to_owned();
@@ -134,7 +136,7 @@ async fn a_document_is_printed_once_and_noted_once() {
         let job = attributes.first_of(DelimiterTag::JobAttributes).expect("how to print");
         assert_eq!(job.get("copies").expect("how many").value(), &IppValue::Integer(2));
         let said = format!("{attributes:?}");
-        assert!(said.contains("Open PMS") && !said.contains("30"), "the print system learns nothing about the document: {said}");
+        assert!(said.contains("Open PMS") && !said.contains(&number.to_string()), "the print system learns nothing about the document: {said}");
     }
     for _ in 0..400 {
         if !trial.asked().documents.is_empty() {
@@ -142,7 +144,7 @@ async fn a_document_is_printed_once_and_noted_once() {
         }
         sleep(Duration::from_millis(5)).await;
     }
-    assert_eq!(trial.asked().documents, [("/audit/trail/Printing".to_owned(), json!({ "Kind": "ImagePdf", "Action": "Printed", "DocNum": 30 }))]);
+    assert_eq!(trial.asked().documents, [("/audit/trail/Printing".to_owned(), json!({ "Kind": "ImagePdf", "Action": "Printed", "DocNum": number }))]);
 
     let address = format!("/app/printers/labels/jobs/{job}");
     for (state, shown) in [
