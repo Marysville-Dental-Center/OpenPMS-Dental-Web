@@ -2,8 +2,11 @@
 // The treatment note and Patient Info: beside the teeth in short, and all of it in a panel.
 import { useRouter } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { FromForms } from "../../app/FromForms";
+import { countOf, countWords, type FormWaits, isAny, kinds } from "../../app/healthWaiting";
 import { Inside } from "../../app/Inside";
 import { useTell } from "../../app/notice";
+import { useAlerts } from "../../app/PatientAlerts";
 import { useSidePanel } from "../../app/panel";
 import { useOpenPanel } from "../../app/panels";
 import { troubleOf } from "../../app/problems";
@@ -33,10 +36,18 @@ const useOpenInfo = (live: Live) => {
   return () => void open(<InfoPanel live={live} />, { name: "patient info" });
 };
 
+/** Problems and medications that wait on a form, by count: the allergies stand in the patient's header, and all of it by name in the panel. */
+const besideAllergies = ({ of: { Problems, Medications } }: FormWaits) =>
+  countWords({ Allergies: 0, Problems: countOf(Problems), Medications: countOf(Medications) });
+/** Something waits, or it isn't known whether it does. */
+const mayWait = ({ is, of }: FormWaits) => is !== "none" && (is !== "read" || kinds.some((kind) => isAny(of[kind])));
+
 /** Beside the teeth. What warns stands above it, in the patient's header. */
 export function Side({ note, facts, live }: { note: string; facts: readonly Fact[] | null; live: Live }) {
   const summary = useMemo(() => summaryOf(facts ?? []), [facts]);
   const openInfo = useOpenInfo(live);
+  const { waits } = useAlerts(useNow(live).PatNum);
+  const waiting = besideAllergies(waits);
   return (
     <div className={styles.side}>
       <Card title="Treatment Note" actions={<EditNote live={live} />}>
@@ -49,8 +60,11 @@ export function Side({ note, facts, live }: { note: string; facts: readonly Fact
       {facts && (
         <Card title="Patient Info" actions={<Button onPress={openInfo}>Show all</Button>}>
           <div className={styles.summary}>
+            {waiting && <p className={styles.alert}>{waiting}</p>}
             {summary.rest.length > 0 && <p className={styles.quiet}>{restOf(summary)}</p>}
-            {!summary.isWarning && summary.rest.length === 0 && <p className={styles.quiet}>Nothing special.</p>}
+            {!summary.isWarning && summary.rest.length === 0 && !mayWait(waits) && (
+              <p className={styles.quiet}>Nothing special.</p>
+            )}
           </div>
         </Card>
       )}
@@ -71,6 +85,8 @@ export function SideLine({
 }) {
   const openInfo = useOpenInfo(live);
   const editNote = useTreatmentNote(live);
+  const { Problems, Medications } = useAlerts(useNow(live).PatNum).waits.of;
+  const count = countOf(Problems) + countOf(Medications);
   return (
     <section
       className={`${styles.sideLine} ${isAlone ? styles.alone : ""}`}
@@ -78,7 +94,7 @@ export function SideLine({
     >
       <span className={styles.space} />
       <Button onPress={editNote}>Treatment Note</Button>
-      {facts && <Button onPress={openInfo}>Patient Info</Button>}
+      {facts && <Button onPress={openInfo}>{count > 0 ? `Patient Info, ${count} from a form` : "Patient Info"}</Button>}
     </section>
   );
 }
@@ -105,6 +121,7 @@ export function InfoPanel({ live }: { live: Live }) {
   const openPanel = useOpenPanel();
   const { missing, may } = useRights();
   const shown = useBirthdate(PatNum);
+  const { waits } = useAlerts(PatNum);
   const leads = {
     medical: { onPress: () => router.history.push(`/patients/${PatNum}/medical`) },
     family: { onPress: () => router.history.push(`/patients/${PatNum}/family`) },
@@ -121,6 +138,9 @@ export function InfoPanel({ live }: { live: Live }) {
       ...missing("PatientEdit"),
     },
   };
+  /** "none" is what the chart says, and a form may say otherwise. */
+  const inChart = ({ field, value }: Fact) =>
+    value === "none" && mayWait(waits) && kinds.some((kind) => kind === field) ? "none in the chart" : value;
   /** The first line of a field leads to where it is changed. */
   const leading = (fact: Fact, text: string) => {
     const place = placeOfField(fact.field);
@@ -142,24 +162,29 @@ export function InfoPanel({ live }: { live: Live }) {
         <p className={styles.text}>{treatment || "None"}</p>
       </Section>
       {facts && (
-        <dl className={styles.facts}>
-          {facts.map((fact) => {
-            const { key, name, value, isAlert, isAlertName, isBold, isMasked, ground } = fact;
-            return (
-              <div key={key} style={ground ? { borderLeftColor: ground } : undefined}>
-                <dt className={isAlertName ? styles.alert : isBold ? styles.dark : undefined}>{leading(fact, name)}</dt>
-                <dd className={isAlert ? styles.alert : undefined}>
-                  {isMasked && shown.day ? shortDate(shown.day) : name ? value : leading(fact, value)}
-                  {isMasked && may("PatientDOBView") && (
-                    <Button kind="link" busy={shown.isSaving} onPress={shown.day ? shown.hide : shown.view}>
-                      {shown.day ? "Hide" : "View DOB"}
-                    </Button>
-                  )}
-                </dd>
-              </div>
-            );
-          })}
-        </dl>
+        <>
+          <FromForms of={waits} />
+          <dl className={styles.facts}>
+            {facts.map((fact) => {
+              const { key, name, value, isAlert, isAlertName, isBold, isMasked, ground } = fact;
+              return (
+                <div key={key} style={ground ? { borderLeftColor: ground } : undefined}>
+                  <dt className={isAlertName ? styles.alert : isBold ? styles.dark : undefined}>
+                    {leading(fact, name)}
+                  </dt>
+                  <dd className={isAlert ? styles.alert : undefined}>
+                    {isMasked && shown.day ? shortDate(shown.day) : name ? inChart(fact) : leading(fact, value)}
+                    {isMasked && may("PatientDOBView") && (
+                      <Button kind="link" busy={shown.isSaving} onPress={shown.day ? shown.hide : shown.view}>
+                        {shown.day ? "Hide" : "View DOB"}
+                      </Button>
+                    )}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+        </>
       )}
     </Panel>
   );

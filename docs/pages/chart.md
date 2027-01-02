@@ -646,7 +646,7 @@ Address `/patients/{PatNum}/chart`. **Large** makes the teeth large within this 
   it gives it the whole page. `npm run look` holds the height and that the list begins in view.
 - **What warns stands in the patient's header,** as on every page of a patient, whole and never as a number ([ui.md](../ui.md#the-frame)): premedication, the urgent medical note and allergies. The header
   doesn't scroll away, so one has them in view at the teeth and at the notes. It costs the Chart their lines of height, and only for patients who have alerts.
-- **Patient Info in short:** in a few words what else there is. **Show all** has every field that the practice has chosen, and the whole treatment note, in a panel, with the way to Medical. Where there
+- **Patient Info in short:** in a few words what else there is, and how many problems and medications wait on a form; the panel has them by name. **Show all** has every field that the practice has chosen, and the whole treatment note, in a panel, with the way to Medical. Where there
   is less width, two buttons in the head of the page open them.
 - **Filters stand above the list** and no longer in a tab: the views with their keys, dates and boxes as menus, the search. **Several at once...** in the menu of the
   boxes opens all of it in a panel, also the dates from and to. The chosen view and dates are in the address (numbers only), the search is not.

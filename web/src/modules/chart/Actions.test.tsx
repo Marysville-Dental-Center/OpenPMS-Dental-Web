@@ -665,3 +665,22 @@ test("a new chart view begins with what shows, and is saved as a whole", async (
   await waitFor(() => expect(server.saves).toHaveLength(1));
   expect(bodies()[0]).toMatchObject({ Description: "Mine", IsAudit: false, DatesShowing: "All" });
 });
+
+test("problems that wait on a form stand beside the teeth by count, and in Patient Info by name", async () => {
+  server.permissions = [...grants(), { PermType: "ChartModule" }];
+  server.features = ["HealthWaiting"];
+  const Problems = [{ Reason: "by_hand", Name: "Made-up asthma" }];
+  const Forms = [
+    { EFormNum: 31, Description: "Made-up", DateTimeShown: null, Allergies: [], Problems, Medications: [] },
+  ];
+  const HealthWaiting = { Allergies: 0, Problems: 1, Medications: 0, Forms };
+  server.answer("GET /chartmodules/912/HealthHistory", {
+    body: { PatNum: 912, Allergies: [], Problems: [], Medications: [], HealthWaiting },
+  });
+  await openChart(server);
+  await screen.findByText("From a form, to be looked at: 1 problem");
+  press("Patient Info, 1 from a form");
+  const info = within(await panel("Patient Info"));
+  info.getByText("Made-up asthma");
+  info.getByRole("button", { name: "Look at the form" });
+});

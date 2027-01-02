@@ -85,7 +85,15 @@ export class TestServer {
       return say({
         body: {
           TimeZone: "America/Los_Angeles",
-          Parts: [{ Name: "patient", Resources: [{ Path: "/procedurelogs", Since: "1.0", Features: this.features }] }],
+          Parts: [
+            {
+              Name: "patient",
+              Resources: [
+                { Path: "/procedurelogs", Since: "1.0", Features: this.features },
+                { Path: "/eforms", Since: "1.0", Features: this.features },
+              ],
+            },
+          ],
         },
       });
     if (path === "/patients/Search") return say({ body: { Items: [], HasMore: false, ServerDateTime: "" } });
