@@ -205,12 +205,16 @@ function OfPatient({ PatNum }: { PatNum: number }) {
     ];
     if (!isPhone) return all;
     // Which form it is and what is to be done with it, without going sideways.
-    const first = ["description", "import", "status"];
+    const first = new Map([
+      ["description", 96],
+      ["import", 72],
+      ["status", 100],
+    ]);
     return [
-      ...first
-        .flatMap((id) => all.find((column) => column.id === id) ?? [])
-        .map((column) => ({ ...column, width: Math.min(column.width, 140) })),
-      ...all.filter(({ id }) => !first.includes(id)),
+      ...[...first].flatMap(([id, width]) =>
+        all.filter((column) => column.id === id).map((one) => ({ ...one, width })),
+      ),
+      ...all.filter(({ id }) => !first.has(id)),
     ];
   }, [lists, importOf, isPhone]);
 
