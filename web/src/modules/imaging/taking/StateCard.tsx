@@ -50,7 +50,8 @@ export function StateCard({ said, trouble, isBusy, onWay, patNum, children, acti
     </span>
   );
   return (
-    <section className={styles.state} aria-label="What the sensor does">
+    // biome-ignore lint/a11y/noNoninteractiveTabindex: with many lines it is scrolled, also by the keyboard
+    <section className={styles.state} aria-label="What the sensor does" tabIndex={0}>
       {/* Both always stand there, and what is in them changes only with the words: so it is read out once and not at each event. */}
       <div className={isDanger ? styles.danger : "only-read"}>
         {isDanger && <Icon name="warning" />}

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A helper that isn't one, for the made-up web server (dev/world.mjs): it goes through a series by itself, as if somebody took an X-ray every few
-// seconds. In slot 2 the image gets lost once on its way, and that of slot 3 comes with rows missing, so that one
+// seconds. In slot 2 the image gets lost once on its way; asked once more, the sensor hands two over. That of slot 3 comes with rows missing, so that one
 // sees what is said then. No sensor is behind it, and the pictures are drawn.
 import { needs, refuse } from "../../../../../dev/world.mjs";
+import { captures } from "../../captures/made-up/answers.mjs";
 import { savesOf } from "../../made-up/images.mjs";
 
 const press = (text) =>
@@ -118,6 +119,42 @@ export function begin(world) {
       state({ State: "Ready", SaysSo: now.slot?.Number === 3 || now.extras > 0 });
       // After two extras nobody exposes any more.
       if (now.slot || isSingle() || now.extras < 2) after(pace.Ready, receive);
+    });
+  };
+  /** Two come, and nobody knows whose they are. */
+  const handOver = () => {
+    const own = now;
+    const both = [1, 2].map((number) => {
+      const one = {
+        Is: "Image",
+        Image: String(now.take * 10 + number).padEnd(32, "0"),
+        Slot: now.slot,
+        State: "Waits",
+        MissingRows: 0,
+      };
+      const placed = (To) => {
+        const DocNum = file(own.of, To === "Slot" ? one.Slot : null, "");
+        image(one, { State: "Filed", DocNum, LacksWord: false });
+        return DocNum;
+      };
+      own.images.push(one);
+      say(one);
+      const { PatNum, MountNum, ImagingDeviceNum, ProvNum } = own.of;
+      return {
+        ...{ Image: one.Image, Helper: 7, Computer: "ROOM-2", PatNum, IsPatientSure: false, MountNum, ProvNum },
+        ...{ MountItemNum: now.slot?.MountItemNum ?? null, SlotNumber: now.slot?.Number ?? null, ImagingDeviceNum },
+        ...{ DateTaken: new Date().toISOString(), IsTimeSure: true, UserNum: 1, Came: "Again" },
+        ...{ Width: 1700, Height: 1300, Bits: 8, MissingRows: 0, placed },
+      };
+    });
+    captures.push(...both);
+    state({
+      State: "Failed",
+      Why: "HandedOver",
+      Code: null,
+      MayBeExposed: true,
+      MayHold: false,
+      CanAskAgain: true,
     });
   };
   const receive = () => {
@@ -249,15 +286,18 @@ export function begin(world) {
       say({ Is: "Teeth", ToothNumbers: now.teeth });
     } else if (what === "target" && given.Take === now.take) {
       now.next = named(given.Next);
+      now.isLeft = now.state.State === "Failed";
       if (given.AtOnce) take();
       else
         state(
           now.state.State === "Ready" ? { State: "Ready", SaysSo: now.state.SaysSo } : { ...now.state, Next: now.next },
         );
     } else if (what === "again") {
-      if (given.How === "GoOn") now.next.unshift(now.slot);
+      // A slot that somebody has filled meanwhile isn't due again.
+      if (given.How === "GoOn" && !now.isLeft) now.next.unshift(now.slot);
+      now.isLeft = false;
       if (given.How === "GoOn") take();
-      else receive();
+      else handOver();
     } else if (what === "target") say(now.state);
     return { body: undefined };
   };

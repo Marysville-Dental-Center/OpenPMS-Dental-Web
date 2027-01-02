@@ -64,7 +64,16 @@ export interface CapturePlan {
 
 /** The three ways out, each with what the person saw or typed. */
 export type CaptureWay =
-  | { way: "Assign"; given: { To: CapturePlan["To"]; DocCategory?: number; AsItIs?: boolean } }
+  | {
+      way: "Assign";
+      given: {
+        To: CapturePlan["To"];
+        DocCategory?: number;
+        AsItIs?: boolean;
+        /** Of one that was handed over again, from the page of the series that asked for it: whoever takes it has looked. */
+        IsTheirs?: boolean;
+      };
+    }
   | {
       way: "Reassign";
       given: { PatNum: number; Reason: string; DocCategory: number; ProvNum?: number; AsItIs?: boolean };

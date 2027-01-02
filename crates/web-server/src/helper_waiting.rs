@@ -23,7 +23,7 @@ use axum::{
     response::Response,
     routing::{get, post},
 };
-use helper_protocol::{Image, ImageKey, Role, pipe::ImageKind};
+use helper_protocol::{Image, ImageKey, Role, SeriesKey, pipe::ImageKind};
 use pixels::Turning;
 use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::{Value, json};
@@ -238,6 +238,16 @@ fn word(to: To) -> &'static str {
     }
 }
 
+fn unknown() -> Refusal {
+    Refusal::new(StatusCode::CONFLICT, "patient_unknown", "Nobody knows whose image this is. Give it to a patient yourself.")
+}
+
+/// Who began the series that asked for it once more has looked at it and says that it is this patient's: from CaptureSessionController.Redelivery.cs
+/// of the Windows app. Only as long as that is their series; later nobody remembers what it was asked for.
+fn claimed(image: &Image, own: Option<SeriesKey>) -> Option<u64> {
+    image.patient.filter(|_| image.came == ImageKind::Again && image.series.is_some() && image.series == own)
+}
+
 /// What the API has of the patient it was taken for, and where it would go now.
 struct Looked {
     plan: Plan,
@@ -264,9 +274,7 @@ impl Looked {
     }
 }
 
-async fn look(app: &App, session: &Session, image: &Image) -> Result<Looked, Refusal> {
-    let unknown = || Refusal::new(StatusCode::CONFLICT, "patient_unknown", "Nobody knows whose image this is. Give it to a patient yourself.");
-    let patient = owner(image).ok_or_else(unknown)?;
+async fn look(app: &App, session: &Session, image: &Image, patient: u64) -> Result<Looked, Refusal> {
     let found_person = person(app, session, patient).await?;
     let mount = match image.mount {
         Some(number) => found::<MountView>(app, session, &format!("/mounts/{number}/View")).await?,
@@ -285,7 +293,7 @@ async fn planned(State(door): Shared, Path(image): Path<String>, headers: Header
     let session = guard::from_page(&door.app, &Method::GET, &headers)?;
     guard::may(&door.app, &session, CREATE).await?;
     let (image, _) = waits(&door, &image)?;
-    let looked = look(&door.app, &session, &image).await?;
+    let looked = look(&door.app, &session, &image, owner(&image).ok_or_else(unknown)?).await?;
     Ok(noted(Json(looked.shown()), "captures: plan", &session))
 }
 
@@ -392,6 +400,9 @@ struct Assign {
     /// Rows are missing, and the person knows.
     #[serde(default)]
     as_it_is: bool,
+    /// It was handed over again, and the person who takes the series says that it is this patient's.
+    #[serde(default)]
+    is_theirs: bool,
 }
 
 /// To the patient it was taken for.
@@ -399,7 +410,8 @@ async fn assign(State(door): Shared, Path(image): Path<String>, headers: HeaderM
     let session = guard::from_page(&door.app, &Method::POST, &headers)?;
     guard::may(&door.app, &session, CREATE).await?;
     let (image, computer) = waits(&door, &image)?;
-    let looked = look(&door.app, &session, &image).await?;
+    let patient = owner(&image).or_else(|| claimed(&image, door.taking.series(&session.id)).filter(|_| asked.is_theirs));
+    let looked = look(&door.app, &session, &image, patient.ok_or_else(unknown)?).await?;
     if asked.to != word(looked.plan.to) {
         let refusal = Refusal::new(StatusCode::CONFLICT, "plan_changed", "The image goes to another place now. Look at it again.");
         return Err(refusal.with("Plan", Some(looked.shown())));

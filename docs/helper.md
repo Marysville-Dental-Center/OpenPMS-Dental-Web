@@ -277,7 +277,7 @@ what was ordered: the web server compares patient, mount and user with the serie
 | The slot was filled by someone else meanwhile (`slot_taken`) | Waits; offered for the side of the mount |
 | The patient was merged into another | Filed for the patient who was kept; the API names that one |
 | The patient was deleted, the mount is gone, the category is missing | Waits, with the reason |
-| The sensor handed an image over again, which may be the patient's before | Waits. Nobody is suggested as its patient |
+| The sensor handed an image over again, which may be the patient's before | Waits. Nobody is suggested as its patient. Only the page of the series that asked for it may [place it](#handed-over-again) |
 
 **What one can do with it**
 
@@ -303,6 +303,16 @@ An exposure was made for it, and it may do as it is. So it goes the way of every
 
 If its slot can't be given any more (the mount is gone, somebody has filled it), it waits under Unassigned captures like any other, and the page says both. There a person must say that it is
 wanted as it is.
+
+### Handed over again
+
+After **Ask for the image again** the sensor's software may hand over several images, and it knows no patients. As in the Windows app none is placed by itself, and nothing is exposed meanwhile:
+
+- The page of the series shows one after the other, large, with the question: "Place it in slot 7 only if it is Ines Demo's image". **Place it** rests until the image shows and two seconds longer, so that nobody presses by habit. It needs Image Create.
+- It goes into the slot that it was asked for. If that has an image by now, as one with rows missing, it goes beside the mount. A single image goes into the series' category.
+- **Leave it under Unassigned Captures**, or **Go on**, leaves it there, where nobody is suggested as its patient. So does the end of the series.
+- A slot that was filled this way isn't exposed again.
+- The web server takes that word only from the session whose series it is, and only until it begins another one.
 
 ## What the person sees
 
@@ -332,7 +342,7 @@ log.
 | Rows are missing, or the image came over the pipe damaged | It is filed [in its slot](#an-incomplete-image), with another sound, and the series goes on. Beside what the sensor does: "**Do not expose slot 3 again before the dentist has looked at it.** The image is incomplete: 210 rows are missing" |
 | The same, and the sensor's software may still hold the whole image | "**Do not expose.** The image is incomplete, and the sensor's software may still hold the whole one", with **Ask for the image again** if it can hand it over, and **Go on** |
 | The sensor is unplugged or offline while it is waited for, if the source reports it | "The sensor isn't there", until the source says anything else: some never say that it is back |
-| The sensor handed earlier images over again, after **Ask for the image again** | "**Do not expose again yet.** The sensor's software has handed earlier images over again", with the way to the unassigned ones and **Go on without it** |
+| The sensor handed earlier images over again, after **Ask for the image again** | "**Do not expose again yet.** The sensor's software has handed earlier images over again", each to be [placed or left](#handed-over-again), with the way to the unassigned ones and **Go on without it** |
 | No connection, in the page | "No connection", and what was heard last as the past, never as "ready". A "do not expose" stays. Nothing can be pressed until the helper has said anew how things stand |
 | Stopping | "Waiting for the sensor's software to finish. The sensor isn't ready now" |
 | The series is over, for whatever reason | "The series is over. The sensor isn't ready any more" |

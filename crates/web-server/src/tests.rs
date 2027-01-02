@@ -1649,6 +1649,54 @@ async fn a_single_image_is_filed_with_the_teeth_that_were_chosen_before_it() {
 }
 
 #[tokio::test]
+async fn an_image_that_was_handed_over_again_is_placed_by_the_one_whose_series_asked_for_it() {
+    let (trial, door, helper, dir) = beside_a_helper("again").await;
+    let session = trial.app.sessions.all().pop().expect("the one who is signed in");
+    let slots = vec![Slot { item: 702, number: 1, bits: 8 }];
+    let begun = || {
+        let wanted = a_wanted(Some(Mount { mount: 55, of: 1, next: slots.clone(), extras: true }));
+        let ready = Ready { wanted, slots: slots.clone(), order: helper_file::tests::order(), why_8_bits: None };
+        crate::taking::begin(&door.point, &door.taking, &session, "mark", ready)
+    };
+    let series = begun().expect("begun");
+    let (image, files) = helper_file::tests::image(8, vec![0, 50, 100, 150, 200, 250, 30, 60]);
+    let again = |key: u8, series| helper_protocol::Image {
+        image: helper_protocol::ImageKey::from_random([key; 16]),
+        series: Some(series),
+        came: helper_protocol::pipe::ImageKind::Again,
+        is_unassigned: true,
+        ..image.clone()
+    };
+    let offer = |image: &helper_protocol::Image| {
+        let message = FromHelper::Image(Box::new(image.clone())).write();
+        door.point.with(|hub, now| ((), hub.heard(helper, &message, now)));
+    };
+    let assign = async |image: &helper_protocol::Image, body: Value| {
+        let request = Request::post(format!("/app/captures/{}/Assign", image.image))
+            .header("host", "pms.example.com")
+            .header("cookie", &trial.cookie)
+            .header("sec-fetch-site", "same-origin")
+            .header("openpms-session", &trial.session)
+            .header("openpms-csrf", &trial.csrf)
+            .header("content-type", "application/json");
+        trial.send(request.body(Body::from(body.to_string())).expect("a valid request"), |_| ()).await
+    };
+    let theirs = || json!({ "To": "Slot", "IsTheirs": true });
+
+    let (ours, others) = (again(8, series), again(9, helper_protocol::SeriesKey::from_random([1; 16])));
+    offer(&ours);
+    offer(&others);
+    // By itself it is nobody's, and that of another series is so also if somebody says otherwise.
+    assert_eq!(code(assign(&ours, json!({ "To": "Slot" })).await).await, is(409, "patient_unknown"));
+    assert_eq!(code(assign(&others, theirs()).await).await, is(409, "patient_unknown"));
+    let (answer, ()) = tokio::join!(assign(&ours, theirs()), door.point.comes(ours.image, files[0].0, files[0].1.clone()));
+    assert_eq!(content(answer).await, json!({ "DocNum": 9001, "PatNum": 912, "LacksWord": false }));
+    let sent = trial.made.lock().expect("no test panics while it holds this").sent.last().cloned().expect("filed");
+    assert_eq!((&sent["PatNum"], &sent["MountItemNum"], &sent["Recovery"]["Kind"]), (&json!(912), &json!(702), &json!("Assigned")));
+    std::fs::remove_dir_all(dir).expect("the test's own folder");
+}
+
+#[tokio::test]
 async fn extras_are_numbered_as_they_come_and_keep_their_number() {
     let (trial, door, helper, dir) = beside_a_helper("extras").await;
     let session = trial.app.sessions.all().pop().expect("the one who is signed in");
@@ -1906,6 +1954,12 @@ async fn an_image_that_waits_is_looked_at_and_filed_by_a_person_or_discarded() {
     assert_eq!((&sent["MountItemNum"], &sent["Extra"], &sent["Recovery"]["Kind"]), (&json!(702), &Value::Null, &json!("Assigned")));
     assert_eq!(sent["Recovery"]["TakenByUserNum"], 7);
     assert_eq!(code(post("Assign", json!({ "To": "Slot" })).await).await, is(404, "no_capture"));
+
+    // Handed over again: nobody's, whatever somebody says of it, as it isn't of a series that this person takes.
+    offer(&helper_protocol::Image { came: helper_protocol::pipe::ImageKind::Again, ..image.clone() });
+    for body in [json!({ "To": "Slot" }), json!({ "To": "Slot", "IsTheirs": true })] {
+        assert_eq!(code(post("Assign", body).await).await, is(409, "patient_unknown"));
+    }
 
     // To another patient, with the right, a reason, and the category that somebody chose.
     offer(&image);

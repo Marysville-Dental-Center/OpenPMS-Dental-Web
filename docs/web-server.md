@@ -297,7 +297,7 @@ named incomplete ([helper.md](helper.md#an-incomplete-image)).
 | `GET /app/captures` | | `{ "Captures": [...], "Away": [{ "Number": 2, "Computer": "ROOM-4" }] }`: the images of all helpers that are connected, the oldest first, and the computers whose helper isn't. No names; the page asks the API for them |
 | `GET /app/captures/{Image}/Small?Longest=600` | | The picture, for the one who decides. It is fetched from the helper each time and kept nowhere. 403 `permission_denied` also for a patient whom the API doesn't let this person open |
 | `GET /app/captures/{Image}/Plan` | | Where **Assign** would put it now: `{ "To": "Beside", "Why": "SlotTaken", "PatNum": 912, "MountNum": 55, "MountItemNum": 702, "DocCategory": 135 }` |
-| `POST /app/captures/{Image}/Assign` | `{ "To": "Beside" }`: as the person saw it. `DocCategory` where the plan has none; `"AsItIs": true` when rows are missing | 200 `{ "DocNum": 5021, "PatNum": 912 }`. Another `PatNum` than the plan's: the patient was merged. 409 `plan_changed`, with the new `Plan` |
+| `POST /app/captures/{Image}/Assign` | `{ "To": "Beside" }`: as the person saw it. `DocCategory` where the plan has none; `"AsItIs": true` when rows are missing; `"IsTheirs": true` for one that was handed over again | 200 `{ "DocNum": 5021, "PatNum": 912 }`. Another `PatNum` than the plan's: the patient was merged. 409 `plan_changed`, with the new `Plan` |
 | `POST /app/captures/{Image}/Reassign` | `{ "PatNum": 913, "Reason": "...", "DocCategory": 135, "ProvNum": 3 }`, and `AsItIs` | The same. By itself, without mount and teeth |
 | `POST /app/captures/{Image}/Discard` | `{ "Reason": "..." }` | 204 |
 
@@ -307,7 +307,8 @@ Each image in the list has `Image`, `Helper`, `Computer`, `PatNum` with `IsPatie
 - The list and the picture need `ImageCreate`, `ImageEdit` or `ImageDelete`; the three ways need one each, in this order. The API decides, also by the date.
 - `To` is `Slot`, `Beside` (the mount) or `Single`. `Why` it isn't the slot: `SlotTaken`, `SlotGone`, `SlotUnknown`, `AfterLastSlot` (an extra), `OneMore`, `MountGone`, `MountOfOtherPatient`.
   `InChart`, with any place: an answer was lost, and the image is in this patient's chart already (`findCaptures`). **Assign** then makes no second one.
-- 409 `patient_unknown`: an image that was handed over again may be of the patient before, so nobody is suggested. It can only be given to somebody, or discarded.
+- 409 `patient_unknown`: an image that was handed over again may be of the patient before, so nobody is suggested. It can only be given to somebody, or discarded. But who takes the series that asked for it may assign it with `IsTheirs`, as long as the session has begun no other
+  ([helper.md](helper.md#handed-over-again)).
 - 409 `incomplete`, with `MissingRows`: rows are missing, or nobody knows. The page says so, and the person who still wants it sends `AsItIs`.
 - 404 `no_capture`: it doesn't wait any more, somebody else has it just now, or its computer isn't connected.
 - 409 `filed_elsewhere`, with `PatNum` and `DocNum`: it is in another chart already, as when an answer was lost or somebody moved it. It waits no more.

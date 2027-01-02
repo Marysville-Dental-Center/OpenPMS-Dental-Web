@@ -48,7 +48,13 @@ fn one_that_is_in_the_chart_already_is_not_in_its_own_way() {
 #[test]
 fn one_that_was_handed_over_again_is_nobodys() {
     assert_eq!(owner(&image()), Some(912));
-    assert_eq!(owner(&Image { came: ImageKind::Again, ..image() }), None);
+    let again = Image { came: ImageKind::Again, ..image() };
+    assert_eq!(owner(&again), None);
+    // Until the one whose series asked for it says so.
+    assert_eq!(claimed(&again, again.series), Some(912));
+    assert_eq!(claimed(&again, None), None);
+    assert_eq!(claimed(&Image { series: None, ..again.clone() }, None), None);
+    assert_eq!(claimed(&image(), image().series), None);
 }
 
 #[test]

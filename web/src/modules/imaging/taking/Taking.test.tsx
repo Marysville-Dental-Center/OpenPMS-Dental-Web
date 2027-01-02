@@ -2,10 +2,12 @@
 // The page in its frame: before the start, and a series whose helper says what the test lets it say.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import type { Capture } from "../../../api/captures";
 import { setSession } from "../../../api/client";
 import type { ImageLine, SeriesLine } from "../../../api/helper";
 import { Frame } from "../../../app/Frame";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import { waiting } from "../captures/made-up/answers.mjs";
 import { lists as madeUpLayouts } from "../made-up/images.mjs";
 import { lists as madeUp } from "./made-up/answers.mjs";
 import { failed, image, ready, slot, state } from "./testing";
@@ -916,6 +918,55 @@ test("a retake while the sensor waits for an extra goes before it; an extra with
   fireEvent.click(place(2));
   await press("Retake");
   await waitFor(() => expect(sent("/target")[0]?.body).toEqual({ Take: 8, Next: [702], AtOnce: true }));
+});
+
+// ---- Handed over again ----
+
+const handed = (Image: string, MissingRows = 0): Capture => ({
+  ...(waiting().find(({ Came }) => Came === "Again") as Capture),
+  ...{ Image, MissingRows, PatNum: 912, MountNum: 7 },
+});
+const again = (...all: readonly Capture[]) => {
+  views["/app/captures"] = () => ({ Captures: [handed("of somebody else"), ...all], Away: [] });
+  const lines = all.map(({ Image, MissingRows }) => image(7, "Waits", Image, MissingRows));
+  return [...lines, failed("HandedOver", { MayBeExposed: true })];
+};
+const one = () => screen.findByRole("region", { name: "An image that was handed over again" });
+
+test("one that is handed over again is placed by whoever takes the series, once it has been looked at", async () => {
+  const now = await running(...again(handed("a1"), handed("a2")));
+  const shown = within(await one());
+  shown.getByText("Place it in slot 7 only if it is Ines Demo's image.");
+  shown.getByText("1 more was handed over.");
+  // Nobody presses by habit what has just come up.
+  await shown.findByRole("img", { name: "The X-ray that waits" });
+  expect(isOff(shown.getByRole("button", { name: "Place it in slot 7" }))).toBe(true);
+  await expectNoAxeFaults();
+  instead = [["POST /app/captures/a1/Assign", () => json(200, { DocNum: 4707, PatNum: 912, LacksWord: false })]];
+  await press("Place it in slot 7");
+  await waitFor(() => expect(sent("/a1/Assign")[0]?.body).toEqual({ To: "Slot", IsTheirs: true }));
+  // It is in the slot: the other one could only lie beside the mount, and nothing is exposed again.
+  filled = new Map([[707, 4707]]);
+  again(handed("a2"));
+  now.say({ ...image(7, "Filed", "a1"), DocNum: 4707 } as SeriesLine);
+  await within(card()).findByText(/Slot 7 has its image now, so it isn't taken again/);
+  const other = within(await one());
+  await other.findByRole("button", { name: "Place it beside the mount" });
+  fireEvent.click(other.getByRole("button", { name: "Leave it under Unassigned Captures" }));
+  expect(screen.queryByRole("region", { name: "An image that was handed over again" })).toBeNull();
+  await press("Go on");
+  await waitFor(() => expect(sent("/again")[0]?.body).toEqual({ How: "GoOn" }));
+  expect(sent("/target")[0]?.body).toEqual({ Take: 7, Next: [708, 709], AtOnce: false });
+});
+
+test("one with rows missing is placed as it is, and a refusal is said", async () => {
+  await running(...again(handed("a1", 210)));
+  const shown = within(await one());
+  shown.getByText("The image is incomplete: 210 rows are missing.");
+  instead = [["POST /app/captures/a1/Assign", no(409, "patient_unknown")]];
+  await press("Place it in slot 7 as it is");
+  await waitFor(() => expect(sent("/a1/Assign")[0]?.body).toEqual({ To: "Slot", IsTheirs: true, AsItIs: true }));
+  await shown.findByText(/Nobody knows whose image this is/);
 });
 
 test("leaving is asked about while it runs, and not once it is over", async () => {

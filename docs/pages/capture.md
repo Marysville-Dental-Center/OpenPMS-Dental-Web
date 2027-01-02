@@ -54,6 +54,8 @@ An image that comes into the chart is heard as a short sound.
 large; there is no Retake for it. What the sensor does begins with a mark, "Still ready", or "Still waiting for X-rays" where the sensor doesn't report it itself. It stays in sight while another image is looked at, a screen reader reads it with each exposure, and it goes away at the moment in which the
 sensor isn't ready any more; then the words say that. A click on an empty slot, or **Retake**, comes before the extra. If an exposure was quicker, its image is the extra, and the page shows both.
 
+**An image that the sensor handed over again** shows above the mount, one after the other, with **Place it in slot 7** and **Leave it under Unassigned Captures** ([helper.md](../helper.md#handed-over-again)). The code: `HandedOver.tsx`.
+
 **The teeth of a single image** are kept by the web server with the series ([web-server.md](../web-server.md#taking-x-rays)): an image gets those that stood there when it came, and is filed with them, so Image Create is
 enough. Each choice is told at once, and "Teeth: 14, 15" beside what the sensor does is the web server's word and not the page's. If it couldn't be told, the page says what the next image gets, with **Try again**. What is no tooth gives none. They are still there after a reload, and each
 image keeps its own. One that waits for a person gets them too, if it is assigned to this patient before the one who took it signs out.

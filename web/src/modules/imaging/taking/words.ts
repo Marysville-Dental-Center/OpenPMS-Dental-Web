@@ -120,7 +120,7 @@ function failed(state: Extract<StateLine, { State: "Failed" }>, { slot, isFilled
     return say(key, "The sensor's software has handed earlier images over again.", {
       first: `${again} yet.`,
       more: [
-        "They wait under Unassigned Captures, as they may be of the patient before. Look there for the one that is missing here.",
+        "Each may be of the patient before, so somebody must look. Place the one that is missing beside this; the others stay under Unassigned Captures.",
         ...(MayHold ? [`The sensor's software may still hold an image${forSlot}.`] : []),
         without,
       ],

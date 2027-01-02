@@ -74,8 +74,12 @@ export const waiting = () =>
 /** Who has many X-rays there: each of these looks like another one of theirs. */
 const drawer = 920;
 
+/** What a series under way hands over again is put there (../../taking/made-up/answers.mjs): `placed` is called when somebody gives it its place. */
+export let captures = [];
+
 export function begin() {
   const all = waiting();
+  captures = all;
   let DocNum = 990_000;
   const any = ["ImageCreate", "ImageEdit", "ImageDelete"];
   const planOf = ({ plan, PatNum, MountNum, MountItemNum }) => ({
@@ -111,6 +115,11 @@ export function begin() {
     },
     "POST Assign": (one, { session, given }) => {
       needs(session, "ImageCreate");
+      if (one.placed && given.IsTheirs) {
+        isPart(one, given);
+        away(one);
+        return { body: { DocNum: one.placed(given.To), PatNum: one.PatNum } };
+      }
       if (!one.plan) throw refuse(409, "patient_unknown", "Nobody knows whose image this is.");
       const Plan = planOf(one);
       if (given.To !== Plan.To) throw refuse(409, "plan_changed", "The image goes to another place now.", { Plan });
@@ -138,7 +147,7 @@ export function begin() {
   return (asked) => {
     if (asked.name === "GET /app/captures") {
       needs(asked.session, ...any);
-      const Captures = all.map(({ plan: _, ...one }) => one);
+      const Captures = all.map(({ plan: _, placed: _placed, ...one }) => one);
       return { body: { Captures, Away: [{ Number: 3, Computer: "ROOM-3" }] } };
     }
     const found = /^\/app\/captures\/(\w+)\/(\w+)$/.exec(asked.path);

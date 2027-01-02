@@ -25,6 +25,7 @@ import { toEdit, toRetake } from "../changes/rights";
 import { numberingOf, teethWords } from "../teeth";
 import { AlwaysRotate, type MadeOf } from "./AlwaysRotate";
 import { Extras, extraIn, extrasOf } from "./Extras";
+import { HandedOver } from "./HandedOver";
 import { Large, useSingle } from "./Large";
 import { MountNow } from "./MountNow";
 import { isForExtra, only, skip, takeLast, takeNext } from "./order";
@@ -233,6 +234,7 @@ export function Running({ series, of, madeOf, patient, lists, about, onOver }: R
     return State === "Waits" && at?.is !== "filled";
   });
   const filing = told.images.filter(({ State }) => State === "Arrived").length;
+  const isHandedOver = state?.State === "Failed" && state.Why === "HandedOver";
   const canSkip = state?.State === "Ready" || state?.State === "Opening";
 
   const actions = isOver ? (
@@ -266,6 +268,14 @@ export function Running({ series, of, madeOf, patient, lists, about, onOver }: R
       <PageHead title="X-ray Capture" about={[view?.Mount.Description, ...about].filter(Boolean).join(" · ")} />
       <div className={styles.both}>
         <div className={styles.main}>
+          {isHandedOver && (
+            <HandedOver
+              waiting={told.images.filter(({ State }) => State === "Waits").map(({ Image }) => Image)}
+              slot={own ? { number: own.order, isFilled: own.is === "filled" } : null}
+              category={of.DocCategory}
+              name={patient ? `${patient.FName} ${patient.LName}` : "this patient"}
+            />
+          )}
           {MountNum === null ? (
             <div className={styles.oneByOne}>
               {!isOver && <TeethBefore teeth={teeth} numbering={numberingOf(lists.toothNumbers)} inWords={inWords} />}
@@ -378,13 +388,14 @@ export function Running({ series, of, madeOf, patient, lists, about, onOver }: R
                   </p>
                 ),
             )}
-            {waiting.map(({ Image, Slot, Extra }) => (
-              <p key={Image}>
-                {Slot
-                  ? `An image for slot ${Slot.Number} waits under Unassigned Captures.`
-                  : `${Extra ? `Extra ${Extra}` : "An image"} waits under Unassigned Captures.`}
-              </p>
-            ))}
+            {!isHandedOver &&
+              waiting.map(({ Image, Slot, Extra }) => (
+                <p key={Image}>
+                  {Slot
+                    ? `An image for slot ${Slot.Number} waits under Unassigned Captures.`
+                    : `${Extra ? `Extra ${Extra}` : "An image"} waits under Unassigned Captures.`}
+                </p>
+              ))}
             {state?.IsTestDue && (
               <p className={styles.quiet}>
                 The sensor's software has changed since the last test image. Test it when there is time.

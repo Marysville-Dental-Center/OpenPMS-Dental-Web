@@ -382,6 +382,14 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       from ImagingCapture/Session/CaptureSessionController.Retake.cs
       (CanAlwaysRotateSlot, SetSlotRotation) and CaptureSessionText.cs beside
       it (GetAlwaysRotateText), the fork's own part, AGPL-3.0-or-later
+  web/src/modules/imaging/taking/HandedOver.tsx, and claimed in
+  crates/web-server/src/helper_waiting.rs
+    an image that the sensor's software handed over again is placed only by
+    whoever takes the series and has looked at it, written anew
+      from ImagingCapture/Session/CaptureSessionController.Redelivery.cs
+      (RedeliveredView, ConfirmRedelivered, DeclineRedelivered) and
+      CaptureSessionText.cs beside it (GetRedeliveredText), the fork's own
+      part, AGPL-3.0-or-later
   web/src/modules/imaging/taking/Extras.tsx
     the extras beside the mount in a row, and the next one, written anew
       from ImagingCapture/UI/CaptureSessionViewModel.cs, the fork's own part,
