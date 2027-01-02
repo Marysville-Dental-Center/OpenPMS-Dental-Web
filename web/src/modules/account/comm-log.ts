@@ -94,7 +94,9 @@ export function commColumns({ lists, people, PatNum, isFamily }: CommInputs): re
       head: "Type",
       width: 80,
       isWrapped: true,
-      text: (row) => (row.Type === "Commlog" ? lists.defName(row.CommType) : ""),
+      // A questionnaire has no words of its own, and its day can be missing too: without this its row could be empty.
+      text: (row) =>
+        row.Type === "Questionnaire" ? row.Type : row.Type === "Commlog" ? lists.defName(row.CommType) : "",
     },
     { id: "Mode", head: "Mode", width: 55, text: modeShown },
     { id: "Note", head: "Note", width: 180, grow: 1, isWrapped: true, text: (row) => noteShown(row, lists) },

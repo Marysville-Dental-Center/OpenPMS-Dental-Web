@@ -67,6 +67,7 @@ export const pages: readonly (readonly string[])[] = [
   ["claim","/claims/{ClaimNum}","Claim","Account","A claim with procedures, attachments, history, payments, status"],
   ["procedure-attachments","(panel of Procedure)","Attachments for the Claim","Account","Pictures and narrative that the payers want for procedures, chosen before their claim"],
   ["claim-procedure","(panel)","Claim Procedure","Account","Insurance estimate and payment of one procedure: fee, percent, deductible, write-off, overrides"],
+  ["questionnaire","(panel)","Questionnaire","Account","A patient's old questionnaire: read, correct an answer, delete"],
   ["claim-payment","(section of Claim)","Claim payment entry","Account","Receive a claim by total or by procedure"],
   ["ortho-case","/patients/{PatNum}/ortho-case","Ortho case","Account","Ortho case, its visits and auto claims"],
   ["service-dates","/patients/{PatNum}/service-dates","Service date view","Account","The account by date of service in a tab of its own: print, PDF among the images"],

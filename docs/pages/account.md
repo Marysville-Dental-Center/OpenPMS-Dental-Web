@@ -217,7 +217,7 @@ day as in the answer (`AccountModuleReads.cs:192`).
 | Rows | Commlogs, e-mails, sheets, and questionnaires of the patient (`CommLog`) |
 | Time | Blank at midnight |
 | Name | First name, only for other members or when the whole family is chosen |
-| Type | The commlog type; blank for the other kinds |
+| Type | The commlog type; "Questionnaire" for an old one, which has no other words; blank for e-mails and sheets |
 | Color | That of the commlog type |
 | Note | An unsent e-mail begins with "(Unsent) ". An automated commlog is cut at the end of its first line, at most after 38 characters, with "(...)" |
 | Hidden | Other members' rows without **Show Family Comm Entries** and without the whole family, never questionnaires. Automated ones without **Show Automated Commlogs**: a source other than the user, or the type for FHIR. E-mails whose `HideIn` has the account's commlog |
@@ -637,7 +637,9 @@ The address carries the view: `/patients/912/account?family=1&from=2027-01-01&to
 
 Until its phase a button stands in its place and says that it comes later.
 
-**Built:** all but the following. **Not here yet**, and it says so where it stands: an old questionnaire of the Communications Log.
+**Built:** all of it.
+
+**An old questionnaire** of the Communications Log (`questionnaire/Questionnaire.tsx`, after `FormFormPatEdit`) opens as a panel with its day, its questions and the answers (`getFormPat`). An answer is changed by itself, with a double click or its button: it is read anew (`getQuestion`) and goes with its version (`updateQuestion`). **Delete** asks, and deletes it with its answers (`deleteFormPat`). Other modules open the same panel by `openPanel("questionnaire", { FormPatNum })`.
 
 ## 7. Where each old function went
 

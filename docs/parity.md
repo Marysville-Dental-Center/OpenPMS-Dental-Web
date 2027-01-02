@@ -28,7 +28,7 @@ windows become one page with sections ([ui.md](ui.md#pages-panels-dialogs)). Not
 | Windows in the source of the Windows app | 1083 |
 | of them that get a place in the web app | 974 |
 | of them that fall away | 109 |
-| **Places in the web app** (pages, panels, parts with a title) | 185 |
+| **Places in the web app** (pages, panels, parts with a title) | 186 |
 | Entries of menus, toolbars and right-click menus | 632 |
 | of them found by hand, as the script can't see them | 9 |
 | Groups of entries | 17 |
@@ -42,8 +42,8 @@ windows become one page with sections ([ui.md](ui.md#pages-panels-dialogs)). Not
 | What becomes of a window | Windows |
 |---|---|
 | Page | 102 |
-| Section of a page | 166 |
-| Side panel | 134 |
+| Section of a page | 165 |
+| Side panel | 135 |
 | Edited in place | 189 |
 | Picker in a field | 55 |
 | Dialog | 57 |
@@ -85,13 +85,13 @@ work for one helper, M some such pieces, L a piece that is cut up before it is b
 |---|---|---|---|---|---|---|---|---|---|
 | 0 Foundation | 6 | 3 | 0 | 1 | 2 | 42 | 39 | 2 | 1 |
 | 1 Look | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 2 Front desk's day | 38 | 33 | 5 | 19 | 9 | 97 | 60 | 21 | 16 |
+| 2 Front desk's day | 38 | 33 | 5 | 19 | 9 | 96 | 59 | 21 | 16 |
 | 3 Chairside | 13 | 13 | 2 | 4 | 7 | 47 | 29 | 12 | 6 |
 | 4 Images | 8 | 10 | 2 | 4 | 4 | 35 | 19 | 13 | 3 |
-| 5 Insurance and billing | 31 | 34 | 7 | 16 | 11 | 133 | 54 | 50 | 29 |
+| 5 Insurance and billing | 32 | 35 | 8 | 16 | 11 | 134 | 55 | 50 | 29 |
 | 6 Running the office | 41 | 56 | 13 | 26 | 17 | 388 | 248 | 111 | 29 |
 | 7 Specialties | 31 | 36 | 7 | 17 | 12 | 232 | 168 | 53 | 11 |
-| **All** | **185** | **185** | **36** | **87** | **62** | **974** | **617** | **262** | **95** |
+| **All** | **186** | **186** | **37** | **87** | **62** | **974** | **617** | **262** | **95** |
 <!-- /generated -->
 
 **By area**
@@ -103,9 +103,9 @@ work for one helper, M some such pieces, L a piece that is cut up before it is b
 | Shell | 76 | 13 |
 | Chart | 99 | 19 |
 | Appointments | 34 | 12 |
-| Family | 91 | 21 |
+| Family | 90 | 21 |
 | Setup | 288 | 33 |
-| Account | 56 | 17 |
+| Account | 57 | 18 |
 | Treatment Plan | 7 | 3 |
 | Imaging | 33 | 9 |
 | Manage | 124 | 32 |
@@ -201,7 +201,7 @@ An address in `code` is a page. *(panel)* stands beside a page, *(part of ...)* 
 | Text message | (panel) | Send a text, with templates and consent | S | 2 | 2 | 1 |
 | E-mail inbox | `/email` | The practice's mailboxes | L | 6 | 6 | 2 |
 | Letters and labels | (panel) | Quick letter, letter merge, labels | M | 2 | 2 | 2 |
-| Forms | `/patients/{PatNum}/forms` | Sheets, eForms and medical histories of a patient, import of answers | M | 2 | 2 | 6 |
+| Forms | `/patients/{PatNum}/forms` | Sheets, eForms and medical histories of a patient, import of answers | M | 2 | 2 | 5 |
 | Fill a form | `/forms/{SheetNum}` | Fill, sign, print a sheet or eForm | L | 2 | 3 | 8 |
 | Tasks | `/tasks` | Lists, inbox, reminders, search | L | 2 | 2 | 7 |
 | Task | `/tasks/{TaskNum}` | One task with notes, attachments, history; as panel or page | M | 2 | 2 | 5 |
@@ -261,6 +261,7 @@ An address in `code` is a page. *(panel)* stands beside a page, *(part of ...)* 
 | Claim | `/claims/{ClaimNum}` | A claim with procedures, attachments, history, payments, status | L | 2 | 5 | 6 |
 | Attachments for the Claim | (panel of Procedure) | Pictures and narrative that the payers want for procedures, chosen before their claim | M | 5 | 5 | 1 |
 | Claim Procedure | (panel) | Insurance estimate and payment of one procedure: fee, percent, deductible, write-off, overrides | M | 2 | 2 | 1 |
+| Questionnaire | (panel) | A patient's old questionnaire: read, correct an answer, delete | S | 5 | 5 | 1 |
 | Claim payment entry | (section of Claim) | Receive a claim by total or by procedure | L | 5 | 5 | 3 |
 | Ortho case | `/patients/{PatNum}/ortho-case` | Ortho case, its visits and auto claims | M | 5 | 5 | 3 |
 | Service date view | `/patients/{PatNum}/service-dates` | The account by date of service in a tab of its own: print, PDF among the images | S | 5 | 5 | 1 |

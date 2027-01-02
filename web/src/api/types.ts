@@ -790,6 +790,7 @@ export interface Schemas {
   FieldError: { field: string; code: string; message?: string };
   FieldLocations: "Account" | "AppointmentEdit" | "Chart" | "Family" | "OrthoChart" | "GroupNote";
   FormBoxSignature: { Strokes?: Schemas["TreatPlanStrokes"]; BoxWidth?: number; BoxHeight?: number; Digital?: boolean; DigitalAt?: string; Device?: { Signature: string; KeySha256: string }; SignerUserNum?: number | null; SignerByDomain?: boolean; Clear?: boolean };
+  FormPat: { FormPatNum?: number; PatNum?: number | null; FormDateTime?: string | null; Questions?: Array<Schemas["Question"]> };
   FormType: "None" | "FormEServicesWebSchedRecall" | "FormOnlinePayments" | "FormRadOrderList" | "FormEServicesSignupPortal" | "FormApptEdit" | "FormEServicesWebSchedNewPat" | "FormWebSchedAppts" | "FormPatientEdit" | "FormEServicesEConnector" | "FormDoseSpotAssignUserId" | "FormDoseSpotAssignClinicId" | "FormEmailInbox" | "FormEmailAddresses" | "FormCareCreditTransactions" | "FormCloudManagement" | "FormWebForms" | "FormModuleSetup" | "FormEServicesAutoMsging" | "FrmStatementSendSetup" | "FormAdvertisingMassEmailUpload" | "FrmPaySuiteReconciliation" | "FormMaintenanceBoard" | "FormSupplyInventory" | "FormMedLabEdit";
   FormsCodeRange: { From: string; To: string };
   FormsDueItem: { EFormDefNum: number; Description: string; FormType?: "PatientForm" | "MedicalHistory" | "Consent"; IsDue: boolean; Reason: Schemas["FormsDueReason"]; RuleNum?: number | null; RequiredBeforeVisit?: boolean; LastCompleted?: string | null; NextDue?: string | null; LastEFormNum?: number | null; OpenFormNum?: number | null; ProcNums?: Array<number>; Teeth?: Array<string>; Blocked?: "guardian_required" | "staff_required" | null };
@@ -1450,6 +1451,8 @@ export interface Schemas {
   ProviderUpdate: { Abbr?: string; ItemOrder?: number; LName?: string; FName?: string; MI?: string; Suffix?: string; FeeSched?: number | null; Specialty?: number | null; SSN?: string; IsSecondary?: boolean; ProvColor?: number; IsHidden?: boolean; UsingTIN?: boolean; SigOnFile?: boolean; MedicaidID?: string; OutlineColor?: number; SchoolClassNum?: number | null; NationalProvID?: string; CanadianOfficeNum?: string; AnesthProvType?: number | null; TaxonomyCodeOverride?: string; IsCDAnet?: boolean; IsNotPerson?: boolean; EmailAddressNum?: number | null; IsInstructor?: boolean; EhrMuStage?: number; ProvNumBillingOverride?: number | null; CustomID?: string; IsHiddenReport?: boolean; IsErxEnabled?: Schemas["ErxEnabledStatus"]; SchedNote?: string; Birthdate?: string | null; WebSchedDescript?: string; WebSchedImageLocation?: string; HourlyProdGoalAmt?: number; DateTerm?: string | null; PreferredName?: string; ClaimFormNum?: number | null };
   ProviderUsersCreated: { Items: Array<{ ProvNum: number; UserNum: number; UserName: string }> };
   ProviderWhole: { Provider: Schemas["Provider"]; Defaults: Schemas["ProviderNumbers"]; ProviderClinics: Array<Schemas["ProviderClinicNumbers"]>; IsAllClinics: boolean; IsNoClinic: boolean; ClinicNums: Array<number>; Idents: Array<Schemas["ProviderIdentItem"]>; User: null | { UserNum: number; UserName: string } };
+  Question: { QuestionNum?: number; PatNum?: number | null; ItemOrder?: number; Description?: string; Answer?: string; FormPatNum?: number | null };
+  QuestionUpdate: { Answer?: string };
   QuickBooksOnlineConnection: { State: "NotConnected" | "Connected" | "NeedsReconnect"; CompanyName: string | null; Environment: "Production" | "Sandbox"; ExpiresAt: string | null };
   QuickBooksOnlineDisconnected: { IsRevoked: boolean };
   QuickBooksOnlineItem: { ID: string; Name: string; IsStorable: boolean };
@@ -2442,6 +2445,7 @@ export interface Operations {
   deleteFee: { Path: { FeeNum: number }; Answer: undefined };
   deleteFeeSchedGroup: { Path: { FeeSchedGroupNum: number }; Answer: undefined };
   deleteFeeSchedNote: { Path: { FeeSchedNoteNum: number }; Answer: undefined };
+  deleteFormPat: { Path: { FormPatNum: number }; Answer: undefined };
   deleteGradingScale: { Path: { GradingScaleNum: number }; Answer: undefined };
   deleteHL7Def: { Path: { HL7DefNum: number }; Answer: undefined };
   deleteImageAdjustPreset: { Path: { ImageAdjustPresetNum: number }; Answer: undefined };
@@ -2715,6 +2719,7 @@ export interface Operations {
   getFeeSchedGroup: { Path: { FeeSchedGroupNum: number }; Answer: Schemas["FeeSchedGroup"] };
   getFeeSchedNote: { Path: { FeeSchedNoteNum: number }; Answer: Schemas["FeeSchedNote"] };
   getFeeToolRun: { Path: { RunNum: number }; Answer: Schemas["FeeToolRun"] };
+  getFormPat: { Path: { FormPatNum: number }; Answer: Schemas["FormPat"] };
   getFrontdeskDevice: { Path: { DeviceNum: number }; Answer: Schemas["FrontdeskDevice"] };
   getFrontdeskPinMe: { Answer: { HasPin: boolean; DateTimeSet?: string | null } };
   getGradingScaleWhole: { Path: { GradingScaleNum: number }; Answer: Schemas["GradingScaleWhole"] };
@@ -2818,6 +2823,7 @@ export interface Operations {
   getProcedureInsuranceHistoryEdit: { Query: { PatNum: number; InsSubNum: number }; Answer: Schemas["ProcedureInsuranceHistoryEdit"] };
   getProgramWhole: { Path: { ProgramNum: number }; Answer: Schemas["ProgramWhole"] };
   getProviderWhole: { Path: { ProvNum: number }; Answer: Schemas["ProviderWhole"] };
+  getQuestion: { Path: { QuestionNum: number }; Answer: Schemas["Question"] };
   getQuickBooksOnline: { Answer: Schemas["QuickBooksOnlineConnection"] };
   getQuickBooksOnlineLists: { Answer: Schemas["QuickBooksOnlineLists"] };
   getReactivation: { Path: { ReactivationNum: number }; Answer: Schemas["Reactivation"] };
@@ -3621,6 +3627,7 @@ export interface Operations {
   updateProcedureGroupNote: { Path: { ProcNum: number }; Body: Schemas["ProcedureGroupNoteSave"]; Answer: Schemas["ProcedureGroupNote"] };
   updateProcedures: { Body: { ProcNums: Array<number>; ProcDate?: string; ProvNum?: number; ClinicNum?: number; Source?: "EditAll" | "EditClaim"; PlaceService?: Schemas["PlaceOfService"]; Prosthesis?: "I" | "R"; DateOriginalProsth?: string | null; ETags?: Schemas["ProcedureETags"]; Answers?: Schemas["ProcedureAnswers"] }; Answer: Schemas["ProceduresWritten"] };
   updateProgramSettings: { Body: { Items: Array<{ SettingKey: string; SettingValue: string; ValueOld?: string | null; LogText?: string }> }; Answer: Schemas["ProgramSettingsChanged"] };
+  updateQuestion: { Path: { QuestionNum: number }; Body: Schemas["QuestionUpdate"]; Answer: Schemas["Question"] };
   updateReactivation: { Path: { ReactivationNum: number }; Body: Schemas["ReactivationUpdate"]; Answer: Schemas["Reactivation"] };
   updateRecall: { Path: { RecallNum: number }; Body: Schemas["RecallUpdate"]; Answer: Schemas["Recall"] };
   updateRecallType: { Path: { RecallTypeNum: number }; Body: Schemas["RecallTypeUpdate"]; Answer: Schemas["RecallType"] };

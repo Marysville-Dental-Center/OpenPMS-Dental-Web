@@ -20,7 +20,8 @@ export interface Opening {
     | { id: "adjustment"; AdjNum: number }
     | { id: "statement"; StatementNum: number }
     | { id: "commlog"; CommlogNum: number }
-    | { id: "email-compose"; EmailMessageNum: number };
+    | { id: "email-compose"; EmailMessageNum: number }
+    | { id: "questionnaire"; FormPatNum: number };
   address?: string;
 }
 
@@ -53,7 +54,7 @@ export function openingOfCommunication({ Type, Number: number, PatNum }: CommRow
     case "Sheet":
       return { name: Type, address: `/forms/${number}?PatNum=${PatNum}` };
     case "Questionnaire":
-      return { name: Type };
+      return { name: Type, panel: { id: "questionnaire", FormPatNum: number } };
   }
 }
 
@@ -78,6 +79,7 @@ export function useOpening(): (opening: Opening | null) => void {
       else if (panel.id === "statement") void openPanel("statement", { StatementNum: panel.StatementNum });
       else if (panel.id === "email-compose")
         void openPanel("email-compose", { EmailMessageNum: panel.EmailMessageNum });
+      else if (panel.id === "questionnaire") void openPanel("questionnaire", { FormPatNum: panel.FormPatNum });
       else void openPanel("commlog", { CommlogNum: panel.CommlogNum });
     },
     [tell, openPanel, router, missing],

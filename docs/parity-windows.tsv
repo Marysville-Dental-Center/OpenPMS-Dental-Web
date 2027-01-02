@@ -322,7 +322,7 @@ FormFieldDefLink	Field Display	Hide chosen appointment or patient fields in cert
 FormFileMonitor	File Monitor	Watch this program's reads and writes of image files	0	Falls away	(none)	Falls away	-	0	mechanics: the browser reads no image folder itself	
 FormFilePicker	Select Files	Pick files of the practice or of this computer	3	Shared parts	(parts)	Picker in a field	S	0		
 FormFinanceCharges	Billing/Finance Charges	Run or undo finance or billing charges on overdue accounts	1	Finance, late and repeating charges	/billing/charges	Page	L	5		runFinanceCharges undoFinanceCharges cancelWorkflowRun getBillingChargeRun clearStatementProdsLateCharge getAgingRunProgress getProgramStatus runAging savePreferences setStatementProdsLateCharge deleteDeposit getAdjustment saveDeposit updateAdjustment
-FormFormPatEdit	Questionnaire	Read or delete a patient's old questionnaire answers	2	Forms	/patients/{PatNum}/forms	Section of a page	S	2		getFormPat listQuestions
+FormFormPatEdit	Questionnaire	Read, correct or delete a patient's old questionnaire answers	2	Questionnaire	(panel)	Side panel	S	5		getFormPat listQuestions
 FormFrame	Form	Window frame around the program's controls	1	Falls away	(none)	Falls away	-	0	mechanics: a building block for programmers	
 FormGlidewellAcctEdit	Glidewell Account	Edit a Glidewell account: number, key, providers who use it	1	Program links	/setup/program-links	Edited in place	S	6		
 FormGlidewellSetup	Glidewell Lab Cases Setup	Turn on Glidewell lab cases, list its accounts	1	Program links	/setup/program-links	Setup page or a part of one	S	6		ensureProgramLinks

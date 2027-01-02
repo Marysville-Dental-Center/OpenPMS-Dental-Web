@@ -330,6 +330,7 @@ deleteFamilyHealth
 deleteFee
 deleteFeeSchedGroup
 deleteFeeSchedNote
+deleteFormPat
 deleteGradingScale
 deleteHL7Def
 deleteImageAdjustPreset
@@ -603,6 +604,7 @@ getFeeSched
 getFeeSchedGroup
 getFeeSchedNote
 getFeeToolRun
+getFormPat
 getFrontdeskDevice
 getFrontdeskPinMe
 getGradingScaleWhole
@@ -706,6 +708,7 @@ getProcedureGroupNote
 getProcedureInsuranceHistoryEdit
 getProgramWhole
 getProviderWhole
+getQuestion
 getQuickBooksOnline
 getQuickBooksOnlineLists
 getReactivation
@@ -1509,6 +1512,7 @@ updateProcedureCode
 updateProcedureGroupNote
 updateProcedures
 updateProgramSettings
+updateQuestion
 updateReactivation
 updateRecall
 updateRecallType

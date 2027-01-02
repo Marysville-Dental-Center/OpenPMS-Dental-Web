@@ -330,6 +330,7 @@ DELETE	/familyhealths/{FamilyHealthNum}	deleteFamilyHealth	save
 DELETE	/fees/{FeeNum}	deleteFee	save
 DELETE	/feeschedgroups/{FeeSchedGroupNum}	deleteFeeSchedGroup	save
 DELETE	/feeschednotes/{FeeSchedNoteNum}	deleteFeeSchedNote	save
+DELETE	/formpats/{FormPatNum}	deleteFormPat	save
 DELETE	/gradingscales/{GradingScaleNum}	deleteGradingScale	save
 DELETE	/hl7defs/{HL7DefNum}	deleteHL7Def	save
 DELETE	/imageadjustpresets/{ImageAdjustPresetNum}	deleteImageAdjustPreset	save
@@ -603,6 +604,7 @@ GET	/feescheds/{FeeSchedNum}	getFeeSched	read
 GET	/feeschedgroups/{FeeSchedGroupNum}	getFeeSchedGroup	read
 GET	/feeschednotes/{FeeSchedNoteNum}	getFeeSchedNote	read
 GET	/fees/ToolRuns/{RunNum}	getFeeToolRun	read
+GET	/formpats/{FormPatNum}	getFormPat	read
 GET	/frontdesk/devices/{DeviceNum}	getFrontdeskDevice	read
 GET	/frontdesk/pins/Me	getFrontdeskPinMe	read
 GET	/gradingscales/{GradingScaleNum}/Whole	getGradingScaleWhole	read
@@ -706,6 +708,7 @@ GET	/procedurelogs/{ProcNum}/GroupNote	getProcedureGroupNote	read
 GET	/procedurelogs/InsuranceHistory/Edit	getProcedureInsuranceHistoryEdit	read
 GET	/programs/{ProgramNum}/Whole	getProgramWhole	read
 GET	/providers/{ProvNum}/Whole	getProviderWhole	read
+GET	/questions/{QuestionNum}	getQuestion	read
 GET	/quickbooksonline	getQuickBooksOnline	read
 GET	/quickbooksonline/Lists	getQuickBooksOnlineLists	read
 GET	/reactivations/{ReactivationNum}	getReactivation	read
@@ -1509,6 +1512,7 @@ PUT	/procedurecodes/{CodeNum}	updateProcedureCode	save
 POST	/procedurelogs/{ProcNum}/GroupNote	updateProcedureGroupNote	save
 POST	/procedurelogs/EditAll	updateProcedures	save
 POST	/preferences/UpdateProgramSettings	updateProgramSettings	save
+PUT	/questions/{QuestionNum}	updateQuestion	save
 PUT	/reactivations/{ReactivationNum}	updateReactivation	save
 PUT	/recalls/{RecallNum}	updateRecall	save
 PUT	/recalltypes/{RecallTypeNum}	updateRecallType	save

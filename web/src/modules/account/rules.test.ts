@@ -602,6 +602,9 @@ describe("the Communications Log", () => {
   test("names others, and the time unless it is midnight", () => {
     const name = commColumns(inputs).find(({ id }) => id === "Name");
     expect([log(1), log(2, { PatNum: 2 })].map((row) => name?.text(row))).toEqual(["", "Ben"]);
+    const kind = commColumns(inputs).find(({ id }) => id === "Type");
+    const asked: CommRow = { Type: "Questionnaire", Number: 4, PatNum: 1, DateTime: null };
+    expect([asked, { ...asked, Type: "Sheet" as const }].map((row) => kind?.text(row))).toEqual(["Questionnaire", ""]);
     expect([`${day}T14:05:00-08:00`, `${day}T00:30:00-08:00`, `${day}T00:00:00-08:00`, null].map(timeShown)).toEqual([
       "2:05p",
       "12:30a",
@@ -610,13 +613,13 @@ describe("the Communications Log", () => {
     ]);
   });
 
-  test("a commlog and an e-mail open beside the account, a sheet on its page; the old questionnaire isn't there yet", () => {
+  test("a commlog and an e-mail open beside the account, an old questionnaire too; a sheet on its page", () => {
     const of = (Type: "Commlog" | "Email" | "Sheet" | "Questionnaire") =>
       openingOfCommunication({ Type, Number: 4, PatNum: 913, DateTime: null });
     expect(of("Commlog").panel).toEqual({ id: "commlog", CommlogNum: 4 });
     expect(of("Email").panel).toEqual({ id: "email-compose", EmailMessageNum: 4 });
     expect(of("Sheet").address).toBe("/forms/4?PatNum=913");
-    expect(of("Questionnaire")).toEqual({ name: "Questionnaire" });
+    expect(of("Questionnaire").panel).toEqual({ id: "questionnaire", FormPatNum: 4 });
   });
 });
 

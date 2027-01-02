@@ -69,7 +69,7 @@ FormFamilyBalancer	tools	section	L		Balance all families by transfers; run and f
 FormFamilyHealthEdit	medical	inline	S		Record a relative's relationship, name and problem
 FormFamilyMemberSelect	gone	gone	-	not in use in the Windows app	Select a family member
 FormFieldDefLink	setup-patients	setup	S		Hide chosen appointment or patient fields in certain places
-FormFormPatEdit	patient-forms	section	S		Read or delete a patient's old questionnaire answers
+FormFormPatEdit	questionnaire	panel	S		Read, correct or delete a patient's old questionnaire answers
 FormGmailApiSetup	program-links	setup	S		Enter the practice's own Google application for Gmail mailboxes
 FormGuardianEdit	gone	gone	-	not in use in the Windows app	Edit a family relationship
 FormHouseCalls	confirmations	dialog	S	the list is a file that the browser saves into the folder the other program reads	Export a date range of appointments for the House Calls program

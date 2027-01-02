@@ -756,7 +756,7 @@ export const windows: readonly (readonly string[])[] = [
   ["Check Insurance Plan Fees","fees","Find plans with the wrong fee schedule or type and change them"],
   ["Field Display","setup-patients","Hide chosen appointment or patient fields in certain places"],
   ["Billing/Finance Charges","billing-charges","Run or undo finance or billing charges on overdue accounts"],
-  ["Questionnaire","patient-forms","Read or delete a patient's old questionnaire answers"],
+  ["Questionnaire","questionnaire","Read, correct or delete a patient's old questionnaire answers"],
   ["Glidewell Account","program-links","Edit a Glidewell account: number, key, providers who use it"],
   ["Glidewell Lab Cases Setup","program-links","Turn on Glidewell lab cases, list its accounts"],
   ["Global Payments V2","card-entry","Sale, return or void by terminal, page or saved card"],
