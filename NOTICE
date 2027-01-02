@@ -218,6 +218,11 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       from WpfControlsOD/Frms/FrmDocInfo.xaml.cs and FrmMountEdit.xaml.cs beside
       it (butSave_Click)
       (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
+  web/src/modules/imaging/pair.ts
+    how the display image of an X-ray was made from its 16-bit original, in
+    words
+      from OpenPmsDentalBusiness/Data Interface/DocumentPairs.cs
+      (DocumentPairText), the fork's own part, AGPL-3.0-or-later
   web/src/modules/imaging/teeth.ts and ToothPicker.tsx
     choosing teeth by hand and as typed text, written anew
       from OpenPmsDentalBusiness/Logic/Tooth.cs (ParseRange, ToOrdinal)
@@ -365,6 +370,19 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       ImagingCapture/UI/ImageCategoryRule.cs (GetWarning) and
       OpenPmsDental/Main Modules/ControlImages.cs (FillCameraMenu,
       StartCameraSession), the fork's own part, AGPL-3.0-or-later
+  web/src/modules/imaging/useCopies.ts and out/copied.ts
+    an image or a mount that was copied in the program is pasted as a copy with
+    its details, written anew
+      from OpenPmsDental/User Controls/ControlImageDisplay.cs
+      (CopyToClipboard, ToolBarPasteTypeAndKey)
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
+  web/src/modules/imaging/taking/useWanted.ts and useStart.ts beside it
+    a slot of a mount is taken again from Imaging: its image moves when the
+    series begins, written anew
+      from OpenPmsDental/Main Modules/ControlImages.cs (RetakeInMount) and
+      ImagingCapture/Session/CaptureSessionController.Retake.cs
+      (RetakeAtStart, GetRetakeAtStartNotice), the fork's own part,
+      AGPL-3.0-or-later
   web/src/modules/imaging/useSheetZoom.ts
     a whole mount larger than the view, and moved in it, written anew
       from OpenPmsDental/User Controls/ControlImageDisplay.cs
