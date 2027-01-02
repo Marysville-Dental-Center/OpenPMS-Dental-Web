@@ -9,6 +9,7 @@ import { useOpening } from "../../app/opening";
 import { troubleOf } from "../../app/problems";
 import { useRights } from "../../app/rights";
 import { mayBeDone, type Saved, type Screen, useSave } from "../../app/saving";
+import { isForSignIn, useIsAnothers, useSignedInAgain } from "../../app/whosePage";
 import { useToday } from "../../ui/dates";
 import type { Sequence } from "./advance";
 import { usualOptions, withOptions } from "./entering";
@@ -115,13 +116,15 @@ export function usePerio(PatNum: number, onLost: (text: string) => void = () => 
   }, [isReady, settings, exams, keeper]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the rights themselves are what it is about
   useEffect(() => keeper.checkRights(), [rights, keeper]);
+  const isAnothers = useIsAnothers();
   const lost = useRef(onLost);
   lost.current = onLost;
   // Leaving saves, as closing the window did. Nobody sees the chart any more then, so what wasn't saved is said.
   useEffect(
     () => () => {
       const { exam, trouble } = keeper.now;
-      if (trouble || !exam || !keeper.isUnsaved) return;
+      // Somebody else has signed in: nothing goes out in their name, and they don't read of it.
+      if (trouble || !exam || !keeper.isUnsaved || isAnothers()) return;
       void keeper.save().then((isSaved) => {
         if (isSaved) return;
         const { trouble: what } = keeper.now;
@@ -133,8 +136,11 @@ export function usePerio(PatNum: number, onLost: (text: string) => void = () => 
         lost.current(`The last numbers of the perio exam of ${whichExam(exam, PatNum)} ${text}`);
       });
     },
-    [keeper, PatNum],
+    [keeper, PatNum, isAnothers],
   );
+  // The sign-in had ended: what was typed is still here, and goes out when the same person is back.
+  const { trouble } = now;
+  useSignedInAgain(trouble?.is === "refused" && isForSignIn(trouble.error), () => void keeper.save());
 
   const [chosen, setChosen] = useState<Previous | null>(null);
   const previous = chosen ?? settings?.previous ?? { exams: true, probing: true };

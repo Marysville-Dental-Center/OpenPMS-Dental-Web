@@ -11,6 +11,7 @@ import { type DoubtWords, type Held, useHolding, wordsOf } from "./doubt";
 import { isMaybeOwn, markMaybeOwn } from "./ownSave";
 import { useOwnPanel } from "./panel";
 import { namedBeside } from "./recordNames";
+import { anotherUser, useIsAnothers } from "./whosePage";
 
 type Name = keyof Operations;
 type Inputs<N extends Name> = Omit<Operations[N], "Answer">;
@@ -254,6 +255,7 @@ export function useSave<N extends Name>(
   /** The versions with which a save went out that got no answer. */
   const lost = useRef(new Set<string>());
   const isHere = useRef(true);
+  const isAnothers = useIsAnothers();
   const fields = useWrongFields();
   const hold = useHolding();
   const panel = useOwnPanel();
@@ -293,6 +295,8 @@ export function useSave<N extends Name>(
       { etag, screens = [], deletes = [], signers = [] }: SaveOptions,
       all: string,
     ): Promise<Saved<N>> => {
+      // The page is still there under the cover, or is just going away: nothing of it goes out in the name of who came after.
+      if (isAnothers()) return { ok: false, error: anotherUser() };
       // The API refuses a save that names a screen which it can't bring along. So any other one is read again.
       const first = screens.find((one) => tables()?.SCREENS[name]?.includes(one.name));
       const others = screens.filter((one) => one !== first);
@@ -334,7 +338,7 @@ export function useSave<N extends Name>(
         goOn();
       }
     },
-    [memory, name],
+    [memory, name, isAnothers],
   );
   /** In doubt, and the page is open again: a second person has to sign once more. */
   const kept = useRef<{ inputs: Inputs<N>; options: SaveOptions; all: string } | null>(null);

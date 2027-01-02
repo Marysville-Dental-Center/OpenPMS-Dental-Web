@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
+import { currentSession, type Session, setSession } from "../../../api/client";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
-import { Lost, openAt } from "../testing";
+import { Lost, openAt, refuse } from "../testing";
 
 giveSizes();
 const address = "/time-cards/1";
@@ -177,6 +178,25 @@ test("a note whose answer was lost stays, with a word about it", async () => {
   fireEvent.blur(note);
   await screen.findByText(/It may have been saved/);
   expect(note.value).toBe("Two late days");
+});
+
+test("a note that was refused because nobody was signed in goes out once the same person is signed in again", async () => {
+  const { office, of } = openAt(address, { has: all });
+  const note = (await screen.findByRole("textbox", { name: "Note" })) as HTMLTextAreaElement;
+  const first = currentSession() as Session;
+  office.instead = ({ name }) => {
+    if (name.endsWith("/SetNote")) throw refuse(401, "session_ended");
+  };
+  fireEvent.change(note, { target: { value: "Two late days" } });
+  fireEvent.blur(note);
+  await waitFor(() => expect(currentSession()).toBeNull());
+  office.instead = () => undefined;
+  act(() => setSession({ ...first, SessionId: "s2" }));
+  await screen.findByText("The note is saved.");
+  const sent = of("POST /payperiods/14/SetNote");
+  expect(sent).toHaveLength(2);
+  expect(sent[1]?.body).toEqual(sent[0]?.body);
+  expect(sent[1]?.headers.get("Openpms-Session")).toBe("s2");
 });
 
 test("Calc Daily works it out on the server, and says what has to be corrected first", async () => {

@@ -23,6 +23,7 @@ import { backWithStaff, isInHand, noteInHand, useHand } from "./hand";
 import { troubleOf } from "./problems";
 import { Brand, SignIn } from "./SignIn";
 import styles from "./SignIn.module.css";
+import { WhosePage } from "./whosePage";
 
 interface Here {
   session: Session;
@@ -188,7 +189,9 @@ export function SessionGate({ children }: { children: ReactNode }) {
         // The page under the cover keeps what was typed, and shows and reads nothing.
         <div key={here.session.User.UserNum} className={styles.page} hidden={isCovered || isOfPatient}>
           <Memory>
-            <Context value={here}>{children}</Context>
+            <WhosePage value={here.session.User.UserNum}>
+              <Context value={here}>{children}</Context>
+            </WhosePage>
           </Memory>
         </div>
       )}

@@ -180,6 +180,8 @@ The page asks for it by itself only in a browser where it has worked before.
 - **At the end the screen is covered, not thrown away.** The page blanks the data, keeps what was typed in memory, and asks for the
   password. The same person goes on where they were. When another person signs in, the first
   person's typed text is dropped at once, and the page starts clean. So nothing of one person lies in the memory of another's session.
+- **What saves by itself waits under the cover.** The numbers of a perio exam and the note of a pay period go out once the same person is signed
+  in again. Nothing that was typed on one person's page is saved in the name of another.
 
 ### 3.3 Several people at one computer
 
