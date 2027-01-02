@@ -392,8 +392,8 @@ test("an amount for a whole group goes over its charges, and the marked ones hav
   await waitFor(() => expect(within(table).queryByRole("rowheader", { name: /^Marked/ })).toBe(null));
 });
 
-/** Three charges of one provider, all paid, in their group, and only what the payment is on shows. */
-const paidGroup = async () => {
+/** Three charges of one provider, all paid, in their group. `isOwn`: only what the payment is on shows. */
+const paidGroup = async ({ isOwn = true } = {}) => {
   const charges = [work(11, 50), work(12, 30), work(13, 20)];
   const AccountCharges = { ...windowOf().AccountCharges, Charges: charges };
   const of = (ProcNum: number, SplitAmt: number, ProvNum = 91) => ({
@@ -414,8 +414,10 @@ const paidGroup = async () => {
   const table = await list();
   press(/^Group By/);
   fireEvent.click(await screen.findByRole("menuitemradio", { name: "Provider" }));
-  press("Filter");
-  fireEvent.click(screen.getByLabelText("Only what this payment is on"));
+  if (isOwn) {
+    press("Filter");
+    fireEvent.click(screen.getByLabelText("Only what this payment is on"));
+  }
   const fields = () =>
     within(table).getAllByRole("textbox", { name: /^This payment, / }) as [HTMLInputElement, ...HTMLInputElement[]];
   const key = (value: string, field = fields()[0]) => fireEvent.change(field, { target: { value } });
@@ -465,6 +467,60 @@ test("leaving the field of a group lays its amount once", async () => {
   press("Save");
   await waitFor(() => expect(sent).toHaveLength(1));
   expect(sentSplits()).toEqual(kept);
+});
+
+test.each([
+  { isOwn: true, way: "Ctrl+S" },
+  { isOwn: false, way: "Ctrl+S" },
+  { isOwn: true, way: "blur" },
+  { isOwn: false, way: "Enter" },
+])("the amount of a charge that is emptied and typed anew keeps its stored split and provider: %o", async (how) => {
+  const { fields, key, values } = await paidGroup(how);
+  const field = fields()[3] as HTMLInputElement;
+  field.focus();
+  key("", field);
+  expect(values()).toHaveLength(4);
+  key("1", field);
+  key("10", field);
+  expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
+  if (how.way === "blur") fireEvent.blur(field);
+  if (how.way === "Enter") fireEvent.keyDown(field, { key: "Enter" });
+  if (how.way === "Ctrl+S") fireEvent.keyDown(field, { key: "s", ctrlKey: true });
+  else {
+    await waitFor(() => expect(values()).toEqual(["90.00", "50.00", "30.00", "10.00"]));
+    press("Save");
+  }
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sentSplits()).toEqual(kept);
+});
+
+test("a check mark or the group while an amount is typed beside a charge: one of them counts, never both", async () => {
+  const { fields, key, values } = await paidGroup();
+  const field = (at: number) => fields()[at] as HTMLInputElement;
+  const [, , , box] = screen.getAllByRole("checkbox", { name: /^Pay / });
+  key("7", field(3));
+  // The check mark takes the charge off, whatever was typed.
+  fireEvent.click(box as HTMLElement);
+  await waitFor(() => expect(values()).toEqual(["80.00", "50.00", "30.00"]));
+  // The mark of another charge: what was typed beside this one is laid first.
+  key("25", field(2));
+  fireEvent.click(screen.getAllByRole("checkbox", { name: /^Pay / })[1] as HTMLElement);
+  await waitFor(() => expect(values()).toEqual(["25.00", "25"]));
+  // The group's amount is over what is laid.
+  key("12", field(1));
+  key("18", field(0));
+  fireEvent.blur(field(0));
+  await waitFor(() => expect(values()).toEqual(["18.00", "18.00"]));
+});
+
+test("an amount that is emptied and left takes the splits of the charge away", async () => {
+  const { fields, key, values } = await paidGroup();
+  key("", fields()[3]);
+  fireEvent.blur(fields()[3] as HTMLInputElement);
+  await waitFor(() => expect(values()).toEqual(["80.00", "50.00", "30.00"]));
+  key("0", fields()[2]);
+  fireEvent.blur(fields()[2] as HTMLInputElement);
+  await waitFor(() => expect(values()).toEqual(["50.00", "50.00"]));
 });
 
 test("what is typed wrong goes with its field, and a good amount for the group takes the place of a wrong one in it", async () => {

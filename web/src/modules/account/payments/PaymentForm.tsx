@@ -4,7 +4,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, ask as askApi } from "../../../api/client";
 import { useCareCredit } from "../../../app/careCredit";
 import { useApi } from "../../../app/data";
@@ -198,7 +198,7 @@ export function PaymentForm({
   const [attachedOnly, setAttachedOnly] = useState(false);
   const [source, setSource] = useState<"Family" | "Agency" | null>(null);
   const [wrong, setWrong] = useState<ReadonlySet<string>>(new Set());
-  /** The amount that is being typed for a group, and the keys of its charges as they stood then. */
+  /** The amount that is being typed for a charge or a group, and the keys of the charges as they stood then. */
   const [typing, setTyping] = useState<{ key: string; which: readonly string[]; amount: Cents } | null>(null);
   /** Another one begins the amounts beside the charges anew. */
   const [round, setRound] = useState(0);
@@ -228,10 +228,11 @@ export function PaymentForm({
     () => (isAllocating ? allocate(Charges, chosen, unearned, lists) : typedSplits),
     [isAllocating, Charges, chosen, unearned, lists, typedSplits],
   );
-  const rows = useMemo(
-    () => chargeRows(Charges, splits, lists, { attachedOnly: attachedOnly || isTransfer }),
-    [Charges, splits, lists, attachedOnly, isTransfer],
+  const rowsWith = useCallback(
+    (own: readonly Split[]) => chargeRows(Charges, own, lists, { attachedOnly: attachedOnly || isTransfer }),
+    [Charges, lists, attachedOnly, isTransfer],
   );
+  const rows = useMemo(() => rowsWith(splits), [rowsWith, splits]);
   const free = useMemo(() => freeSplits(Charges, splits), [Charges, splits]);
   const payerOf = (number: number): Payer => ({
     PatNum: number,
@@ -311,37 +312,17 @@ export function PaymentForm({
 
   // ---- Splits ---------------------------------------------------------------------------------------------------------------------------
 
-  const pay = (which: readonly ChargeRow[], isPaid: boolean) => {
-    if (isAllocating)
-      return setChosen((before) => {
-        const next = new Map(before);
-        for (const one of which)
-          if (isPaid) next.set(one.key, one.open);
-          else next.delete(one.key);
-        return next;
-      });
-    if (!isPaid) return setSplits(which.reduce((all, one) => payCharge(one.charge, 0, all, lists), splits));
-    const next = payRows(which, fields.amount, splits, lists);
-    if (next.length > splits.length) return setSplits(next);
-    setMessage({
-      text: "Nothing is left to split. Enter a larger amount, or take it off another charge.",
-      isDoubt: false,
-    });
-  };
-  const payPart = (row: ChargeRow, amount: Cents, fault: string | null) => {
-    note(row.key, fault);
-    if (fault !== null) return;
-    if (isAllocating) setChosen((before) => new Map(before).set(row.key, amount));
-    else setSplits(payCharge(row.charge, amount, splits, lists));
-  };
-  /** One amount for a whole group. It is only kept while somebody types, as each key would take splits away and the list would change. */
-  const typeGroup = (key: string, which: readonly ChargeRow[], amount: Cents, fault: string | null) => {
+  /**
+   * The amount of a charge or of a whole group. It is only kept while somebody types: each key would take splits away, with the provider and
+   * the clinic that somebody gave them, and the list would change.
+   */
+  const typeAmount = (key: string, which: readonly ChargeRow[], amount: Cents, fault: string | null) => {
     note(key, fault);
     setTyping(fault === null ? { key, which: which.map((row) => row.key), amount } : null);
-    // What was typed wrong beside one of its charges goes with the field it stands in.
-    if (fault === null && which.some((row) => wrong.has(row.key))) setRound(round + 1);
+    // What was typed wrong beside one of a group's charges goes with the field it stands in.
+    if (fault === null && which.some((row) => row.key !== key && wrong.has(row.key))) setRound(round + 1);
   };
-  /** The splits with what is typed for a group: when its field is left, with Enter, and before a save. The API asks whether a charge gets too much. */
+  /** The splits with what is typed: when its field is left, with Enter, and before a save. The API asks whether a charge gets too much. */
   const settled = (): readonly Split[] => {
     if (!typing) return splits;
     setTyping(null);
@@ -355,6 +336,27 @@ export function PaymentForm({
     const next = parts.reduce((all, [row, part]) => payCharge(row.charge, part, all, lists), splits);
     setSplits(next);
     return next;
+  };
+  /** The check mark. An amount that is still being typed is laid first. */
+  const pay = (which: readonly ChargeRow[], isPaid: boolean) => {
+    const own = settled();
+    if (isAllocating)
+      return setChosen((before) => {
+        const next = new Map(before);
+        for (const one of which)
+          if (isPaid) next.set(one.key, one.open);
+          else next.delete(one.key);
+        return next;
+      });
+    if (!isPaid) return setSplits(which.reduce((all, one) => payCharge(one.charge, 0, all, lists), own));
+    const keys = new Set(which.map((one) => one.key));
+    const now = own === splits ? which : rowsWith(own).filter((one) => keys.has(one.key));
+    const next = payRows(now, fields.amount, own, lists);
+    if (next.length > own.length) return setSplits(next);
+    setMessage({
+      text: "Nothing is left to split. Enter a larger amount, or take it off another charge.",
+      isDoubt: false,
+    });
   };
   /** A field isn't there any more, by another grouping or filter: nobody could put right what is typed in it. */
   const leaveField = (key: string) => {
@@ -485,7 +487,7 @@ export function PaymentForm({
   };
   const save = async (given?: readonly Split[]) => {
     if (busy || isOff(blocks.save)) return;
-    // Ctrl+S comes while the field of a group still has the keyboard.
+    // Ctrl+S comes while the field of an amount still has the keyboard.
     const own = settled();
     let all = given;
     try {
@@ -1097,9 +1099,8 @@ export function PaymentForm({
           isSuper={isSuper}
           onSuper={window.HasSuperFamily ? onSuper : undefined}
           onPay={pay}
-          onAmount={payPart}
-          onGroupType={typeGroup}
-          onGroupDone={() => void settled()}
+          onType={typeAmount}
+          onDone={() => void settled()}
           onLeaveField={leaveField}
           round={round}
           onEdit={(split) => setEditing({ split, isNew: false })}

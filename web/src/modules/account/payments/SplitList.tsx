@@ -67,9 +67,8 @@ export function SplitList({
   isSuper,
   onSuper,
   onPay,
-  onAmount,
-  onGroupType,
-  onGroupDone,
+  onType,
+  onDone,
   onLeaveField,
   round,
   onEdit,
@@ -95,10 +94,9 @@ export function SplitList({
   /** Without it there is no super family. */
   onSuper: ((is: boolean) => void) | undefined;
   onPay: (rows: readonly ChargeRow[], isPaid: boolean) => void;
-  onAmount: (row: ChargeRow, amount: Cents, fault: string | null) => void;
-  /** At each key, and when the field is left. */
-  onGroupType: (key: string, rows: readonly ChargeRow[], amount: Cents, fault: string | null) => void;
-  onGroupDone: () => void;
+  /** The amount of a charge or a group: at each key, and when the field is left. */
+  onType: (key: string, rows: readonly ChargeRow[], amount: Cents, fault: string | null) => void;
+  onDone: () => void;
   /** The amount of a charge or a group isn't on the screen any more. */
   onLeaveField: (key: string) => void;
   /** With another one the amounts of the charges begin anew. */
@@ -187,7 +185,8 @@ export function SplitList({
             value={one.here === 0 ? null : one.here}
             onEnd={() => onLeaveField(one.key)}
             readOnly={isLocked}
-            onChange={(amount, fault) => onAmount(one, amount ?? 0, fault)}
+            onChange={(amount, fault) => onType(one.key, [one], amount ?? 0, fault)}
+            onDone={onDone}
           />
         </td>
         <td className={styles.more}>
@@ -219,8 +218,8 @@ export function SplitList({
           label={`This payment, ${name}`}
           value={here === 0 ? null : here}
           readOnly={isLocked}
-          onChange={(amount, fault) => onGroupType(`group ${key}`, own, amount ?? 0, fault)}
-          onDone={onGroupDone}
+          onChange={(amount, fault) => onType(`group ${key}`, own, amount ?? 0, fault)}
+          onDone={onDone}
           onEnd={() => onLeaveField(`group ${key}`)}
         />
       </td>
