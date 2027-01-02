@@ -96,6 +96,8 @@ What is different then:
   computers or networks in, take the signs before `allow` and `deny` out in the site.
 - **Leave the two lines about the logs as they are.** Addresses have patients' numbers, and some searches a name. They would stand in nginx's files.
 - nginx says whose browser asks (`X-Real-IP`). Don't change that line: it has to set the header, as in the example.
+- **A name that no site has** goes to the site that says `default_server`, and if none does, to the first file in `sites-enabled`, which may be this one. The web app answers
+  only to its own name, so whoever asks by another one reads that the server isn't known by that name. If that should be another site, say `default_server` there.
 
 To begin with looking only, before anybody can open the page: `sudo openpms-web-setup reading-only on` after `new`.
 
@@ -114,7 +116,7 @@ wrong: nobody loses the web app meanwhile. `off` turns it off.
 |---|---|
 | How is it? | `sudo openpms-web-setup status`. A check runs every 5 minutes too, and shows in `systemctl --failed` |
 | Who may open it | `sudo openpms-web-setup allow 192.0.2.0/24`: all addresses, with blanks between them. They replace those of before. Scanners and printers that the web app uses have to be in it too. Behind nginx its site says who may open the page, and this command only which scanners and printers the web app reaches |
-| What was saved through it | Open PMS's Audit Trail names the computer of each line: `Web app` and the browser's address. And each request is a line in the system's log, with the operation and the user's number, never a name: `journalctl -u openpms-web -o cat` |
+| What was saved through it | Open PMS's Audit Trail names the computer of each line: `Web app` and the browser's address. And each request is a line in the system's log, with the time, the operation and the user's number, never a name: `journalctl -u openpms-web -o short-iso` |
 | Certificates | `status` says from 30 days before the end that one runs out. `sudo openpms-web-setup request` writes new requests for the same keys; then step 2, and for the API's also step 3. Then `sudo systemctl restart openpms-web`, and only after it shut out the older of the two clients: the one whose SHA-256 isn't that of `/etc/openpms-web/api-client.pem` |
 
 ## A new version
