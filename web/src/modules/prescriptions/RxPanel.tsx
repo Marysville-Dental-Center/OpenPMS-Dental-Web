@@ -3,9 +3,12 @@
 // patient shows at once, and is asked about before anything is saved.
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../../api/client";
+import { useMaySeeAlerts } from "../../app/alertsShown";
 import { useAutomations } from "../../app/automations/useAutomations";
 import { useClinics } from "../../app/clinics";
 import { useApi } from "../../app/data";
+import { FromForms } from "../../app/FromForms";
+import { type FormWaits, isAny, useFormWaits } from "../../app/healthWaiting";
 import { Link } from "../../app/Link";
 import { isPrefOn, type Lists, prefOf, useLists } from "../../app/lists";
 import { useTell } from "../../app/notice";
@@ -139,15 +142,19 @@ const compared = comparesFamilies
  */
 function OfPatient({
   allergies,
+  waits,
   error,
   onRetry,
 }: {
   allergies: Allergies | null;
+  /** What the patient has said on forms, and nobody has looked at yet. */
+  waits: FormWaits;
   error: unknown;
   onRetry: () => void;
 }) {
   const warned = (text: string) => <strong className={styles.allergies}>{text}</strong>;
   const quiet = (text: string) => <span className={styles.noAllergies}>{text}</span>;
+  const onForms = <FromForms of={waits} only="Allergies" />;
   if (error instanceof ApiError && error.status === 403) return warned(`${notAllowed} Ask about them.`);
   if (!allergies)
     return error ? (
@@ -165,9 +172,15 @@ function OfPatient({
       <>
         {warned(`Allergies: ${allergies.all.map(({ text }) => text).join(", ")}`)}
         {quiet(compared)}
+        {onForms}
       </>
     );
-  return allergies.isNone ? quiet("No known allergies") : warned("Allergies not recorded. Ask the patient.");
+  if (isAny(waits.of.Allergies) || waits.is === "failed") return onForms;
+  if (waits.is === "looking") return quiet("Reading the allergies");
+  if (!allergies.isNone) return warned("Allergies not recorded. Ask the patient.");
+  return waits.is === "hidden"
+    ? quiet("No known allergies in the chart. Forms aren't shown to you")
+    : quiet("No known allergies");
 }
 
 function Edit({
@@ -233,6 +246,7 @@ function Edit({
   );
   const isHighOnly = isPrefOn(Prefs, "EhrRxAlertHighSeverity");
   const checking = useAllergies(PatNum);
+  const waits = useFormWaits(PatNum, useMaySeeAlerts().maySee === true);
   const ofPatientNow = checking.history && ownWords(checking.history);
   /** A number goes only with the name that it was given for. */
   const drugNow = {
@@ -425,7 +439,7 @@ function Edit({
       about={
         <>
           {patient && nameOf(patient)}
-          <OfPatient allergies={checking.allergies} error={checking.error} onRetry={checking.retry} />
+          <OfPatient allergies={checking.allergies} waits={waits} error={checking.error} onRetry={checking.retry} />
         </>
       }
       isUnsaved={isUnsaved}

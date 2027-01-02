@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Rx Manage in the frame: the list, New Rx with a template and its alert, printing, and the services of other companies.
 import { readFileSync } from "node:fs";
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { newer, savesMeanwhile } from "../../../app/colleague";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
@@ -661,6 +661,42 @@ test("all allergies stand above the drug; that there are none and that nobody ha
   // Nothing ever says that a drug is safe.
   type(unasked.edit.getByRole("combobox", { name: "Drug" }), "Codeine 30 mg");
   expect(unasked.edit.queryByText(/safe|no conflict/i)).toBeNull();
+});
+
+test("an allergy that waits on a form stands there by name, beside those of the chart or alone", async () => {
+  const Forms = [
+    {
+      ...{ EFormNum: 31, Description: "Made-up health history", DateTimeShown: null, Problems: [], Medications: [] },
+      Allergies: [{ Reason: "by_hand", Name: "Made-up penicillin" }],
+    },
+  ];
+  const HealthWaiting = { Allergies: 1, Problems: 0, Medications: 0, Forms };
+  const Resources = [{ Path: "/eforms", Since: "1.0", Features: ["HealthWaiting"] }];
+  const shownWith = async (Allergies: ReturnType<typeof allergy>[]) => {
+    open("/patients/912/prescriptions", {
+      instead: ({ name }) =>
+        name === "GET /capabilities"
+          ? { TimeZone: "America/Los_Angeles", Parts: [{ Name: "core", Resources }] }
+          : name === "GET /chartmodules/912/HealthHistory"
+            ? { PatNum: 912, Allergies, Problems: [], Medications: [], HealthWaiting }
+            : undefined,
+    });
+    await list();
+    await press("New Rx");
+    await screen.findByRole("combobox", { name: "Drug" });
+    const edit = await panel("New Rx");
+    await edit.findByText("Made-up penicillin");
+    return edit;
+  };
+  const beside = await shownWith([allergy("Codeine", "Hives")]);
+  beside.getByText("Allergies: Codeine (Hives)");
+  beside.getByText(/^From a form, not in the chart yet/);
+  await expectNoAxeFaults();
+  for (const all of [[], [allergy("No Known Allergies")]]) {
+    cleanup();
+    const alone = await shownWith(all);
+    expect(alone.queryByText(/No known allergies|not recorded/)).toBeNull();
+  }
 });
 
 test("a drug with the name of an allergy is asked about before it is saved, beginning at No", async () => {
