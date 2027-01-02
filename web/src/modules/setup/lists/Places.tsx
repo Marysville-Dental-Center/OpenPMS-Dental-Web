@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Sites, counties, zip codes and state abbreviations (FrmSites.xaml.cs, FormCounties.cs, FrmZipCodes.xaml.cs, FormStateAbbrs.cs). Each is a
 // list of its own in the old menu, so each has its address; without one all four stand there.
-import { type ListRows, useLists } from "../../../app/lists";
+import { useState } from "react";
+import { type ListRows, prefOf, useLists } from "../../../app/lists";
+import { useSidePanel } from "../../../app/panel";
 import { useRights } from "../../../app/rights";
+import { Button } from "../../../ui/Button";
 import { useChoose } from "../../../ui/Dialog";
 import { TextField } from "../../../ui/Field";
 import { MenuButton } from "../../../ui/Menu";
 import { places } from "../practice/page";
-import { changed, useTable } from "../table";
+import { type FieldOf, RecordPanel } from "../RecordPanel";
+import { changed, type Table, useTable } from "../table";
 import { Rows } from "./Rows";
 import { countyFault, hasMedicaidLength, inOrder, isSaid, townsOf } from "./rules";
 
@@ -18,7 +22,7 @@ type State = ListRows["StateAbbrs"];
 type Place = NonNullable<Site["PlaceService"]>;
 
 export function Sites() {
-  const { lists, error, refetch } = useLists("Sites", "Providers", "ZipCodes");
+  const { lists, error, refetch } = useLists("Sites", "Providers", "ZipCodes", "Prefs");
   const { missing, may } = useRights();
   const { save, remove, isSaving } = useTable<"SiteNum", Site>({
     lists: ["Sites"],
@@ -29,6 +33,7 @@ export function Sites() {
     remove: "deleteSite",
   });
   const zips = lists?.ZipCodes ?? [];
+  const isInCanada = isCanadian(lists?.Prefs ?? []);
   return (
     <Rows
       title="Sites"
@@ -77,11 +82,13 @@ export function Sites() {
           { kind: "text", name: "Address", label: "Address", maxLength: 100 },
           { kind: "text", name: "Address2", label: "Address2", maxLength: 100 },
           { kind: "text", name: "City", label: "City", maxLength: 100 },
-          { kind: "text", name: "State", label: "ST", maxLength: 100, letters: 5 },
+          { kind: "text", name: "State", label: isInCanada ? "Province" : "ST", maxLength: 100, letters: 5 },
           {
             kind: "own",
             label: "zip",
-            show: (_, set) => <Zip now={now} all={zips} onChange={set} readOnly={!may("Setup")} />,
+            show: (_, set) => (
+              <Zip now={now} all={zips} onChange={set} readOnly={!may("Setup")} isInCanada={isInCanada} />
+            ),
           },
           { kind: "note", name: "Note", label: "Note" },
         ],
@@ -102,61 +109,168 @@ interface Town {
 }
 const townOf = (row: ZipCode): Town => ({ Zip: row.ZipCodeDigits, City: row.City, State: row.State });
 
-/** Leaving it brings the city and the state, while neither is there. The arrow has those that are used often. */
+/**
+ * Leaving it brings the city and the state, while neither is there. The arrow has those that are used often, and the way to change or add one in the
+ * list of zip codes, which brings its town too.
+ */
 function Zip({
   now,
   all,
   readOnly,
+  isInCanada,
   onChange,
 }: {
   now: Town;
   all: readonly ZipCode[];
   readOnly: boolean;
+  isInCanada: boolean;
   onChange: (town: Partial<Town>) => void;
 }) {
   const choose = useChoose();
+  const { open } = useSidePanel();
+  const [fault, setFault] = useState<string>();
   const towns = townsOf(now, all);
-  const leave = async () => {
-    const [first, ...others] = towns ?? [];
-    if (!first || readOnly) return;
-    if (others.length === 0) return onChange(townOf(first));
-    const choices = [first, ...others].map((one) => ({
-      value: String(one.ZipCodeNum),
-      label: `${one.City}, ${one.State}`,
-    }));
+  /** The only one, or the one that somebody chooses. */
+  const oneOf = async (some: readonly ZipCode[]): Promise<ZipCode | undefined> => {
+    if (some.length < 2) return some[0];
+    const choices = some.map((one) => ({ value: String(one.ZipCodeNum), label: `${one.City}, ${one.State}` }));
     const text = "Several towns have this zip code.";
     const chosen = await choose({ title: "Select Zipcode", text, choices });
-    const town = all.find(({ ZipCodeNum }) => String(ZipCodeNum) === chosen);
+    return some.find(({ ZipCodeNum }) => String(ZipCodeNum) === chosen);
+  };
+  const leave = async () => {
+    const town = readOnly ? undefined : await oneOf(towns ?? []);
     if (town) onChange(townOf(town));
+  };
+  const show = (row: ZipCode | undefined) =>
+    void open(
+      (close) => <ZipCodePanel {...{ row, isInCanada }} digits={now.Zip} onSaved={onChange} onClose={close} />,
+      {
+        name: `zip code ${row?.ZipCodeNum ?? "new"}`,
+        comesBack: true,
+        keepsPage: true,
+      },
+    );
+  const edit = async () => {
+    if (!now.Zip) return setFault(`Please enter a ${isInCanada ? "Postal Code" : "zipcode"} first.`);
+    const same = all.filter(({ ZipCodeDigits }) => ZipCodeDigits === now.Zip);
+    const row = await oneOf(same);
+    if (row || same.length === 0) show(row);
   };
   const often = all.filter(({ IsFrequent }) => IsFrequent);
   return (
-    <TextField
-      label="Zip"
-      maxLength={100}
-      letters={14}
-      value={now.Zip}
-      readOnly={readOnly}
-      {...(towns?.length === 0 && { hint: "It isn't in the list of zip codes. One adds it under Zip Codes." })}
-      onChange={(Zip) => onChange({ Zip })}
-      onBlur={() => void leave()}
-      {...(often.length > 0 &&
-        !readOnly && {
+    <>
+      <TextField
+        label={isInCanada ? "Postal Code" : "Zip"}
+        maxLength={100}
+        letters={14}
+        value={now.Zip}
+        readOnly={readOnly}
+        fault={fault}
+        onChange={(Zip) => {
+          setFault(undefined);
+          onChange({ Zip });
+        }}
+        onBlur={() => void leave()}
+        {...(!readOnly && {
           after: (
             <MenuButton
               kind="subtle"
               icon="down"
               iconAfter={undefined}
               iconOnly
-              entries={often.map((one) => ({
-                text: `${one.ZipCodeDigits} (${one.City})`,
-                onSelect: () => onChange(townOf(one)),
-              }))}
+              entries={[
+                ...often.map((one) => ({
+                  text: `${one.ZipCodeDigits} (${one.City})`,
+                  onSelect: () => onChange(townOf(one)),
+                })),
+                ...(often.length > 0 ? (["line"] as const) : []),
+                { text: isInCanada ? "Edit Postal" : "Edit Zip", icon: "edit", onSelect: () => void edit() },
+              ]}
             >
               Choose Zip
             </MenuButton>
           ),
         })}
+      />
+      {towns?.length === 0 && !readOnly && (
+        <p>
+          {`It isn't in the list of ${isInCanada ? "postal" : "zip"} codes. `}
+          <Button onPress={() => show(undefined)}>{`Add ${isInCanada ? "Postal" : "Zip"} Code`}</Button>
+        </p>
+      )}
+    </>
+  );
+}
+
+const zipTable: Table<"ZipCodeNum"> = {
+  lists: ["ZipCodes"],
+  key: "ZipCodeNum",
+  get: "getZipCode",
+  create: "createZipCode",
+  update: "updateZipCode",
+  remove: "deleteZipCode",
+};
+type ZipDraft = Pick<ZipCode, "ZipCodeDigits" | "City" | "State" | "IsFrequent">;
+const zipDraft = (row: ZipCode | undefined, digits = ""): ZipDraft => ({
+  ZipCodeDigits: row?.ZipCodeDigits ?? digits,
+  City: row?.City ?? "",
+  State: row?.State ?? "",
+  IsFrequent: row?.IsFrequent ?? false,
+});
+/** In Canada they are postal codes of provinces. */
+const isCanadian = (prefs: readonly ListRows["Prefs"][]) => prefOf(prefs, "LanguageAndRegion").endsWith("CA");
+const zipFields = (isInCanada: boolean) => (): readonly FieldOf<ZipDraft>[] => [
+  {
+    kind: "text",
+    name: "ZipCodeDigits",
+    label: isInCanada ? "Postal Code" : "Zip Code",
+    required: true,
+    maxLength: 20,
+  },
+  { kind: "text", name: "City", label: "City", required: true, maxLength: 100, capitals: 1 },
+  {
+    kind: "text",
+    name: "State",
+    label: isInCanada ? "Province" : "ST",
+    required: true,
+    maxLength: 20,
+    letters: 5,
+    capitals: 2,
+  },
+  { kind: "switch", name: "IsFrequent", label: "Used Frequently" },
+];
+const zipFault = ({ ZipCodeDigits, City, State }: ZipDraft) =>
+  ZipCodeDigits && City && State ? null : "City, State, or Zip cannot be left blank.";
+
+/** One of the list, over the site whose zip code it is. */
+function ZipCodePanel({
+  row,
+  digits,
+  isInCanada,
+  onSaved,
+  onClose,
+}: {
+  row: ZipCode | undefined;
+  digits: string;
+  isInCanada: boolean;
+  onSaved: (town: Town) => void;
+  onClose: () => void;
+}) {
+  const { save, isSaving } = useTable<"ZipCodeNum", ZipCode>(zipTable);
+  return (
+    <RecordPanel<ZipDraft>
+      title={`${row ? "Edit" : "Add"} ${isInCanada ? "Postal" : "Zip"} Code`}
+      first={zipDraft(row, digits)}
+      fields={zipFields(isInCanada)}
+      faultOf={zipFault}
+      onSave={async (draft) => {
+        const fault = await save(row, row ? changed(draft, row) : draft);
+        if (!fault) onSaved({ Zip: draft.ZipCodeDigits, City: draft.City, State: draft.State });
+        return fault;
+      }}
+      isSaving={isSaving}
+      onClose={onClose}
     />
   );
 }
@@ -205,19 +319,13 @@ export function Counties() {
 }
 
 export function ZipCodes() {
-  const { lists, error, refetch } = useLists("ZipCodes");
-  const { save, remove, isSaving } = useTable<"ZipCodeNum", ZipCode>({
-    lists: ["ZipCodes"],
-    key: "ZipCodeNum",
-    get: "getZipCode",
-    create: "createZipCode",
-    update: "updateZipCode",
-    remove: "deleteZipCode",
-  });
+  const { lists, error, refetch } = useLists("ZipCodes", "Prefs");
+  const isInCanada = isCanadian(lists?.Prefs ?? []);
+  const { save, remove, isSaving } = useTable<"ZipCodeNum", ZipCode>(zipTable);
   return (
     <Rows
-      title="Zip Codes"
-      one="zip code"
+      title={isInCanada ? "Postal Codes" : "Zip Codes"}
+      one={isInCanada ? "postal code" : "zip code"}
       rows={lists && inOrder(lists.ZipCodes, ({ ZipCodeDigits, City }) => [ZipCodeDigits, City])}
       error={error}
       onRetry={refetch}
@@ -225,26 +333,15 @@ export function ZipCodes() {
       nameOf={(row) => `${row.ZipCodeDigits} ${row.City}`}
       wordsOf={(row) => [row.ZipCodeDigits, row.City, row.State]}
       columns={[
-        { id: "zip", head: "Zip Code", kind: "show", show: (row) => row.ZipCodeDigits },
+        { id: "zip", head: isInCanada ? "Postal" : "Zip Code", kind: "show", show: (row) => row.ZipCodeDigits },
         { id: "city", head: "City", kind: "show", show: (row) => row.City },
-        { id: "state", head: "State", kind: "show", show: (row) => row.State },
+        { id: "state", head: isInCanada ? "Prov" : "State", kind: "show", show: (row) => row.State },
         { id: "often", head: "Frequent", kind: "show", show: (row) => (row.IsFrequent ? "Yes" : "") },
       ]}
       form={{
-        first: (row) => ({
-          ZipCodeDigits: row?.ZipCodeDigits ?? "",
-          City: row?.City ?? "",
-          State: row?.State ?? "",
-          IsFrequent: row?.IsFrequent ?? false,
-        }),
-        fields: () => () => [
-          { kind: "text", name: "ZipCodeDigits", label: "Zip Code", required: true, maxLength: 20 },
-          { kind: "text", name: "City", label: "City", required: true, maxLength: 100, capitals: 1 },
-          { kind: "text", name: "State", label: "ST", required: true, maxLength: 20, letters: 5, capitals: 2 },
-          { kind: "switch", name: "IsFrequent", label: "Used Frequently" },
-        ],
-        faultOf: ({ ZipCodeDigits, City, State }) =>
-          ZipCodeDigits && City && State ? null : "City, State, or Zip cannot be left blank.",
+        first: (row) => zipDraft(row),
+        fields: () => zipFields(isInCanada),
+        faultOf: zipFault,
         save: (row, draft) => save(row, row ? changed(draft, row) : draft),
         isSaving,
       }}

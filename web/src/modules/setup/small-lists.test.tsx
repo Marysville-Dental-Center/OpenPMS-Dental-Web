@@ -174,6 +174,46 @@ test("a pharmacy with its clinics", async () => {
   );
 });
 
+test("a zip code that the list doesn't have is added from the site, and one of it is changed there", async () => {
+  const { last } = openAt("/lists/places?view=sites");
+  fireEvent.click(await screen.findByRole("button", { name: "Bus 1" }));
+  await screen.findByLabelText("Zip");
+  type("Zip", "00777");
+  press("Add Zip Code");
+  const added = await screen.findByRole("complementary", { name: "Add Zip Code" });
+  expect(within(added).getByLabelText<HTMLInputElement>(/^Zip Code/).value).toBe("00777");
+  fireEvent.click(within(added).getByRole("button", { name: "Save" }));
+  await within(added).findByText("City, State, or Zip cannot be left blank.");
+  fireEvent.change(within(added).getByLabelText(/^City/), { target: { value: "Newtown" } });
+  fireEvent.change(within(added).getByLabelText(/^ST/), { target: { value: "EX" } });
+  fireEvent.click(within(added).getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(last("POST /api/v1/zipcodes")?.body).toMatchObject({ ZipCodeDigits: "00777" }));
+  const site = await screen.findByRole("complementary", { name: /Edit Site/i });
+  expect(within(site).getByLabelText<HTMLInputElement>("City").value).toBe("Newtown");
+  const edit = async () => {
+    fireEvent.click(within(site).getByRole("button", { name: "Choose Zip" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Edit Zip" }));
+  };
+  type("Zip", "");
+  await edit();
+  await screen.findByText("Please enter a zipcode first.");
+  type("Zip", "00001");
+  await edit();
+  const changed = await screen.findByRole("complementary", { name: "Edit Zip Code" });
+  expect(within(changed).getByLabelText<HTMLInputElement>(/^City/).value).toBe("Exampletown");
+});
+
+test("in Canada they are postal codes of provinces", async () => {
+  openAt("/lists/places?view=zip-codes", {
+    lists: { Prefs: [{ PrefName: "LanguageAndRegion", ValueString: "en-CA" }] },
+  });
+  fireEvent.click(await screen.findByRole("button", { name: /^00001/ }));
+  const code = within(await screen.findByRole("complementary"));
+  expect(code.getByRole("textbox", { name: /^Postal Code/ })).toBeTruthy();
+  expect(code.getByRole("textbox", { name: /^Province/ })).toBeTruthy();
+  expect(screen.getByRole("columnheader", { name: "Prov" })).toBeTruthy();
+});
+
 test("places: all four, one alone, and the town of a zip code", async () => {
   const { last } = openAt("/lists/places");
   await screen.findByRole("button", { name: "Example County" });
