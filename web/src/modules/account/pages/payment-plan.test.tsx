@@ -287,7 +287,7 @@ test("a lost save, and then a refusal: it may be one's own, nobody else is named
   await schedule();
   press("Edit");
   type("Payment Amount", "50");
-  // A question had been answered before the answer got lost, so the server takes the next one for another save.
+  // The server takes the next one for another save.
   refusals["POST /payplans/SaveDynamic"] = [
     { status: 503, code: "save_in_doubt" },
     { status: 412, code: "precondition_failed" },

@@ -221,6 +221,19 @@ export interface SaveOptions {
 export type Saved<N extends Name> =
   { ok: true; data: Operations[N]["Answer"]; etag: string | null } | { ok: false; error: unknown };
 
+/** What was answered to the questions of a save that got no answer. */
+export type Given = Readonly<Record<string, string>>;
+const remembers = new WeakMap<object, (given: Given) => void>();
+/** For `useSaveAsking`: this very save, with its version, asked all this and then got no answer. One changed letter makes it another save. */
+export const rememberGiven = (first: Saved<Name>, given: Given): void => remembers.get(first)?.(given);
+/** It was asked before, so it didn't go out without the answers: these. They are given once. */
+export const givenBefore = (error: unknown): Given | undefined =>
+  error instanceof ApiError && error.code === "answered_before"
+    ? (error.problem as { Given?: Given }).Given
+    : undefined;
+const answeredBefore = (Given: Given) =>
+  new ApiError({ type: "", title: "Answered before", status: 0, code: "answered_before", Given } as never, null);
+
 /**
  * `const { save, isSaving } = useSave("confirmAppointment")`, then `await save({ Path, Body }, { etag, screens })`. It never throws: what
  * went wrong is in the answer, for `troubleOf`.
@@ -374,6 +387,8 @@ export function useSave<N extends Name>(
     },
     [name, sendOnce, foundOut, hold, hasOwnRule, panel],
   );
+  /** By all of a save as it goes out before anything is asked. */
+  const given = useRef(new Map<string, Given>());
   // A second click before the answer is no second save.
   const sent = useRef<{ text: string; answer: Promise<Saved<N>> } | null>(null);
   const save = useCallback(
@@ -382,9 +397,20 @@ export function useSave<N extends Name>(
       if (wrong !== null) return Promise.resolve<Saved<N>>({ ok: false, error: unreadable(wrong) });
       const text = textOf([inputs, options?.etag, options?.act, options?.signers?.map((one) => one?.SignerId)]);
       if (sent.current?.text === text) return sent.current.answer;
-      const answer = send(inputs, options).finally(() => {
-        if (sent.current?.answer === answer) sent.current = null;
-      });
+      const keeps = (saved: Saved<N>): Saved<N> => {
+        remembers.set(saved, (all) => void given.current.set(text, all));
+        return saved;
+      };
+      const before = given.current.get(text);
+      if (before) {
+        given.current.delete(text);
+        return Promise.resolve(keeps({ ok: false, error: answeredBefore(before) }));
+      }
+      const answer = send(inputs, options)
+        .then(keeps)
+        .finally(() => {
+          if (sent.current?.answer === answer) sent.current = null;
+        });
       sent.current = { text, answer };
       return answer;
     },

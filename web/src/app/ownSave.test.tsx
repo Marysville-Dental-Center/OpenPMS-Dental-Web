@@ -4,7 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { setSession } from "../api/client";
 import { AskProvider } from "../ui/Dialog";
 import { newMemory } from "./data";
@@ -14,6 +14,7 @@ import { NoticeProvider } from "./notice";
 import { hadArrived, maybeOwnText } from "./ownSave";
 import { SidePanelProvider } from "./panel";
 import { troubleOf } from "./problems";
+import { useSaveAsking } from "./questions";
 import { useSave } from "./saving";
 
 const ServerDateTime = "2027-01-12T09:00:00-08:00";
@@ -169,4 +170,113 @@ test("a lost answer says nothing about another record", async () => {
   await ends("Someone else changed this just now");
   await press("One");
   await ends("This has changed since you opened it");
+});
+
+function Asking() {
+  const { save } = useSave("updateAdjustment");
+  const saveAsking = useSaveAsking();
+  const [Notes, setNotes] = useState("Typed");
+  const [etag, setEtag] = useState('"1"');
+  const [is, setIs] = useState("");
+  const send = async () => {
+    setIs("");
+    const { saved, answers } = await saveAsking<"updateAdjustment">((Answers) =>
+      save({ Path: { AdjNum: 1 }, Body: { AdjNote: Notes, Answers } }, { etag }),
+    );
+    setIs(`${saved.ok ? "saved" : "not saved"} ${JSON.stringify(answers)}`);
+  };
+  return (
+    <>
+      <input aria-label="Notes" value={Notes} onChange={({ target }) => setNotes(target.value)} />
+      <button type="button" onClick={() => setEtag('"2"')}>
+        Read anew
+      </button>
+      <button type="button" onClick={() => void send()}>
+        Save
+      </button>
+      <output>{is}</output>
+    </>
+  );
+}
+
+describe("a save that had to answer a question, and then got no answer", () => {
+  /** What went out: the words, the answers, the key. */
+  let out: { AdjNote: string; Answers: object; key: string | null; version: string | null }[];
+  /** "ask": it asks until it has an answer. Else it is stored, and the answer arrives or doesn't. */
+  let does: ("ask" | "lost" | "ok")[];
+  beforeEach(() => {
+    out = [];
+    does = [];
+    vi.stubGlobal("fetch", async (_: string, { body, headers }: RequestInit) => {
+      const of = new Headers(headers);
+      const { AdjNote, Answers } = JSON.parse(String(body));
+      out.push({ AdjNote, Answers, key: of.get("Idempotency-Key"), version: of.get("If-Match") });
+      const next = does.shift();
+      if (next === "lost") throw new TypeError("lost");
+      if (next !== "ask") return Response.json({ ServerDateTime }, { headers: { ETag: '"2"' } });
+      const choices = ["Yes", "No"].map((value) => ({ value, label: value }));
+      const question = { code: "sure", text: "Are you sure?", choices };
+      const problem = { type: "about:blank", title: "", status: 409, code: "question", question };
+      return Response.json(problem, { status: 409, headers: { "Content-Type": "application/problem+json" } });
+    });
+  });
+  const loseIt = async () => {
+    await open(<Asking />);
+    does = ["ask", "lost"];
+    await press("Save");
+    fireEvent.click(await screen.findByRole("button", { name: "Yes" }));
+    await ends('not saved {"sure":"Yes"}');
+    expect(out).toHaveLength(2);
+  };
+
+  test("the very same goes with the same answers and the same key, and nobody is asked again; once only", async () => {
+    await loseIt();
+    await press("Save");
+    await ends('saved {"sure":"Yes"}');
+    expect(out).toHaveLength(3);
+    expect(out[2]).toEqual(out[1]);
+    expect(out[2]).toMatchObject({ Answers: { sure: "Yes" }, version: '"1"' });
+    // It is done. The same once more is another save, so it is asked about.
+    does = ["ask", "ok"];
+    await press("Save");
+    fireEvent.click(await screen.findByRole("button", { name: "No" }));
+    await ends('saved {"sure":"No"}');
+    expect(out.slice(3).map(({ Answers }) => Answers)).toEqual([{}, { sure: "No" }]);
+    expect(out[4]?.key).not.toBe(out[1]?.key);
+  });
+
+  test.each([
+    ["one changed letter", () => type("Notes", "Typed.")],
+    ["another version", () => press("Read anew")],
+  ])("%s is another save: it is asked about anew", async (_, change) => {
+    await loseIt();
+    await change();
+    does = ["ask", "ok"];
+    await press("Save");
+    expect(out[2]?.Answers).toEqual({});
+    fireEvent.click(await screen.findByRole("button", { name: "No" }));
+    await ends('saved {"sure":"No"}');
+    expect(out[3]?.Answers).toEqual({ sure: "No" });
+    expect(out[3]?.key).not.toBe(out[1]?.key);
+  });
+
+  test("when it asks all the same it wasn't done: the old answers are gone, and a person answers", async () => {
+    await loseIt();
+    does = ["ask", "ask", "ok"];
+    await press("Save");
+    fireEvent.click(await screen.findByRole("button", { name: "No" }));
+    await ends('saved {"sure":"No"}');
+    expect(out.slice(2).map(({ Answers }) => Answers)).toEqual([{ sure: "Yes" }, {}, { sure: "No" }]);
+  });
+
+  test("lost twice, it is known still", async () => {
+    await loseIt();
+    does = ["lost"];
+    await press("Save");
+    await ends('not saved {"sure":"Yes"}');
+    await press("Save");
+    await ends('saved {"sure":"Yes"}');
+    expect(out).toHaveLength(4);
+    expect(out[3]).toEqual(out[1]);
+  });
 });

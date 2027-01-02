@@ -3,13 +3,14 @@
 import { ask as read } from "../../../api/client";
 import type { Operations, Schemas } from "../../../api/types";
 import { troubleOf } from "../../../app/problems";
-import { questionOf, textOf, useSave } from "../../../app/saving";
+import { useSaveAsking } from "../../../app/questions";
+import { questionOf, useSave } from "../../../app/saving";
 import { useAsk } from "../../../ui/Dialog";
 import type { Day } from "../../../ui/dates";
 import type { Lists } from "../lists";
 import { isLabFee } from "../rowMenu";
 import { clock, type Line } from "../rows";
-import { counted, useAskingOnce, useChartSaves } from "../saves";
+import { counted, useChartSaves } from "../saves";
 import { toldOf } from "../told";
 import { deleteQuestion, etagsOf, outcomeText, toDelete } from "./deleting";
 
@@ -24,7 +25,7 @@ const numbersOf = (lines: readonly Line[]) => lines.map(({ row }) => row.ObjectN
 
 export function useActs() {
   const { screens, refused, done, readAgain } = useChartSaves();
-  const saveAsking = useAskingOnce();
+  const saveAsking = useSaveAsking();
   const ask = useAsk();
   const statuses = useSave("changeProcedureStatuses");
   const appointments = useSave("completeAppointment");
@@ -52,7 +53,7 @@ export function useActs() {
       Source: "Chart" as const,
       ETags: etagsOf(lines),
     };
-    const { saved } = await saveAsking<"changeProcedureStatuses">(textOf(body), (Answers) =>
+    const { saved } = await saveAsking<"changeProcedureStatuses">((Answers) =>
       statuses.save({ Body: { ...body, Answers } }, { screens: screens() }),
     );
     if (!saved.ok) {
@@ -135,7 +136,7 @@ export function useActs() {
         Source: "Chart" as const,
         ETags: etagsOf(all.procedures),
       };
-      const { saved } = await saveAsking<"deleteProcedures">(textOf(body), (Answers) =>
+      const { saved } = await saveAsking<"deleteProcedures">((Answers) =>
         removing.save({ Body: { ...body, Answers } }, { screens: screens() }),
       );
       if (!saved.ok) {
@@ -175,7 +176,7 @@ export function useActs() {
   };
 
   const editAll = async (body: Operations["updateProcedures"]["Body"]): Promise<boolean> => {
-    const { saved } = await saveAsking<"updateProcedures">(textOf(body), (Answers) =>
+    const { saved } = await saveAsking<"updateProcedures">((Answers) =>
       editing.save({ Body: { ...body, Answers } }, { screens: screens() }),
     );
     if (!saved.ok) refused("Edit All", saved.error);

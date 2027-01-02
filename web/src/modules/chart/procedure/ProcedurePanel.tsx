@@ -11,8 +11,9 @@ import { maybeOwnText } from "../../../app/ownSave";
 import { useUnsaved } from "../../../app/panel";
 import { useOpenPanel } from "../../../app/panels";
 import { troubleOf } from "../../../app/problems";
+import { useSaveAsking } from "../../../app/questions";
 import { useRights } from "../../../app/rights";
-import { type OwnSave, ownSaveOf, questionOf, textOf, useSave } from "../../../app/saving";
+import { type OwnSave, ownSaveOf, questionOf, useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { Button, blockedText } from "../../../ui/Button";
 import { DateField } from "../../../ui/DateField";
@@ -29,7 +30,7 @@ import { useAutomations } from "../automations/useAutomations";
 import { completeIsOff } from "../enter/useEntering";
 import { type Lists, useChartLists } from "../lists";
 import { dateAndTime, dayOf, groupCode } from "../rows";
-import { useAskingOnce, useChartSaves } from "../saves";
+import { useChartSaves } from "../saves";
 import { AddEstimate, LinkAdjustment } from "./Adding";
 import { AttachmentsPart } from "./AttachmentsPart";
 import { CanadaPart, type LabFees, labFeesOf } from "./CanadaPart";
@@ -136,7 +137,7 @@ function Editor({
   const rights = useRights();
   const ask = useAsk();
   const tell = useTell();
-  const saveAsking = useAskingOnce();
+  const saveAsking = useSaveAsking();
   const openPanel = useOpenPanel();
   const { screens, refused, done } = useChartSaves();
   const automations = useAutomations(PatNum);
@@ -249,7 +250,7 @@ function Editor({
     const etag = from.Procedure.ETag;
     const body = bodyOf(now, from.ClaimProcs, isLocked);
     if (body) {
-      const { saved, answers } = await saveAsking<"saveProcedure">(textOf([body, etag]), (Answers) =>
+      const { saved, answers } = await saveAsking<"saveProcedure">((Answers) =>
         saving.save({ Path: { ProcNum }, Body: { ...body, Answers } }, { etag, screens: screens() }),
       );
       if (!saved.ok) {

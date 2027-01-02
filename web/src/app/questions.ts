@@ -4,7 +4,7 @@ import { createElement, Fragment, type ReactNode, useCallback } from "react";
 import { ApiError } from "../api/client";
 import type { Operations } from "../api/types";
 import { useAsk, useChoose } from "../ui/Dialog";
-import { questionOf, type Saved } from "./saving";
+import { givenBefore, isInDoubt, questionOf, rememberGiven, type Saved } from "./saving";
 
 /** By the code of the question, the value of the choice. Most know only Yes and No; some have more, such as "WaitingToSend" or "Print". */
 export type Answers<Value extends string = "Yes" | "No"> = Record<string, Value>;
@@ -47,6 +47,9 @@ const isYesOrNo = (values: readonly string[]) => values.every((value) => value =
  * something that the save depends on gets a refusal with the code `cancelled`: nothing was saved, and there is nothing to say about it. So
  * it is for a question with more choices (`saveAsking<"sendClaims", "Send" | "Print" | ...>`) that somebody closed without one.
  * `above`: what the page knows to the question of this code. It is read before the server's words.
+ *
+ * Without an answer at the end, it remembers what was said: exactly the same save once more, with the same version, goes with the same answers, and
+ * nobody is asked a second time about what may be done already.
  */
 export function useSaveAsking() {
   const ask = useAsk();
@@ -57,8 +60,20 @@ export function useSaveAsking() {
       above?: (code: string) => string | null,
     ): Promise<{ saved: Saved<N>; answers: Answers<Value> }> => {
       const answers: Answers<Value> = {};
+      /** The answer to the first try: by that the save is known again. */
+      let first: Saved<N> | undefined;
       for (let count = 0; ; count++) {
-        const saved = await send({ ...answers });
+        let saved = await send({ ...answers });
+        first ??= saved;
+        // The very same, whose answer got lost: with the same answers it has the same key, and the server says what became of the first.
+        const before = saved.ok ? undefined : givenBefore(saved.error);
+        if (before) {
+          saved = await send({ ...(before as Answers<Value>) });
+          // When it asks, it wasn't done: then everything is asked anew.
+          if (saved.ok || !questionOf(saved.error)) Object.assign(answers, before);
+          else continue;
+        }
+        if (!saved.ok && isInDoubt(saved.error) && Object.keys(answers).length > 0) rememberGiven(first, answers);
         const question = saved.ok ? undefined : questionOf(saved.error);
         if (!question || question.code in answers || count >= most) return { saved, answers };
         const { code, choices } = question;
