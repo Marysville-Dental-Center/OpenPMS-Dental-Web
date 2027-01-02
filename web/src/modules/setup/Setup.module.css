@@ -376,7 +376,7 @@ button.word:hover {
 
 /* On a phone there is room for few columns: what they have stands below the name. */
 @container (max-width: 24rem) {
-  .list .beside {
+  .list .hasBelow {
     display: none;
   }
 

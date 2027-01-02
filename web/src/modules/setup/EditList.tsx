@@ -114,7 +114,7 @@ export function EditList<Row>({
     },
   });
   const extra = (column: EditColumn<Row>) =>
-    column.isExtra === "wide" ? styles.wide : column.isExtra ? styles.extra : column.below && styles.beside;
+    column.isExtra === "wide" ? styles.wide : column.isExtra ? styles.extra : column.below && styles.hasBelow;
   /** Hidden from everybody where the columns are there. */
   const belowName = (row: Row) => {
     const lines = columns.flatMap(({ id, below }) => (below?.(row) ? [{ id, text: below(row) }] : []));
